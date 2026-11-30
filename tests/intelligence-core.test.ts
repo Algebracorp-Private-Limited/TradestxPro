@@ -29,6 +29,8 @@ test("schema validator: types, enums, bounds, extra keys, prototype keys", () =>
   const w = wireSchema(S);
   assert.equal(w.properties!.score.minimum, undefined, "constraints stripped for providers");
   assert.equal(w.properties!.notes.maxItems, undefined);
+  assert.match(w.properties!.notes.description ?? "", /at most 2 items/, "limits stated to the model");
+  assert.match(w.properties!.notes.items!.description ?? "", /at most 10 characters/);
   assert.equal(w.additionalProperties, false);
   assert.deepEqual(extractJson('Here you go:\n```json\n{"a": {"b": "}"}}\n```'), { a: { b: "}" } });
   assert.throws(() => extractJson("no json"));
@@ -46,6 +48,12 @@ test("freshness: real-time vs delayed vs EOD vs stale against the NSE session", 
   assert.equal(classifyFreshness({ kind: "eod-file", exchangeTime: "2026-11-26", now: evening }).freshness, "eod");
   assert.equal(classifyFreshness({ kind: "eod-file", exchangeTime: "2026-11-24", now: evening }).freshness, "stale");
   assert.equal(lastCompletedSession(new Date("2026-11-29T06:00:00Z")), "2026-11-27", "Sunday → Friday");
+  // Between the close and the evening EOD load, the previous session's file is still the latest EOD data.
+  const pending = classifyFreshness({ kind: "eod-file", exchangeTime: "2026-11-25", now: evening });
+  assert.equal(pending.freshness, "eod", "today's file is not due before 22:00 IST");
+  assert.ok(pending.notes.some((n) => n.includes("not due yet")));
+  assert.equal(classifyFreshness({ kind: "eod-file", exchangeTime: "2026-11-25", now: new Date("2026-11-26T17:00:00Z") }).freshness, "stale", "22:30 IST: today's file is overdue");
+  assert.equal(classifyFreshness({ kind: "eod-file", exchangeTime: "2026-11-27", now: new Date("2026-11-30T12:30:00Z") }).freshness, "eod", "Monday 18:00 IST: Friday's file is the latest due");
   assert.equal(classifyFreshness({ kind: "broker-quote", exchangeTime: null, now: open }).freshness, "unknown");
   assert.equal(classifyFreshness({ kind: "synthetic", exchangeTime: 1, now: open }).freshness, "unknown");
   const p = provenance({ source: "nse-fo-bhavcopy", kind: "eod-file", exchangeTime: "2026-11-26", entitlement: "public-eod", now: evening, missing: ["bid"] });
