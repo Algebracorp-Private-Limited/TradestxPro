@@ -8,7 +8,7 @@ export const CONSTITUENT_FILES: Record<string, string> = {
   "NIFTY BANK": "niftybank", "NIFTY IT": "niftyit", "NIFTY AUTO": "niftyauto", "NIFTY PHARMA": "niftypharma", "NIFTY FMCG": "niftyfmcg",
   "NIFTY METAL": "niftymetal", "NIFTY REALTY": "niftyrealty", "NIFTY ENERGY": "niftyenergy", "NIFTY PSU BANK": "niftypsubank",
   "NIFTY FINANCIAL SERVICES": "niftyfinance", "NIFTY MIDCAP 100": "niftymidcap100", "NIFTY SMALLCAP 100": "niftysmallcap100",
-  "NIFTY MIDCAP 50": "niftymidcap50", "NIFTY MEDIA": "niftymedia", "NIFTY PRIVATE BANK": "nifty_privatebank",
+  "NIFTY MIDCAP 50": "niftymidcap50", "NIFTY SMALLCAP 50": "niftysmallcap50", "NIFTY MEDIA": "niftymedia", "NIFTY PRIVATE BANK": "nifty_privatebank",
   "NIFTY MIDCAP 150": "niftymidcap150", "NIFTY SMALLCAP 250": "niftysmallcap250", "NIFTY HEALTHCARE INDEX": "niftyhealthcare",
   "NIFTY CONSUMER DURABLES": "niftyconsumerdurables", "NIFTY OIL & GAS": "niftyoilgas",
 };
