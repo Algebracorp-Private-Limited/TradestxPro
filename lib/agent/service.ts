@@ -33,9 +33,20 @@ function toAgentChain(c: ChainResponse): AgentChain | null {
 
 const daysUntil = (expiry: string, now = new Date()) => Math.round((Date.parse(`${expiry}T00:00:00Z`) - Date.parse(`${istDate(now)}T00:00:00Z`)) / 86400_000);
 
+export class ExpiryMismatchError extends Error {}
+
 export async function loadChain(userId: number, symbol: string, style: Style, expiry?: string): Promise<{ raw: ChainResponse; chain: AgentChain }> {
   let raw = await getOptionChain(userId, symbol.toUpperCase(), expiry);
   if (!raw) throw new Error(`${symbol.toUpperCase()} is not an F&O underlying (no option contracts found).`);
+  // getOptionChain falls back to the nearest expiry when the requested one isn't listed (e.g. it has
+  // passed, or was mistyped). Never let a different contract's prices stand in for the requested one.
+  if (expiry && raw.expiry !== expiry) {
+    throw new ExpiryMismatchError(
+      expiry < istDate(new Date())
+        ? `${symbol.toUpperCase()} ${expiry} has expired.`
+        : `${symbol.toUpperCase()} has no ${expiry} expiry. Listed: ${raw.expiries.slice(0, 4).join(", ") || "none"}.`,
+    );
+  }
   if (!expiry && raw.expiries.length) {
     const want = raw.expiries.find((e) => daysUntil(e) >= STYLES[style].minDaysToExpiry) ?? raw.expiries[raw.expiries.length - 1];
     if (want !== raw.expiry) raw = (await getOptionChain(userId, symbol.toUpperCase(), want)) ?? raw;
@@ -170,7 +181,8 @@ export async function openPosition(userId: number, inp: OpenInput): Promise<{ po
     entryIv = leg?.iv ?? null;
     live = leg ? midOf(leg) || leg.ltp : null;
   } catch (e) {
-    if (!inp.entryPrice) throw e; // need live data when no price was given
+    // A wrong/expired expiry is always an error; other live-data problems are fine when a price was given.
+    if (!inp.entryPrice || e instanceof ExpiryMismatchError) throw e;
   }
   const entryPrice = inp.entryPrice || live;
   if (!entryPrice) throw new Error("No buy price given and no live price available.");
@@ -204,6 +216,14 @@ type TickCtx = { chains: Map<string, Promise<AgentChain | null>>; bars: Map<stri
 export const newTickCtx = (settings: store.AgentSettings, claudeBudget = 1): TickCtx => ({ chains: new Map(), bars: new Map(), claudeBudget, settings });
 
 export async function tick(userId: number, pos: store.StoredPosition, ctx: TickCtx): Promise<store.StoredPosition> {
+  if (pos.expiry < istDate(new Date())) {
+    const { fresh, alerted } = freshAlerts([{ level: "exit", code: "expired", message: `This contract expired on ${pos.expiry}. Log your exit (I exited / /exit ${pos.id}) to close the record.` }], pos.alerted);
+    if (fresh.length) {
+      await store.updatePosition(userId, pos.id, { alerted });
+      await addAlert(userId, pos, "exit", "expired", fresh[0].message);
+    }
+    throw new Error(`${pos.symbol} ${pos.strike} ${pos.right} expired on ${pos.expiry}.`);
+  }
   const ck = `${pos.symbol}|${pos.expiry}`;
   if (!ctx.chains.has(ck)) ctx.chains.set(ck, loadChain(userId, pos.symbol, pos.style, pos.expiry).then((r) => r.chain));
   const bk = `${pos.symbol}|${pos.style}`;
@@ -338,7 +358,7 @@ export async function runScan(userId: number, opts: { scheduled: boolean; send: 
   const claudeCache = { ...(state.claudeCache ?? {}) };
   const sent = { ...(state.sent ?? {}) };
   const repeatMs = sc.repeatMin * 60_000;
-  const rows: (ScanRow & { plan?: Plan; claudeObj?: ClaudePick | LlmError | null })[] = await Promise.all(analysed.map(async (a) => {
+  const rows: (ScanRow & { plan?: Plan; claudeObj?: ClaudePick | LlmError | null; sigKey?: string })[] = await Promise.all(analysed.map(async (a) => {
     if (!a.plan || !a.chain) return { symbol: a.sym, style: a.style, action: "ERROR", score: 0, summary: a.error ?? "failed", claude: null, signal: false, status: "", spot: 0, pcr: null, support: null, resistance: null, dayChangePct: null, error: a.error ?? "failed" };
     const plan = a.plan;
     let signal = plan.action === "BUY" && !(a.style === "intraday" && late);
@@ -355,40 +375,48 @@ export async function runScan(userId: number, opts: { scheduled: boolean; send: 
       if (!isLlmError(claude)) signal = claude.verdict === "TAKE" && !(a.style === "intraday" && late);
     }
     let status = "";
+    let sigKey: string | undefined;
     if (signal) {
       const c = claude && !isLlmError(claude) && claude.verdict === "TAKE" ? claude : null;
       const key = c ? `${c.option_type}|${c.strike}` : `${plan.contract!.right}|${plan.contract!.strike}`;
+      sigKey = key;
       const prev = sent[`${a.sym}|${a.style}`];
       if (prev && prev.key === key && Date.now() - prev.at < repeatMs) {
         const { h: ph, m: pm } = istHm(new Date(prev.at));
         status = `still valid (sent ${String(ph).padStart(2, "0")}:${String(pm).padStart(2, "0")})`;
       } else {
         status = prev && prev.key.split("|")[0] !== key.split("|")[0] && Date.now() - prev.at < 3 * 3600_000 ? "🔄 FLIPPED" : "🆕 NEW";
-        sent[`${a.sym}|${a.style}`] = { at: Date.now(), key };
       }
     }
     const t = plan.technicals;
     return {
       symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status,
       claude: claude && !isLlmError(claude) ? claude.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear,
-      support: plan.metrics.support, resistance: plan.metrics.resistance, dayChangePct: t.available ? t.dayChangePct : null, plan, claudeObj: claude,
+      support: plan.metrics.support, resistance: plan.metrics.resistance, dayChangePct: t.available ? t.dayChangePct : null, plan, claudeObj: claude, sigKey,
     };
   }));
 
   // Holiday / stalled-feed guard: identical spots to the previous scheduled scan => don't message.
   const spots = Object.fromEntries(rows.filter((r) => r.spot).map((r) => [r.symbol, r.spot]));
   const frozen = opts.scheduled && Object.keys(spots).length > 0 && JSON.stringify(spots) === JSON.stringify(state.lastSpots ?? {});
-  await store.patchState(userId, { claudeCache, sent, lastSpots: spots, ...(opts.scheduled ? { lastScanAt: Date.now() } : {}) });
-
   const fresh = rows.filter((r) => r.status === "🆕 NEW" || r.status === "🔄 FLIPPED");
   if (opts.send && telegramConfigured() && !frozen) {
     if (!(sc.quiet && opts.scheduled && !fresh.length)) await sendTelegram(await digest(userId, rows, late, sc, now));
-    for (const r of fresh) await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "") + recoMessage(r.plan!, r.claudeObj ?? null));
+    // Full recommendations honour the "Send scan recommendations" setting. A signal counts as sent
+    // (and is muted for repeatMin) only once its message was actually delivered.
+    if (settings.telegram.sendRecos) {
+      for (const r of fresh) {
+        const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "") + recoMessage(r.plan!, r.claudeObj ?? null));
+        if (res.ok && r.sigKey) sent[`${r.symbol}|${r.style}`] = { at: Date.now(), key: r.sigKey };
+      }
+    }
   }
+  await store.patchState(userId, { claudeCache, sent, lastSpots: spots, ...(opts.scheduled ? { lastScanAt: Date.now() } : {}) });
   const publicRows: ScanRow[] = rows.map((r) => {
     const copy = { ...r };
     delete copy.plan;
     delete copy.claudeObj;
+    delete copy.sigKey;
     return copy;
   });
   return { rows: publicRows, frozen };

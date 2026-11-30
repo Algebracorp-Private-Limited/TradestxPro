@@ -19,7 +19,19 @@ export type StoredPosition = Position & {
 };
 
 type Row = Record<string, unknown>;
-const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+/** JSONB column as an object (also accepts a value that was stored as a JSON string). */
+function obj<T>(v: unknown): T | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "string") {
+    try {
+      return JSON.parse(v) as T;
+    } catch {
+      return null;
+    }
+  }
+  return v as T;
+}
+const num =(v: unknown) => (v === null || v === undefined ? null : Number(v));
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v === null || v === undefined ? null : String(v));
 
 const COLS = `id, symbol, expiry::text AS expiry, strike, opt_right, qty, style, entry_price, entry_time, stop_loss, initial_sl, target1, target2,
@@ -33,11 +45,11 @@ function toPos(r: Row): StoredPosition {
     stopLoss: Number(r.stop_loss), initialSl: Number(r.initial_sl), target1: Number(r.target1), target2: Number(r.target2),
     underlyingStop: num(r.underlying_stop), status: r.status as "OPEN" | "CLOSED", hwm: num(r.hwm), t1Hit: Boolean(r.t1_hit),
     lastLtp: num(r.last_ltp), lastSpot: num(r.last_spot), lastIv: num(r.last_iv), entryIv: num(r.entry_iv),
-    entryCtx: (r.entry_ctx as Position["entryCtx"]) ?? null,
+    entryCtx: obj<Position["entryCtx"]>(r.entry_ctx),
     flatSince: r.flat_since instanceof Date ? r.flat_since.getTime() : null,
     exitPrice: num(r.exit_price), exitTime: iso(r.exit_time), notes: String(r.notes ?? ""),
-    advice: (r.advice as StoredPosition["advice"]) ?? null, alerted: (r.alerted as Record<string, number>) ?? {},
-    lastLlm: (r.last_llm as StoredPosition["lastLlm"]) ?? null, lastLlmAt: iso(r.last_llm_at), lastUpdate: iso(r.last_update), createdAt: iso(r.created_at)!,
+    advice: obj<StoredPosition["advice"]>(r.advice), alerted: obj<Record<string, number>>(r.alerted) ?? {},
+    lastLlm: obj<StoredPosition["lastLlm"]>(r.last_llm), lastLlmAt: iso(r.last_llm_at), lastUpdate: iso(r.last_update), createdAt: iso(r.created_at)!,
   };
 }
 
@@ -92,7 +104,9 @@ export async function updatePosition(userId: number, id: number, fields: Partial
     if (JSON_COLS.has(col)) val = v === null ? null : JSON.stringify(v);
     else if (k === "flatSince" || k === "lastLlmAt" || k === "lastUpdate" || k === "exitTime") val = v === null ? null : new Date(v as string | number);
     vals.push(val);
-    sets.push(`${col} = $${vals.length}${JSON_COLS.has(col) ? "::jsonb" : ""}`);
+    // JSON goes in as text and is parsed by Postgres: a bare ::jsonb parameter makes the driver
+    // JSON-encode the already-stringified value again (stored as a JSON string, not an object).
+    sets.push(`${col} = $${vals.length}${JSON_COLS.has(col) ? "::text::jsonb" : ""}`);
   }
   vals.push(userId, id);
   await sql.unsafe(`UPDATE agent_positions SET ${sets.join(", ")} WHERE user_id = $${vals.length - 1} AND id = $${vals.length}`, vals as never[]);

@@ -303,6 +303,7 @@ function PositionsTab({ prefill, active }: { prefill: Prefill | null; active: bo
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const load = useCallback(() => api<{ positions: StoredPosition[] }>("/api/agent/positions").then((d) => setPositions(d.positions)).catch((e) => setErr(e.message)), []);
   useEffect(() => {
@@ -323,16 +324,19 @@ function PositionsTab({ prefill, active }: { prefill: Prefill | null; active: bo
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErr(""); setNote("");
-    const fd = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const form = e.currentTarget; // React clears currentTarget once the handler awaits
+    if (saving) return;
+    setErr(""); setNote(""); setSaving(true);
+    const fd = Object.fromEntries(new FormData(form)) as Record<string, string>;
     try {
       const r = await post<{ position: StoredPosition; warning?: string }>("/api/agent/positions", fd);
       setNote(`Monitoring #${r.position.id} ${r.position.symbol} ${r.position.strike} ${r.position.right}.${r.warning ? ` ⚠️ ${r.warning}` : ""}`);
-      e.currentTarget.reset();
+      form.reset();
       load();
     } catch (x) {
       setErr((x as Error).message);
     }
+    setSaving(false);
   };
   const act = async (id: number, body: Record<string, unknown>) => {
     setBusyId(id); setErr("");
@@ -365,7 +369,7 @@ function PositionsTab({ prefill, active }: { prefill: Prefill | null; active: bo
           {[["stopLoss", "Stop loss"], ["target1", "Target 1"], ["target2", "Target 2"], ["underlyingStop", "Spot invalidation"]].map(([n, l]) => (
             <label key={n} className="text-xs text-muted">{l} <span className="opacity-70">(optional)</span><input name={n} type="number" step="any" className={input} /></label>
           ))}
-          <button className={primary} type="submit">Start monitoring</button>
+          <button className={primary} type="submit" disabled={saving}>{saving ? "Saving…" : "Start monitoring"}</button>
         </form>
         {note && <p className="mt-3 text-sm text-up">{note}</p>}
         {err && <p role="alert" className="mt-3 text-sm text-down">{err}</p>}
