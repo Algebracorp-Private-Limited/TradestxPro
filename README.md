@@ -12,6 +12,8 @@ Built in phases per the *TradestXPro Master Blueprint & SOP* (v1.0).
 
 **Algo trading waitlist:** `/algo-trading` explains algo trading with worked XScript strategy examples and collects interest. Admins (`ADMIN_EMAILS`) see counts and a CSV export at `/admin/waitlist`.
 
+**Options Agent (admins only):** `/agent` analyses live option chains, recommends option buys with a payoff chart, breakevens and a Greeks explanation, monitors positions you log, and sends Telegram alerts and a 15-minute market scan. Setup: [docs/options-agent.md](docs/options-agent.md).
+
 **In progress:** P2 Market data. Done so far: the instrument master (NSE/BSE equities, NFO/BFO futures and options) loaded daily from ICICI Direct's public security master, instrument search, instrument pages, an F&O contract explorer with an option-chain grid, and per-user watchlists. No prices are shown until a licensed feed or the Breeze relay is connected.
 
 ## Stack

@@ -304,4 +304,59 @@ CREATE TABLE IF NOT EXISTS watch_items (
   created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, section, exchange, key)
 );
+
+-- Options Agent (admin-only): tracked option buys, their alerts, and per-user agent settings/state.
+CREATE TABLE IF NOT EXISTS agent_positions (
+  id                 BIGSERIAL PRIMARY KEY,
+  user_id            BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  symbol             TEXT        NOT NULL,
+  expiry             DATE        NOT NULL,
+  strike             DOUBLE PRECISION NOT NULL,
+  opt_right          TEXT        NOT NULL CHECK (opt_right IN ('CE', 'PE')),
+  qty                INTEGER     NOT NULL,
+  style              TEXT        NOT NULL CHECK (style IN ('intraday', 'positional')),
+  entry_price        DOUBLE PRECISION NOT NULL,
+  entry_time         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  stop_loss          DOUBLE PRECISION NOT NULL,
+  initial_sl         DOUBLE PRECISION NOT NULL,
+  target1            DOUBLE PRECISION NOT NULL,
+  target2            DOUBLE PRECISION NOT NULL,
+  underlying_stop    DOUBLE PRECISION,
+  status             TEXT        NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+  hwm                DOUBLE PRECISION,
+  t1_hit             BOOLEAN     NOT NULL DEFAULT false,
+  last_ltp           DOUBLE PRECISION,
+  last_spot          DOUBLE PRECISION,
+  last_iv            DOUBLE PRECISION,
+  last_update        TIMESTAMPTZ,
+  entry_iv           DOUBLE PRECISION,
+  entry_ctx          JSONB,
+  exit_price         DOUBLE PRECISION,
+  exit_time          TIMESTAMPTZ,
+  notes              TEXT        NOT NULL DEFAULT '',
+  advice             JSONB,
+  alerted            JSONB       NOT NULL DEFAULT '{}'::jsonb,
+  last_llm           JSONB,
+  last_llm_at        TIMESTAMPTZ,
+  flat_since         TIMESTAMPTZ,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_positions_user_status ON agent_positions (user_id, status);
+
+CREATE TABLE IF NOT EXISTS agent_alerts (
+  id                 BIGSERIAL PRIMARY KEY,
+  user_id            BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  position_id        BIGINT,
+  ts                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  level              TEXT        NOT NULL,
+  code               TEXT        NOT NULL,
+  message            TEXT        NOT NULL
+);
+CREATE INDEX IF NOT EXISTS agent_alerts_user_id ON agent_alerts (user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS agent_settings (
+  user_id            BIGINT      PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  settings           JSONB       NOT NULL DEFAULT '{}'::jsonb,
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;

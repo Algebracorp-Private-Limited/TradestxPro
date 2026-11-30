@@ -1,0 +1,81 @@
+# Options Agent (admin only)
+
+A private option-buying assistant at **`/agent`**. Only emails listed in `ADMIN_EMAILS` see it. Everyone else gets "not found", and the agent's APIs return 404 to them.
+
+What it does:
+
+- **Analyse.** Reads the live option chain from your connected broker (ICICI Breeze or Dhan, the same connection as the Options page). It scores OI, change in OI, PCR, max pain, IV and Greeks, plus spot trend (EMA/RSI/VWAP), and builds a buy plan with entry zone, stop loss, two targets, a spot invalidation level and a time exit. Claude then reviews the plan (TAKE / WAIT / AVOID).
+- **Trade math.** For each pick it shows a payoff chart (P&L now, at your exit time and at expiry) and two breakevens (at expiry, and at your exit time after decay). It also shows max loss per lot, the four Greeks explained for that trade, where the profit comes from (delta, gamma, theta, vega), and scenario and IV tables.
+- **Monitor.** Log "I bought" (on the page or from Telegram). Every minute in market hours it checks the position:
+  - stop loss, spot invalidation and targets (Target 1 → book half and move the stop to cost)
+  - a trailing stop
+  - the intraday square-off at 15:10, or the positional pre-expiry exit
+  - stagnation (time decay), IV crush, OI walls unwinding, PCR shifts and trend flips
+  - it asks Claude when a warning or exit fires (at most once every 10 minutes per position)
+- **Auto-scan.** Every 15 minutes (09:30–15:00 IST) it scans your watchlist and sends a Telegram digest, plus a full recommendation for each new or flipped signal. An unchanged signal isn't resent within an hour, and no new intraday entries are suggested after 14:30.
+- **Telegram.** Alerts, plus commands such as `/bought NIFTY 25900 CE @70 qty 75`, `/positions`, `/exit 3 82.5`, `/sl 3 65`, `/ask 3`, `/analyse NIFTY`, `/scan`, `/watch`, `/every`, `/undo` and `/help`.
+
+It never places orders.
+
+## One-time setup
+
+### 1. Environment variables (Vercel → Project → Settings → Environment Variables)
+
+| Variable | Value |
+|---|---|
+| `ADMIN_EMAILS` | Your login email (already used for the admin pages) |
+| `ANTHROPIC_API_KEY` | Already set if AI Intelligence works |
+| `CRON_SECRET` | Any long random string (e.g. from a password generator) |
+| `TELEGRAM_BOT_TOKEN` | From Telegram: message **@BotFather**, send `/newbot` |
+| `TELEGRAM_WEBHOOK_SECRET` | Another long random string (letters, digits, `_` and `-` only) |
+| `TELEGRAM_CHAT_ID` | Fill in at step 3 |
+| `AGENT_OWNER_EMAIL` | Optional; defaults to the first `ADMIN_EMAILS` entry |
+
+Redeploy after changing variables. The database tables (`agent_positions`, `agent_alerts`, `agent_settings`) are created automatically on first use.
+
+### 2. Broker
+
+Connect **ICICI Direct** (or Dhan) on the **Brokers** page. It's the same connection the Options page uses, so no separate app or key is needed. The broker session expires daily, so log in once each trading morning. The agent says "No live option prices" when the session has expired.
+
+### 3. Telegram
+
+1. Open **/agent → Alerts & setup** and click **Connect Telegram commands (webhook)**.
+2. Send `/start` to your bot. While `TELEGRAM_CHAT_ID` is empty, the bot replies with your chat ID.
+3. Add `TELEGRAM_CHAT_ID=<that number>` in Vercel and redeploy.
+4. Click **Send test message**. From now on the bot answers **only** that chat.
+
+### 4. Scheduler (cron-job.org, free)
+
+The Vercel Hobby plan only runs crons once a day, so an external scheduler calls the agent every minute:
+
+1. Create a free account at **cron-job.org** → **Create cronjob**.
+2. **URL:** `https://<your-site>/api/cron/agent`
+3. **Schedule:** custom, every minute, **Monday–Friday**, hours **9–15**, time zone **Asia/Kolkata**. The agent ignores calls outside 09:15–15:32 IST anyway.
+4. **Advanced → Headers:** add `Authorization` = `Bearer <your CRON_SECRET>`.
+5. Save, then **Test run**: the response should be `{"ok":true,...}`. Within a minute, "Scheduler: x min ago" on `/agent` turns green.
+
+The endpoint refuses calls without the secret, and it holds a lock so overlapping calls never double-send alerts.
+
+## Costs
+
+Vercel (Hobby), cron-job.org, Telegram and Breeze cost nothing extra. Claude is pay-per-use: about ₹3–5 per review on `claude-opus-5-5`.
+- Scans ask Claude only when the rules find a signal, and reuse the review while the setup is unchanged ("Claude in scans: only on signals").
+- Position alerts ask Claude at most once per scheduler run.
+- Set `AGENT_MODEL=claude-sonnet-5-5` to roughly halve the cost.
+
+## How it's built
+
+| Path | What |
+|---|---|
+| `lib/agent/engine.ts` | Chain metrics, technicals, bias score, contract choice, plan (pure, tested) |
+| `lib/agent/payoff.ts` | Trade math: breakevens, curves, scenarios, Greeks explanations (pure, tested) |
+| `lib/agent/rules.ts` | Exit / trail / warning rules for open positions (pure, tested) |
+| `lib/agent/commands.ts` | Telegram `/bought` parser (pure, tested) |
+| `lib/agent/service.ts` | Live data (`getOptionChain`, `getBars`), analysis, monitoring, scan, alerts, scheduler |
+| `lib/agent/llm.ts` | Claude review: structured JSON, server-side refusal fallback |
+| `lib/agent/bot.ts` | Telegram commands and webhook registration |
+| `lib/agent/store.ts` | Positions, alerts, settings (`agent_*` tables in `lib/schema.ts`) |
+| `app/(terminal)/agent`, `components/agent/*` | The admin page |
+| `app/api/agent/*`, `app/api/cron/agent` | APIs (admin-only), Telegram webhook, scheduler |
+
+Tests: `tests/agent.test.ts` (`npm test`).

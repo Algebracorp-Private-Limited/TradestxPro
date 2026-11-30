@@ -9,6 +9,7 @@ import { BrokerBanner } from "@/components/broker-banner";
 import { TickerBar } from "@/components/ticker-bar";
 import { Suspense } from "react";
 import { getSessionUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function TerminalLayout({ children }: { children: React.Rea
       <TickerBar />
       <BrokerBanner userId={user.id} />
       <div className="flex flex-1">
-        <TerminalNav />
+        <TerminalNav admin={isAdmin(user)} />
         <main className="min-w-0 flex-1 space-y-6 p-4 pb-24 sm:p-6 lg:pb-6">{children}</main>
         <Suspense>
           <MarketPanel />
