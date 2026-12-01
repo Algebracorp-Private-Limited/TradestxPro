@@ -196,7 +196,8 @@ export function EquityAI() {
           )}
           <SetupDetail s={res.setup} provenance={res.provenance} />
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            {res.setup.entry && res.setup.stop && <button onClick={trackPlan} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5">Track this plan (paper)</button>}
+            {/* Tracking recomputes the plan from current data, so archived snapshots must be re-analysed first. */}
+            {!res.archived && res.setup.entry && res.setup.stop && <button onClick={trackPlan} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5">Track this plan (paper)</button>}
             {!res.archived && <button onClick={saveToArchive} disabled={!res.analysisId} title={res.analysisId ? "" : "This analysis was not stored, so it can't be archived"} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5 disabled:opacity-50">Save to archive</button>}
             {res.archived && <button onClick={() => deleteArchived(res.archived!.id)} className="rounded-md border border-down/50 px-3 py-1.5 text-down hover:bg-down/10">Delete from archive</button>}
             {saveMsg && <span className="text-muted">{saveMsg}</span>}
