@@ -289,8 +289,12 @@ export async function buyStock(userId: number, inp: BuyInput): Promise<{ holding
   const t1 = inp.target1 ?? d.target1;
   const t2 = inp.target2 ?? Math.max(d.target2, t1);
   if (!(stop < price && price < t1 && t1 <= t2)) throw new Error("Levels must satisfy stop-loss < buy price < target 1 ≤ target 2.");
-  const nifty = (await dailyBars(sql, NIFTY, 1)).value.at(-1)?.c ?? null;
   const entryDate = inp.entryDate && /^\d{4}-\d{2}-\d{2}$/.test(inp.entryDate) ? inp.entryDate : istDate(new Date());
+  // NIFTY close on (or just before) the buy date, so "lagging the NIFTY" compares like with like.
+  // Unknown if our history doesn't reach back that far (then that check is skipped).
+  const [ix] = await sql<{ c: number }[]>`
+    SELECT c FROM candles WHERE series = ${NIFTY} AND d <= ${entryDate} AND d >= ${entryDate}::date - 7 ORDER BY d DESC LIMIT 1`;
+  const nifty = ix?.c ?? null;
   const [r] = await sql<Row[]>`
     INSERT INTO agent_stock_positions (user_id, symbol, qty, entry_price, entry_date, horizon, stop_loss, initial_sl, target1, target2, hwm, notes, entry_index)
     VALUES (${userId}, ${symbol}, ${inp.qty}, ${price}, ${entryDate}, ${horizon}, ${stop}, ${stop}, ${t1}, ${t2}, ${price}, ${inp.notes ?? ""}, ${nifty})
