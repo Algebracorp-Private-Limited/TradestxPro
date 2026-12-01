@@ -202,7 +202,7 @@ const sp = (a: number | null, b: number | null) => {
 export type Check = { id: string; label: string; met: boolean | null; detail: string };
 
 /** The common technical conditions for a long (buy) entry, checked against this stock's readings. */
-export function buyChecklist(evidence: Ev[], rewardRisk: number | null | undefined): { checks: Check[]; met: number; known: number; verdict: string } {
+export function buyChecklist(evidence: Ev[], rewardRisk: number | null | undefined, engine?: { status?: string; reasonsToAvoid?: string[] }): { checks: Check[]; met: number; known: number; verdict: string } {
   const r = readings(evidence);
   const c = (id: string, label: string, met: boolean | null, detail: string): Check => ({ id, label, met, detail });
   const near20 = pctDiff(r.close, r.ema20);
@@ -219,7 +219,9 @@ export function buyChecklist(evidence: Ev[], rewardRisk: number | null | undefin
   const known = checks.filter((x) => x.met !== null).length;
   const met = checks.filter((x) => x.met === true).length;
   const core = ["lt-trend", "mt-trend"].every((id) => checks.find((x) => x.id === id)?.met);
-  const verdict = !core ? "Trend conditions are not in place: no buy setup yet. Keep it on the watchlist." : met >= 6 ? "Most buy conditions are met: a valid setup if the entry confirmation happens." : "The trend is up but the entry conditions are incomplete: wait for a pullback or a breakout with volume.";
+  // The engine's own rejection (liquidity, position size, data, downtrend…) always wins over the checklist.
+  const rejected = engine?.status && ["AVOID", "NO TRADE", "INSUFFICIENT DATA"].includes(engine.status);
+  const verdict = rejected ? `The engine rates this ${engine!.status}${engine!.reasonsToAvoid?.length ? ` (${engine!.reasonsToAvoid[0]})` : ""}: not a buy, whatever the checklist shows.` : !core ? "Trend conditions are not in place: no buy setup yet. Keep it on the watchlist." : met >= 6 ? "Most buy conditions are met: a valid setup if the entry confirmation happens." : "The trend is up but the entry conditions are incomplete: wait for a pullback or a breakout with volume.";
   return { checks, met, known, verdict };
 }
 

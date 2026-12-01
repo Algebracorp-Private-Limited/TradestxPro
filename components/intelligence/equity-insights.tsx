@@ -37,7 +37,7 @@ export function EquityInsights({ s }: { s: SetupView }) {
     return [...(s.regime?.evidence ?? []), ...s.evidence].filter((e) => !seen.has(e.id) && seen.add(e.id));
   }, [s]);
   const tiles = useMemo(() => explainEvidence(evidence), [evidence]);
-  const check = useMemo(() => buyChecklist(evidence, s.rewardRisk), [evidence, s.rewardRisk]);
+  const check = useMemo(() => buyChecklist(evidence, s.rewardRisk, { status: s.status, reasonsToAvoid: s.reasonsToAvoid }), [evidence, s.rewardRisk, s.status, s.reasonsToAvoid]);
   return (
     <div className="space-y-4">
       <ResearchChart s={s} />
@@ -119,10 +119,12 @@ function ResearchChart({ s }: { s: SetupView }) {
       .catch(() => live && setErr({ sym: s.symbol, msg: "Network error loading the chart." }));
     return () => { live = false; };
   }, [s.symbol]);
-  const bars = data?.sym === s.symbol ? data.bars : null;
+  // Draw the history up to the analysis date, so an archived analysis isn't shown on today's prices.
+  const cutoff = s.asOf ? Date.parse(`${s.asOf.slice(0, 10)}T23:59:59Z`) / 1000 : null;
+  const bars = data?.sym === s.symbol ? (cutoff ? data.bars.filter((b) => b.t <= cutoff) : data.bars) : null;
   const full = `/charts?symbol=${encodeURIComponent(`NSE:${s.symbol}`)}`;
   return (
-    <Card title={`${s.symbol} price chart`} right={
+    <Card title={`${s.symbol} price chart${s.asOf ? ` (as of ${s.asOf.slice(0, 10)})` : ""}`} right={
       <div className="flex flex-wrap items-center gap-1 text-xs">
         {(Object.keys(RANGES) as (keyof typeof RANGES)[]).map((k) => (
           <button key={k} onClick={() => setRange(k)} className={`rounded-md border px-2 py-0.5 ${range === k ? "border-accent text-accent" : "border-line"}`}>{k}</button>

@@ -38,3 +38,14 @@ test("buy checklist: long-term trend ok, but no medium-term trend, weak ADX, no 
   assert.deepEqual(m, { "lt-trend": true, "mt-trend": false, adx: false, rsi: false, "not-extended": true, volume: true, trigger: false, rr: true });
   assert.match(b.verdict, /no buy setup yet/);
 });
+
+test("the engine's rejection overrides the checklist verdict", () => {
+  const bullish = [
+    { id: "ma-alignment", label: "Moving averages", detail: "Close 110 vs EMA20 108, EMA50 104, EMA200 95; EMA50 slope 1.2% over 10 bars." },
+    { id: "adx", label: "ADX(14)", detail: "ADX 28 (+DI 30, −DI 12): trending." },
+    { id: "momentum", label: "Momentum", detail: "20-bar rate of change 5%, RSI(14) 62." },
+    { id: "volume", label: "Relative volume", detail: "Latest volume 1.8× its 20-bar average; median daily traded value ₹1.2 crore." },
+  ];
+  assert.match(buyChecklist(bullish, 2).verdict, /valid setup/);
+  assert.match(buyChecklist(bullish, 2, { status: "AVOID", reasonsToAvoid: ["liquidity below the minimum"] }).verdict, /AVOID \(liquidity below the minimum\): not a buy/);
+});
