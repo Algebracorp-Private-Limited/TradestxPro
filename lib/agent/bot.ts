@@ -1,11 +1,13 @@
 import "server-only";
 import { getOptionChain } from "../options/chain";
-import { ParseError, parseBought } from "./commands.ts";
+import { ParseError, parseBought, parseExpiry } from "./commands.ts";
 import { STYLES, type Style } from "./engine.ts";
 import { istDate } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError } from "./llm";
-import { actionable, analyse, askClaude, closePosition, nextSlotLabel, openPosition, recoMessage, runScan } from "./service";
+import { actionable, analyse, askClaude, closePosition, nextSlotLabel, openPosition, recoMessage, runScanNow } from "./service";
+import { getUniverse } from "./universe";
+import { resolveSelection, scanEstimate, scanRunState } from "./scanplan.ts";
 import { esc, tgApi } from "./telegram";
 
 // Telegram commands for the Options Agent. Only TELEGRAM_CHAT_ID is answered (checked in the webhook).
@@ -30,20 +32,27 @@ export const HELP = `<b>Options Agent commands</b>
 
 <b>Analyse &amp; scan</b>
 /analyse NIFTY – recommendation (add <i>pos</i> for positional)
-/scan – scan the watchlist now · /scan on · /scan off
-/watch NIFTY,BANKNIFTY,RELIANCE – set the watchlist
-/every 30 – scan interval (minutes)
-/status – status`;
+/scan – scan your selection now · /scan NIFTY RELIANCE – just those
+/scan sector Information Technology – a whole sector
+/scan on · /scan off – start / stop the scheduled scans
+/pause 10dec – no scans (no Claude cost) until that date · /resume
+/sectors – F&amp;O sectors · /watch – show the scan selection
+/watch NIFTY,RELIANCE – set indices + stocks · /watch +sector Automobile · /watch -sector Automobile
+/alerts 85 – only alert trade ideas with conviction ≥ 85
+/every 30 – scan interval (minutes) · /status – status`;
 
 export const MENU = [
   ["bought", "Log a buy: /bought NIFTY 25900 CE @70 qty 75"], ["positions", "Open positions and P&L"], ["exit", "Log exit: /exit <id> [price]"],
   ["sl", "Change SL: /sl <id> <price>"], ["target", "Change targets: /target <id> <t1> [t2]"], ["ask", "Ask Claude: /ask <id>"],
-  ["analyse", "Recommendation: /analyse NIFTY [pos]"], ["scan", "Scan now, or /scan on | off"], ["watch", "Watchlist: /watch NIFTY,BANKNIFTY"],
+  ["analyse", "Recommendation: /analyse NIFTY [pos]"], ["scan", "Scan now, /scan sector <name>, /scan on | off"], ["pause", "Pause scans until a date: /pause 10dec"],
+  ["resume", "Resume scans"], ["sectors", "F&O sectors"], ["watch", "Scan selection"], ["alerts", "Min conviction: /alerts 85"],
   ["every", "Scan interval: /every 15"], ["undo", "Delete last logged position"], ["status", "Status"], ["help", "All commands"],
 ].map(([command, description]) => ({ command, description }));
 
 /** Commands that can take 30-60 s (Claude); the webhook answers Telegram first and runs these afterwards. */
 export const SLOW = new Set(["analyse", "analyze", "a", "ask", "scan"]);
+/** Scan sub-commands that are instant (no slow path needed). */
+export const isQuickScan = (args: string[]) => ["on", "start", "off", "stop"].includes((args[0] ?? "").toLowerCase());
 
 const n = (s: string | undefined, what: string) => {
   const v = Number(String(s ?? "").replace(/[#₹,]/g, ""));
@@ -176,21 +185,74 @@ export async function handleCommand(userId: number, text: string): Promise<strin
       }
       case "scan": {
         const s = await store.getSettings(userId);
-        if (args[0] && /^(on|off)$/i.test(args[0])) {
-          const enabled = args[0].toLowerCase() === "on";
-          await store.saveConfig(userId, { scan: { ...s.scan, enabled } });
-          return enabled ? `✅ Auto-scan ON: ${s.scan.symbols.join(", ")} every ${s.scan.interval} min. Next ${nextSlotLabel(s.scan)}` : "⏹ Auto-scan OFF. /scan on to resume.";
+        const a0 = (args[0] ?? "").toLowerCase();
+        if (["on", "start", "off", "stop"].includes(a0)) {
+          const enabled = a0 === "on" || a0 === "start";
+          await store.saveConfig(userId, { scan: { ...s.scan, enabled, pausedUntil: null } });
+          if (!enabled) await store.patchState(userId, { scanJob: null });
+          return enabled ? `▶️ Scans started: every ${s.scan.interval} min. Next ${nextSlotLabel({ ...s.scan, enabled, pausedUntil: null })}.` : "⏹ Scans stopped. No scans (and no Claude cost) until /scan on. Open positions are still monitored.";
         }
-        await runScan(userId, { scheduled: false, send: true });
-        return null; // the scan sends its own digest
+        let symbols: string[] | undefined;
+        if (a0 === "sector") {
+          const want = args.slice(1).join(" ").toLowerCase();
+          const sec = (await getUniverse()).sectors.find((x) => x.sector.toLowerCase().startsWith(want) || x.sector.toLowerCase().includes(want));
+          if (!want || !sec) throw new ParseError("Which sector? See /sectors");
+          symbols = sec.stocks.map((x) => x.symbol);
+        } else if (args.length) symbols = args.join(",").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+        const r = await runScanNow(userId, { send: true, symbols });
+        return r.done ? null : `⏳ Scanned ${r.total - (r.remaining ?? 0)}/${r.total}. The rest continues on the scheduler (market hours); results arrive here when done.`;
+      }
+      case "pause": {
+        const s = await store.getSettings(userId);
+        const today = istDate(new Date());
+        const until = args[0] ? parseExpiry(args[0], today) : today;
+        if (until < today) throw new ParseError("Pick a date from today onwards, e.g. /pause 10dec");
+        await store.saveConfig(userId, { scan: { ...s.scan, enabled: true, pausedUntil: until } });
+        await store.patchState(userId, { scanJob: null });
+        return `⏸ Scans paused through ${until} (no Claude cost). They resume automatically the next trading day, or /resume now. Open positions are still monitored.`;
+      }
+      case "resume": {
+        const s = await store.getSettings(userId);
+        const scan = { ...s.scan, enabled: true, pausedUntil: null };
+        await store.saveConfig(userId, { scan });
+        return `▶️ Scans resumed. Next ${nextSlotLabel(scan)}.`;
+      }
+      case "sectors": {
+        const u = await getUniverse();
+        return `<b>F&amp;O sectors</b> (${u.sectors.reduce((a, x) => a + x.stocks.length, 0)} stocks)\n` + u.sectors.map((x) => `• ${esc(x.sector)} (${x.stocks.length})`).join("\n") +
+          `\n\nIndex options: ${u.indices.map((i) => i.symbol).join(", ")}\nScan one: /scan sector Automobile · add to the selection: /watch +sector Automobile`;
       }
       case "watch": {
         const s = await store.getSettings(userId);
-        if (!args.length) return `Watchlist: ${s.scan.symbols.join(", ")}. Change: /watch NIFTY,BANKNIFTY,RELIANCE`;
-        const symbols = args.join(",").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
-        if (symbols.length > 10) throw new ParseError("Max 10 symbols.");
-        await store.saveConfig(userId, { scan: { ...s.scan, symbols } });
-        return `👀 Watchlist: ${symbols.join(", ")}`;
+        const u = await getUniverse();
+        const scan = { ...s.scan };
+        const sign = args[0]?.toLowerCase();
+        if (sign === "+sector" || sign === "-sector") {
+          const want = args.slice(1).join(" ").toLowerCase();
+          const sec = u.sectors.find((x) => x.sector.toLowerCase().startsWith(want) || x.sector.toLowerCase().includes(want));
+          if (!want || !sec) throw new ParseError("Which sector? See /sectors");
+          scan.sectors = sign === "+sector" ? [...new Set([...scan.sectors, sec.sector])] : scan.sectors.filter((x) => x !== sec.sector);
+        } else if (args.length) {
+          const idx = new Set(u.indices.map((i) => i.symbol));
+          const syms = args.join(",").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+          scan.indices = syms.filter((x) => idx.has(x));
+          scan.stocks = syms.filter((x) => !idx.has(x));
+        }
+        const count = resolveSelection(scan, u).length;
+        if (args.length) {
+          if (!count) throw new ParseError("That selects nothing. Use F&O symbols or /sectors names.");
+          if (count > 120) throw new ParseError(`That selects ${count} symbols; the limit is 120.`);
+          await store.saveConfig(userId, { scan });
+        }
+        const est = scanEstimate(count, scan.styles.length);
+        return `👀 <b>Scan selection</b> (${count} symbols, ~${est.minutes} min per scan)\nIndices: ${scan.indices.join(", ") || "–"}\nSectors: ${scan.sectors.map(esc).join(", ") || "–"}\nStocks: ${scan.stocks.join(", ") || "–"}`;
+      }
+      case "alerts": {
+        const s = await store.getSettings(userId);
+        if (!args[0]) return `Trade alerts for conviction ≥ ${s.telegram.minConviction} (intraday ${s.telegram.newIntraday ? "on" : "off"}, positional ${s.telegram.newPositional ? "on" : "off"}). Exits ${s.telegram.exits ? "on" : "off"}, warnings ${s.telegram.warnings ? "on" : "off"}. Change: /alerts 85`;
+        const minConviction = Math.min(100, Math.max(0, Math.round(n(args[0], "a number 0-100, e.g. /alerts 85"))));
+        await store.saveConfig(userId, { telegram: { ...s.telegram, minConviction } });
+        return `🎯 Trade ideas alerted at conviction ≥ ${minConviction}.${minConviction >= 90 ? " At 90+ expect very few alerts: it needs strong rules and high Claude confidence together." : ""}`;
       }
       case "every": {
         const s = await store.getSettings(userId);
@@ -202,7 +264,9 @@ export async function handleCommand(userId: number, text: string): Promise<strin
         const s = await store.getSettings(userId);
         const open = await store.listPositions(userId, "OPEN");
         const last = s.state.lastCron ? `${Math.round((Date.now() - s.state.lastCron.at) / 60_000)} min ago` : "never";
-        return `Claude: ${claudeConfigured() ? "✅ on" : "❌ no key"}\nScheduler last ran: ${last}\nOpen positions: ${open.length}\nAuto-scan: ${s.scan.enabled ? `every ${s.scan.interval} min · ${s.scan.symbols.join(", ")} · next ${nextSlotLabel(s.scan)}` : "off (/scan on)"}`;
+        const rs = scanRunState(s.scan, istDate(new Date()));
+        const count = resolveSelection(s.scan, await getUniverse()).length;
+        return `Claude: ${claudeConfigured() ? "✅ on" : "❌ no key"}\nScheduler last ran: ${last}\nOpen positions: ${open.length}\nScans: <b>${esc(rs.label)}</b> · ${count} symbols every ${s.scan.interval} min · next ${nextSlotLabel(s.scan)}\nTrade alerts: conviction ≥ ${s.telegram.minConviction}`;
       }
       default:
         return `Unknown command ${esc(head)}. Send /help`;

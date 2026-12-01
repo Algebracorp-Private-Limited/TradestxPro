@@ -134,9 +134,46 @@ export async function listAlerts(userId: number, limit = 100): Promise<AlertRow[
 }
 
 // ------------------------------------------------------------------ settings + scanner state
+export type ScanSettings = {
+  enabled: boolean; // Start / Stop
+  pausedUntil: string | null; // IST date; paused through that day, resumes automatically after
+  indices: string[];
+  sectors: string[];
+  stocks: string[];
+  styles: Style[];
+  interval: number;
+  quiet: boolean;
+  llm: "on_signal" | "always" | "never";
+  maxClaude: number; // Claude reviews per scan (cost cap)
+  start: string;
+  end: string;
+  intradayCutoff: string;
+  repeatMin: number;
+};
+export type TelegramSettings = {
+  newIntraday: boolean; // new intraday trade ideas at/above minConviction
+  newPositional: boolean; // new positional trade ideas at/above minConviction
+  minConviction: number; // 0-100, see lib/agent/scanplan.ts conviction()
+  digest: boolean; // the market digest after each scan
+  exits: boolean; // exit signals on your open positions
+  warnings: boolean; // warnings / trailing-SL / T1 on your open positions
+  info: boolean; // tracking started / closed confirmations
+};
+
+export type ScanJob = {
+  id: number;
+  scheduled: boolean;
+  send: boolean;
+  queue: { sym: string; style: Style }[];
+  total: number;
+  rows: unknown[];
+  claudeUsed: number;
+  startedAt: number;
+};
+
 export type AgentSettings = {
-  scan: { enabled: boolean; symbols: string[]; styles: Style[]; interval: number; quiet: boolean; llm: "on_signal" | "always" | "never"; start: string; end: string; intradayCutoff: string; repeatMin: number };
-  telegram: { minLevel: Level; sendRecos: boolean };
+  scan: ScanSettings;
+  telegram: TelegramSettings;
   monitor: { autoClaude: boolean };
   state: {
     lastScanAt?: number;
@@ -145,25 +182,50 @@ export type AgentSettings = {
     claudeCache?: Record<string, { at: number; ruleKey: string; review: unknown }>;
     lastLogged?: { id: number; at: number };
     lastCron?: { at: number; note: string };
+    scanJob?: ScanJob | null;
+    lastScanResult?: { at: number; scheduled: boolean; total: number; rows: unknown[] } | null;
   };
 };
 
 export const DEFAULT_SETTINGS: AgentSettings = {
-  scan: { enabled: true, symbols: ["NIFTY", "BANKNIFTY", "SENSEX"], styles: ["intraday"], interval: 15, quiet: false, llm: "on_signal", start: "09:30", end: "15:00", intradayCutoff: "14:30", repeatMin: 60 },
-  telegram: { minLevel: "warn", sendRecos: true },
+  scan: {
+    enabled: true, pausedUntil: null, indices: ["NIFTY", "BANKNIFTY", "SENSEX"], sectors: [], stocks: [], styles: ["intraday"],
+    interval: 15, quiet: false, llm: "on_signal", maxClaude: 5, start: "09:30", end: "15:00", intradayCutoff: "14:30", repeatMin: 60,
+  },
+  telegram: { newIntraday: true, newPositional: true, minConviction: 85, digest: true, exits: true, warnings: false, info: false },
   monitor: { autoClaude: true },
   state: {},
 };
 
+const INDEX_UNDERLYINGS = ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50", "SENSEX", "BANKEX"];
+
 export async function getSettings(userId: number): Promise<AgentSettings> {
   const sql = await db();
-  const [r] = await sql<{ settings: Partial<AgentSettings> }[]>`SELECT settings FROM agent_settings WHERE user_id = ${userId}`;
+  const [r] = await sql<{ settings: Record<string, Record<string, unknown> | undefined> }[]>`SELECT settings FROM agent_settings WHERE user_id = ${userId}`;
   const s = r?.settings ?? {};
+  const savedScan = (s.scan ?? {}) as Partial<ScanSettings> & { symbols?: string[] };
+  const scan: ScanSettings = { ...DEFAULT_SETTINGS.scan, ...savedScan };
+  // Older settings kept one flat watchlist: split it into indices and individual stocks.
+  if (Array.isArray(savedScan.symbols) && savedScan.indices === undefined) {
+    const idx = new Set(INDEX_UNDERLYINGS);
+    scan.indices = savedScan.symbols.filter((x) => idx.has(x));
+    scan.stocks = savedScan.symbols.filter((x) => !idx.has(x));
+  }
+  delete (scan as { symbols?: unknown }).symbols;
+  const savedTg = (s.telegram ?? {}) as Partial<TelegramSettings> & { minLevel?: Level; sendRecos?: boolean };
+  const telegram: TelegramSettings = { ...DEFAULT_SETTINGS.telegram, ...savedTg };
+  if (savedTg.minLevel && savedTg.warnings === undefined) {
+    telegram.warnings = savedTg.minLevel !== "exit";
+    telegram.info = savedTg.minLevel === "info";
+  }
+  if (savedTg.sendRecos === false && savedTg.newIntraday === undefined) telegram.newIntraday = telegram.newPositional = false;
+  delete (telegram as { minLevel?: unknown }).minLevel;
+  delete (telegram as { sendRecos?: unknown }).sendRecos;
   return {
-    scan: { ...DEFAULT_SETTINGS.scan, ...(s.scan ?? {}) },
-    telegram: { ...DEFAULT_SETTINGS.telegram, ...(s.telegram ?? {}) },
-    monitor: { ...DEFAULT_SETTINGS.monitor, ...(s.monitor ?? {}) },
-    state: { ...(s.state ?? {}) },
+    scan,
+    telegram,
+    monitor: { ...DEFAULT_SETTINGS.monitor, ...((s.monitor ?? {}) as Partial<AgentSettings["monitor"]>) },
+    state: { ...((s.state ?? {}) as AgentSettings["state"]) },
   };
 }
 

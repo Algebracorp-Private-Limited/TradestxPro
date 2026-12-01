@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { isDbConfigured } from "@/lib/db";
-import { HELP, SLOW, handleCommand } from "@/lib/agent/bot";
+import { HELP, SLOW, handleCommand, isQuickScan } from "@/lib/agent/bot";
 import { ownerUserId } from "@/lib/agent/store";
 import { sendTelegram } from "@/lib/agent/telegram";
 
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     const reply = await handleCommand(owner.id, text);
     if (reply) await sendTelegram(reply);
   };
-  if (SLOW.has(cmd)) {
+  if (SLOW.has(cmd) && !(cmd === "scan" && isQuickScan(text.trim().split(/\s+/).slice(1)))) {
     await sendTelegram(cmd === "scan" ? "⏳ Scanning…" : cmd === "ask" ? "⏳ Asking Claude…" : "⏳ Analysing…");
     after(run); // answer Telegram now; finish (Claude can take 30-60 s) after the response
   } else if (cmd === "help" || cmd === "start") {
