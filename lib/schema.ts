@@ -395,4 +395,22 @@ CREATE TABLE IF NOT EXISTS agent_stock_research (
   sources            JSONB       NOT NULL DEFAULT '[]'::jsonb,
   model              TEXT        NOT NULL DEFAULT ''
 );
+
+-- Equity AI research archive: analyses a user chose to keep (a copy of the stored analysis output).
+-- Deleting from the archive never touches the immutable ai_analyses audit record.
+CREATE TABLE IF NOT EXISTS research_archive (
+  id                 BIGSERIAL PRIMARY KEY,
+  user_id            BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  analysis_id        BIGINT,
+  symbol             TEXT        NOT NULL,
+  horizon            TEXT        NOT NULL,
+  status             TEXT        NOT NULL DEFAULT '',
+  note               TEXT        NOT NULL DEFAULT '',
+  output             JSONB       NOT NULL,
+  provenance         JSONB,
+  analysed_at        TIMESTAMPTZ NOT NULL,
+  saved_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS research_archive_user ON research_archive (user_id, saved_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS research_archive_user_analysis ON research_archive (user_id, analysis_id) WHERE analysis_id IS NOT NULL;
 `;
