@@ -27,6 +27,7 @@ export function EquityAI() {
   const [open, setOpen] = useState<string | null>(null);
   const stop = useRef(false);
   const req = useRef(0); // only the latest single-stock request may update the result
+  const searchAt = useRef(0); // a search pick wins over picker updates the user didn't make after it
 
   const trackPlan = () => {
     if (!res) return;
@@ -80,6 +81,7 @@ export function EquityAI() {
     } else analyzeAll(target.symbols, target.label);
   };
   const onPicker = (s: PickerSelection) => {
+    if (s.touchedAt < searchAt.current) return; // e.g. members finished loading after a search pick
     setTarget(s.symbol ? { kind: "one", symbol: s.symbol, label: s.label } : s.members.length ? { kind: "all", symbols: s.members.map((m) => m.symbol), label: s.label } : null);
   };
 
@@ -93,7 +95,7 @@ export function EquityAI() {
     <div className="space-y-4">
       <Card title="Analyse a stock, or a whole index">
         <div className="space-y-3">
-          <InstrumentSearch placeholder="Search an NSE stock — e.g. RELIANCE" onPick={(r) => setTarget({ kind: "one", symbol: r.symbol, label: r.symbol })} />
+          <InstrumentSearch placeholder="Search an NSE stock — e.g. RELIANCE" onPick={(r) => { searchAt.current = Date.now(); setTarget({ kind: "one", symbol: r.symbol, label: r.symbol }); }} />
           <div className="border-t border-line pt-3">
             <p className="mb-2 text-xs text-muted">…or browse an index (broad market or sectoral). Pick one stock, or leave <b>All stocks</b> to analyse every member.</p>
             <IndexStockPicker disabled={working} field={field} onChange={onPicker} />
