@@ -135,16 +135,31 @@ def _build() -> dict[str, IndicatorDef]:
     return out
 
 
+# Longest synthetic series used to measure a warm-up. An indicator that produces nothing within it needs
+# more history than any accepted request can hold, so the measured warm-up is this cap.
+WARMUP_PROBE_CAP = 200_000
+
+
 def _warmup(d: IndicatorDef, params: dict[str, float]) -> int:
-    """Bars before the first value of any output, measured on a synthetic series."""
-    n = int(min(6000, max([400] + [int(params[p.name]) * 4 + 60 for p in d.params if p.integer])))
+    """Bars before the first value of any output, measured on a synthetic series.
+
+    The probe starts at a size estimated from the integer parameters and doubles until a value appears,
+    so chained smoothers (e.g. T3: six SMA-seeded EMAs) are measured, not cut off at the probe length.
+    """
+    n = int(max([400] + [int(params[p.name]) * 4 + 60 for p in d.params if p.integer]))
     rng = np.random.default_rng(11)
-    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
-    data = {"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": np.full(n, 1000.0), "time": 1_704_067_200 + np.arange(n) * 86_400.0, "benchmark": c[::-1].copy()}
-    with np.errstate(all="ignore"):
-        res = d.compute(data, params)
-    firsts = [int(np.flatnonzero(~np.isnan(v))[0]) for v in res.values() if (~np.isnan(v)).any()]
-    return min(firsts) if firsts else n
+    while True:
+        n = min(n, WARMUP_PROBE_CAP)
+        c = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+        data = {"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": np.full(n, 1000.0), "time": 1_704_067_200 + np.arange(n) * 86_400.0, "benchmark": c[::-1].copy()}
+        with np.errstate(all="ignore"):
+            res = d.compute(data, params)
+        firsts = [int(np.flatnonzero(~np.isnan(v))[0]) for v in res.values() if (~np.isnan(v)).any()]
+        if firsts:
+            return min(firsts)
+        if n >= WARMUP_PROBE_CAP:
+            return n
+        n *= 2
 
 
 REGISTRY: dict[str, IndicatorDef] = _build()

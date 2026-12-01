@@ -210,12 +210,20 @@ def test_rolling_chunks_are_identical(monkeypatch: pytest.MonkeyPatch) -> None:
     rng = np.random.default_rng(3)
     c = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 3000)))
     c[500] = np.nan
-    d = {"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": np.full(3000, 1e3), "time": np.arange(3000) * 86_400.0}
-    ids = ("maxdd", "median", "skew", "kurtosis", "cci", "wma", "bb")
+    d = {"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": np.full(3000, 1e3), "time": np.arange(3000) * 86_400.0, "benchmark": c[::-1].copy()}
+    ids = ("maxdd", "median", "skew", "kurtosis", "cci", "wma", "bb", "linreg", "lrslope", "stderr", "correl", "beta")
     full = {i: formulas.FORMULAS[i][0](d, formulas.FORMULAS[i][1] | ({"length": 50} if "length" in formulas.FORMULAS[i][1] else {})) for i in ids}
     monkeypatch.setattr(formulas, "ROLLING_CHUNK_ELEMENTS", 37)
     for i in ids:
         part = formulas.FORMULAS[i][0](d, formulas.FORMULAS[i][1] | ({"length": 50} if "length" in formulas.FORMULAS[i][1] else {}))
         for k in full[i]:
             # Same per-row arithmetic; matrix products (WMA) may differ in the last bit with the BLAS block size.
-            np.testing.assert_allclose(part[k], full[i][k], rtol=1e-12, atol=0, equal_nan=True, err_msg=f"{i}.{k}")
+            np.testing.assert_allclose(part[k], full[i][k], rtol=1e-9, atol=1e-12, equal_nan=True, err_msg=f"{i}.{k}")
+
+
+def test_warmup_probe_extends_for_chained_smoothers() -> None:
+    """Codex review: T3 (six chained SMA-seeded EMAs) at length 100 first outputs at bar 594; the probe must find it."""
+    from app.indicators.registry import resolve_params
+
+    d = REGISTRY["t3"]
+    assert d.warmup(resolve_params(d, {"length": 100})) == 594

@@ -165,14 +165,18 @@ def linfit(x: A, n: int) -> tuple[A, A, A]:
     if len(x) < n:
         return a, b, ss
     w = sliding_window_view(x, n)
-    sy, sty = w.sum(axis=1), w @ t
-    bb = (n * sty - st * sy) / den
-    aa = (sy - bb * st) / n
-    res = w - (aa[:, None] + bb[:, None] * t[None, :])
-    bad = np.isnan(w).any(axis=1)
-    a[n - 1 :] = np.where(bad, NAN, aa)
-    b[n - 1 :] = np.where(bad, NAN, bb)
-    ss[n - 1 :] = np.where(bad, NAN, (res * res).sum(axis=1))
+    rows = max(1, ROLLING_CHUNK_ELEMENTS // n)  # bounded temporaries (the residuals are window-sized)
+    for s0 in range(0, len(w), rows):
+        part = w[s0 : s0 + rows]
+        sy, sty = part.sum(axis=1), part @ t
+        bb = (n * sty - st * sy) / den
+        aa = (sy - bb * st) / n
+        res = part - (aa[:, None] + bb[:, None] * t[None, :])
+        bad = np.isnan(part).any(axis=1)
+        o = slice(n - 1 + s0, n - 1 + s0 + len(part))
+        a[o] = np.where(bad, NAN, aa)
+        b[o] = np.where(bad, NAN, bb)
+        ss[o] = np.where(bad, NAN, (res * res).sum(axis=1))
     return a, b, ss
 
 
@@ -1056,9 +1060,11 @@ def _pair_roll(a: A, b: A, n: int, fn: Callable[[A, A], A]) -> A:
     if len(a) < n:
         return out
     wa, wb = sliding_window_view(a, n), sliding_window_view(b, n)
-    vals = fn(wa, wb)
-    bad = np.isnan(wa).any(axis=1) | np.isnan(wb).any(axis=1)
-    out[n - 1 :] = np.where(bad, NAN, vals)
+    rows = max(1, ROLLING_CHUNK_ELEMENTS // n)  # bounded temporaries, as in rolling()
+    for s0 in range(0, len(wa), rows):
+        pa, pb = wa[s0 : s0 + rows], wb[s0 : s0 + rows]
+        bad = np.isnan(pa).any(axis=1) | np.isnan(pb).any(axis=1)
+        out[n - 1 + s0 : n - 1 + s0 + len(pa)] = np.where(bad, NAN, fn(pa, pb))
     return out
 
 
