@@ -130,7 +130,7 @@ def _build() -> dict[str, IndicatorDef]:
             limitations=spec.get("limitations"),
             validation=status,
             talib=v.get("talib"),
-            extra={"datasets": v.get("datasets"), "maxRel": v.get("maxRel")},
+            extra={"datasets": v.get("datasets"), "maxRelAtMost": v.get("maxRelAtMost")},
         )
     return out
 

@@ -130,6 +130,15 @@ def run() -> dict[str, Any]:
     return results
 
 
+def _bound(x: float | None) -> float | None:
+    """Upper bound (power of ten, floor 1e-12) of the largest difference. Exact values below ~1e-12 are
+    floating-point noise that varies by machine and library build, so the committed summary records a
+    bound and stays reproducible across machines."""
+    if x is None:
+        return None
+    return 1e-12 if x <= 1e-12 else float(10 ** math.ceil(math.log10(x)))
+
+
 def main() -> None:
     res = run()
     counts: dict[str, int] = {}
@@ -177,7 +186,7 @@ def main() -> None:
                     "status": r["status"],
                     "missingPolicy": r.get("missingPolicy"),
                     "talib": r.get("talib"),
-                    "maxRel": max((x.get("maxRel", 0.0) for ds, outs in r["outputs"].items() if ds not in POLICY_DATASETS for x in outs.values()), default=None),
+                    "maxRelAtMost": _bound(max((x.get("maxRel", 0.0) for ds, outs in r["outputs"].items() if ds not in POLICY_DATASETS for x in outs.values()), default=None)),
                     "datasets": sum(1 for ds in r["outputs"] if ds not in POLICY_DATASETS),
                 }
                 for k, r in res.items()
