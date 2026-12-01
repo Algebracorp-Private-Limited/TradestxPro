@@ -3,16 +3,19 @@ import { runMonitoring } from "@/lib/intelligence/monitoring/store";
 import { sendNotificationDigest } from "@/lib/mail";
 import { runEod } from "@/lib/eod";
 import { fail, json } from "@/lib/api";
+import { cronAuth } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
- * Loads missing NSE end-of-day files (daily via Vercel Cron, see vercel.json) and rebuilds the
- * screener snapshot. Only ever does missing work and holds a DB lock, so it is safe to call
- * without credentials; repeat calls during backfill just continue where the last one stopped.
+ * Loads missing NSE end-of-day files (daily via Vercel Cron, see vercel.json), rebuilds the
+ * screener snapshot and runs trade-plan monitoring (which can send e-mail digests). When CRON_SECRET
+ * is set (Vercel Cron then sends it automatically) the bearer token is required; without it the route
+ * stays callable as before (idempotent, DB-locked) so a first load can still be triggered after deploy.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (cronAuth(req) === "unauthorized") return fail("Unauthorized", 401);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
   try {
     const r = await runEod(150_000);

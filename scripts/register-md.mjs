@@ -30,6 +30,21 @@ lines.push("| Priority | Requirements |", "|---|---|");
 for (const k of Object.keys(pr).sort()) lines.push(`| ${k} | ${pr[k]} |`);
 lines.push("", "P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.", "");
 
+if (reg.historicalBaseline) {
+  const h = reg.historicalBaseline;
+  lines.push("## Historical baseline", "", `The first audit (${h.auditDate}, \`${h.baseline}\`) recorded ${h.total} requirements: ${Object.entries(h.finalStatusCounts).map(([k, v]) => `${v} ${k}`).join(", ")}. Those figures are history, not the current status.`, "");
+}
+if (reg.reconciliation) {
+  const rc = reg.reconciliation;
+  lines.push(`## Reconciliation ${rc.milestone} (${rc.date})`, "", esc(rc.method), "", `Pull requests reviewed: ${rc.prsReviewed.join(", ")}.`, "");
+  lines.push("| ID | Previous → current | Source evidence | Test evidence | Deployment evidence | Financial validation | Remaining blockers | Owner actions | Revised acceptance |", "|---|---|---|---|---|---|---|---|---|");
+  for (const r of rows.filter((x) => x.reconciliation && x.reconciliation.sourceEvidence)) {
+    const c = r.reconciliation;
+    lines.push(`| ${r.id} | ${c.previousFinalStatus} → ${r.finalStatus} | ${esc(c.sourceEvidence)} | ${esc(c.testEvidence)} | ${esc(c.deploymentEvidence)} | ${esc(c.financialValidationEvidence)} | ${list(c.remainingBlockers)} | ${list(c.ownerActions)} | ${esc(c.revisedAcceptanceCriteria)} |`);
+  }
+  lines.push("", "Requirements added in this reconciliation (missing from the original register): " + rows.filter((x) => x.reconciliation?.previousFinalStatus?.startsWith("(not")).map((x) => x.id).join(", ") + ".", "");
+}
+
 lines.push("## Failed and blocked requirements", "");
 lines.push("| ID | Requirement | Final | Blocking dependency / action |", "|---|---|---|---|");
 for (const r of rows.filter((x) => x.finalStatus === "FAILED" || x.finalStatus === "BLOCKED")) lines.push(`| ${r.id} | ${esc(r.requirement)} | ${r.finalStatus} | ${esc([...r.blockingDependencies, r.correctiveAction].filter(Boolean).join(" — "))} |`);

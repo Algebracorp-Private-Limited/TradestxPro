@@ -4,6 +4,7 @@ import { isDbConfigured } from "@/lib/db";
 import { HELP, SLOW, handleCommand, isQuickScan } from "@/lib/agent/bot";
 import { ownerUserId } from "@/lib/agent/store";
 import { sendTelegram } from "@/lib/agent/telegram";
+import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -38,6 +39,10 @@ export async function POST(req: Request) {
     return ok();
   }
   if (String(chatId) !== String(allowed)) return ok(); // ignore everyone else
+  if (!agentsEnabled()) {
+    await sendTelegram(AGENTS_OFF);
+    return ok();
+  }
 
   const owner = await ownerUserId();
   if (!owner) {

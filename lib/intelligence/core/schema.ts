@@ -73,6 +73,38 @@ export function validate(schema: JsonSchema, value: unknown, path = "$", out: st
   return out;
 }
 
+/**
+ * Deterministic repair of length-only violations: strings longer than maxLength are cut at a word
+ * boundary (with an ellipsis) and arrays longer than maxItems are truncated. Nothing else is changed —
+ * numbers, enums, missing fields and types are never "repaired". Returns the repaired copy and what
+ * was changed, so the caller can accept an otherwise valid answer instead of paying for another call.
+ */
+export function repairLengths(schema: JsonSchema, value: unknown, path = "$", repairs: string[] = []): { value: unknown; repairs: string[] } {
+  if (typeof value === "string" && schema.maxLength !== undefined && value.length > schema.maxLength) {
+    const max = schema.maxLength;
+    const cut = value.slice(0, Math.max(0, max - 1));
+    const at = cut.lastIndexOf(" ");
+    const out = `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
+    repairs.push(`${path}: shortened from ${value.length} to ${out.length} characters`);
+    return { value: out, repairs };
+  }
+  if (Array.isArray(value)) {
+    let arr = value;
+    if (schema.maxItems !== undefined && arr.length > schema.maxItems) {
+      repairs.push(`${path}: kept the first ${schema.maxItems} of ${arr.length} items`);
+      arr = arr.slice(0, schema.maxItems);
+    }
+    return { value: schema.items ? arr.map((v, i) => repairLengths(schema.items!, v, `${path}[${i}]`, repairs).value) : arr, repairs };
+  }
+  if (value && typeof value === "object" && schema.properties) {
+    const obj = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) out[k] = schema.properties[k] ? repairLengths(schema.properties[k], v, `${path}.${k}`, repairs).value : v;
+    return { value: out, repairs };
+  }
+  return { value, repairs };
+}
+
 /** Schema for providers' structured-output modes: numeric/length/array-size constraints moved into descriptions (enforced by `validate`). */
 export function wireSchema(schema: JsonSchema): JsonSchema {
   const { minimum: _a, maximum: _b, minLength: _c, maxLength: _d, minItems: _e, maxItems: _f, ...rest } = schema;

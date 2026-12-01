@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { isDbConfigured } from "@/lib/db";
 import { fail, json } from "@/lib/api";
+import { cronAuth } from "@/lib/cron-auth";
+import { agentsEnabled } from "@/lib/agent/http";
 import { cronRun } from "@/lib/agent/service";
 import { ownerUserId } from "@/lib/agent/store";
 import { equityCron } from "@/lib/agent/equity/service";
@@ -18,10 +20,11 @@ export const maxDuration = 300;
  * Always requires `Authorization: Bearer $CRON_SECRET` (it can spend Claude credit and send alerts).
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return fail("Set CRON_SECRET to enable the agent scheduler.", 503);
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) return fail("Unauthorized", 401);
+  const auth = cronAuth(req);
+  if (auth === "missing-secret") return fail("Set CRON_SECRET to enable the agent scheduler.", 503);
+  if (auth !== "ok") return fail("Unauthorized", 401);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
+  if (!agentsEnabled()) return json({ ok: true, note: "agents disabled (ACTIONABLE_RECOMMENDATIONS is off)" });
   const { h, m, dow } = istHm(new Date());
   const mins = h * 60 + m;
   if (dow === 0 || dow === 6 || mins < 9 * 60 + 15 || mins > 15 * 60 + 32) return json({ ok: true, note: "market closed" });
