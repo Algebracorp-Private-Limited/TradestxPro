@@ -40,9 +40,13 @@ export function IndexStockPicker({ onChange, disabled, field = "rounded-lg borde
   const shown = list.filter((m) => !industry || m.industry === industry).sort((a, b) => a.symbol.localeCompare(b.symbol));
 
   // Report the selection whenever it (or the loaded member list) changes.
-  const key = `${index}|${industry}|${stock}|${shown.length}`;
+  // While a newly chosen index loads, report an empty selection so the parent can't run the old one.
+  const key = loading ? `${index}|loading` : `${index}|${industry}|${stock}|${shown.length}`;
   const [reported, setReported] = useState("");
-  if (!loading && key !== reported) {
+  if (loading && key !== reported) {
+    setReported(key);
+    queueMicrotask(() => onChange({ index, industry, symbol: null, members: [], label: `${indexLabel(index)} (loading…)` }));
+  } else if (!loading && key !== reported) {
     setReported(key);
     const sym = stock !== ALL && shown.some((m) => m.symbol === stock) ? stock : null;
     const label = sym ?? `all ${shown.length} stocks of ${indexLabel(index)}${industry ? ` · ${industry}` : ""}`;

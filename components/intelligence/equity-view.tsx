@@ -26,6 +26,7 @@ export function EquityAI() {
   const [filter, setFilter] = useState<"setups" | "all">("setups");
   const [open, setOpen] = useState<string | null>(null);
   const stop = useRef(false);
+  const req = useRef(0); // only the latest single-stock request may update the result
 
   const trackPlan = () => {
     if (!res) return;
@@ -34,6 +35,7 @@ export function EquityAI() {
       .then(async (r) => { const j = await r.json().catch(() => ({})); setTrack(r.ok ? "Tracking: see Monitor & backtest → Plans." : j.error ?? "Could not track this plan."); }, () => setTrack("Network error"));
   };
   const analyze = async (sym: string, fresh = false) => {
+    const id = ++req.current;
     setBusy(true);
     setErr(null);
     setSymbol(sym);
@@ -41,12 +43,13 @@ export function EquityAI() {
     try {
       const r = await fetch(`/api/intelligence/equity/analyze?symbol=${encodeURIComponent(sym)}&horizon=${horizon}&capital=${capital}&maxRisk=${maxRisk}${explain ? "&explain=1" : ""}${fresh ? "&fresh=1" : ""}`);
       const j = await r.json();
+      if (id !== req.current) return;
       if (!r.ok) throw new Error(j.error ?? "Analysis failed");
       setRes(j);
     } catch (e) {
-      setErr((e as Error).message);
+      if (id === req.current) setErr((e as Error).message);
     } finally {
-      setBusy(false);
+      if (id === req.current) setBusy(false);
     }
   };
   const analyzeAll = async (symbols: string[], label: string) => {
@@ -127,7 +130,7 @@ export function EquityAI() {
               <thead><tr className="text-left text-xs text-muted"><th className="py-1">Stock</th><th>Status</th><th>Setup</th><th className="text-right">Score</th><th className="text-right">Price</th><th className="text-right">Entry</th><th className="text-right">Stop</th><th className="text-right">Target</th><th className="text-right">R:R</th><th /></tr></thead>
               <tbody>
                 {rows.map(({ symbol: sym, setup: s }) => (
-                  <FragmentRow key={sym} open={open === sym} onToggle={() => setOpen(open === sym ? null : sym)} s={s} onFull={() => { setOpen(null); analyze(sym); }} />
+                  <FragmentRow key={sym} busy={working} open={open === sym} onToggle={() => setOpen(open === sym ? null : sym)} s={s} onFull={() => { setOpen(null); analyze(sym); }} />
                 ))}
               </tbody>
             </table>
@@ -154,7 +157,7 @@ export function EquityAI() {
   );
 }
 
-function FragmentRow({ s, open, onToggle, onFull }: { s: SetupView; open: boolean; onToggle: () => void; onFull: () => void }) {
+function FragmentRow({ s, busy, open, onToggle, onFull }: { s: SetupView; busy: boolean; open: boolean; onToggle: () => void; onFull: () => void }) {
   return (
     <>
       <tr className="cursor-pointer border-t border-line hover:bg-white/5" onClick={onToggle}>
@@ -172,7 +175,7 @@ function FragmentRow({ s, open, onToggle, onFull }: { s: SetupView; open: boolea
       {open && (
         <tr><td colSpan={10} className="border-t border-line bg-ink/40 p-3">
           <SetupDetail s={s} />
-          <button onClick={onFull} className="mt-3 rounded-md border border-line px-3 py-1.5 text-xs hover:bg-white/5">Full analysis (with AI explanation)</button>
+          <button onClick={onFull} disabled={busy} className="mt-3 rounded-md border border-line px-3 py-1.5 text-xs hover:bg-white/5 disabled:opacity-50">Full analysis (with AI explanation)</button>
         </td></tr>
       )}
     </>
