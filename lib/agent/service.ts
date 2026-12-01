@@ -451,18 +451,26 @@ export async function startScanJob(userId: number, opts: { scheduled: boolean; s
 }
 
 /** Processes the next batch of the running scan job; finalises (digest + alerts) when the queue is empty. */
+/** A job is stale once it is older than ~an hour or began on an earlier IST day: its signals are out of date. */
+export const scanJobStale = (job: store.ScanJob, now = new Date()) =>
+  istDate(new Date(job.startedAt)) !== istDate(now) || now.getTime() - job.startedAt > 60 * 60_000;
+
 export async function advanceScanJob(userId: number, deadline: number) {
   let settings = await store.getSettings(userId);
   let job = settings.state.scanJob;
+  if (job && scanJobStale(job)) {
+    await store.patchState(userId, { scanJob: null }); // never send yesterday's (or hour-old) ideas
+    return { expired: true, batches: 0 };
+  }
   let batches = 0;
   while (job && job.queue.length && Date.now() < deadline - 25_000) {
     const batch = job.queue.slice(0, SCAN_BATCH);
     const { h, m } = istHm(new Date());
     const { rows, claudeUsed } = await analyseJobs(userId, batch, settings, { llm: true, claudeLeft: Math.max(0, settings.scan.maxClaude - job.claudeUsed), late: h * 60 + m > minutes(settings.scan.intradayCutoff) });
     job = { ...job, queue: job.queue.slice(batch.length), rows: [...job.rows, ...rows], claudeUsed: job.claudeUsed + claudeUsed };
-    await store.patchState(userId, { scanJob: job });
+    // Stop / Pause / Cancel during the batch cleared the job: don't bring it back.
+    if (!(await store.saveScanJobIfCurrent(userId, job))) return { cancelled: true, batches };
     settings = await store.getSettings(userId);
-    if (settings.state.scanJob?.id !== job.id) return { cancelled: true, batches }; // stopped meanwhile
     batches++;
   }
   if (job && !job.queue.length) {
@@ -480,12 +488,15 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
   const spots = Object.fromEntries(rows.filter((r) => r.spot).map((r) => [r.symbol, r.spot]));
   const frozen = job.scheduled && Object.keys(spots).length > 0 && JSON.stringify(spots) === JSON.stringify(settings.state.lastSpots ?? {});
   const fresh = rows.filter((r) => r.status === "🆕 NEW" || r.status === "🔄 FLIPPED");
-  const wanted = fresh.filter((r) => r.conviction >= tg.minConviction && (r.style === "intraday" ? tg.newIntraday : tg.newPositional))
+  // Re-check the intraday cutoff at send time: a multi-batch scan can cross it after early rows were found.
+  const { h: nh, m: nm } = istHm(now);
+  const pastCutoff = nh * 60 + nm > minutes(settings.scan.intradayCutoff);
+  const wanted = fresh
+    .filter((r) => r.conviction >= tg.minConviction && (r.style === "intraday" ? tg.newIntraday && !pastCutoff : tg.newPositional))
     .sort((a, b) => b.conviction - a.conviction);
   const sent = { ...(settings.state.sent ?? {}) };
   if (job.send && telegramConfigured() && !frozen) {
-    const { h, m } = istHm(now);
-    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length)) await sendTelegram(await digest(userId, rows, settings, h * 60 + m > minutes(settings.scan.intradayCutoff), now));
+    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length)) await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
     // A signal counts as sent (muted for repeatMin) only once its message was delivered.
     for (const r of wanted) {
       const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "🆕 <b>New trade idea</b>\n") + (r.msg ?? ""));
@@ -543,7 +554,9 @@ export async function cronRun(budgetMs = 50_000) {
     const settings = await store.getSettings(owner.id);
     const rs = scanRunState(settings.scan, istDate(now));
     let scan: unknown = rs.state === "running" ? "not due" : rs.label;
-    if (settings.state.scanJob) {
+    if (settings.state.scanJob && settings.state.scanJob.scheduled && rs.state !== "running") {
+      await store.patchState(owner.id, { scanJob: null }); // stopped / paused: drop a leftover scheduled scan
+    } else if (settings.state.scanJob) {
       scan = await advanceScanJob(owner.id, deadline).catch((e) => ({ error: (e as Error).message }));
     } else if (rs.state === "running") {
       const slot = currentSlot(settings.scan, now);

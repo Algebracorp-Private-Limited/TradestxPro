@@ -73,11 +73,12 @@ function AnalyseTab({ onBought, universe, universeError, pick: picked }: { onBou
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<AnalyseResult | null>(null);
-  const run = async (sym = symbol, withLlm = useLlm) => {
+  // `exp` is passed explicitly: a state update made just before calling run() isn't visible yet.
+  const run = async (sym = symbol, withLlm = useLlm, exp = expiry) => {
     setBusy(true);
     setErr("");
     const q = new URLSearchParams({ symbol: sym.trim().toUpperCase(), style, llm: withLlm ? "1" : "0", notify: notify ? "1" : "0" });
-    if (expiry) q.set("expiry", expiry);
+    if (exp) q.set("expiry", exp);
     try {
       const r = await api<AnalyseResult>(`/api/agent/analyse?${q}`);
       setRes(r);
@@ -92,7 +93,7 @@ function AnalyseTab({ onBought, universe, universeError, pick: picked }: { onBou
     setSymbol(sym);
     setExpiry("");
     setExpiries([]);
-    run(sym);
+    run(sym, useLlm, ""); // a new symbol always starts on Auto expiry
   };
   // "Analyse" clicked in a scan result on another tab.
   const lastPick = useRef(0);

@@ -245,6 +245,18 @@ export async function patchState(userId: number, patch: Partial<AgentSettings["s
               updated_at = now()`;
 }
 
+/**
+ * Saves scan-job progress only if that job is still the active one (one atomic UPDATE), so a batch
+ * that finishes after Stop / Pause / Cancel cannot bring the cancelled job back. Returns false if cancelled.
+ */
+export async function saveScanJobIfCurrent(userId: number, job: ScanJob): Promise<boolean> {
+  const sql = await db();
+  const r = await sql`UPDATE agent_settings
+       SET settings = jsonb_set(settings, '{state,scanJob}', ${sql.json(job as never)}), updated_at = now()
+     WHERE user_id = ${userId} AND settings->'state'->'scanJob'->>'id' = ${String(job.id)}`;
+  return r.count > 0;
+}
+
 /** The account background jobs act for: AGENT_OWNER_EMAIL, else the first ADMIN_EMAILS entry. */
 export async function ownerUserId(): Promise<{ id: number; email: string } | null> {
   const email = (process.env.AGENT_OWNER_EMAIL || (process.env.ADMIN_EMAILS ?? "").split(",")[0] || "").trim().toLowerCase();
