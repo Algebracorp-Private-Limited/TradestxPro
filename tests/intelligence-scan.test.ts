@@ -62,11 +62,17 @@ test("scan jobs: coverage, dedup, chunked leased processing, cancellation, isola
     assert.equal(await getScan(sql, bob, job.id), null, "another user cannot see the job");
     assert.equal(await advanceScan(sql, job.id, bob), null, "or advance it");
 
-    // Two concurrent advances: only one gets the lease.
     const ai = new AIClient({ providers: [new MockProvider(Array.from({ length: 10 }, () => ({ text: JSON.stringify({ summary: "Breakout confirmed on volume.", reasoning: [], risks: [], avoidIf: [] }), model: "mock-1", inputTokens: 100, outputTokens: 20 })))], pricing: { "mock-1": { input: 4, output: 20 } }, sleep: async () => {} });
+    // A caller that finds the lease held does no work (deterministic: the lease is taken explicitly).
+    await sql`UPDATE scan_jobs SET lease_until = now() + interval '45 seconds' WHERE id = ${job.id}`;
+    assert.equal((await advanceScan(sql, job.id, alice, { chunk: 4, now: NOW, ai }))!.coverage.scanned, 0, "lease held: nothing processed");
+    await sql`UPDATE scan_jobs SET lease_until = NULL WHERE id = ${job.id}`;
+    // Two concurrent advances never process the same symbols twice. If they overlap, one waits on the lease
+    // (4 scanned); if the first releases its lease before the second starts, they run back to back (all 6).
+    // Which happens depends on scheduling, so both are valid; double processing would exceed 6.
     const [a, b] = await Promise.all([advanceScan(sql, job.id, alice, { chunk: 4, now: NOW, ai }), advanceScan(sql, job.id, alice, { chunk: 4, now: NOW, ai })]);
     const after = Math.max(a!.coverage.scanned, b!.coverage.scanned);
-    assert.equal(after, 4, "exactly one chunk processed");
+    assert.ok(after === 4 || after === 6, `one chunk, or two back-to-back chunks (got ${after})`);
     s = (await advanceScan(sql, job.id, alice, { chunk: 4, now: NOW, ai }))!;
     assert.equal(s.status, "completed");
     assert.equal(s.coverage.scanned, 6);
