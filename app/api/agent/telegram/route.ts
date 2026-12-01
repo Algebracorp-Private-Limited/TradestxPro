@@ -6,7 +6,7 @@ import { ownerUserId } from "@/lib/agent/store";
 import { sendTelegram } from "@/lib/agent/telegram";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const ok = () => new Response("ok");
 
@@ -49,8 +49,8 @@ export async function POST(req: Request) {
     const reply = await handleCommand(owner.id, text);
     if (reply) await sendTelegram(reply);
   };
-  if (SLOW.has(cmd) && !(cmd === "scan" && isQuickScan(text.trim().split(/\s+/).slice(1)))) {
-    await sendTelegram(cmd === "scan" ? "⏳ Scanning…" : cmd === "ask" ? "⏳ Asking Claude…" : "⏳ Analysing…");
+  if (SLOW.has(cmd) && !((cmd === "scan" || cmd === "stockscan") && isQuickScan(text.trim().split(/\s+/).slice(1)))) {
+    await sendTelegram(cmd === "scan" || cmd === "stockscan" ? "⏳ Scanning…" : cmd === "ask" ? "⏳ Asking Claude…" : cmd === "stock" ? "⏳ Researching (Claude reads the latest results; up to 2 min)…" : "⏳ Analysing…");
     after(run); // answer Telegram now; finish (Claude can take 30-60 s) after the response
   } else if (cmd === "help" || cmd === "start") {
     await sendTelegram(HELP);

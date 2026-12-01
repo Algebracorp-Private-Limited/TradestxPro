@@ -60,9 +60,9 @@ The Vercel Hobby plan only runs crons once a day, so an external scheduler calls
 2. **URL:** `https://<your-site>/api/cron/agent`
 3. **Schedule:** custom, every minute, **Monday–Friday**, hours **9–15**, time zone **Asia/Kolkata**. The agent ignores calls outside 09:15–15:32 IST anyway.
 4. **Advanced → Headers:** add `Authorization` = `Bearer <your CRON_SECRET>`.
-5. Save, then **Test run**: the response should be `{"ok":true,...}`. Within a minute, "Scheduler: x min ago" on `/agent` turns green.
+5. Save, then **Test run**: the response should be `{"ok":true,"note":"started"}` (or `"market closed"` outside market hours). Within a minute, "Scheduler: x min ago" on `/agent` turns green.
 
-The endpoint refuses calls without the secret, and it holds a lock so overlapping calls never double-send alerts.
+The endpoint answers immediately and does the work in the background (up to 5 minutes), so cron-job.org's 30-second timeout never cuts a run short. The same job also drives the [Equity Agent](equity-agent.md). It refuses calls without the secret, and each agent holds a lock so overlapping calls never double-send alerts.
 
 ## Costs
 

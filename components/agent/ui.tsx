@@ -35,7 +35,7 @@ export const minsAgo = (ms: number) => Math.max(0, Math.round((Date.now() - ms) 
 
 const VERDICT: Record<string, string> = {
   BUY: "bg-up/15 text-up", TAKE: "bg-up/15 text-up", HOLD: "bg-up/15 text-up",
-  WAIT: "bg-gold/15 text-gold", TRAIL_SL: "bg-gold/15 text-gold", BOOK_PARTIAL: "bg-gold/15 text-gold",
+  WAIT: "bg-gold/15 text-gold", WATCH: "bg-gold/15 text-gold", TRAIL_SL: "bg-gold/15 text-gold", BOOK_PARTIAL: "bg-gold/15 text-gold",
   AVOID: "bg-down/15 text-down", EXIT: "bg-down/15 text-down", ERROR: "bg-down/15 text-down",
 };
 export const Badge = ({ v }: { v: string }) => <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${VERDICT[v] ?? "bg-white/10"}`}>{v.replace("_", " ")}</span>;
