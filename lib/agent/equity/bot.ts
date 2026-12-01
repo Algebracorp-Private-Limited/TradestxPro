@@ -89,11 +89,16 @@ export async function handleStockCommand(userId: number, cmd: string, args: stri
       }
       const syms = args.map((s) => s.toUpperCase()).filter((s) => /^[A-Z0-9&-]{1,20}$/.test(s));
       const job = await startEquityScan(userId, { scheduled: false, send: false, symbols: syms.length ? syms : undefined });
-      await continueEquityScan(userId, 100_000).catch(() => null);
-      const buys = job.rows.filter((r) => r.action === "BUY");
-      const top = buys.slice(0, 10).map((r) => `• <b>${esc(r.symbol)}</b> score ${r.score} · ₹${r.price} · buy ₹${r.entryLow}–${r.entryHigh} · SL ₹${r.stopLoss} · T1 ₹${r.target1}`);
-      return [`🗂 <b>Stock scan</b>: ${job.total} → ${job.rows.length} in uptrend → ${buys.length} BUY setups`, ...top,
-        job.queue.length ? `<i>Claude is reviewing the top ${job.queue.length}; results appear on the page.</i>` : "", "Details: /stock SYMBOL"].filter(Boolean).join("\n");
+      // The webhook runs this after answering Telegram (up to 5 min): enough for the first Claude review.
+      const res = await continueEquityScan(userId, 230_000).catch(() => null);
+      const { state } = await getEquity(userId);
+      const done = Boolean(res && res.done && state.lastScan && state.lastScan.at >= job.startedAt);
+      const rows = done ? state.lastScan!.rows : state.job?.id === job.id ? state.job.rows : job.rows;
+      const left = done ? 0 : state.job?.id === job.id ? state.job.queue.length : 0;
+      const buys = rows.filter((r) => r.action === "BUY");
+      const top = buys.slice(0, 10).map((r) => `• <b>${esc(r.symbol)}</b> score ${r.score} · conv ${r.conviction}${r.claude && "verdict" in r.claude ? ` · Claude ${r.claude.verdict} ${r.claude.confidence}%` : ""} · ₹${r.price} · buy ₹${r.entryLow}–${r.entryHigh} · SL ₹${r.stopLoss} · T1 ₹${r.target1}`);
+      return [`🗂 <b>Stock scan</b>: ${job.total} → ${rows.length} in uptrend → ${buys.length} BUY setups`, ...top,
+        left ? `<i>Claude still has ${left} to review; the scheduler finishes them during market hours and the page shows the results.</i>` : "", "Details: /stock SYMBOL"].filter(Boolean).join("\n");
     }
     case "stockpause": {
       const { cfg } = await getEquity(userId);

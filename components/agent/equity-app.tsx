@@ -123,17 +123,24 @@ function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbo
         {busy && <p className="text-sm text-muted">Analysing {busy}… {useClaude ? "Claude is reading the latest results and news (30–120 s; cached for 24 h)." : ""}</p>}
         {err && <p className="text-sm text-down">{err}</p>}
       </Card>
-      {a && <Analysis a={a} busy={Boolean(busy)} onRefresh={() => run(a.symbol, true, true)} onBought={onBought} />}
+      {a && <Analysis a={a} sizing={view?.settings.sizing ?? null} busy={Boolean(busy)} onRefresh={() => run(a.symbol, true, true)} onBought={onBought} />}
     </div>
   );
 }
 
-function Analysis({ a, busy, onRefresh, onBought }: { a: StockAnalysis; busy: boolean; onRefresh: () => void; onBought: (p: Prefill) => void }) {
+function Analysis({ a, sizing, busy, onRefresh, onBought }: { a: StockAnalysis; sizing: EquitySettings["sizing"] | null; busy: boolean; onRefresh: () => void; onBought: (p: Prefill) => void }) {
   const p = a.plan;
   const v = a.verdict;
   const useClaudeLevels = v?.verdict === "BUY" && v.entry_low && v.stop_loss && v.target1 && v.target2;
+  // With Claude's levels the share count must be re-sized from its entry and stop (risk and position caps).
+  const claudeQty = () => {
+    if (!sizing || !v?.entry_high || !v.stop_loss || v.entry_high <= v.stop_loss) return null;
+    const byRisk = Math.floor((sizing.capital * sizing.riskPct) / 100 / (v.entry_high - v.stop_loss));
+    const byCap = Math.floor((sizing.capital * sizing.maxPositionPct) / 100 / v.entry_high);
+    return Math.max(0, Math.min(byRisk, byCap));
+  };
   const prefill = (): Prefill => ({
-    symbol: a.symbol, price: useClaudeLevels ? v!.entry_high : p.entryHigh ?? a.price, qty: p.qty ?? null,
+    symbol: a.symbol, price: useClaudeLevels ? v!.entry_high : p.entryHigh ?? a.price, qty: useClaudeLevels ? claudeQty() : p.qty ?? null,
     stopLoss: useClaudeLevels ? v!.stop_loss : p.stopLoss ?? null, target1: useClaudeLevels ? v!.target1 : p.target1 ?? null, target2: useClaudeLevels ? v!.target2 : p.target2 ?? null, horizon: a.horizon,
   });
   return (
@@ -422,7 +429,8 @@ function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () 
   const [stocks, setStocks] = useState(view.settings.scan.stocks.join(", "));
   const [pauseDate, setPauseDate] = useState("");
   const [msg, setMsg] = useState("");
-  const [rows, setRows] = useState<EquityScanRow[] | null>(null);
+  // Results of a manual scan, until the stored scan (with Claude's reviews) is newer than it.
+  const [local, setLocal] = useState<{ at: number; rows: EquityScanRow[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(view.settings);
   if (view.settings !== seen) {
@@ -445,7 +453,7 @@ function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () 
     try {
       await save({ ...cfg, scan: { ...cfg.scan, stocks: splitSyms(stocks) } }, "");
       const r = await post<{ total: number; rows: EquityScanRow[]; claudeQueue: string[] }>("/api/agent/equity/scan", { action: "run", send });
-      setRows(r.rows);
+      setLocal({ at: Date.now(), rows: r.rows });
       setMsg(`${r.total} stocks in your selection → ${r.rows.length} in a long-term uptrend → ${r.rows.filter((x) => x.action === "BUY").length} BUY setups.${r.claudeQueue.length ? ` Claude is now reviewing the top ${r.claudeQueue.length} (${r.claudeQueue.join(", ")}): refresh in a few minutes.` : ""}`);
       reload();
     } catch (e) {
@@ -456,6 +464,7 @@ function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () 
   };
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const sc = cfg.scan;
+  const rows = local && !(view.lastScan && view.lastScan.at >= local.at) ? local.rows : null;
   const shown = rows ?? view.lastScan?.rows ?? [];
   return (
     <div className="space-y-4">
