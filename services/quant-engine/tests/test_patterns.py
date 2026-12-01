@@ -145,3 +145,21 @@ def test_flag_not_removed_by_later_bars() -> None:
         res = detect(c + 0.1, c - 0.1, c, None)
         flags = {(p["pattern"], p["detectedAt"]) for p in res["detections"] if "flag" in p["pattern"] or "pennant" in p["pattern"]}
         assert ("bull flag", 25) in flags, (extra, flags)
+
+
+def test_rectangle_breaks_either_way() -> None:
+    """Codex review: a rectangle (100-110) that breaks down is a confirmed bearish breakout, not an invalidated bullish one."""
+    from app.patterns.chart import detect
+
+    path = [105, 110, 100, 110, 100, 110, 100, 105]
+    closes: list[float] = []
+    for a, b in zip(path, path[1:], strict=False):
+        closes += list(np.linspace(a, b, 6, endpoint=False))
+    for tail, want in (([95.0] * 4, "bearish"), ([116.0] * 4, "bullish")):
+        c = np.array(closes + [105.0, 105.0] + tail)
+        res = detect(c + 0.2, c - 0.2, c, None, k=2, tolerance_pct=2, min_depth_pct=3, min_swing_pct=2)
+        rects = [p for p in res["detections"] if p["pattern"] == "rectangle"]
+        assert rects, res["counts"]
+        last = rects[-1]
+        assert last["status"] == "confirmed" and last["direction"] == want, last
+        assert (last["target"] < 100) if want == "bearish" else (last["target"] > 110)

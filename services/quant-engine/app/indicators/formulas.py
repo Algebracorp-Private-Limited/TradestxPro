@@ -633,6 +633,7 @@ def f_fisher(d: Data, p: dict[str, float]) -> dict[str, A]:
     hh, ll = rmax(m, n), rmin(m, n)
     out, trig = nan_like(m), nan_like(m)
     v, f = 0.0, 0.0
+    start = first_valid(hh)  # computed once: calling it per bar would make the loop quadratic
     for i in range(len(m)):
         if math.isnan(hh[i]):
             continue
@@ -643,7 +644,7 @@ def f_fisher(d: Data, p: dict[str, float]) -> dict[str, A]:
         prev = f
         f = 0.5 * math.log((1 + v) / (1 - v)) + 0.5 * f
         out[i] = f
-        trig[i] = prev if i > first_valid(hh) else NAN
+        trig[i] = prev if i > start else NAN
     return {"fisher": out, "trigger": trig}
 
 

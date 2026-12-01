@@ -95,6 +95,17 @@ def _follow(c: np.ndarray, start: int, confirm: Any, invalid: Any, bullish: bool
     return "forming", None
 
 
+def _follow_both(c: np.ndarray, start: int, upper: Any, lower: Any) -> tuple[str, int | None, str]:
+    """Neutral formations (rectangle, symmetrical triangle): the first close beyond either boundary confirms
+    a breakout in that direction. Returns (status, bar, direction)."""
+    for j in range(start, len(c)):
+        if c[j] > upper(j):
+            return "confirmed", j, "bullish"
+        if c[j] < lower(j):
+            return "confirmed", j, "bearish"
+    return "forming", None, "neutral"
+
+
 def _vol(v: np.ndarray | None, a: int, b: int) -> dict[str, Any] | None:
     if v is None or b <= a:
         return None
@@ -209,7 +220,24 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                     conf, inv = (up_at, lo_at) if bull else (lo_at, up_at)
                     det = p[-1].confirmed_at
                     tgt = up_at(det) + height if bull else lo_at(det) - height
-                    add(kind, p, bull, conf, inv, tgt, {"upperLine": {"slope": su, "intercept": bu}, "lowerLine": {"slope": sl, "intercept": bl}, "bidirectional": kind in ("rectangle", "symmetrical triangle")})
+                    both = kind in ("rectangle", "symmetrical triangle")
+                    before = len(found)
+                    add(kind, p, bull, conf, inv, tgt, {"upperLine": {"slope": su, "intercept": bu}, "lowerLine": {"slope": sl, "intercept": bl}, "bidirectional": both})
+                    if both and len(found) > before:
+                        # Neutral formation: direction, levels and target come from the boundary that breaks first.
+                        status, at, direction = _follow_both(c, det, up_at, lo_at)
+                        brk = at if at is not None else det
+                        f = found[-1]
+                        bull_dir = direction == "bullish"
+                        edge, other = (up_at, lo_at) if bull_dir else (lo_at, up_at)
+                        if direction == "neutral":
+                            conf_lvl: Any = {"bullish": float(up_at(det)), "bearish": float(lo_at(det))}
+                            inv_lvl: Any = None
+                            target: Any = {"bullish": float(up_at(det) + height), "bearish": float(lo_at(det) - height)}
+                        else:
+                            conf_lvl, inv_lvl = float(edge(brk)), float(other(brk))
+                            target = float(edge(brk) + height if bull_dir else edge(brk) - height)
+                        f.update(direction=direction, status=status, statusBar=at, confirmationLevel=conf_lvl, invalidationLevel=inv_lvl, target=target)
     # ---- flags and pennants: a strong pole followed by a small counter-trend consolidation
     n = len(c)
     rng_ = h - lo
