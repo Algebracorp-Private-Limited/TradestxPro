@@ -178,3 +178,38 @@ test("telegram /bought parsing", () => {
 function years(now: Date, expiry: string) {
   return (Date.parse(`${expiry}T15:30:00+05:30`) - now.getTime()) / (365 * 86400_000);
 }
+
+// ------------------------------------------------------------------ scan selection, conviction, pause
+import { conviction, resolveSelection, scanEstimate, scanRunState, selectionFromLegacy, type Universe } from "../lib/agent/scanplan.ts";
+
+const U: Universe = {
+  indices: [{ symbol: "NIFTY", name: "NIFTY 50" }, { symbol: "BANKNIFTY", name: "NIFTY BANK" }],
+  sectors: [
+    { sector: "Financial Services", stocks: [{ symbol: "HDFCBANK", name: "HDFC Bank" }, { symbol: "ICICIBANK", name: "ICICI Bank" }] },
+    { sector: "Information Technology", stocks: [{ symbol: "INFY", name: "Infosys" }, { symbol: "TCS", name: "TCS" }] },
+  ],
+};
+
+test("scan selection: indices + whole sectors + single stocks, de-duplicated, unknowns dropped", () => {
+  assert.deepEqual(resolveSelection({ indices: ["NIFTY", "FAKEIDX"], sectors: ["Information Technology"], stocks: ["infy", "HDFCBANK", "NOTFNO"] }, U), ["NIFTY", "INFY", "TCS", "HDFCBANK"]);
+  assert.deepEqual(resolveSelection({ indices: [], sectors: ["Nope"], stocks: [] }, U), []);
+  assert.deepEqual(selectionFromLegacy(["NIFTY", "RELIANCE", "BANKNIFTY"], ["NIFTY", "BANKNIFTY"]), { indices: ["NIFTY", "BANKNIFTY"], sectors: [], stocks: ["RELIANCE"] });
+});
+
+test("conviction blends rule strength with Claude's confidence; not a probability", () => {
+  assert.equal(conviction(80, { verdict: "TAKE", confidence: 80 }), 90); // rule 100, Claude 80
+  assert.equal(conviction(-40, { verdict: "TAKE", confidence: 60 }), 55); // direction doesn't matter
+  assert.equal(conviction(80, { verdict: "WAIT", confidence: 90 }), 0); // Claude says no -> no signal
+  assert.equal(conviction(60, null), 68); // rules only: 75 x 0.9
+  assert.ok(conviction(100, { verdict: "TAKE", confidence: 100 }) <= 100);
+});
+
+test("scan run state: stopped, paused through a date (inclusive), auto-resume after", () => {
+  assert.equal(scanRunState({ enabled: false, pausedUntil: null }, "2026-12-01").state, "stopped");
+  assert.equal(scanRunState({ enabled: true, pausedUntil: "2026-12-05" }, "2026-12-01").state, "paused");
+  assert.equal(scanRunState({ enabled: true, pausedUntil: "2026-12-05" }, "2026-12-05").state, "paused");
+  assert.equal(scanRunState({ enabled: true, pausedUntil: "2026-12-05" }, "2026-12-06").state, "running");
+  assert.equal(scanRunState({ enabled: true, pausedUntil: null }, "2026-12-01").state, "running");
+  assert.deepEqual(scanEstimate(40, 1), { jobs: 40, minutes: 7 });
+  assert.deepEqual(scanEstimate(3, 2), { jobs: 6, minutes: 1 });
+});

@@ -8,7 +8,9 @@ import { istDate, istHm } from "./payoff.ts";
 import type { TradeMath } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, type ClaudeMonitor, type ClaudeReco, type LlmError } from "./llm";
-import { esc, LEVEL_ICON, LEVEL_RANK, sendTelegram, telegramConfigured } from "./telegram";
+import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
+import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
+import { getUniverse } from "./universe";
 
 // Orchestration for the Options Agent: live chain + candles from the user's broker, rule engine,
 // Claude review, position monitoring, the scheduled scan and alerts (dashboard + Telegram).
@@ -106,9 +108,10 @@ export async function analyse(userId: number, symbol: string, style: Style, opts
     plan, claude, chain: tableRows(chain, plan.metrics.atm, plan.metrics.step),
     meta: { spotSource: raw.spotSource, broker: raw.broker, expiries: raw.expiries, lotSize: raw.lotSize, asOf: raw.asOf },
   };
-  if (opts.notify) {
-    const s = await store.getSettings(userId);
-    if (s.telegram.sendRecos && actionable(plan, claude)) await sendTelegram(recoMessage(plan, claude));
+  // "Send to Telegram" on a one-off analysis is an explicit request, so it isn't filtered by conviction.
+  if (opts.notify && actionable(plan, claude)) {
+    const c = claude && !isLlmError(claude) ? claude : null;
+    await sendTelegram(`<b>Conviction ${conviction(plan.biasScore, c ? { verdict: c.verdict, confidence: c.confidence } : null)}/100</b>\n` + recoMessage(plan, claude));
   }
   return res;
 }
@@ -154,7 +157,7 @@ export async function addAlert(userId: number, pos: store.StoredPosition | null,
   await store.insertAlert(userId, pos?.id ?? null, level, code, message);
   if (!telegramConfigured()) return;
   const s = await store.getSettings(userId);
-  if (LEVEL_RANK[level] < LEVEL_RANK[s.telegram.minLevel]) return;
+  if (!(level === "exit" ? s.telegram.exits : level === "warn" ? s.telegram.warnings : s.telegram.info)) return;
   const head = `${LEVEL_ICON[level]} <b>${level.toUpperCase()}</b>` + (pos ? ` · <b>${esc(pos.symbol)} ${pos.strike} ${pos.right}</b> <i>(exp ${pos.expiry}, #${pos.id})</i>` : "");
   await sendTelegram([head, esc(message), ...(pos ? [positionLine(pos)] : []), ...extra.map((x) => `• ${esc(x)}`)].join("\n"));
 }
@@ -307,14 +310,19 @@ export async function runMonitor(userId: number, deadline: number) {
   return out;
 }
 
+
 // ------------------------------------------------------------------ scanner
 const minutes = (hm: string) => {
   const [h, m] = hm.split(":").map(Number);
   return h * 60 + m;
 };
+const hhmm = (d: Date) => {
+  const { h, m } = istHm(d);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};
 
 /** Start of the current clock-aligned scan slot (09:30, 09:45, ...) in epoch ms, or null outside the window. */
-export function currentSlot(s: store.AgentSettings["scan"], now = new Date()): number | null {
+export function currentSlot(s: store.ScanSettings, now = new Date()): number | null {
   const { h, m, dow } = istHm(now);
   if (dow === 0 || dow === 6) return null;
   const cur = h * 60 + m;
@@ -326,26 +334,31 @@ export function currentSlot(s: store.AgentSettings["scan"], now = new Date()): n
   return Date.parse(`${istDate(now)}T${hh}:${mm}:00+05:30`);
 }
 
-export function nextSlotLabel(s: store.AgentSettings["scan"], now = new Date()): string {
+export function nextSlotLabel(s: store.ScanSettings, now = new Date()): string {
+  const rs = scanRunState(s, istDate(now));
+  if (rs.state === "stopped") return "stopped";
+  if (rs.state === "paused") return `after ${s.pausedUntil}`;
   const slot = currentSlot(s, now);
   if (slot === null) return `${s.start} next trading day`;
   const next = new Date(slot + s.interval * 60_000);
   const { h, m } = istHm(next);
-  return h * 60 + m > minutes(s.end) ? `${s.start} next trading day` : `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return h * 60 + m > minutes(s.end) ? `${s.start} next trading day` : hhmm(next);
 }
 
-export type ScanRow = { symbol: string; style: Style; action: string; score: number; summary: string; claude: string | null; signal: boolean; status: string; spot: number; pcr: number | null; support: number | null; resistance: number | null; dayChangePct: number | null; error?: string };
+export type ScanRow = {
+  symbol: string; style: Style; action: string; score: number; summary: string; claude: string | null; signal: boolean; status: string;
+  conviction: number; pick: string | null; spot: number; pcr: number | null; support: number | null; resistance: number | null;
+  dayChangePct: number | null; probProfit: number | null; error?: string; msg?: string; sigKey?: string;
+};
 
-export async function runScan(userId: number, opts: { scheduled: boolean; send: boolean; symbols?: string[]; styles?: Style[] }) {
-  const settings = await store.getSettings(userId);
+/**
+ * Analyses (symbol, style) jobs in parallel. Claude reviews only signals, strongest first, within
+ * `claudeLeft` (cached reviews are free). Returns rows ready for display; signal rows carry the
+ * Telegram message text so a batched scan can send them later.
+ */
+async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[], settings: store.AgentSettings, opts: { llm: boolean; claudeLeft: number; late: boolean }) {
   const sc = settings.scan;
   const state = settings.state;
-  const now = new Date();
-  const { h, m } = istHm(now);
-  const late = h * 60 + m > minutes(sc.intradayCutoff);
-  const jobs = (opts.symbols ?? sc.symbols).flatMap((sym) => (opts.styles ?? sc.styles).map((style) => ({ sym: sym.toUpperCase(), style })));
-
-  // Fetch and analyse everything in parallel (keeps a scan inside the serverless time limit).
   const analysed = await Promise.all(jobs.map(async (j) => {
     try {
       const [{ chain }, bars] = await Promise.all([loadChain(userId, j.sym, j.style), loadBars(userId, j.sym, j.style)]);
@@ -356,85 +369,163 @@ export async function runScan(userId: number, opts: { scheduled: boolean; send: 
   }));
 
   const claudeCache = { ...(state.claudeCache ?? {}) };
-  const sent = { ...(state.sent ?? {}) };
   const repeatMs = sc.repeatMin * 60_000;
-  const rows: (ScanRow & { plan?: Plan; claudeObj?: ClaudePick | LlmError | null; sigKey?: string })[] = await Promise.all(analysed.map(async (a) => {
-    if (!a.plan || !a.chain) return { symbol: a.sym, style: a.style, action: "ERROR", score: 0, summary: a.error ?? "failed", claude: null, signal: false, status: "", spot: 0, pcr: null, support: null, resistance: null, dayChangePct: null, error: a.error ?? "failed" };
-    const plan = a.plan;
-    let signal = plan.action === "BUY" && !(a.style === "intraday" && late);
-    let claude: ClaudePick | LlmError | null = null;
-    if (sc.llm === "always" || (sc.llm === "on_signal" && signal)) {
-      const ruleKey = plan.contract ? `${plan.contract.right}|${plan.contract.strike}` : `WAIT|${Math.round(plan.biasScore / 10)}`;
-      const ck = `${a.sym}|${a.style}`;
-      const hit = claudeCache[ck];
-      if (hit && hit.ruleKey === ruleKey && Date.now() - hit.at < repeatMs) claude = hit.review as ClaudePick;
-      else {
-        claude = await claudeFor(plan, a.chain);
-        if (!isLlmError(claude)) claudeCache[ck] = { at: Date.now(), ruleKey, review: claude };
-      }
-      if (!isLlmError(claude)) signal = claude.verdict === "TAKE" && !(a.style === "intraday" && late);
+  const lateFor = (style: Style) => style === "intraday" && opts.late;
+  // Strongest rule signals get Claude's limited budget first.
+  const order = analysed.map((a, i) => ({ a, i })).sort((x, y) => Math.abs(y.a.plan?.biasScore ?? 0) - Math.abs(x.a.plan?.biasScore ?? 0));
+  const reviews = new Map<number, ClaudePick | LlmError | null>();
+  let claudeUsed = 0;
+  await Promise.all(order.map(async ({ a, i }) => {
+    if (!a.plan || !a.chain) return;
+    const ruleSignal = a.plan.action === "BUY" && !lateFor(a.style);
+    if (!opts.llm || !(sc.llm === "always" || (sc.llm === "on_signal" && ruleSignal))) return;
+    const ruleKey = a.plan.contract ? `${a.plan.contract.right}|${a.plan.contract.strike}` : `WAIT|${Math.round(a.plan.biasScore / 10)}`;
+    const ck = `${a.sym}|${a.style}`;
+    const hit = claudeCache[ck];
+    if (hit && hit.ruleKey === ruleKey && Date.now() - hit.at < repeatMs) return void reviews.set(i, hit.review as ClaudePick);
+    if (claudeUsed >= opts.claudeLeft) return; // budget spent: rules only for the rest
+    claudeUsed++;
+    const r = await claudeFor(a.plan, a.chain);
+    if (!isLlmError(r)) claudeCache[ck] = { at: Date.now(), ruleKey, review: r };
+    reviews.set(i, r);
+  }));
+
+  const sent = state.sent ?? {};
+  const rows: ScanRow[] = analysed.map((a, i) => {
+    if (!a.plan || !a.chain) {
+      return { symbol: a.sym, style: a.style, action: "ERROR", score: 0, summary: a.error ?? "failed", claude: null, signal: false, status: "", conviction: 0, pick: null, spot: 0, pcr: null, support: null, resistance: null, dayChangePct: null, probProfit: null, error: a.error ?? "failed" };
     }
+    const plan = a.plan;
+    const claude = reviews.get(i) ?? null;
+    const c = claude && !isLlmError(claude) ? claude : null;
+    let signal = plan.action === "BUY" && !lateFor(a.style);
+    if (c) signal = c.verdict === "TAKE" && !lateFor(a.style);
+    const take = c && c.verdict === "TAKE" ? c : null;
+    const conv = signal ? conviction(plan.biasScore, c ? { verdict: c.verdict, confidence: c.confidence } : null) : 0;
+    const pick = signal ? (take ? `${take.strike} ${take.option_type}` : `${plan.contract!.strike} ${plan.contract!.right}`) : null;
     let status = "";
     let sigKey: string | undefined;
     if (signal) {
-      const c = claude && !isLlmError(claude) && claude.verdict === "TAKE" ? claude : null;
-      const key = c ? `${c.option_type}|${c.strike}` : `${plan.contract!.right}|${plan.contract!.strike}`;
-      sigKey = key;
+      sigKey = take ? `${take.option_type}|${take.strike}` : `${plan.contract!.right}|${plan.contract!.strike}`;
       const prev = sent[`${a.sym}|${a.style}`];
-      if (prev && prev.key === key && Date.now() - prev.at < repeatMs) {
-        const { h: ph, m: pm } = istHm(new Date(prev.at));
-        status = `still valid (sent ${String(ph).padStart(2, "0")}:${String(pm).padStart(2, "0")})`;
-      } else {
-        status = prev && prev.key.split("|")[0] !== key.split("|")[0] && Date.now() - prev.at < 3 * 3600_000 ? "🔄 FLIPPED" : "🆕 NEW";
-      }
+      if (prev && prev.key === sigKey && Date.now() - prev.at < repeatMs) status = `still valid (sent ${hhmm(new Date(prev.at))})`;
+      else status = prev && prev.key.split("|")[0] !== sigKey.split("|")[0] && Date.now() - prev.at < 3 * 3600_000 ? "🔄 FLIPPED" : "🆕 NEW";
     }
     const t = plan.technicals;
+    const tm = take?.tradeMath ?? plan.tradeMath;
     return {
-      symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status,
-      claude: claude && !isLlmError(claude) ? claude.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear,
-      support: plan.metrics.support, resistance: plan.metrics.resistance, dayChangePct: t.available ? t.dayChangePct : null, plan, claudeObj: claude, sigKey,
+      symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status, conviction: conv, pick,
+      claude: c ? c.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear, support: plan.metrics.support, resistance: plan.metrics.resistance,
+      dayChangePct: t.available ? t.dayChangePct : null, probProfit: signal && tm ? tm.probProfitExpiry : null,
+      sigKey, msg: signal ? `<b>Conviction ${conv}/100</b> · ${a.style}\n` + recoMessage(plan, claude) : undefined,
     };
-  }));
-
-  // Holiday / stalled-feed guard: identical spots to the previous scheduled scan => don't message.
-  const spots = Object.fromEntries(rows.filter((r) => r.spot).map((r) => [r.symbol, r.spot]));
-  const frozen = opts.scheduled && Object.keys(spots).length > 0 && JSON.stringify(spots) === JSON.stringify(state.lastSpots ?? {});
-  const fresh = rows.filter((r) => r.status === "🆕 NEW" || r.status === "🔄 FLIPPED");
-  if (opts.send && telegramConfigured() && !frozen) {
-    if (!(sc.quiet && opts.scheduled && !fresh.length)) await sendTelegram(await digest(userId, rows, late, sc, now));
-    // Full recommendations honour the "Send scan recommendations" setting. A signal counts as sent
-    // (and is muted for repeatMin) only once its message was actually delivered.
-    if (settings.telegram.sendRecos) {
-      for (const r of fresh) {
-        const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "") + recoMessage(r.plan!, r.claudeObj ?? null));
-        if (res.ok && r.sigKey) sent[`${r.symbol}|${r.style}`] = { at: Date.now(), key: r.sigKey };
-      }
-    }
-  }
-  await store.patchState(userId, { claudeCache, sent, lastSpots: spots, ...(opts.scheduled ? { lastScanAt: Date.now() } : {}) });
-  const publicRows: ScanRow[] = rows.map((r) => {
-    const copy = { ...r };
-    delete copy.plan;
-    delete copy.claudeObj;
-    delete copy.sigKey;
-    return copy;
   });
-  return { rows: publicRows, frozen };
+  await store.patchState(userId, { claudeCache });
+  return { rows, claudeUsed };
 }
 
-async function digest(userId: number, rows: ScanRow[], late: boolean, sc: store.AgentSettings["scan"], now: Date) {
-  const { h, m } = istHm(now);
-  const lines = [`📊 <b>Market scan ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}</b>`];
-  for (const r of rows) {
-    if (r.error) {
-      lines.push(`⚠️ <b>${esc(r.symbol)}</b>: ${esc(r.error).slice(0, 120)}`);
-      continue;
+/** A scan row without the internal Telegram text and signal key. */
+function publicRow(r: ScanRow): ScanRow {
+  const copy = { ...r };
+  delete copy.msg;
+  delete copy.sigKey;
+  return copy;
+}
+
+/** Quick on-demand scan of up to 8 symbols for the dashboard (rules only unless llm). No Telegram. */
+export async function scanSymbols(userId: number, symbols: string[], styles: Style[], llm = false) {
+  const settings = await store.getSettings(userId);
+  const jobs = symbols.slice(0, 8).flatMap((sym) => styles.map((style) => ({ sym: sym.toUpperCase(), style })));
+  const { rows } = await analyseJobs(userId, jobs, settings, { llm, claudeLeft: llm ? settings.scan.maxClaude : 0, late: false });
+  return rows.map(publicRow);
+}
+
+/** Starts a (possibly multi-minute) scan job over the saved selection or an explicit symbol list. */
+export async function startScanJob(userId: number, opts: { scheduled: boolean; send: boolean; symbols?: string[] }) {
+  const settings = await store.getSettings(userId);
+  const symbols = opts.symbols?.length ? opts.symbols.map((s) => s.toUpperCase()) : resolveSelection(settings.scan, await getUniverse());
+  const queue = symbols.flatMap((sym) => settings.scan.styles.map((style) => ({ sym, style })));
+  const job: store.ScanJob = { id: Date.now(), scheduled: opts.scheduled, send: opts.send, queue, total: queue.length, rows: [], claudeUsed: 0, startedAt: Date.now() };
+  await store.patchState(userId, { scanJob: job });
+  return job;
+}
+
+/** Processes the next batch of the running scan job; finalises (digest + alerts) when the queue is empty. */
+/** A job is stale once it is older than ~an hour or began on an earlier IST day: its signals are out of date. */
+export const scanJobStale = (job: store.ScanJob, now = new Date()) =>
+  istDate(new Date(job.startedAt)) !== istDate(now) || now.getTime() - job.startedAt > 60 * 60_000;
+
+export async function advanceScanJob(userId: number, deadline: number) {
+  let settings = await store.getSettings(userId);
+  let job = settings.state.scanJob;
+  if (job && scanJobStale(job)) {
+    await store.patchState(userId, { scanJob: null }); // never send yesterday's (or hour-old) ideas
+    return { expired: true, batches: 0 };
+  }
+  let batches = 0;
+  while (job && job.queue.length && Date.now() < deadline - 25_000) {
+    const batch = job.queue.slice(0, SCAN_BATCH);
+    const { h, m } = istHm(new Date());
+    const { rows, claudeUsed } = await analyseJobs(userId, batch, settings, { llm: true, claudeLeft: Math.max(0, settings.scan.maxClaude - job.claudeUsed), late: h * 60 + m > minutes(settings.scan.intradayCutoff) });
+    job = { ...job, queue: job.queue.slice(batch.length), rows: [...job.rows, ...rows], claudeUsed: job.claudeUsed + claudeUsed };
+    // Stop / Pause / Cancel during the batch cleared the job: don't bring it back.
+    if (!(await store.saveScanJobIfCurrent(userId, job))) return { cancelled: true, batches };
+    settings = await store.getSettings(userId);
+    batches++;
+  }
+  if (job && !job.queue.length) {
+    await finalizeScan(userId, settings, job);
+    return { done: true, batches, total: job.total };
+  }
+  return { done: !job, batches, remaining: job?.queue.length ?? 0 };
+}
+
+async function finalizeScan(userId: number, settings: store.AgentSettings, job: store.ScanJob) {
+  const rows = job.rows as ScanRow[];
+  const tg = settings.telegram;
+  const now = new Date();
+  // Holiday / stalled-feed guard: identical spots to the previous scheduled scan => don't message.
+  const spots = Object.fromEntries(rows.filter((r) => r.spot).map((r) => [r.symbol, r.spot]));
+  const frozen = job.scheduled && Object.keys(spots).length > 0 && JSON.stringify(spots) === JSON.stringify(settings.state.lastSpots ?? {});
+  const fresh = rows.filter((r) => r.status === "🆕 NEW" || r.status === "🔄 FLIPPED");
+  // Re-check the intraday cutoff at send time: a multi-batch scan can cross it after early rows were found.
+  const { h: nh, m: nm } = istHm(now);
+  const pastCutoff = nh * 60 + nm > minutes(settings.scan.intradayCutoff);
+  const wanted = fresh
+    .filter((r) => r.conviction >= tg.minConviction && (r.style === "intraday" ? tg.newIntraday && !pastCutoff : tg.newPositional))
+    .sort((a, b) => b.conviction - a.conviction);
+  const sent = { ...(settings.state.sent ?? {}) };
+  if (job.send && telegramConfigured() && !frozen) {
+    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length)) await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
+    // A signal counts as sent (muted for repeatMin) only once its message was delivered.
+    for (const r of wanted) {
+      const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "🆕 <b>New trade idea</b>\n") + (r.msg ?? ""));
+      if (res.ok && r.sigKey) sent[`${r.symbol}|${r.style}`] = { at: Date.now(), key: r.sigKey };
     }
+  }
+  const publicRows = rows.map(publicRow);
+  await store.patchState(userId, { sent, lastSpots: spots, scanJob: null, lastScanResult: { at: Date.now(), scheduled: job.scheduled, total: job.total, rows: publicRows } });
+}
+
+async function digest(userId: number, rows: ScanRow[], settings: store.AgentSettings, late: boolean, now: Date) {
+  const sc = settings.scan;
+  const ok = rows.filter((r) => !r.error);
+  const signals = ok.filter((r) => r.signal).sort((a, b) => b.conviction - a.conviction);
+  const errors = rows.filter((r) => r.error);
+  const lines = [`📊 <b>Market scan ${hhmm(now)}</b> · ${ok.length} scanned · ${signals.length} signal${signals.length === 1 ? "" : "s"}${errors.length ? ` · ${errors.length} failed` : ""}`];
+  const line = (r: ScanRow) => {
     const chg = r.dayChangePct === null ? "" : r.dayChangePct >= 0 ? ` ▲${r.dayChangePct.toFixed(2)}%` : ` ▼${Math.abs(r.dayChangePct).toFixed(2)}%`;
     const mood = r.score >= 22 ? "🟢" : r.score <= -22 ? "🔴" : "⚪";
-    const what = r.signal ? `<b>BUY</b> ${esc(r.status)}` : r.action === "BUY" && r.claude ? `Claude: ${r.claude}` : r.action === "BUY" && late && r.style === "intraday" ? "signal, but past intraday cutoff" : "wait";
-    lines.push(`${mood} <b>${esc(r.symbol)}</b>${sc.styles.length > 1 ? ` <i>${r.style.slice(0, 5)}</i>` : ""} ${f2(r.spot)}${chg} · bias ${r.score > 0 ? "+" : ""}${r.score} · PCR ${r.pcr ?? "–"} · S ${r.support ?? "–"} / R ${r.resistance ?? "–"} · ${what}`);
+    const what = r.signal ? `<b>BUY ${esc(r.pick)}</b> · conviction ${r.conviction} ${esc(r.status)}` : r.action === "BUY" && r.claude ? `Claude: ${r.claude}` : r.action === "BUY" && late && r.style === "intraday" ? "signal, past intraday cutoff" : "wait";
+    return `${mood} <b>${esc(r.symbol)}</b>${sc.styles.length > 1 ? ` <i>${r.style.slice(0, 5)}</i>` : ""} ${f2(r.spot)}${chg} · bias ${r.score > 0 ? "+" : ""}${r.score} · ${what}`;
+  };
+  if (ok.length <= 12) lines.push(...ok.map(line));
+  else {
+    lines.push(...(signals.length ? signals.slice(0, 15).map(line) : ["No buy signals."]));
+    const strong = ok.filter((r) => !r.signal).sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 5);
+    if (strong.length) lines.push("<i>Strongest without a signal:</i>", ...strong.map(line));
   }
+  if (errors.length) lines.push(`⚠️ ${esc(errors.slice(0, 3).map((e) => `${e.symbol}: ${e.error}`).join(" · ")).slice(0, 300)}`);
   const open = await store.listPositions(userId, "OPEN");
   if (open.length) {
     const pnl = open.reduce((a, p) => a + ((p.lastLtp ?? p.entryPrice) - p.entryPrice) * p.qty, 0);
@@ -442,7 +533,7 @@ async function digest(userId: number, rows: ScanRow[], late: boolean, sc: store.
     lines.push(`\n💼 Open positions: ${open.length} · P&amp;L <b>₹${Math.round(pnl).toLocaleString("en-IN")}</b>${exits.length ? ` · ⚠️ EXIT advised: ${exits.join(", ")}` : ""}  (/positions)`);
   }
   if (late) lines.push(`<i>Past ${sc.intradayCutoff}: no new intraday entries.</i>`);
-  lines.push(`<i>Next scan ${nextSlotLabel(sc, now)}</i>`);
+  lines.push(`<i>Trade alerts: conviction ≥ ${settings.telegram.minConviction}. Next scan ${nextSlotLabel(sc, now)}.</i>`);
   return lines.join("\n");
 }
 
@@ -455,27 +546,56 @@ export async function cronRun(budgetMs = 50_000) {
   const { h, m, dow } = istHm(now);
   const mins = h * 60 + m;
   if (dow === 0 || dow === 6 || mins < 9 * 60 + 15 || mins > 15 * 60 + 32) return { ok: true, note: "market closed" };
-  // One run at a time: a slow scan must not overlap the next minute's call (double alerts).
-  const sql = await db();
-  const [lock] = await sql<{ name: string }[]>`
-    INSERT INTO job_locks (name, until) VALUES ('options-agent', now() + interval '110 seconds')
-    ON CONFLICT (name) DO UPDATE SET until = EXCLUDED.until WHERE job_locks.until < now()
-    RETURNING name`;
-  if (!lock) return { ok: true, note: "previous run still in progress" };
+  if (!(await agentLock())) return { ok: true, note: "previous run still in progress" };
   try {
     const deadline = Date.now() + budgetMs;
-    const monitor = await runMonitor(owner.id, deadline - 20_000).catch((e) => [{ id: 0, ok: false, note: (e as Error).message }]);
+    // Open positions are always monitored, even when scans are stopped or paused.
+    const monitor = await runMonitor(owner.id, deadline - 25_000).catch((e) => [{ id: 0, ok: false, note: (e as Error).message }]);
     const settings = await store.getSettings(owner.id);
-    let scan: unknown = "not due";
-    const slot = currentSlot(settings.scan, now);
-    if (settings.scan.enabled && slot !== null && (settings.state.lastScanAt ?? 0) < slot) {
-      await store.patchState(owner.id, { lastScanAt: Date.now() }); // claim this slot before the slow part
-      scan = await runScan(owner.id, { scheduled: true, send: true }).then((r) => ({ rows: r.rows.length, frozen: r.frozen })).catch((e) => ({ error: (e as Error).message }));
+    const rs = scanRunState(settings.scan, istDate(now));
+    let scan: unknown = rs.state === "running" ? "not due" : rs.label;
+    if (settings.state.scanJob && settings.state.scanJob.scheduled && rs.state !== "running") {
+      await store.patchState(owner.id, { scanJob: null }); // stopped / paused: drop a leftover scheduled scan
+    } else if (settings.state.scanJob) {
+      scan = await advanceScanJob(owner.id, deadline).catch((e) => ({ error: (e as Error).message }));
+    } else if (rs.state === "running") {
+      const slot = currentSlot(settings.scan, now);
+      if (slot !== null && (settings.state.lastScanAt ?? 0) < slot) {
+        await store.patchState(owner.id, { lastScanAt: Date.now() }); // claim this slot before the slow part
+        await startScanJob(owner.id, { scheduled: true, send: true });
+        scan = await advanceScanJob(owner.id, deadline).catch((e) => ({ error: (e as Error).message }));
+      }
     }
     const note = `monitor ${monitor.length} position(s); scan ${typeof scan === "string" ? scan : JSON.stringify(scan)}`;
     await store.patchState(owner.id, { lastCron: { at: Date.now(), note } });
     return { ok: true, monitor, scan };
   } finally {
-    await sql`DELETE FROM job_locks WHERE name = 'options-agent'`.catch(() => {});
+    await agentUnlock();
+  }
+}
+
+/** One agent run at a time (scheduler, manual scans): overlapping runs would double-process and double-alert. */
+export async function agentLock(seconds = 125): Promise<boolean> {
+  const sql = await db();
+  const [lock] = await sql<{ name: string }[]>`
+    INSERT INTO job_locks (name, until) VALUES ('options-agent', now() + ${seconds} * interval '1 second')
+    ON CONFLICT (name) DO UPDATE SET until = EXCLUDED.until WHERE job_locks.until < now()
+    RETURNING name`;
+  return Boolean(lock);
+}
+export async function agentUnlock() {
+  const sql = await db();
+  await sql`DELETE FROM job_locks WHERE name = 'options-agent'`.catch(() => {});
+}
+
+/** Starts a scan now and works through it for up to ~budget; the scheduler finishes anything left. */
+export async function runScanNow(userId: number, opts: { send: boolean; symbols?: string[] }, budgetMs = 95_000) {
+  if (!(await agentLock())) throw new Error("A scan or scheduler run is in progress; try again in a minute.");
+  try {
+    const job = await startScanJob(userId, { scheduled: false, send: opts.send, symbols: opts.symbols });
+    const r = await advanceScanJob(userId, Date.now() + budgetMs);
+    return { total: job.total, ...r };
+  } finally {
+    await agentUnlock();
   }
 }

@@ -12,8 +12,16 @@ What it does:
   - the intraday square-off at 15:10, or the positional pre-expiry exit
   - stagnation (time decay), IV crush, OI walls unwinding, PCR shifts and trend flips
   - it asks Claude when a warning or exit fires (at most once every 10 minutes per position)
-- **Auto-scan.** Every 15 minutes (09:30–15:00 IST) it scans your watchlist and sends a Telegram digest, plus a full recommendation for each new or flipped signal. An unchanged signal isn't resent within an hour, and no new intraday entries are suggested after 14:30.
-- **Telegram.** Alerts, plus commands such as `/bought NIFTY 25900 CE @70 qty 75`, `/positions`, `/exit 3 82.5`, `/sl 3 65`, `/ask 3`, `/analyse NIFTY`, `/scan`, `/watch`, `/every`, `/undo` and `/help`.
+- **Two lists.** Index options (NIFTY, BANKNIFTY, …) and every F&O stock grouped by sector (the NSE industry from the NIFTY 500 file). Click any symbol to analyse it, or quick-scan a whole sector (rules only, no Claude cost) and open the strongest results.
+- **Auto-scan.** Every 15 minutes (09:30–15:00 IST) it scans your selection: any mix of indices, whole sectors and single stocks (up to 120 symbols). Large selections are processed 6 symbols per minute, so a 40-stock sector takes about 7 minutes. Claude reviews only signals, strongest first, up to "Max Claude reviews per scan" (default 5). An unchanged signal isn't resent within an hour, and no new intraday entries are suggested after 14:30.
+- **Start / Stop / Pause until a date.** Stopped or paused means no scans and no Claude cost. A pause runs through the chosen date and resumes automatically the next day. Open positions are always monitored.
+- **Conviction and alerts.** Each signal gets a conviction score (0–100): the rule-engine strength blended with Claude's confidence. Telegram sends new intraday and/or positional trade ideas only at or above your threshold (default 85). Conviction is **not** a win probability: an option buy rarely has better than ~50% model odds because of time decay, so at 90+ expect very few alerts. For open positions you choose exits (on by default), warnings and confirmations separately.
+- **Telegram.** Alerts, plus commands:
+  - Trades: `/bought NIFTY 25900 CE @70 qty 75`, `/positions`, `/exit 3 82.5`, `/sl 3 65`, `/target 3 95 120`, `/ask 3`, `/undo`
+  - Analysis and scans: `/analyse NIFTY [pos]`, `/scan`, `/scan NIFTY RELIANCE`, `/scan sector Automobile`
+  - Scan control: `/scan on` / `/scan off`, `/pause 10dec`, `/resume`
+  - Selection and alerts: `/sectors`, `/watch` (or `/watch NIFTY,TCS`, `/watch +sector Automobile`, `/watch -sector Automobile`), `/alerts 85`, `/every 30`
+  - Other: `/status`, `/help`
 
 It never places orders.
 
@@ -59,7 +67,8 @@ The endpoint refuses calls without the secret, and it holds a lock so overlappin
 ## Costs
 
 Vercel (Hobby), cron-job.org, Telegram and Breeze cost nothing extra. Claude is pay-per-use: about ₹3–5 per review on `claude-opus-5-5`.
-- Scans ask Claude only when the rules find a signal, and reuse the review while the setup is unchanged ("Claude in scans: only on signals").
+- Scans ask Claude only when the rules find a signal, at most "Max Claude reviews per scan" times (default 5, so at most about ₹20 a scan), and reuse a review while the setup is unchanged.
+- Stop or pause scans on days you're not trading: no scans means no Claude cost.
 - Position alerts ask Claude at most once per scheduler run.
 - Set `AGENT_MODEL=claude-sonnet-5-5` to roughly halve the cost.
 
