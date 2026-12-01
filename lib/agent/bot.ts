@@ -9,6 +9,7 @@ import { actionable, analyse, askClaude, closePosition, nextSlotLabel, openPosit
 import { getUniverse } from "./universe";
 import { resolveSelection, scanEstimate, scanRunState } from "./scanplan.ts";
 import { esc, tgApi } from "./telegram";
+import { handleStockCommand, STOCK_HELP, STOCK_MENU, STOCK_SLOW } from "./equity/bot";
 
 // Telegram commands for the Options Agent. Only TELEGRAM_CHAT_ID is answered (checked in the webhook).
 
@@ -39,7 +40,9 @@ export const HELP = `<b>Options Agent commands</b>
 /sectors – F&amp;O sectors · /watch – show the scan selection
 /watch NIFTY,RELIANCE – set indices + stocks · /watch +sector Automobile · /watch -sector Automobile
 /alerts 85 – only alert trade ideas with conviction ≥ 85
-/every 30 – scan interval (minutes) · /status – status`;
+/every 30 – scan interval (minutes) · /status – status
+
+${STOCK_HELP}`;
 
 export const MENU = [
   ["bought", "Log a buy: /bought NIFTY 25900 CE @70 qty 75"], ["positions", "Open positions and P&L"], ["exit", "Log exit: /exit <id> [price]"],
@@ -47,10 +50,10 @@ export const MENU = [
   ["analyse", "Recommendation: /analyse NIFTY [pos]"], ["scan", "Scan now, /scan sector <name>, /scan on | off"], ["pause", "Pause scans until a date: /pause 10dec"],
   ["resume", "Resume scans"], ["sectors", "F&O sectors"], ["watch", "Scan selection"], ["alerts", "Min conviction: /alerts 85"],
   ["every", "Scan interval: /every 15"], ["undo", "Delete last logged position"], ["status", "Status"], ["help", "All commands"],
-].map(([command, description]) => ({ command, description }));
+].map(([command, description]) => ({ command, description })).concat(STOCK_MENU);
 
 /** Commands that can take 30-60 s (Claude); the webhook answers Telegram first and runs these afterwards. */
-export const SLOW = new Set(["analyse", "analyze", "a", "ask", "scan"]);
+export const SLOW = new Set(["analyse", "analyze", "a", "ask", "scan", ...STOCK_SLOW]);
 /** Scan sub-commands that are instant (no slow path needed). */
 export const isQuickScan = (args: string[]) => ["on", "start", "off", "stop"].includes((args[0] ?? "").toLowerCase());
 
@@ -269,7 +272,7 @@ export async function handleCommand(userId: number, text: string): Promise<strin
         return `Claude: ${claudeConfigured() ? "✅ on" : "❌ no key"}\nScheduler last ran: ${last}\nOpen positions: ${open.length}\nScans: <b>${esc(rs.label)}</b> · ${count} symbols every ${s.scan.interval} min · next ${nextSlotLabel(s.scan)}\nTrade alerts: conviction ≥ ${s.telegram.minConviction}`;
       }
       default:
-        return `Unknown command ${esc(head)}. Send /help`;
+        return (await handleStockCommand(userId, cmd, args, t)) ?? `Unknown command ${esc(head)}. Send /help`;
     }
   } catch (e) {
     return (e instanceof ParseError ? "❓ " : "⚠️ ") + esc((e as Error).message);

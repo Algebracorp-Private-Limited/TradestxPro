@@ -359,4 +359,40 @@ CREATE TABLE IF NOT EXISTS agent_settings (
   settings           JSONB       NOT NULL DEFAULT '{}'::jsonb,
   updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Equity Agent (admin-only): stock holdings logged by the owner, and cached Claude web research per stock.
+CREATE TABLE IF NOT EXISTS agent_stock_positions (
+  id                 BIGSERIAL PRIMARY KEY,
+  user_id            BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  symbol             TEXT        NOT NULL,
+  qty                INTEGER     NOT NULL,
+  entry_price        DOUBLE PRECISION NOT NULL,
+  entry_date         DATE        NOT NULL,
+  horizon            TEXT        NOT NULL DEFAULT '3m' CHECK (horizon IN ('3m', '12m')),
+  stop_loss          DOUBLE PRECISION NOT NULL,
+  initial_sl         DOUBLE PRECISION NOT NULL,
+  target1            DOUBLE PRECISION NOT NULL,
+  target2            DOUBLE PRECISION NOT NULL,
+  status             TEXT        NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+  hwm                DOUBLE PRECISION,
+  t1_hit             BOOLEAN     NOT NULL DEFAULT false,
+  last_price         DOUBLE PRECISION,
+  last_update        TIMESTAMPTZ,
+  exit_price         DOUBLE PRECISION,
+  exit_date          DATE,
+  notes              TEXT        NOT NULL DEFAULT '',
+  advice             JSONB,
+  alerted            JSONB       NOT NULL DEFAULT '{}'::jsonb,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE agent_stock_positions ADD COLUMN IF NOT EXISTS entry_index DOUBLE PRECISION;
+CREATE INDEX IF NOT EXISTS agent_stock_positions_user_status ON agent_stock_positions (user_id, status);
+
+CREATE TABLE IF NOT EXISTS agent_stock_research (
+  symbol             TEXT        PRIMARY KEY,
+  at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+  brief              TEXT        NOT NULL,
+  sources            JSONB       NOT NULL DEFAULT '[]'::jsonb,
+  model              TEXT        NOT NULL DEFAULT ''
+);
 `;
