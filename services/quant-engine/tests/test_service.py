@@ -135,3 +135,25 @@ def test_batch_isolates_failures(client: TestClient) -> None:
     assert (r["succeeded"], r["failed"]) == (2, 2)
     big = {"data": ohlcv(50), "items": [{"key": str(i), "indicator": "sma"} for i in range(51)]}
     assert client.post("/v1/indicators/batch", headers=AUTH, json=big).status_code == 413
+
+
+def test_batch_output_budget_is_enforced_before_running(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.api.v1 as v1
+
+    ran = {"n": 0}
+    real = v1.calculate
+
+    def counting(*a: object, **k: object) -> object:
+        ran["n"] += 1
+        return real(*a, **k)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(v1, "calculate", counting)
+    c = TestClient(create_app(settings(max_batch_points=1_000)))
+    shared = ohlcv(300)
+    # 4 × 300 bars × (1 or 3 outputs) = 300 + 300 + 900 + 300 = 1,800 > 1,000
+    body = {"data": shared, "items": [{"key": "a", "indicator": "sma"}, {"key": "b", "indicator": "rsi"}, {"key": "c", "indicator": "bbands"}, {"key": "d", "indicator": "ema"}]}
+    r = c.post("/v1/indicators/batch", headers=AUTH, json=body)
+    assert r.status_code == 413 and "output values" in r.json()["error"]["message"]
+    assert ran["n"] == 0, "nothing is calculated when the budget is exceeded"
+    body["items"] = body["items"][:2]  # 600 ≤ 1,000
+    assert c.post("/v1/indicators/batch", headers=AUTH, json=body).status_code == 200

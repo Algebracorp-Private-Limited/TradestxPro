@@ -17,7 +17,7 @@ OUT = Path(__file__).resolve().parents[3] / "docs" / "project" / "quant-engine-o
 
 
 def main() -> int:
-    app = create_app(Settings(None, True, 1, 1, 1, 1.0, 1, "openapi"))
+    app = create_app(Settings(None, True, 1, 1, 1, 1, 1.0, 1, "openapi"))
     spec = json.dumps(app.openapi(), indent=1, sort_keys=True) + "\n"
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != spec:

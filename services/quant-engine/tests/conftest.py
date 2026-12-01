@@ -12,7 +12,7 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
 def settings(**kw: object) -> Settings:
-    base = dict(token=TOKEN, allow_no_auth=False, max_body_bytes=2_000_000, max_series_len=20_000, max_batch=50, calc_timeout_s=5.0, rate_per_minute=10_000, environment="test")
+    base = dict(token=TOKEN, allow_no_auth=False, max_body_bytes=2_000_000, max_series_len=20_000, max_batch=50, max_batch_points=2_000_000, calc_timeout_s=5.0, rate_per_minute=10_000, environment="test")
     base.update(kw)
     return Settings(**base)  # type: ignore[arg-type]
 

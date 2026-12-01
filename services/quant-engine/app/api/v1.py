@@ -35,7 +35,7 @@ def readiness(request: Request) -> dict[str, object]:
         "engineVersion": ENGINE_VERSION,
         "libraries": LIBRARIES,
         "indicators": len(REGISTRY),
-        "limits": {"maxSeriesLen": s.max_series_len, "maxBatch": s.max_batch, "calcTimeoutS": s.calc_timeout_s, "maxBodyBytes": s.max_body_bytes, "ratePerMinute": s.rate_per_minute},
+        "limits": {"maxSeriesLen": s.max_series_len, "maxBatch": s.max_batch, "maxBatchPoints": s.max_batch_points, "calcTimeoutS": s.calc_timeout_s, "maxBodyBytes": s.max_body_bytes, "ratePerMinute": s.rate_per_minute},
     }
 
 
@@ -60,6 +60,15 @@ async def calculate_batch(body: BatchRequest, request: Request) -> BatchResponse
     s = request.app.state.settings
     if len(body.items) > s.max_batch:
         raise TooLarge(f"batch has {len(body.items)} items; the maximum is {s.max_batch}")
+    # Bound memory before running anything: every output value becomes a Python float in the response.
+    points = 0
+    for it in body.items:
+        data = it.data or body.data
+        d = REGISTRY.get(it.indicator)
+        if data is not None and d is not None:
+            points += data.length() * len(d.outputs)
+    if points > s.max_batch_points:
+        raise TooLarge(f"batch would produce {points:,} output values; the maximum is {s.max_batch_points:,}. Split it into smaller batches.")
     rid = getattr(request.state, "request_id", None)
 
     def run() -> BatchResponse:

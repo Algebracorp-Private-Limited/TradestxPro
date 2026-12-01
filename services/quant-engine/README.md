@@ -31,6 +31,7 @@ uv run python scripts/export_openapi.py --check
 | `QUANT_ENGINE_MAX_BODY_BYTES` | 8000000 | Largest accepted request body. |
 | `QUANT_ENGINE_MAX_SERIES_LEN` | 100000 | Most bars per series. |
 | `QUANT_ENGINE_MAX_BATCH` | 500 | Most items per batch request. |
+| `QUANT_ENGINE_MAX_BATCH_POINTS` | 2000000 | Max total output values (bars × output series) per batch, checked before calculating (bounds memory) |
 | `QUANT_ENGINE_CALC_TIMEOUT_S` | 10 | Wall-clock limit per request's calculation. |
 | `QUANT_ENGINE_RATE_PER_MINUTE` | 600 | Requests per minute per `X-Client-Id`, per process. |
 | `QUANT_ENGINE_ALLOW_NO_AUTH` | — | `1` disables authentication. **Local tests only.** |
