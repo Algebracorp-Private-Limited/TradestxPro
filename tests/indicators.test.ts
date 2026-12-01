@@ -121,3 +121,21 @@ test("anchored VWAP and bands", () => {
   near(week.vwap[1], 30, 1e-9);
   assert.deepEqual(ta.shift([1, 2, 3], 1).slice(1), [1, 2]);
 });
+
+test("HMA uses ⌊√n⌋ (Hull) and MFI is neutral without money flow (cross-engine validation 4.1A.1.3)", () => {
+  const c = Array.from({ length: 80 }, (_, i) => 100 + i + Math.sin(i) * 3);
+  const n = 21; // √21 = 4.58 → 4 (was rounded to 5)
+  const wmaRef = (x: number[], len: number) => x.map((_, i) => {
+    if (i < len - 1) return NaN;
+    let s = 0;
+    for (let k = 0; k < len; k++) s += x[i - k] * (len - k);
+    return s / ((len * (len + 1)) / 2);
+  });
+  const raw = wmaRef(c, Math.floor(n / 2)).map((h, i) => 2 * h - wmaRef(c, n)[i]);
+  const ref = wmaRef(raw.map((x) => (Number.isNaN(x) ? 0 : x)), 4);
+  const got = ta.hma(c, n);
+  for (let i = n - 1 + 3; i < c.length; i++) assert.ok(Math.abs(got[i] - ref[i]) < 1e-9, `bar ${i}`);
+  const flat = Array(30).fill(100);
+  assert.equal(ta.mfi(flat, flat, flat, Array(30).fill(1000))[29], 50, "flat prices: no money flow → 50");
+  assert.equal(ta.mfi(c.map((x) => x + 1), c.map((x) => x - 1), c, Array(80).fill(0))[79], 50, "zero volume → 50");
+});

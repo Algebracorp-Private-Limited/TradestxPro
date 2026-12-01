@@ -1,0 +1,309 @@
+"""Deterministic chart-pattern recognition without look-ahead.
+
+Method:
+1. Swing points: a bar is a swing high (low) when its high (low) is strictly above (below) the `k` bars on
+   each side. A swing at bar i is only *known* at bar i + k (its confirmation bar), so every pattern built
+   from swings is reported at the bar where its last swing was confirmed (`detectedAt`), never earlier.
+2. Patterns are tested on the most recent swings known at each bar, so the result at bar t uses bars ≤ t.
+3. Status is then followed forward from `detectedAt`: forming → confirmed (close beyond the confirmation
+   level) or invalidated (close beyond the invalidation level); targets use the measured-move rule.
+
+Thresholds (`tolerance_pct`, `min_depth_pct`) are parameters and are reported with every result.
+These are rule-based approximations of patterns that traders draw by eye: expect disagreement on
+borderline cases. They are analytical aids, not trade signals.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Swing:
+    bar: int
+    price: float
+    kind: str  # "H" or "L"
+    confirmed_at: int
+
+
+def swings(h: np.ndarray, lo: np.ndarray, k: int, min_swing: float = 0.0) -> list[Swing]:
+    out: list[Swing] = []
+    for i in range(k, len(h) - k):
+        win_h = np.concatenate([h[i - k : i], h[i + 1 : i + k + 1]])
+        win_l = np.concatenate([lo[i - k : i], lo[i + 1 : i + k + 1]])
+        if h[i] > win_h.max():
+            out.append(Swing(i, float(h[i]), "H", i + k))
+        if lo[i] < win_l.min():
+            out.append(Swing(i, float(lo[i]), "L", i + k))
+    out.sort(key=lambda s: (s.confirmed_at, s.bar))
+    # Alternate highs and lows: of consecutive same-kind swings keep the more extreme one.
+    # Ignore swings smaller than min_swing (fraction) from the previous opposite swing (noise filter).
+    alt: list[Swing] = []
+    for s in out:
+        if alt and alt[-1].kind == s.kind:
+            better = s.price > alt[-1].price if s.kind == "H" else s.price < alt[-1].price
+            if better:
+                alt[-1] = s
+            continue
+        if alt and abs(s.price / alt[-1].price - 1) < min_swing:
+            continue
+        alt.append(s)
+    return alt
+
+
+def _near(a: float, b: float, tol: float) -> bool:
+    return abs(a - b) / max(abs(a), abs(b), 1e-12) <= tol
+
+
+def _line(p1: Swing, p2: Swing) -> tuple[float, float]:
+    slope = (p2.price - p1.price) / max(1, p2.bar - p1.bar)
+    return slope, p1.price - slope * p1.bar
+
+
+def _follow(c: np.ndarray, start: int, confirm: Any, invalid: Any, bullish: bool) -> tuple[str, int | None]:
+    """Status after detection. confirm/invalid are callables bar → level (lines) or constants."""
+    for j in range(start, len(c)):
+        cl = confirm(j) if callable(confirm) else confirm
+        il = invalid(j) if callable(invalid) else invalid
+        if (bullish and c[j] > cl) or (not bullish and c[j] < cl):
+            return "confirmed", j
+        if (bullish and c[j] < il) or (not bullish and c[j] > il):
+            return "invalidated", j
+    return "forming", None
+
+
+def _vol(v: np.ndarray | None, a: int, b: int) -> dict[str, Any] | None:
+    if v is None or b <= a:
+        return None
+    inside = float(np.mean(v[a : b + 1]))
+    before = float(np.mean(v[max(0, a - (b - a)) : a])) if a > 0 else float("nan")
+    return {"avgVolumeInPattern": inside, "avgVolumeBefore": before, "volumeContracted": bool(inside < before) if np.isfinite(before) else None}
+
+
+def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k: int = 3, tolerance_pct: float = 3.0, min_depth_pct: float = 5.0, min_swing_pct: float = 2.0) -> dict[str, Any]:
+    tol, depth = tolerance_pct / 100, min_depth_pct / 100
+    sw = swings(h, lo, k, min_swing_pct / 100)
+    found: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+
+    def add(kind: str, pts: list[Swing], bullish: bool, confirm: Any, invalid: Any, target: float, extra: dict[str, Any] | None = None) -> None:
+        key = (kind, pts[0].bar)
+        if key in seen:
+            return
+        seen.add(key)
+        det = max(p.confirmed_at for p in pts)
+        status, at = _follow(c, det, confirm, invalid, bullish)
+        lvl = lambda f: float(f(det) if callable(f) else f)  # noqa: E731
+        found.append(
+            {
+                "pattern": kind,
+                "direction": "bullish" if bullish else "bearish",
+                "detectedAt": det,
+                "points": [{"bar": p.bar, "price": p.price, "type": "swing high" if p.kind == "H" else "swing low"} for p in pts],
+                "formation": {"startBar": pts[0].bar, "endBar": pts[-1].bar, "bars": pts[-1].bar - pts[0].bar},
+                "confirmationLevel": lvl(confirm),
+                "invalidationLevel": lvl(invalid),
+                "target": float(target),
+                "targetMethod": "measured move: pattern height projected from the confirmation level",
+                "status": status,
+                "statusBar": at,
+                "volume": _vol(v, pts[0].bar, pts[-1].bar),
+                **(extra or {}),
+            }
+        )
+
+    for idx in range(len(sw)):
+        last = sw[: idx + 1]
+        # ---- double / triple tops and bottoms; head and shoulders
+        if len(last) >= 3:
+            a, b, x = last[-3], last[-2], last[-1]
+            if a.kind == x.kind == "H" and b.kind == "L" and _near(a.price, x.price, tol) and b.price <= min(a.price, x.price) * (1 - depth):
+                top = max(a.price, x.price)
+                add("double top", [a, b, x], False, b.price, top * (1 + tol), b.price - (top - b.price))
+            if a.kind == x.kind == "L" and b.kind == "H" and _near(a.price, x.price, tol) and b.price >= max(a.price, x.price) * (1 + depth):
+                bot = min(a.price, x.price)
+                add("double bottom", [a, b, x], True, b.price, bot * (1 - tol), b.price + (b.price - bot))
+        if len(last) >= 5:
+            p = last[-5:]
+            if [s.kind for s in p] == ["H", "L", "H", "L", "H"]:
+                l1, l2 = p[1], p[3]
+                tops = [p[0].price, p[2].price, p[4].price]
+                if max(tops) / min(tops) - 1 <= tol and min(l1.price, l2.price) <= min(tops) * (1 - depth):
+                    neck = min(l1.price, l2.price)
+                    add("triple top", p, False, neck, max(tops) * (1 + tol), neck - (max(tops) - neck))
+                elif p[2].price > max(p[0].price, p[4].price) * (1 + tol) and _near(p[0].price, p[4].price, 2 * tol):
+                    s_, b_ = _line(l1, l2)
+                    neck_at = lambda j, s_=s_, b_=b_: s_ * j + b_  # noqa: E731
+                    head = p[2].price
+                    add("head and shoulders", p, False, neck_at, head, neck_at(p[4].confirmed_at) - (head - neck_at(p[2].bar)), {"neckline": {"slope": s_, "intercept": b_}})
+            if [s.kind for s in p] == ["L", "H", "L", "H", "L"]:
+                h1, h2 = p[1], p[3]
+                bots = [p[0].price, p[2].price, p[4].price]
+                if max(bots) / min(bots) - 1 <= tol and max(h1.price, h2.price) >= max(bots) * (1 + depth):
+                    neck = max(h1.price, h2.price)
+                    add("triple bottom", p, True, neck, min(bots) * (1 - tol), neck + (neck - min(bots)))
+                elif p[2].price < min(p[0].price, p[4].price) * (1 - tol) and _near(p[0].price, p[4].price, 2 * tol):
+                    s_, b_ = _line(h1, h2)
+                    neck_at = lambda j, s_=s_, b_=b_: s_ * j + b_  # noqa: E731
+                    head = p[2].price
+                    add("inverse head and shoulders", p, True, neck_at, head, neck_at(p[4].confirmed_at) + (neck_at(p[2].bar) - head), {"neckline": {"slope": s_, "intercept": b_}})
+        # ---- triangles, wedges, rectangles, channels (two highs + two lows)
+        if len(last) >= 4:
+            p = last[-4:]
+            highs, lows = [s for s in p if s.kind == "H"], [s for s in p if s.kind == "L"]
+            if len(highs) == 2 and len(lows) == 2:
+                su, bu = _line(*highs)
+                sl, bl = _line(*lows)
+                start, end = p[0].bar, p[-1].bar
+                mid = (start + end) / 2
+                ref = (su * mid + bu + sl * mid + bl) / 2
+                flat = lambda s, end=end, start=start, ref=ref: abs(s) * (end - start) / ref <= tol  # noqa: E731
+                height = (su * start + bu) - (sl * start + bl)
+                if height <= 0:
+                    continue
+                up_at = lambda j, su=su, bu=bu: su * j + bu  # noqa: E731
+                lo_at = lambda j, sl=sl, bl=bl: sl * j + bl  # noqa: E731
+                converging = (su * end + bu) - (sl * end + bl) < height * 0.8
+                kind: str | None = None
+                bull = True
+                if flat(su) and flat(sl):
+                    kind = "rectangle"
+                elif flat(su) and sl > 0:
+                    kind = "ascending triangle"
+                elif su < 0 and flat(sl):
+                    kind, bull = "descending triangle", False
+                elif su < 0 < sl and converging:
+                    kind = "symmetrical triangle"
+                elif su > 0 and sl > 0 and converging:
+                    kind, bull = "rising wedge", False
+                elif su < 0 and sl < 0 and converging:
+                    kind = "falling wedge"
+                elif su > 0 and sl > 0 and _near(su, sl, 0.25):
+                    kind = "ascending channel"
+                elif su < 0 and sl < 0 and _near(su, sl, 0.25):
+                    kind, bull = "descending channel", False
+                if kind:
+                    conf, inv = (up_at, lo_at) if bull else (lo_at, up_at)
+                    det = p[-1].confirmed_at
+                    tgt = up_at(det) + height if bull else lo_at(det) - height
+                    add(kind, p, bull, conf, inv, tgt, {"upperLine": {"slope": su, "intercept": bu}, "lowerLine": {"slope": sl, "intercept": bl}, "bidirectional": kind in ("rectangle", "symmetrical triangle")})
+    # ---- flags and pennants: a strong pole followed by a small counter-trend consolidation
+    n = len(c)
+    rng_ = h - lo
+    csum = np.cumsum(np.insert(rng_, 0, 0.0))
+    atr = np.full(len(rng_), np.nan)
+    atr[13:] = (csum[14:] - csum[:-14]) / 14  # trailing 14-bar mean range: uses bars ≤ t only
+    for e in range(20, n - 5):
+        if not np.isfinite(atr[e]):
+            continue
+        pole_up = c[e] - c[e - 10] > 4 * atr[e]
+        pole_dn = c[e - 10] - c[e] > 4 * atr[e]
+        if not (pole_up or pole_dn):
+            continue
+        cons = slice(e + 1, min(n, e + 11))
+        ch, cl = h[cons], lo[cons]
+        if len(ch) < 5:
+            continue
+        rng = ch.max() - cl.min()
+        pole = abs(c[e] - c[e - 10])
+        if rng > 0.5 * pole:
+            continue
+        xs = np.arange(len(ch))
+        sh, sl = np.polyfit(xs, ch, 1)[0], np.polyfit(xs, cl, 1)[0]
+        det = cons.start + len(ch) - 1
+        if pole_up:
+            kind = "bull flag" if sh < 0 and sl < 0 else "pennant (bullish)" if sh < 0 < sl else None
+            fconf, finv, tgt = float(ch.max()), float(cl.min()), float(ch.max() + pole)
+        else:
+            kind = "bear flag" if sh > 0 and sl > 0 else "pennant (bearish)" if sl > 0 > sh else None
+            fconf, finv, tgt = float(cl.min()), float(ch.max()), float(cl.min() - pole)
+        if kind and (kind, e) not in seen:
+            seen.add((kind, e))
+            status, at = _follow(c, det + 1, fconf, finv, pole_up)
+            found.append(
+                {
+                    "pattern": kind,
+                    "direction": "bullish" if pole_up else "bearish",
+                    "detectedAt": det,
+                    "points": [{"bar": e - 10, "price": float(c[e - 10]), "type": "pole start"}, {"bar": e, "price": float(c[e]), "type": "pole end"}],
+                    "formation": {"startBar": e - 10, "endBar": det, "bars": det - e + 10},
+                    "confirmationLevel": fconf,
+                    "invalidationLevel": finv,
+                    "target": tgt,
+                    "targetMethod": "measured move: pole length projected from the breakout",
+                    "status": status,
+                    "statusBar": at,
+                    "volume": _vol(v, e + 1, det),
+                }
+            )
+    # ---- breakout and retest of a prior swing high (resistance → support) or low
+    for s in sw:
+        lvl = s.price
+        for j in range(s.confirmed_at + 1, n):
+            if (s.kind == "H" and c[j] > lvl) or (s.kind == "L" and c[j] < lvl):
+                for r in range(j + 1, min(n, j + 20)):
+                    touched = lo[r] <= lvl * (1 + tol) if s.kind == "H" else h[r] >= lvl * (1 - tol)
+                    held = c[r] > lvl if s.kind == "H" else c[r] < lvl
+                    if touched and held and ("breakout and retest", s.bar) not in seen:
+                        seen.add(("breakout and retest", s.bar))
+                        bull = s.kind == "H"
+                        found.append(
+                            {
+                                "pattern": "breakout and retest",
+                                "direction": "bullish" if bull else "bearish",
+                                "detectedAt": r,
+                                "points": [
+                                    {"bar": s.bar, "price": lvl, "type": "level"},
+                                    {"bar": j, "price": float(c[j]), "type": "breakout close"},
+                                    {"bar": r, "price": float(lo[r] if bull else h[r]), "type": "retest"},
+                                ],
+                                "formation": {"startBar": s.bar, "endBar": r, "bars": r - s.bar},
+                                "confirmationLevel": lvl,
+                                "invalidationLevel": lvl * (1 - tol) if bull else lvl * (1 + tol),
+                                "target": None,
+                                "targetMethod": "none: the retest is an entry location, not a measured pattern",
+                                "status": "confirmed",
+                                "statusBar": r,
+                                "volume": _vol(v, j, r),
+                            }
+                        )
+                        break
+                break
+    found.sort(key=lambda x: (x["detectedAt"], x["pattern"]))
+    counts: dict[str, int] = {}
+    for f in found:
+        counts[f["pattern"]] = counts.get(f["pattern"], 0) + 1
+    return {
+        "method": {"swingBars": k, "tolerancePct": tolerance_pct, "minDepthPct": min_depth_pct, "minSwingPct": min_swing_pct, "lookAhead": "none: patterns are reported at the bar their last swing was confirmed"},
+        "swings": [{"bar": s.bar, "price": s.price, "type": s.kind, "confirmedAt": s.confirmed_at} for s in sw],
+        "detections": found,
+        "counts": counts,
+        "notImplemented": ["cup and handle (needs a curvature test; planned)"],
+        "disclaimer": "Rule-based approximations of discretionary chart patterns; borderline cases are judgment calls. Not a trade signal on their own.",
+    }
+
+
+SUPPORTED = [
+    "double top",
+    "double bottom",
+    "triple top",
+    "triple bottom",
+    "head and shoulders",
+    "inverse head and shoulders",
+    "ascending triangle",
+    "descending triangle",
+    "symmetrical triangle",
+    "rising wedge",
+    "falling wedge",
+    "rectangle",
+    "ascending channel",
+    "descending channel",
+    "bull flag",
+    "bear flag",
+    "pennant (bullish)",
+    "pennant (bearish)",
+    "breakout and retest",
+]

@@ -1,0 +1,866 @@
+{
+ "generatedBy": "python -m validation.compare --summary",
+ "relTolerance": 1e-06,
+ "datasets": [
+  "flat",
+  "intraday_5m",
+  "large",
+  "missing",
+  "penny",
+  "sideways",
+  "split_unadjusted",
+  "trend_down",
+  "trend_up",
+  "volatile",
+  "zero_volume"
+ ],
+ "indicators": {
+  "ac": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 7.748051808853419e-13,
+   "datasets": 10
+  },
+  "adl": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "adx": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "mismatch",
+   "maxRel": 1.1349164377650343e-15,
+   "datasets": 10
+  },
+  "alma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 4.261321393245445e-16,
+   "datasets": 10
+  },
+  "alpha": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.324234285769068e-15,
+   "datasets": 10
+  },
+  "ao": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 5.257787843060895e-13,
+   "datasets": 10
+  },
+  "aroon": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "aroonosc": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "atr": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "mismatch",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "autocorr": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.335077864450659e-15,
+   "datasets": 10
+  },
+  "avwap": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "bb": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 1.7833141903551675e-15,
+   "datasets": 10
+  },
+  "bbpb": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 5.834562728568035e-13,
+   "datasets": 10
+  },
+  "bbw": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 4.0276784973630486e-14,
+   "datasets": 10
+  },
+  "beta": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 6.0690650640573956e-15,
+   "datasets": 10
+  },
+  "bop": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 4.555231719020384e-15,
+   "datasets": 10
+  },
+  "camarilla": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "cci": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 9.529598163944595e-13,
+   "datasets": 10
+  },
+  "chaikinosc": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": "converges",
+   "maxRel": 4.712221427739768e-16,
+   "datasets": 10
+  },
+  "chaikinvol": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "chandelier": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "chop": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 3.2796527556351603e-16,
+   "datasets": 10
+  },
+  "ckstop": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "cmf": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.6269097128988468e-15,
+   "datasets": 10
+  },
+  "cmo": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "mismatch",
+   "maxRel": 5.284591391411544e-16,
+   "datasets": 10
+  },
+  "coppock": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 7.241317952829734e-15,
+   "datasets": 10
+  },
+  "correl": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.3012460158042414e-15,
+   "datasets": 10
+  },
+  "covar": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 9.384667005542135e-15,
+   "datasets": 10
+  },
+  "cpr": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "crsi": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "dema": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 4.3867222036451116e-16,
+   "datasets": 10
+  },
+  "demark": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "demarker": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "donchian": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "dpo": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 7.291879397505226e-13,
+   "datasets": 10
+  },
+  "elderray": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "ema": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 2.883403725100826e-16,
+   "datasets": 10
+  },
+  "envelopes": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.7476534169318315e-15,
+   "datasets": 10
+  },
+  "eom": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.524241794745641e-13,
+   "datasets": 10
+  },
+  "er": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "fi": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 2.1360337102773373e-16,
+   "datasets": 10
+  },
+  "fibpivots": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "fisher": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 6.975070689464155e-16,
+   "datasets": 10
+  },
+  "fractals": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "garmanklass": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 8.018705437527203e-16,
+   "datasets": 10
+  },
+  "highesthigh": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "hma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.0805995785223333e-15,
+   "datasets": 10
+  },
+  "hurst": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.7036763974502824e-15,
+   "datasets": 10
+  },
+  "hv": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.284341997783859e-15,
+   "datasets": 10
+  },
+  "ichimoku": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "kama": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "keltner": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 2.9791001395752366e-16,
+   "datasets": 10
+  },
+  "kst": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 7.050715355555401e-15,
+   "datasets": 10
+  },
+  "kurtosis": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.0611795404495672e-12,
+   "datasets": 10
+  },
+  "kvo": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 2.8351747850472912e-15,
+   "datasets": 10
+  },
+  "linreg": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 1.2937716803519714e-15,
+   "datasets": 10
+  },
+  "lowestlow": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "lrchannel": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 2.355564390148551e-15,
+   "datasets": 10
+  },
+  "lrintercept": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 2.0439932496667805e-15,
+   "datasets": 10
+  },
+  "lrslope": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 5.385831544817997e-13,
+   "datasets": 10
+  },
+  "macd": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "converges",
+   "maxRel": 1.2041573744482275e-13,
+   "datasets": 10
+  },
+  "massindex": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 5.676941577949761e-16,
+   "datasets": 10
+  },
+  "maxdd": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "mcginley": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 1.4398416386436152e-16,
+   "datasets": 10
+  },
+  "meandev": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 7.728201105689151e-14,
+   "datasets": 10
+  },
+  "median": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "mfi": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "mismatch",
+   "maxRel": 4.3004103763135796e-16,
+   "datasets": 10
+  },
+  "mom": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "natr": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "mismatch",
+   "maxRel": 5.30196368340666e-16,
+   "datasets": 10
+  },
+  "nvi": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "obv": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": "mismatch",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "openingrange": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "parkinson": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.17475221473998e-15,
+   "datasets": 10
+  },
+  "percentile": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "pivots": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "ppo": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 8.440242982491679e-14,
+   "datasets": 10
+  },
+  "prevhl": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "pricechannel": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "psar": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": "mismatch",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "pvi": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "pvo": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 4.870607672352453e-15,
+   "datasets": 10
+  },
+  "pvt": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "r2": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 6.090354495815643e-14,
+   "datasets": 10
+  },
+  "roc": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "rogerssatchell": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 5.368444852220556e-16,
+   "datasets": 10
+  },
+  "rsi": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "rvgi": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.698791093921392e-15,
+   "datasets": 10
+  },
+  "rvol": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 5.925531306448329e-16,
+   "datasets": 10
+  },
+  "sharpe": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.020602314736111e-15,
+   "datasets": 10
+  },
+  "skew": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.8170217927399437e-12,
+   "datasets": 10
+  },
+  "sma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 1.7039620815085358e-15,
+   "datasets": 10
+  },
+  "smma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "sortino": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 2.7976197044436684e-15,
+   "datasets": 10
+  },
+  "stc": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 2.8670399387881396e-13,
+   "datasets": 10
+  },
+  "stddev": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 3.468337391922189e-15,
+   "datasets": 10
+  },
+  "stderr": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.133256389841619e-14,
+   "datasets": 10
+  },
+  "stoch": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "mismatch",
+   "maxRel": 8.85344183590485e-15,
+   "datasets": 10
+  },
+  "stochrsi": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 7.403112960989814e-15,
+   "datasets": 10
+  },
+  "supertrend": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "swings": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "t3": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "tema": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 6.778074264407707e-16,
+   "datasets": 10
+  },
+  "trima": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 3.453561168691473e-15,
+   "datasets": 10
+  },
+  "trix": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": "match",
+   "maxRel": 6.327586602845396e-13,
+   "datasets": 10
+  },
+  "tsi": {
+   "status": "match",
+   "missingPolicy": "mismatch",
+   "talib": null,
+   "maxRel": 1.2359516584641192e-15,
+   "datasets": 10
+  },
+  "ulcer": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.6303504624404606e-15,
+   "datasets": 10
+  },
+  "uo": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": "null-diff",
+   "maxRel": 2.7968212620459065e-16,
+   "datasets": 10
+  },
+  "variance": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 1.6252632125334107e-13,
+   "datasets": 10
+  },
+  "vidya": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 5.590859558061177e-16,
+   "datasets": 10
+  },
+  "volosc": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 9.871928711161027e-16,
+   "datasets": 10
+  },
+  "vortex": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "vroc": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "vwap": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "vwma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 6.394431373829646e-16,
+   "datasets": 10
+  },
+  "willr": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "mismatch",
+   "maxRel": 5.4818650700783e-16,
+   "datasets": 10
+  },
+  "wma": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": "match",
+   "maxRel": 1.0669763055182882e-15,
+   "datasets": 10
+  },
+  "woodie": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "yangzhang": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 1.6268940609334334e-15,
+   "datasets": 10
+  },
+  "zigzag": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 0.0,
+   "datasets": 10
+  },
+  "zlema": {
+   "status": "match",
+   "missingPolicy": "null-diff",
+   "talib": null,
+   "maxRel": 3.151591518573411e-16,
+   "datasets": 10
+  },
+  "zscore": {
+   "status": "match",
+   "missingPolicy": "match",
+   "talib": null,
+   "maxRel": 3.021012289171295e-13,
+   "datasets": 10
+  }
+ }
+}

@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, Request
 
-from ..core.errors import EngineError, TooLarge
+from ..core.errors import BadRequest, EngineError, TooLarge
 from ..core.runtime import run_calc
 from ..indicators.registry import REGISTRY, describe
 from ..indicators.service import ENGINE, ENGINE_VERSION, LIBRARIES, calculate
+from ..patterns import candlestick as candle
+from ..patterns import chart
 from ..schemas.indicators import BatchRequest, BatchResponse, BatchResult, CalculateRequest, CalculateResponse
+from ..schemas.patterns import CandlestickRequest, ChartPatternRequest
 from .deps import authorized
 
 router = APIRouter(prefix="/v1")
@@ -27,7 +32,9 @@ def readiness(request: Request) -> dict[str, object]:
     import talib
 
     probe = talib.SMA(np.array([1.0, 2.0, 3.0, 4.0]), timeperiod=2)[-1]
-    ok = abs(float(probe) - 3.5) < 1e-12
+    from ..indicators.formulas import sma
+
+    ok = abs(float(probe) - 3.5) < 1e-12 and abs(float(sma(np.array([1.0, 2.0, 3.0, 4.0]), 2)[-1]) - 3.5) < 1e-12
     s = request.app.state.settings
     return {
         "status": "ready" if ok else "degraded",
@@ -45,7 +52,10 @@ def list_indicators() -> dict[str, object]:
     by_cat: dict[str, int] = {}
     for d in defs:
         by_cat[str(d["category"])] = by_cat.get(str(d["category"]), 0) + 1
-    return {"count": len(defs), "byCategory": by_cat, "indicators": defs}
+    by_val: dict[str, int] = {}
+    for d in defs:
+        by_val[str(d["validation"])] = by_val.get(str(d["validation"]), 0) + 1
+    return {"count": len(defs), "byCategory": by_cat, "byValidation": by_val, "indicators": defs}
 
 
 @router.post("/indicators/calculate", tags=["indicators"], response_model=CalculateResponse, dependencies=[Depends(authorized)])
@@ -86,3 +96,59 @@ async def calculate_batch(body: BatchRequest, request: Request) -> BatchResponse
         return BatchResponse(results=results, succeeded=ok, failed=len(results) - ok)
 
     return await run_calc(run, s.calc_timeout_s)
+
+
+# ----------------------------------------------------------------------------- patterns
+def _ohlc(series: Any, need_volume: bool = False) -> tuple[Any, ...]:
+    import numpy as np
+
+    cols = []
+    for k in ("open", "high", "low", "close") + (("volume",) if need_volume else ()):
+        v = getattr(series, k)
+        if v is None:
+            raise BadRequest(f"patterns need the '{k}' column")
+        if any(x is None for x in v):
+            raise BadRequest(f"'{k}' has missing values: drop incomplete bars before pattern detection")
+        cols.append(np.asarray(v, dtype=float))
+    return tuple(cols)
+
+
+@router.post("/patterns/candlestick", tags=["patterns"], dependencies=[Depends(authorized)])
+async def candlestick_patterns(body: CandlestickRequest, request: Request) -> dict[str, Any]:
+    s = request.app.state.settings
+    if body.data.length() > s.max_series_len:
+        raise TooLarge(f"series has {body.data.length()} bars; the maximum is {s.max_series_len}")
+    o, h, lo, c = _ohlc(body.data)
+
+    def run() -> dict[str, Any]:
+        try:
+            return candle.detect(o, h, lo, c, body.data.time, body.patterns, body.confirmBars, body.horizonBars)
+        except ValueError as e:
+            raise BadRequest(str(e)) from e
+
+    res = await run_calc(run, s.calc_timeout_s)
+    return {"result": res, "provenance": {"engine": "python-talib-cdl", "engineVersion": ENGINE_VERSION, "library": LIBRARIES, "inputBars": len(c), "requestId": getattr(request.state, "request_id", None)}}
+
+
+@router.post("/patterns/chart", tags=["patterns"], dependencies=[Depends(authorized)])
+async def chart_patterns(body: ChartPatternRequest, request: Request) -> dict[str, Any]:
+    s = request.app.state.settings
+    if body.data.length() > s.max_series_len:
+        raise TooLarge(f"series has {body.data.length()} bars; the maximum is {s.max_series_len}")
+    o, h, lo, c = _ohlc(body.data)
+    vol = None
+    if body.data.volume is not None and all(x is not None for x in body.data.volume):
+        import numpy as np
+
+        vol = np.asarray(body.data.volume, dtype=float)
+    res = await run_calc(lambda: chart.detect(h, lo, c, vol, body.swingBars, body.tolerancePct, body.minDepthPct, body.minSwingPct), s.calc_timeout_s)
+    return {"result": res, "provenance": {"engine": "python-numpy-patterns", "engineVersion": ENGINE_VERSION, "inputBars": len(c), "requestId": getattr(request.state, "request_id", None)}}
+
+
+@router.get("/patterns", tags=["patterns"], dependencies=[Depends(authorized)])
+def list_patterns() -> dict[str, Any]:
+    return {
+        "candlestick": {"count": len(candle.PATTERNS), "patterns": [{"code": k, "name": v[0], "bias": v[1]} for k, v in candle.PATTERNS.items()]},
+        "chart": {"count": len(chart.SUPPORTED), "patterns": chart.SUPPORTED},
+        "note": "Pattern counts are reported separately from indicator counts.",
+    }

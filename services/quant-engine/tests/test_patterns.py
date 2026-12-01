@@ -1,0 +1,114 @@
+"""Candlestick and chart patterns: detection on constructed shapes, no look-ahead, API."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.patterns import candlestick as candle
+from app.patterns import chart
+
+from .conftest import AUTH, ohlcv
+
+DS = Path(__file__).resolve().parents[1] / "validation" / "datasets"
+
+
+def _bars(closes: list[float], wick: float = 0.3, seed: int = 3) -> dict[str, np.ndarray]:
+    """OHLC from closes, with varying wicks (equal neighbouring highs would make swing detection ambiguous)."""
+    c = np.array(closes, dtype=float)
+    o = np.concatenate([[c[0]], c[:-1]])
+    r = np.random.default_rng(seed)
+    return {"open": o, "high": np.maximum(o, c) + wick * r.uniform(0.5, 1.5, len(c)), "low": np.minimum(o, c) - wick * r.uniform(0.5, 1.5, len(c)), "close": c}
+
+
+def test_sixty_one_candlestick_patterns_and_engulfing() -> None:
+    assert len(candle.PATTERNS) == 61
+    # downtrend, then a small red candle and a large green candle that engulfs it
+    o = np.array([110, 108, 106, 104, 102, 100, 99.0, 97.5])
+    c = np.array([108, 106, 104, 102, 100, 99, 98.0, 100.5])
+    h, lo = np.maximum(o, c) + 0.2, np.minimum(o, c) - 0.2
+    r = candle.detect(o, h, lo, c, None, ["CDLENGULFING"], 3, 5)
+    eng = [x for x in r["detections"] if x["bar"] == 7]
+    assert eng and eng[0]["direction"] == "bullish" and eng[0]["status"] == "pending"
+    assert "not a reliable trade signal" in r["disclaimer"]
+
+
+def test_candlestick_confirmation_and_invalidation() -> None:
+    d = _bars([100, 99, 98, 97, 96, 95, 96, 99, 100, 101], 0.2)
+    d["open"][6], d["close"][6] = 94.6, 96.0  # make bar 6 a bullish engulfing of bar 5
+    r = candle.detect(d["open"], d["high"], d["low"], d["close"], None, ["CDLENGULFING"], 3, 2)
+    hit = [x for x in r["detections"] if x["bar"] == 6]
+    assert hit and hit[0]["status"] == "confirmed" and hit[0]["statusBar"] == 7
+
+
+def test_candlestick_detection_has_no_look_ahead() -> None:
+    data = json.loads((DS / "volatile.json").read_text())
+    o, h, lo, c = (np.array(data[k], dtype=float) for k in ("open", "high", "low", "close"))
+    full = candle.detect(o, h, lo, c, None, None, 3, 5)["detections"]
+    for det in full[:: max(1, len(full) // 25)]:
+        i = det["bar"]
+        cut = candle.detect(o[: i + 1], h[: i + 1], lo[: i + 1], c[: i + 1], None, [det["pattern"]], 3, 5)["detections"]
+        assert any(x["bar"] == i and x["direction"] == det["direction"] for x in cut), det
+
+
+def _path(points: list[tuple[int, float]], n: int, noise: float = 0.08, seed: int = 1) -> dict[str, np.ndarray]:
+    xs, ys = zip(*points, strict=True)
+    c = np.interp(np.arange(n), xs, ys) + np.random.default_rng(seed).normal(0, noise, n)
+    return _bars(c.tolist(), 0.15)
+
+
+def test_double_top_is_detected_and_confirmed() -> None:
+    d = _path([(0, 100), (20, 120), (32, 108), (44, 120.5), (60, 95), (70, 94)], 71)
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=5)
+    tops = [x for x in r["detections"] if x["pattern"] == "double top"]
+    assert tops, r["counts"]
+    t = tops[0]
+    assert t["status"] == "confirmed" and t["confirmationLevel"] < 112 and t["target"] < t["confirmationLevel"]
+    assert t["detectedAt"] >= max(p["bar"] for p in t["points"]) + 3, "reported only after the last swing is confirmed"
+
+
+def test_head_and_shoulders_and_triangle() -> None:
+    d = _path([(0, 100), (10, 112), (18, 104), (30, 122), (42, 104.5), (52, 112.5), (62, 98), (70, 96)], 71)
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=3, min_depth_pct=5)
+    assert any(x["pattern"] == "head and shoulders" for x in r["detections"]), r["counts"]
+    # ascending triangle: flat highs, rising lows, then a breakout
+    d = _path([(0, 100), (8, 110), (16, 102), (24, 110.2), (32, 105), (40, 110.1), (48, 107.5), (55, 116)], 56)
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=2)
+    assert any(x["pattern"] in ("ascending triangle", "rectangle") for x in r["detections"]), r["counts"]
+
+
+@pytest.mark.parametrize("name", ["trend_up", "sideways", "volatile"])
+def test_chart_patterns_have_no_look_ahead(name: str) -> None:
+    data = json.loads((DS / f"{name}.json").read_text())
+    h, lo, c = (np.array(data[k], dtype=float) for k in ("high", "low", "close"))
+    full = chart.detect(h, lo, c, None)
+    checked = 0
+    for det in full["detections"]:
+        if det["pattern"] in ("breakout and retest",):
+            continue
+        t = det["detectedAt"]
+        cut = chart.detect(h[: t + 1], lo[: t + 1], c[: t + 1], None)
+        same = [x for x in cut["detections"] if x["pattern"] == det["pattern"] and x["detectedAt"] == t]
+        assert same, f"{det['pattern']} at {t} needs data after {t}"
+        checked += 1
+    assert checked >= 1
+
+
+def test_pattern_api(client: TestClient) -> None:
+    d = ohlcv(300)
+    r = client.post("/v1/patterns/candlestick", headers=AUTH, json={"data": d})
+    assert r.status_code == 200 and r.json()["result"]["patternsChecked"] == 61
+    r = client.post("/v1/patterns/candlestick", headers=AUTH, json={"data": d, "patterns": ["NOPE"]})
+    assert r.status_code == 400
+    r = client.post("/v1/patterns/chart", headers=AUTH, json={"data": d, "swingBars": 3})
+    assert r.status_code == 200 and "lookAhead" in r.json()["result"]["method"]
+    lst = client.get("/v1/patterns", headers=AUTH).json()
+    assert lst["candlestick"]["count"] == 61 and lst["chart"]["count"] == len(chart.SUPPORTED)
+    bad = dict(d)
+    bad["close"] = [None] + d["close"][1:]
+    assert client.post("/v1/patterns/chart", headers=AUTH, json={"data": bad}).status_code == 400
+    assert client.post("/v1/patterns/chart", json={"data": d}).status_code == 401

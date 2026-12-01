@@ -212,6 +212,92 @@
     "title": "CalculateResponse",
     "type": "object"
    },
+   "CandlestickRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "confirmBars": {
+      "default": 3,
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Confirmbars",
+      "type": "integer"
+     },
+     "data": {
+      "$ref": "#/components/schemas/Series"
+     },
+     "horizonBars": {
+      "default": 5,
+      "description": "Forward window for the in-sample evaluation",
+      "maximum": 60.0,
+      "minimum": 1.0,
+      "title": "Horizonbars",
+      "type": "integer"
+     },
+     "patterns": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 61,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "TA-Lib pattern codes (e.g. CDLENGULFING); omit for all 61",
+      "title": "Patterns"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "title": "CandlestickRequest",
+    "type": "object"
+   },
+   "ChartPatternRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/Series"
+     },
+     "minDepthPct": {
+      "default": 5.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 50.0,
+      "title": "Mindepthpct",
+      "type": "number"
+     },
+     "minSwingPct": {
+      "default": 2.0,
+      "description": "Ignore swings smaller than this move from the previous opposite swing",
+      "maximum": 50.0,
+      "minimum": 0.0,
+      "title": "Minswingpct",
+      "type": "number"
+     },
+     "swingBars": {
+      "default": 3,
+      "maximum": 20.0,
+      "minimum": 2.0,
+      "title": "Swingbars",
+      "type": "integer"
+     },
+     "tolerancePct": {
+      "default": 3.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 20.0,
+      "title": "Tolerancepct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "data"
+    ],
+    "title": "ChartPatternRequest",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -277,6 +363,28 @@
     "additionalProperties": false,
     "description": "OHLCV columns of equal length, oldest first. `null` marks a missing value.",
     "properties": {
+     "benchmark": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Benchmark closes aligned to the bars (beta, alpha, correlation, covariance)",
+      "title": "Benchmark"
+     },
      "close": {
       "anyOf": [
        {
@@ -577,6 +685,115 @@
     "summary": "Calculate One",
     "tags": [
      "indicators"
+    ]
+   }
+  },
+  "/v1/patterns": {
+   "get": {
+    "operationId": "list_patterns_v1_patterns_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response List Patterns V1 Patterns Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Patterns",
+    "tags": [
+     "patterns"
+    ]
+   }
+  },
+  "/v1/patterns/candlestick": {
+   "post": {
+    "operationId": "candlestick_patterns_v1_patterns_candlestick_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CandlestickRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Candlestick Patterns V1 Patterns Candlestick Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Candlestick Patterns",
+    "tags": [
+     "patterns"
+    ]
+   }
+  },
+  "/v1/patterns/chart": {
+   "post": {
+    "operationId": "chart_patterns_v1_patterns_chart_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChartPatternRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Chart Patterns V1 Patterns Chart Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Chart Patterns",
+    "tags": [
+     "patterns"
     ]
    }
   },

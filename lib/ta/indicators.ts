@@ -79,7 +79,9 @@ export function wma(src: Series, n: number): Series {
 export function hma(src: Series, n: number): Series {
   const half = wma(src, Math.max(1, Math.floor(n / 2)));
   const full = wma(src, n);
-  return wma(half.map((h, i) => 2 * h - full[i]), Math.max(1, Math.round(Math.sqrt(n))));
+  // Hull (2005): the final WMA length is Integer(√n), i.e. ⌊√n⌋ (as TradingView's ta.hma). It was rounded
+  // before (√21 → 5 instead of 4); found by the cross-engine validation (Phase 4.1A.1.3).
+  return wma(half.map((h, i) => 2 * h - full[i]), Math.max(1, Math.floor(Math.sqrt(n))));
 }
 
 export function stdev(src: Series, n: number): Series {
@@ -303,7 +305,10 @@ export function mfi(h: Series, l: Series, c: Series, v: Series, n = 14): Series 
       if (tp[k] > tp[k - 1]) pos += flow;
       else if (tp[k] < tp[k - 1]) neg += flow;
     }
-    return neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+    // No money flow at all (flat prices or zero volume) is neutral (50), not "overbought" (100), consistent with
+    // the Stochastic and Williams %R flat-range conventions. Found by the cross-engine validation (4.1A.1.3).
+    if (neg === 0) return pos === 0 ? 50 : 100;
+    return 100 - 100 / (1 + pos / neg);
   });
 }
 

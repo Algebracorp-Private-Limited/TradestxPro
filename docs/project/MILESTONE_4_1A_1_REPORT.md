@@ -4,9 +4,9 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 
 | Package | Scope | Status | PR |
 |---|---|---|---|
-| 4.1A.1.1 | Audit reconciliation and defect verification | Ready for review | this PR |
-| 4.1A.1.2 | Python quant engine foundation and library evaluation | Not started | — |
-| 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Not started | — |
+| 4.1A.1.1 | Audit reconciliation and defect verification | Merged | #27 |
+| 4.1A.1.2 | Python quant engine foundation and library evaluation | Merged | #28 |
+| 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Ready for review | this PR |
 | 4.1A.1.4 | Options, futures, volatility and risk analytics | Not started | — |
 | 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Not started | — |
 | 4.1A.1.6 | Readiness dashboard, benchmarks, cost model, security, acceptance | Not started | — |
@@ -61,3 +61,31 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 - No production access from the audit environment: production behaviour is not re-verified.
 - No production migration.
 - Nothing merged or deployed without approval.
+
+## 4.1A.1.3: technical analysis and validation
+
+**Unified registry**
+- 121 distinct indicators, using the same ids as the XChart engine.
+- Metadata comes from one shared specification exported from the XChart SDK. The calculations are independent NumPy implementations; the validation status is measured.
+- 79 indicators short of the 200 target. Candidates are listed in `TECHNICAL_INDICATOR_INVENTORY.md`; none of them is a parameter variant.
+
+**Validation**
+- TypeScript vs Python on 11 reference datasets: 121 of 121 indicators match on complete data.
+- TA-Lib agrees exactly on 25 of the 37 indicators it implements. The rest are documented TA-Lib conventions.
+- CI now fails on any mismatch.
+
+**Defects found in the TypeScript engine and fixed, with tests:**
+- **HMA:** the final smoothing length was `round(√n)`; Hull's definition is `⌊√n⌋`. Values differed on every bar.
+- **MFI:** returned 100 with no money flow; now a neutral 50.
+
+**Open finding:** null rows inside a series are unspecified in XChart. Charts are not affected, because XChart's validation rejects non-finite values.
+
+**Patterns**
+- 61 candlestick patterns, each with context, confirmation, invalidation, status and in-sample evaluation.
+- 19 chart patterns, reported at the confirmation bar; a truncation test proves there's no look-ahead.
+- Cup and handle is not implemented.
+- Pattern counts are kept separate from indicator counts.
+
+**Not in this package:**
+- Statistical tests (ADF, KPSS, cointegration), which need statsmodels: next tranche.
+- App integration: 4.1A.1.5.

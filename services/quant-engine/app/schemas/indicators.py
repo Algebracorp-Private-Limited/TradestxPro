@@ -19,6 +19,7 @@ class Series(BaseModel):
     low: list[Num] | None = None
     close: list[Num] | None = None
     volume: list[Num] | None = None
+    benchmark: list[Num] | None = Field(default=None, description="Benchmark closes aligned to the bars (beta, alpha, correlation, covariance)")
 
     @model_validator(mode="after")
     def _shape(self) -> Series:
@@ -33,7 +34,7 @@ class Series(BaseModel):
         return self
 
     def length(self) -> int:
-        for v in (self.close, self.high, self.low, self.open, self.volume, self.time):
+        for v in (self.close, self.high, self.low, self.open, self.volume, self.time, self.benchmark):
             if v is not None:
                 return len(v)
         return 0

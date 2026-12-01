@@ -10,8 +10,8 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT_STARTED | 16 |
-| IN_PROGRESS | 108 |
+| NOT_STARTED | 11 |
+| IN_PROGRESS | 113 |
 | COMPLETED | 1 |
 | BLOCKED | 16 |
 | **Total** | **141** |
@@ -393,21 +393,21 @@ Requirements added in this reconciliation (missing from the original register): 
 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
 |---|---|---|---|---|---|---|---|---|---|
-| TA-001 | Unified TypeScript/Python indicator registry with formula, parameters, warm-up, outputs, engines, tolerance and validation status; no count inflation | NOT_STARTED | NOT_STARTED | P1 | 4.1A.1.3 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
-| TA-002 | Catalogue toward 200+ distinct validated indicators reported by category (trend, momentum, volatility, volume, structure, statistics) | NOT_STARTED | NOT_STARTED | P1 | 4.1A.1.3 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
+| TA-001 | Unified TypeScript/Python indicator registry with formula, parameters, warm-up, outputs, engines, tolerance and validation status; no count inflation | TESTED | IN_PROGRESS | P1 | 4.1A.1.3 | Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
+| TA-002 | Catalogue toward 200+ distinct validated indicators reported by category (trend, momentum, volatility, volume, structure, statistics) | TESTED | IN_PROGRESS | P1 | 4.1A.1.3 | Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
 
 ### Phase 4.1A.1 · Patterns
 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
 |---|---|---|---|---|---|---|---|---|---|
-| TA-003 | Candlestick pattern recognition with interpretation, confirmation and invalidation; counted separately | NOT_STARTED | NOT_STARTED | P1 | 4.1A.1.3 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
-| TA-004 | Deterministic chart-pattern recognition without look-ahead (double/triple tops, H&S, triangles, wedges, flags, cup and handle, channels, breakout-retest) | NOT_STARTED | NOT_STARTED | P1 | 4.1A.1.3 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
+| TA-003 | Candlestick pattern recognition with interpretation, confirmation and invalidation; counted separately | TESTED | IN_PROGRESS | P1 | 4.1A.1.3 | Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
+| TA-004 | Deterministic chart-pattern recognition without look-ahead (double/triple tops, H&S, triangles, wedges, flags, cup and handle, channels, breakout-retest) | TESTED | IN_PROGRESS | P1 | 4.1A.1.3 | Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
 
 ### Phase 4.1A.1 · Financial validation
 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
 |---|---|---|---|---|---|---|---|---|---|
-| FV-004 | Dual-engine validation (TypeScript vs Python vs reference) with reference datasets and documented tolerances; FINANCIAL_VALIDATION_REPORT | NOT_STARTED | NOT_STARTED | P1 | 4.1A.1.3 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
+| FV-004 | Dual-engine validation (TypeScript vs Python vs reference) with reference datasets and documented tolerances; FINANCIAL_VALIDATION_REPORT | TESTED | IN_PROGRESS | P1 | 4.1A.1.3 | Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
 
 ### Phase 4.1A.1 · Derivatives
 
@@ -482,7 +482,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | P3-015 | lib/xchart-sdk/derived/ | — | — | — | tests/xchart-derived.test.ts | Verification through packaged build; production /charts integration where applicable | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
 | P3-016 | lib/xchart-sdk/indicators/incremental.ts<br>lib/xchart-sdk/indicators/checkpoints.ts<br>lib/xchart-sdk/indicators/dependencies.ts | — | — | — | tests/xchart-incremental.test.ts | Verification through packaged build; production /charts integration where applicable | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
 | P3-017 | lib/xchart-sdk/workers/ | — | — | — | tests/xchart-incremental.test.ts<br>tests/xchart-sdk-browser.test.ts | Verification through packaged build; production /charts integration where applicable | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
-| P3-018 | lib/xchart-sdk/indicators/builtins.ts<br>lib/xchart-sdk/indicators/native/ | — | — | — | tests/xchart-indicators.test.ts<br>tests/xchart-catalog.test.ts | Independent reference-value tests exist for a subset only; Volume Profile and similar need explicit approximation labels | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
+| P3-018 | lib/xchart-sdk/indicators/builtins.ts<br>lib/xchart-sdk/indicators/native/ | — | — | — | tests/xchart-indicators.test.ts<br>tests/xchart-catalog.test.ts | Independent reference-value tests exist for a subset only; Volume Profile and similar need explicit approximation labels | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips<br>4.1A.1.3: all 121 XChart catalogue indicators independently re-implemented and cross-validated (FINANCIAL_VALIDATION_REPORT.md); HMA and MFI defects corrected | — |
 | P3-019 | .github/workflows/xchart-ci.yml | — | — | — | tests/xchart-sdk-browser.test.ts | Verification through packaged build; production /charts integration where applicable | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
 | P3-020 | eslint.config.mjs | — | — | — | — | — | PR #3 merged (v0.3.1)<br>npm test 2026-11-30: 323/325 pass, 2 benchmark skips | — |
 | CT-001 | lib/xchart-sdk/chart-types.ts<br>components/chart/engine.ts<br>components/chart/chart-terminal.tsx | — | — | — | tests/xchart-advanced.test.ts<br>tests/xchart-sdk-browser.test.ts | Pixel test through packaged build in three engines | TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts<br>components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area | — |
@@ -574,11 +574,11 @@ Requirements added in this reconciliation (missing from the original register): 
 | SEC-008 | app/api/cron/eod/route.ts<br>lib/cron-auth.ts | — | — | — | tests/intelligence-safety.test.ts | App-level browser tests in three engines | This branch | — |
 | PY-001 | — | — | — | — | — | All | — | — |
 | PY-002 | — | — | — | — | — | All | — | — |
-| TA-001 | — | — | — | — | — | All | — | — |
-| TA-002 | — | — | — | — | — | All | — | — |
-| TA-003 | — | — | — | — | — | All | — | — |
-| TA-004 | — | — | — | — | — | All | — | — |
-| FV-004 | — | — | — | — | — | All | — | — |
+| TA-001 | services/quant-engine/app/indicators/registry.py<br>services/quant-engine/app/indicators/catalog.json<br>scripts/validation/run-ts.ts | — | — | — | services/quant-engine/tests/test_indicators.py | All | 4.1A.1.3: registry built from the shared spec exported from the XChart SDK (catalog.json) + independent NumPy formulas + measured validation (validation.json) | — |
+| TA-002 | services/quant-engine/app/indicators/formulas.py<br>docs/project/TECHNICAL_INDICATOR_INVENTORY.md | — | — | — | services/quant-engine/tests/test_indicators.py | All | 4.1A.1.3: 121 distinct indicators (25 trend, 24 momentum, 18 volatility, 17 volume, 23 statistics, 14 structure), all cross-validated; 79 short of the 200 target (honest count, no variants) | — |
+| TA-003 | services/quant-engine/app/patterns/candlestick.py | — | — | — | services/quant-engine/tests/test_patterns.py | All | 4.1A.1.3: 61 TA-Lib candlestick patterns with context, confirmation/invalidation, status and in-sample evaluation; no-look-ahead test | — |
+| TA-004 | services/quant-engine/app/patterns/chart.py | — | — | — | services/quant-engine/tests/test_patterns.py | All | 4.1A.1.3: 19 deterministic chart patterns from confirmed swings, reported at the confirmation bar; truncation test proves no look-ahead on 3 datasets; cup and handle not implemented | — |
+| FV-004 | services/quant-engine/validation/<br>docs/project/FINANCIAL_VALIDATION_REPORT.md | — | — | — | tests/indicators.test.ts<br>services/quant-engine/validation/compare.py (CI --check) | All | 4.1A.1.3: TypeScript vs independent Python vs TA-Lib on 11 reference datasets; 121/121 match on complete data; TS defects fixed (HMA ⌊√n⌋, MFI no-flow); CI fails on any mismatch | — |
 | OPT-001 | — | — | — | — | — | All | — | — |
 | API-001 | — | — | — | — | — | All | — | — |
 | DATA-010 | — | — | — | — | — | All | — | — |
