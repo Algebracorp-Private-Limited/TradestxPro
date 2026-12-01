@@ -1,0 +1,121 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+
+// Claude review layer for the Options Agent: the rule engine computes the numbers, Claude
+// sanity-checks the plan and explains it. Same call shape as lib/intelligence/ai-providers.
+
+const NUM_OR_NULL = { anyOf: [{ type: "number" }, { type: "null" }] };
+
+const RECO_SCHEMA = {
+  type: "object",
+  properties: {
+    verdict: { type: "string", enum: ["TAKE", "WAIT", "AVOID"] },
+    option_type: { type: "string", enum: ["CE", "PE", "NONE"] },
+    strike: NUM_OR_NULL, entry_low: NUM_OR_NULL, entry_high: NUM_OR_NULL, stop_loss: NUM_OR_NULL,
+    target1: NUM_OR_NULL, target2: NUM_OR_NULL, underlying_stop: NUM_OR_NULL,
+    confidence: { type: "integer" },
+    headline: { type: "string" },
+    rationale: { type: "array", items: { type: "string" } },
+    risks: { type: "array", items: { type: "string" } },
+    invalidation: { type: "string" },
+    greeks_view: { type: "array", items: { type: "string" } },
+  },
+  required: ["verdict", "option_type", "strike", "entry_low", "entry_high", "stop_loss", "target1", "target2", "underlying_stop", "confidence", "headline", "rationale", "risks", "invalidation", "greeks_view"],
+  additionalProperties: false,
+};
+
+const MONITOR_SCHEMA = {
+  type: "object",
+  properties: {
+    action: { type: "string", enum: ["HOLD", "TRAIL_SL", "BOOK_PARTIAL", "EXIT"] },
+    new_stop_loss: NUM_OR_NULL,
+    urgency: { type: "string", enum: ["low", "medium", "high"] },
+    headline: { type: "string" },
+    rationale: { type: "array", items: { type: "string" } },
+  },
+  required: ["action", "new_stop_loss", "urgency", "headline", "rationale"],
+  additionalProperties: false,
+};
+
+const RECO_SYSTEM = `You are an experienced Indian F&O options trader reviewing a trade plan for a single retail OPTION BUYER (no selling, no spreads) on NSE/BSE. You receive option-chain analytics (OI, change in OI, PCR, max pain, IV, Greeks), spot technicals, a rule-engine draft plan, and plan.tradeMath (breakevens, theta to exit, vega exposure, P&L attribution).
+
+Your job:
+- Decide TAKE / WAIT / AVOID. Prefer WAIT when signals conflict, IV is very high relative to the expected move, the premium is mostly time value close to expiry, or spot sits right under/over a large OI wall.
+- If TAKE, you may adjust strike, entry zone, stop loss and targets, but keep stop_loss < entry_low < target1 < target2, keep the entry zone close to the strike's current premium, and only use strikes that exist in chain_near_atm. Respect the style: intraday exits the same day; positional holds 1-5 trading days.
+- greeks_view: 3-5 short sentences for a retail trader on how delta, gamma, theta and vega will help or hurt THIS trade. Say which Greek is the main risk and what must happen (how far, how fast) for the trade to beat theta.
+- Be concrete and brief: each rationale/risk item is one short sentence with numbers.
+- Never invent data that is not in the input. If something is missing, say so in risks.
+Premiums are in rupees per unit; underlying levels are index/stock points.`;
+
+const MONITOR_SYSTEM = `You are monitoring an OPEN long option position (the user bought it) for a retail trader in India. You receive the position, live premium and spot, P&L, rule-based alerts, and current chain/technical context. Recommend HOLD, TRAIL_SL (give new_stop_loss, never below the current stop), BOOK_PARTIAL or EXIT. Protecting capital beats squeezing the last rupee: if the original thesis is invalidated, say EXIT. Be brief and concrete; each rationale item is one short sentence with numbers. Do not invent data.`;
+
+export type ClaudeReco = {
+  verdict: "TAKE" | "WAIT" | "AVOID"; option_type: "CE" | "PE" | "NONE"; strike: number | null; entry_low: number | null; entry_high: number | null;
+  stop_loss: number | null; target1: number | null; target2: number | null; underlying_stop: number | null; confidence: number;
+  headline: string; rationale: string[]; risks: string[]; invalidation: string; greeks_view: string[]; model?: string;
+};
+export type ClaudeMonitor = { action: "HOLD" | "TRAIL_SL" | "BOOK_PARTIAL" | "EXIT"; new_stop_loss: number | null; urgency: string; headline: string; rationale: string[]; model?: string; at?: string };
+export type LlmError = { error: string };
+
+export const claudeConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
+const model = () => process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5";
+
+let client: Anthropic | null = null;
+
+async function ask<T>(system: string, payload: unknown, schema: Record<string, unknown>): Promise<T & { model: string }> {
+  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1 });
+  const r = await client.beta.messages.create(
+    {
+      model: model(),
+      max_tokens: 16000,
+      system,
+      messages: [{ role: "user", content: JSON.stringify(payload) }],
+      output_config: { format: { type: "json_schema", schema }, effort: "medium" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    },
+    { timeout: 50_000 },
+  );
+  if (r.stop_reason === "refusal") throw new Error("Claude declined this request");
+  if (r.stop_reason === "max_tokens") throw new Error("Claude's response was truncated");
+  const text = r.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+  return { ...(JSON.parse(text) as T), model: r.model };
+}
+
+async function safe<T>(fn: () => Promise<T>): Promise<T | LlmError> {
+  if (!claudeConfigured()) return { error: "ANTHROPIC_API_KEY is not set: showing the rule engine only." };
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return { error: "Invalid ANTHROPIC_API_KEY." };
+    if (e instanceof Anthropic.RateLimitError) return { error: "Claude is rate limited; try again in a minute." };
+    if (e instanceof Anthropic.APIConnectionError) return { error: "Could not reach Claude (network or timeout)." };
+    if (e instanceof Anthropic.APIError) return { error: `Claude API error ${e.status ?? ""}: ${e.message}`.trim() };
+    return { error: `Claude review failed: ${(e as Error).message}` };
+  }
+}
+
+export function reviewPlan(plan: unknown, chainNearAtm: unknown) {
+  return safe(async () => {
+    const out = await ask<ClaudeReco>(RECO_SYSTEM, { task: "Review this option-buying plan", plan, chain_near_atm: chainNearAtm }, RECO_SCHEMA);
+    if (out.verdict === "TAKE") {
+      const v = [out.stop_loss, out.entry_low, out.target1, out.target2];
+      if (v.some((x) => x === null) || !(v[0]! < v[1]! && v[1]! < v[2]! && v[2]! <= v[3]!)) {
+        out.verdict = "WAIT";
+        out.risks.unshift("Claude's levels were inconsistent, so the agent downgraded this to WAIT. Use the rule-engine plan only as a reference.");
+      }
+    }
+    return out;
+  });
+}
+
+export function reviewPosition(context: { position: { stopLoss: number } & Record<string, unknown> } & Record<string, unknown>) {
+  return safe(async () => {
+    const out = await ask<ClaudeMonitor>(MONITOR_SYSTEM, context, MONITOR_SCHEMA);
+    if (out.action === "TRAIL_SL" && out.new_stop_loss !== null) out.new_stop_loss = Math.max(out.new_stop_loss, context.position.stopLoss);
+    out.at = new Date().toISOString();
+    return out;
+  });
+}
+
+export const isLlmError = (x: unknown): x is LlmError => Boolean(x && typeof x === "object" && "error" in x);

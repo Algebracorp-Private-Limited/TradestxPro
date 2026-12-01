@@ -51,8 +51,13 @@ function writeState(v: NavState) {
   try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* storage unavailable */ }
 }
 
-export function TerminalNav() {
+/** Admin-only tools: shown only when the server says the user is an admin (pages also 404 for others). */
+const ADMIN_LINKS: NavLink[] = [{ href: "/agent", label: "Options Agent", icon: "◎" }];
+
+export function TerminalNav({ admin = false }: { admin?: boolean }) {
   const path = usePathname();
+  const groups = admin ? [...GROUPS, ...ADMIN_LINKS.map((link) => ({ link, children: [] as NavLink[] }))] : GROUPS;
+  const links = admin ? [...LIVE_LINKS, ...ADMIN_LINKS] : LIVE_LINKS;
   const [st, setSt] = useState<NavState>({ collapsed: false, closed: [] });
   // Restored after mount so the server render and first client render match.
   useEffect(() => { Promise.resolve().then(() => setSt(readState())); }, []);
@@ -91,7 +96,7 @@ export function TerminalNav() {
           <span aria-hidden className="font-mono text-sm">{c ? "»" : "«"}</span>
         </button>
         <ul className="space-y-0.5">
-          {GROUPS.map(({ link, children }) => {
+          {groups.map(({ link, children }) => {
             const childActive = children.some((x) => active(x.href));
             const open = !c && children.length > 0 && (childActive || !st.closed.includes(link.href));
             const id = `nav-${link.href.replace(/\W+/g, "-")}`;
@@ -141,7 +146,7 @@ export function TerminalNav() {
 
       {/* Mobile tabs */}
       <nav aria-label="Terminal" className="fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-line bg-panel/95 backdrop-blur lg:hidden">
-        {LIVE_LINKS.map((l) => (
+        {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
