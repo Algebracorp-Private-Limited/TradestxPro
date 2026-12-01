@@ -49,7 +49,7 @@ test("OI evaluation and descriptions", () => {
 });
 
 // ---------------- Database ----------------
-async function seed(sql: Awaited<ReturnType<typeof freshDb>>, n: number, f: (i: number) => number, series = "NSE:ABC", vol = (_: number) => 1e6) {
+async function seed(sql: Awaited<ReturnType<typeof freshDb>>, n: number, f: (i: number) => number, series = "NSE:ABC", vol: (i: number) => number = () => 1e6) {
   const rows = Array.from({ length: n }, (_, i) => ({ series, d: day(i), o: f(i), h: f(i) * 1.01, l: f(i) * 0.99, c: f(i), v: vol(i) }));
   await sql`INSERT INTO candles ${sql(rows)}`;
 }

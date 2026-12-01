@@ -1,0 +1,4003 @@
+{
+ "title": "TradestXPro Phase 1-4 master completion register",
+ "auditDate": "2026-12-01",
+ "baseline": "main@902db0d",
+ "statusVocabulary": [
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "IMPLEMENTED",
+  "INTEGRATED",
+  "TESTED",
+  "MERGED",
+  "DEPLOYED",
+  "OPERATIONAL",
+  "VALIDATED",
+  "COMPLETED",
+  "BLOCKED",
+  "FAILED",
+  "DEFERRED_WITH_APPROVAL",
+  "NOT_APPLICABLE"
+ ],
+ "requirements": [
+  {
+   "id": "P1-001",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Ichimoku: green/red cloud by Span A vs Span B with accurate crossing transitions",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "lib/ta/catalog.ts",
+    "lib/ta/indicators.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "TESTED",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-002",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Ichimoku: configurable opacity (~20-25% default), colours, widths, visibility; optional Chikou",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/ta/catalog.ts",
+    "lib/ta/indicator-settings.ts",
+    "components/chart/indicator-settings.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-003",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Ichimoku: correct forward projection into future space and alignment on zoom/scroll/timeframe change",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "components/chart/price-chart.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "TESTED",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-004",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "MACD four-colour histogram with distinct MACD/signal colours, formula and zero line preserved",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "lib/ta/catalog.ts",
+    "lib/ta/indicators.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "TESTED",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-005",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "RSI overbought/oversold shading (70/30 default) with optional background zones",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "lib/ta/catalog.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-006",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Bollinger Bands translucent fill with configurable colours, opacity, widths",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "lib/ta/catalog.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "TESTED",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-007",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Supertrend bull/bear differentiation with optional region shading; volume bull/bear colours and visible volume MA",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/engine.ts",
+    "lib/ta/catalog.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-008",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Indicator settings dialog: Inputs, Style, Visibility, Precision; per-plot colour/width/opacity/fill; saved-settings compatibility",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/indicator-settings.tsx",
+    "lib/ta/indicator-settings.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P1-009",
+   "phase": "Phase 1",
+   "module": "XChart visual upgrade",
+   "requirement": "Professional chart toolbar, legends, price labels and indicator panes without clutter",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/chart-terminal.tsx",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/indicators.test.ts",
+    "tests/indicator-settings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+   "priority": "P2",
+   "correctiveAction": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+   "acceptanceCriteria": "Renders as specified on /charts in three engines, both themes, desktop and mobile; saved layouts from before Phase 1 still load",
+   "evidence": [
+    "Merged before PR #1 (feature/xchart-visual-upgrade)",
+    "tests/indicators.test.ts, tests/indicator-settings.test.ts pass (npm test 2026-11-30)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-001",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "createChart(container, options) initialises a real Canvas chart through CanvasAdapter on the existing ChartEngine",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-002",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Series: candlestick, line, area, histogram with setData/update/data/applyOptions/remove",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-003",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Crosshair subscription with unsubscribe; pointer-leave handling; stationary-cursor live updates; subscriber isolation",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-004",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Visible-range get/set controls the actual viewport; fitContent; zoom/scroll; linear/log price scale; precision",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-005",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Real-time updates: replace current candle, append, multiple series with different timestamps, session gaps",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-006",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Validation: finite prices, OHLC relationships, non-negative volume, strictly increasing timestamps, structured XChartError codes, no partial state on failure",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-007",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Market-data integrity: no silent OHLC correction; strict (default) and tolerant modes with structured rejection report",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-008",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Lifecycle: removed series / destroyed chart behaviour, repeated removal, occupied container, constructor failure cleanup, no DOM/listener leaks",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-009",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "SSR safety: no Canvas initialisation on the server; framework-independent public API",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-010",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Isolated /xchart-demo route with labelled synthetic data demonstrating the SDK",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Documentation accuracy check against current exports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED (/xchart-demo 200)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-011",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Mandatory CI: typecheck, lint, unit, build, Playwright browser job that fails instead of skipping",
+   "status": "OPERATIONAL",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    ".github/workflows/xchart-ci.yml"
+   ],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Documentation accuracy check against current exports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Keep; add required-check names to branch protection (owner action)",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-012",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "Benchmarks 1k/10k/50k candles: load, render, live replace/append, multi-series, zoom/pan, destroy, create/remove",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Re-verification against the packaged distribution (dist) rather than source imports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P2-013",
+   "phase": "Phase 2/2.1",
+   "module": "XChart SDK core",
+   "requirement": "docs/xchart-sdk.md: architecture, API, data, events, errors, cleanup, limitations, migration from v0.2",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts",
+    "lib/xchart-sdk/canvas-adapter.ts",
+    "lib/xchart-sdk/store.ts",
+    "lib/xchart-sdk/validation.ts",
+    "lib/xchart-sdk/market-data.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Documentation accuracy check against current exports",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (library)",
+   "priority": "P2",
+   "correctiveAction": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+   "acceptanceCriteria": "Behaviour verified through the published package build in Chromium, Firefox and WebKit",
+   "evidence": [
+    "PR #1, PR #2 merged",
+    "CI jobs quality, browser (chromium/firefox/webkit), package pass on main"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-001",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Indicator API: register/unregister/list/getDefinition, chart.addIndicator/get/remove, applyOptions/setParameters/setVisible/getValues/recalculate/remove",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/indicators/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-indicators.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-002",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Custom indicators without eval/new Function; exceptions isolated",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/indicators/registry.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-indicators.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-003",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Cloud series: up/down colours, interpolated crossings, projection/displacement, gaps, legend values",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/series/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-004",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Drawing API: 27 tools (lines, channels, Fibonacci, shapes, measurement, long/short position) with time/price anchors",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/drawings/tools.ts",
+    "lib/xchart-sdk/drawings/manager.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-drawings.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-005",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Drawing interaction: select, drag, resize, anchor edit, snap to OHLC, lock, visibility, duplicate, delete, undo/redo, keyboard, touch, serialization",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/drawings/manager.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-drawings.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-006",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Markers and price lines API (set/add/remove/get/clear markers; createPriceLine) without modifying source data",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/markers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-007",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Price scales: left/right/overlay/pane scales; linear, log, percentage, indexed-to-100; inversion; margins; formatting; conversions",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/canvas-adapter.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-scales-panes.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-008",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Time scale API (fitContent, ranges, scroll, coordinate conversion, subscriptions, bar spacing, right offset, real-time following)",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-scales-panes.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-009",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Multi-pane API: add/remove/reorder/resize/collapse/maximise panes, draggable separators, moving indicators between panes",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/create-chart.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-scales-panes.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-010",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Chart synchronisation groups: crosshair, range, zoom, scroll; loop prevention; destroyed-chart safety",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/sync.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-scales-panes.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-011",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Trading calendar API: IANA zones, sessions, breaks, early close, special sessions, DST; 7 calendar definitions; provider interface",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/calendar/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-scales-panes.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Calendar mechanism complete; authoritative NSE holiday dataset not loaded (see 4.1B-CAL)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-012",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Layout API: export/import/reset, versioned schema, migrations, safe restore, PNG export, no secrets or code",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/layout.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-013",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Plugin API: use/remove/get/has, metadata, dependency/compatibility validation, error isolation, cleanup",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/plugins.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-014",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Typed event API with unsubscribe, deterministic order, exception isolation",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/events/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-015",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Derived data model separating observed data, derived representations, display coordinates and executable prices",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/derived/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-016",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Incremental indicator engine: append, replaceLast, corrections via checkpoints, dependency graph, equivalence with full recalculation",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/indicators/incremental.ts",
+    "lib/xchart-sdk/indicators/checkpoints.ts",
+    "lib/xchart-sdk/indicators/dependencies.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-incremental.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "TESTED",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-017",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Web Worker computation with job ids, dataset versions, stale-result rejection, cancellation, sync fallback",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/workers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-incremental.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-018",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Indicator catalog target of 100 validated indicators with metadata, discovery and search",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/indicators/builtins.ts",
+    "lib/xchart-sdk/indicators/native/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-indicators.test.ts",
+    "tests/xchart-catalog.test.ts"
+   ],
+   "missingTests": "Independent reference-value tests exist for a subset only; Volume Profile and similar need explicit approximation labels",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Independently validate each of the 122 registered indicators against reference datasets; publish per-indicator status (fully/partially implemented, unsupported for data); confirm no alias inflation",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-019",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Cross-browser browser tests (Chromium, Firefox, WebKit) for SDK rendering",
+   "status": "OPERATIONAL",
+   "sourceFiles": [
+    ".github/workflows/xchart-ci.yml"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Verification through packaged build; production /charts integration where applicable",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "P3-020",
+   "phase": "Phase 3/3.1",
+   "module": "XChart advanced API",
+   "requirement": "Zero TypeScript errors, zero ESLint errors and warnings",
+   "status": "TESTED",
+   "sourceFiles": [
+    "eslint.config.mjs"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+   "priority": "P2",
+   "correctiveAction": "One ESLint warning was present on main (tests/intelligence-alerts.test.ts); fixed in PR #19",
+   "acceptanceCriteria": "Passes mandatory three-engine browser tests through the package build; documented status matches behaviour",
+   "evidence": [
+    "PR #3 merged (v0.3.1)",
+    "npm test 2026-11-30: 323/325 pass, 2 benchmark skips"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-001",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: candles",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts",
+    "components/chart/chart-terminal.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Available on /charts",
+   "priority": "P2",
+   "correctiveAction": "Keep",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-002",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: hollow-candles",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-003",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: bars (OHLC)",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts",
+    "components/chart/chart-terminal.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Available on /charts",
+   "priority": "P2",
+   "correctiveAction": "Keep",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-004",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: heikin-ashi",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts",
+    "components/chart/chart-terminal.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines",
+   "financialValidation": "TESTED",
+   "productionVerification": "Available on /charts",
+   "priority": "P2",
+   "correctiveAction": "Keep",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-005",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: line",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts",
+    "components/chart/chart-terminal.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Available on /charts",
+   "priority": "P2",
+   "correctiveAction": "Keep",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-006",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: step-line",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-007",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: line-markers",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-008",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: area",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts",
+    "components/chart/chart-terminal.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Available on /charts",
+   "priority": "P2",
+   "correctiveAction": "Keep",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-009",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: baseline",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-010",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: high-low",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-011",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: columns (histogram)",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-advanced.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-012",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: renko",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "TESTED",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-013",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: kagi",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "TESTED",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-014",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: point-and-figure",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "TESTED",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-015",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: line-break",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "TESTED",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "CT-016",
+   "phase": "Phase 3/3.1",
+   "module": "Chart types",
+   "requirement": "Chart type renders correctly: range-bars",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/chart-types.ts",
+    "components/chart/engine.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-derived.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Pixel test through packaged build in three engines; /charts integration test",
+   "financialValidation": "TESTED",
+   "productionVerification": "SDK and /xchart-demo only; NOT offered in the /charts terminal",
+   "priority": "P2",
+   "correctiveAction": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+   "acceptanceCriteria": "Every advertised type renders in /charts and the SDK without silent fallback; transformed prices never used as executable prices",
+   "evidence": [
+    "TIME_CHART_TYPES / PRICE_CHART_TYPES in lib/xchart-sdk/chart-types.ts",
+    "components/chart/chart-terminal.tsx STYLES lists candles, heikin, bars, line, area"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "XB-001",
+   "phase": "Phase 3.1",
+   "module": "XChart terminal",
+   "requirement": "Production /charts drawings: persistence, undo AND redo, selection/editing, multi-pane drawings",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/chart/chart-terminal.tsx",
+    "components/chart/price-chart.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/chart-geometry.test.ts"
+   ],
+   "missingTests": "Browser tests of /charts drawing workflows",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Drawings persist in browser localStorage only (per symbol); undo removes the last drawing; no redo; SDK drawing manager (27 tools, multi-pane) not used by /charts",
+   "priority": "P1",
+   "correctiveAction": "Adopt the SDK drawing manager in /charts or record the gap; add server-side layout persistence per user",
+   "acceptanceCriteria": "Drawings persist per user across devices; undo/redo; edit/move; multi-pane where supported",
+   "evidence": [
+    "chart-terminal.tsx:46-78 (localStorage)",
+    "chart-terminal.tsx:184 (undo only)"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "XB-002",
+   "phase": "Phase 3.1",
+   "module": "XChart terminal",
+   "requirement": "Authoritative NSE exchange holiday calendar loaded (not hard-coded) with source attribution",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/xchart-sdk/calendar/providers.ts",
+    "lib/intelligence/core/freshness.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "NSE published holiday list (redistribution terms to confirm)"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Readiness check 'calendar': not-configured; freshness notes say 'holidays unverified'",
+   "priority": "P1",
+   "correctiveAction": "Import the NSE holiday list as an attributed calendar dataset with retrieval date; use it in freshness and scheduling",
+   "acceptanceCriteria": "Holidays classified as non-trading from a versioned dataset; unknown dates reported as unknown",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts exchange-calendars: 'No holiday dataset is bundled'"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [
+    "Confirm NSE terms for reuse of the holiday list"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "XB-003",
+   "phase": "Phase 3.1 / 4.1",
+   "module": "XChart performance",
+   "requirement": "Benchmarks 1k-100k candles, 5/10/20 indicators, multi-chart, live tick, drawings, layout restore, create/destroy; median/p95; memory growth",
+   "status": "TESTED",
+   "sourceFiles": [
+    "scripts/xchart-bench.ts",
+    "docs/xchart/performance.md"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    ".github/workflows/xchart-ci.yml (benchmarks job, reported not asserted)"
+   ],
+   "missingTests": "Long-running memory growth; main-thread blocking measurement in browsers; comparison table against previous verified run",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_VERIFIED",
+   "priority": "P2",
+   "correctiveAction": "Re-run benchmarks on the current main and publish comparison with v0.3.1 figures",
+   "acceptanceCriteria": "Documented thresholds with measured median/p95 and environment",
+   "evidence": [],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4A-001",
+   "phase": "Phase 4A",
+   "module": "SDK and developer platform",
+   "requirement": "Standalone package @tradestxpro/xchart: ESM, CJS, types, ./react, ./worker exports, no app dependencies",
+   "status": "TESTED",
+   "sourceFiles": [
+    "packages/xchart/",
+    "app/developers/",
+    "lib/developers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-package.test.ts",
+    "tests/developers-accounts.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_PUBLISHED (private: true)",
+   "priority": "P2",
+   "correctiveAction": "Verify package size, tree shaking and SSR guards in 4.1C",
+   "acceptanceCriteria": "Verified through packaged distribution",
+   "evidence": [
+    "PR #4 merged",
+    "Production: dev_* row counts 0 (2026-11-30)"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4A-002",
+   "phase": "Phase 4A",
+   "module": "SDK and developer platform",
+   "requirement": "Independent integration examples: vanilla JS, TypeScript, React, Next.js, Vue, Angular (installed from npm pack)",
+   "status": "TESTED",
+   "sourceFiles": [
+    "packages/xchart/",
+    "app/developers/",
+    "lib/developers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-package.test.ts",
+    "tests/developers-accounts.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_APPLICABLE",
+   "priority": "P2",
+   "correctiveAction": "Extend the CI package job to build each example framework app, not only import checks",
+   "acceptanceCriteria": "Verified through packaged distribution",
+   "evidence": [
+    "PR #4 merged",
+    "Production: dev_* row counts 0 (2026-11-30)"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4A-003",
+   "phase": "Phase 4A",
+   "module": "SDK and developer platform",
+   "requirement": "Developer portal routes (/developers/*) with docs, API reference, examples, playground, changelog, licensing",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "packages/xchart/",
+    "app/developers/",
+    "lib/developers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-package.test.ts",
+    "tests/developers-accounts.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "DEPLOYED: /developers and /developers/api-reference return 200",
+   "priority": "P2",
+   "correctiveAction": "Check documentation accuracy against current exports; error documentation page",
+   "acceptanceCriteria": "Verified through packaged distribution",
+   "evidence": [
+    "PR #4 merged",
+    "Production: dev_* row counts 0 (2026-11-30)"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4A-004",
+   "phase": "Phase 4A",
+   "module": "SDK and developer platform",
+   "requirement": "Developer accounts: registration, organisations, projects, API key generation/revocation/rotation, usage, quotas, entitlements",
+   "status": "TESTED",
+   "sourceFiles": [
+    "packages/xchart/",
+    "app/developers/",
+    "lib/developers/"
+   ],
+   "apiEndpoints": [
+    "/api/developers"
+   ],
+   "databaseDependencies": [
+    "dev_organizations",
+    "dev_projects",
+    "dev_api_keys",
+    "dev_api_usage",
+    "dev_sdk_entitlements"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-package.test.ts",
+    "tests/developers-accounts.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_OPERATIONAL: TXP_FLAG_DEVELOPER_ACCOUNTS not set; dev_* tables empty",
+   "priority": "P2",
+   "correctiveAction": "Owner decision to enable the flag; then verify key lifecycle end to end in production",
+   "acceptanceCriteria": "Works end to end in production for a test developer account",
+   "evidence": [
+    "PR #4 merged",
+    "Production: dev_* row counts 0 (2026-11-30)"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [
+    "Owner approval to enable developer accounts"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4A-005",
+   "phase": "Phase 4A",
+   "module": "SDK and developer platform",
+   "requirement": "Commercial licensing and billing preparation (not activated)",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "packages/xchart/",
+    "app/developers/",
+    "lib/developers/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-package.test.ts",
+    "tests/developers-accounts.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_ACTIVATED by design",
+   "priority": "P2",
+   "correctiveAction": "Prepare publication and licensing procedure document; owner approval required",
+   "acceptanceCriteria": "Verified through packaged distribution",
+   "evidence": [
+    "PR #4 merged",
+    "Production: dev_* row counts 0 (2026-11-30)"
+   ],
+   "milestone": "4.1C",
+   "blockingDependencies": [
+    "Owner approval and legal review of licence terms; no npm publication without approval"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4B-001",
+   "phase": "Phase 4B",
+   "module": "AI infrastructure",
+   "requirement": "Provider abstraction (Anthropic, OpenAI, Gemini): structured JSON, schema validation, prompt/model versioning, timeouts, retries, rate limits, cost tracking, cache, deterministic fallback",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/ai-providers/",
+    "lib/intelligence/core/schema.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [
+    "ai_usage",
+    "ai_analyses"
+   ],
+   "externalDependencies": [
+    "Anthropic API (key set 2026-11-30)",
+    "OpenAI/Gemini not configured"
+   ],
+   "existingTests": [
+    "tests/intelligence-core.test.ts",
+    "tests/intelligence-safety.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Production ai_usage 2026-11-30: anthropic options.contract 9 invalid-output / 0 ok ($0.4262 wasted); equity.explain 1 ok. Root cause: wireSchema stripped maxLength/maxItems so the model never saw limits",
+   "priority": "P0",
+   "correctiveAction": "PR #19 states limits in schema descriptions; after authorized merge, re-measure acceptance rate (target >90% accepted)",
+   "acceptanceCriteria": "≥90% of provider outputs accepted over 24 h; spend recorded per request",
+   "evidence": [
+    "ai_usage query 2026-11-30",
+    "PR #19"
+   ],
+   "milestone": "4.1A",
+   "blockingDependencies": [
+    "Owner authorization to merge PR #19"
+   ],
+   "finalStatus": "FAILED"
+  },
+  {
+   "id": "4B-002",
+   "phase": "Phase 4B",
+   "module": "Market data",
+   "requirement": "Unified instrument master: equities, indices, futures, options, ISIN, lot/tick, expiry, strike, sector, F&O eligibility",
+   "status": "OPERATIONAL",
+   "sourceFiles": [
+    "lib/intelligence/instruments/master.ts",
+    "lib/instruments.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [
+    "instruments",
+    "derivative_contracts",
+    "instrument_syncs"
+   ],
+   "externalDependencies": [
+    "ICICI security master (daily)"
+   ],
+   "existingTests": [
+    "tests/instruments.test.ts"
+   ],
+   "missingTests": "Historical instrument definitions, lot-size change history, corporate actions",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "instrument_syncs ok 2026-11-30 01:57 UTC; 88,537 active contracts; 11,147 instruments",
+   "priority": "P1",
+   "correctiveAction": "Add instrument master history (4.1E)",
+   "acceptanceCriteria": "Point-in-time instrument definitions available",
+   "evidence": [
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4B-003",
+   "phase": "Phase 4B",
+   "module": "Market data",
+   "requirement": "Provenance on every record (source, exchange/received time, age, freshness, entitlement, missing fields, validation)",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/core/freshness.ts",
+    "lib/intelligence/core/types.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-core.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Scans 3,4,6 on 2026-11-30 (18:00-19:35 IST) marked 50/50 and 38/38 symbols stale: EOD treated as due at the 15:30 close although loaded ~21:00 IST",
+   "priority": "P0",
+   "correctiveAction": "PR #19 adds a publication grace window until 22:00 IST",
+   "acceptanceCriteria": "Evening scans use the previous session with a note; data becomes stale only after 22:00 IST if the load has not run",
+   "evidence": [
+    "scan_jobs coverage rows 3,4,6",
+    "PR #19"
+   ],
+   "milestone": "4.1A",
+   "blockingDependencies": [
+    "Owner authorization to merge PR #19"
+   ],
+   "finalStatus": "FAILED"
+  },
+  {
+   "id": "4B-004",
+   "phase": "Phase 4B",
+   "module": "Market regime",
+   "requirement": "Market regime engine (trend, range, breakout, volatility regimes, illiquid, uncertain) using multiple inputs",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/technical/regime.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-core.test.ts"
+   ],
+   "missingTests": "Validation on historical NSE data; breadth/IV/sector inputs where available",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "NOT_VERIFIED",
+   "priority": "P2",
+   "correctiveAction": "Backtest regime labels against realised outcomes on stored history",
+   "acceptanceCriteria": "Documented accuracy evaluation on real history",
+   "evidence": [],
+   "milestone": "4.1F",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "DATA-001",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Live quotes (LTP, bid/ask, depth, volume, OI) via authorised provider with streaming, reconnection, heartbeat, subscriptions, rate limits, failover, dedupe, ordering, staleness",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/brokers/adapters.ts",
+    "lib/brokers/quotes.ts",
+    "lib/intelligence/market-data/live.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Licensed real-time feed or per-user broker WebSocket APIs"
+   ],
+   "existingTests": [
+    "tests/intelligence-data.test.ts",
+    "tests/live-candle.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Polling REST quotes through the user's own broker session (1 connection in production); no WebSocket streaming anywhere in the codebase",
+   "priority": "P0",
+   "correctiveAction": "Design provider-independent streaming gateway; choose provider (owner decision, paid)",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [
+    "Owner decision and licence for a real-time feed"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-002",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Intraday candle engine (1/3/5/10/15/30/60 min) with sessions, holidays, late ticks, corrections, halts, partial candles",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/live-candle.ts (daily live candle only)"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Tick or intraday bar source"
+   ],
+   "existingTests": [
+    "tests/intelligence-data.test.ts",
+    "tests/live-candle.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "No intraday bar store; capability register marks intraday-ohlcv unavailable",
+   "priority": "P0",
+   "correctiveAction": "Implement aggregation engine (testable without a feed); storage after provider decision",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [
+    "Intraday data source"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-003",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Historical option chains, premium OHLCV, per-contract OI, IV, Greeks with model versioning and provenance",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/eod.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "NSE F&O bhavcopy (public EOD, already downloaded daily)"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "fo_contracts keeps latest session only (1 day); fo_activity has 14 days of per-underlying totals",
+   "priority": "P0",
+   "correctiveAction": "Persist each daily F&O bhavcopy per contract (partitioned by month) going forward; derive IV/Greeks with model version",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1E",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "DATA-004",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Futures OHLCV history and rollover",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/eod.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "NSE F&O bhavcopy"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "fo_futures latest session only",
+   "priority": "P1",
+   "correctiveAction": "Persist daily futures rows",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1E",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "DATA-005",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Historical volatility intelligence: IV rank/percentile, skew, smile, term structure, surface, OI history",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/options/chain-analytics.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Current-snapshot skew/smile/term structure only; IV rank unavailable (no IV history)",
+   "priority": "P1",
+   "correctiveAction": "Becomes computable once DATA-003 history accumulates (≥1 year for IV rank)",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1E",
+   "blockingDependencies": [
+    "DATA-003 history accumulation"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-006",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Margin data (SPAN, exposure, broker margin)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/intelligence/market-data/capabilities.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Broker margin API per user, or NSE SPAN files under licence"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not available; plans never execution-validated",
+   "priority": "P0",
+   "correctiveAction": "Integrate broker margin calculators where the user's broker exposes them",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1J",
+   "blockingDependencies": [
+    "Broker API access / SPAN licence"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-007",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Corporate actions and adjusted prices",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Corporate-actions source"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Prices unadjusted",
+   "priority": "P1",
+   "correctiveAction": "Choose source; implement adjustment factors",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1E",
+   "blockingDependencies": [
+    "Data source"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-008",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "Point-in-time index constituents (survivorship-free)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/constituents.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Historical constituent data"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Current membership only; refreshed on use",
+   "priority": "P1",
+   "correctiveAction": "Snapshot constituents daily from now on; historical data needs a source",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1L",
+   "blockingDependencies": [
+    "Historical constituents source"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "DATA-009",
+   "phase": "Phase 4B/4.1",
+   "module": "Market data",
+   "requirement": "NSE EOD equity/index/F&O ingestion with backfill and locking",
+   "status": "OPERATIONAL",
+   "sourceFiles": [
+    "lib/eod.ts",
+    "app/api/cron/eod/route.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "NSE archives"
+   ],
+   "existingTests": [
+    "tests/intelligence-data.test.ts",
+    "tests/live-candle.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "eod_days ok through 2026-11-30; 289 equity sessions since 2025-09-25; 0 errors in 7 days",
+   "priority": "P1",
+   "correctiveAction": "Add ingestion monitoring alert when a load is missed",
+   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "evidence": [
+    "lib/intelligence/market-data/capabilities.ts",
+    "Production queries 2026-11-30"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4C-001",
+   "phase": "Phase 4C",
+   "module": "MarketScan AI",
+   "requirement": "Scanner universes: NIFTY 50/Next 50/100/200/500, midcap/smallcap, sectoral, all NSE equities, all F&O underlyings, watchlists; deduplicated",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/market-scan/jobs.ts",
+    "lib/intelligence/market-data/data.ts",
+    "app/api/intelligence/scan/route.ts",
+    "lib/constituents.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/scan",
+    "/api/intelligence/scan/status",
+    "/api/intelligence/scan/results"
+   ],
+   "databaseDependencies": [
+    "scan_jobs",
+    "scan_results",
+    "index_constituents"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-scan.test.ts"
+   ],
+   "missingTests": "Production scans of NIFTY 100/200/500, sectoral and full universe with recorded coverage and duration",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Production scans: NIFTY 50 only (6 jobs). NIFTY 100 failed 'No constituent data' until PR #17 (merged, deployed 2026-11-30). Only NIFTY 50, NIFTY 500, NIFTY BANK constituent lists stored",
+   "priority": "P0",
+   "correctiveAction": "Run and record live coverage for each universe after PR #19 merges",
+   "acceptanceCriteria": "Each universe scanned with coverage %, duration, rejections, freshness recorded",
+   "evidence": [
+    "scan_jobs rows 1-6",
+    "PR #17"
+   ],
+   "milestone": "4.1F",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4C-002",
+   "phase": "Phase 4C",
+   "module": "MarketScan AI",
+   "requirement": "Scan reports: requested, eligible, scanned, rejected, unavailable, coverage %, freshness, duration, rejection reasons, provider failures",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/market-scan/jobs.ts",
+    "components/intelligence/market-scan.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-scan.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Coverage JSON stored per job; coverage % and provider failures not shown as named fields",
+   "priority": "P1",
+   "correctiveAction": "Add explicit coverage %, eligible count and provider-failure list",
+   "acceptanceCriteria": "All listed fields shown per scan",
+   "evidence": [],
+   "milestone": "4.1F",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4C-003",
+   "phase": "Phase 4C",
+   "module": "Equity AI",
+   "requirement": "Equity setups (breakout, pullback, mean reversion, wait, no-trade) with entry, stop, targets, trailing, invalidation, expiry, R:R, sizing, costs, evidence, statuses",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/equity/setup.ts",
+    "lib/intelligence/validation/plans.ts",
+    "lib/intelligence/risk/costs.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/equity/analyze"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-equity.test.ts",
+    "tests/intelligence-validation.test.ts"
+   ],
+   "missingTests": "Independent validation of plan arithmetic on real NSE data; intraday horizon blocked by data",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Production scan results: 4 ENTER IF CONFIRMED, 50 WAIT, 126 WATCHLIST, 22 AVOID, 162 NO TRADE, 138 INSUFFICIENT DATA (the last mostly from the freshness defect)",
+   "priority": "P1",
+   "correctiveAction": "Independent reference checks of plan numbers on a sample of production results",
+   "acceptanceCriteria": "Plan levels reproduced by an independent calculation; no AI-invented numbers",
+   "evidence": [],
+   "milestone": "4.1F",
+   "blockingDependencies": [
+    "Intraday setups need DATA-002"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4C-004",
+   "phase": "Phase 4C",
+   "module": "Investment AI",
+   "requirement": "Fundamental investment research: statements, ratios, ROE/ROCE/ROIC, FCF, DCF, reverse DCF, peers, scenarios, sources and dates",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/fundamentals/",
+    "scripts/import-fundamentals.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/investment/analyze"
+   ],
+   "databaseDependencies": [
+    "fundamentals_companies"
+   ],
+   "externalDependencies": [
+    "Licensed fundamentals dataset"
+   ],
+   "existingTests": [
+    "tests/intelligence-equity.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "fundamentals_companies = 0 rows: every analysis returns INSUFFICIENT DATA",
+   "priority": "P1",
+   "correctiveAction": "Owner selects and licenses a fundamentals provider; import; validate DCF and ratios against reference calculations",
+   "acceptanceCriteria": "Analyses on real data with sources and reporting dates; DCF validated",
+   "evidence": [],
+   "milestone": "4.1F",
+   "blockingDependencies": [
+    "Licensed fundamentals dataset"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4D-001",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "AI View column on CE and PE sides of the option chain; hover (deterministic, no LLM per hover), click/tap/keyboard detail",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/options/"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/option-chain/analyze"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "User broker session for bid/ask and live Greeks; otherwise EOD bhavcopy"
+   ],
+   "existingTests": [
+    "tests/intelligence-options.test.ts"
+   ],
+   "missingTests": "Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Deployed; live verification with a broker chain not recorded",
+   "priority": "P1",
+   "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
+   "evidence": [],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner broker session during market hours for live acceptance"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4D-002",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "Contract analysis panel: identification, premium, bid/ask, liquidity, OI, IV, Greeks, moneyness, time to expiry, regime, bias, risk, status (eligible/wait/avoid/insufficient/stale/expired/restricted)",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/options/contract.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/options/analyze"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "User broker session for bid/ask and live Greeks; otherwise EOD bhavcopy"
+   ],
+   "existingTests": [
+    "tests/intelligence-options.test.ts"
+   ],
+   "missingTests": "Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "AI explanation for contracts rejected 9/9 times in production (see 4B-001); deterministic analysis shown",
+   "priority": "P0",
+   "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
+   "evidence": [],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner broker session during market hours for live acceptance"
+   ],
+   "finalStatus": "FAILED"
+  },
+  {
+   "id": "4D-003",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "Conditional buy and sell plans in premium terms with underlying confirmation/invalidation, targets, time exit",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/options/contract.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/options/analyze"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "User broker session for bid/ask and live Greeks; otherwise EOD bhavcopy"
+   ],
+   "existingTests": [
+    "tests/intelligence-options.test.ts"
+   ],
+   "missingTests": "Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+   "financialValidation": "TESTED",
+   "productionVerification": "Deployed; live verification with a broker chain not recorded",
+   "priority": "P1",
+   "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
+   "evidence": [],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner broker session during market hours for live acceptance"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4D-004",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "Alternative strike/expiry comparison with explanations (liquidity, decay, IV, delta/gamma, spread, do-not-enter)",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/options/contract.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/options/compare"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "User broker session for bid/ask and live Greeks; otherwise EOD bhavcopy"
+   ],
+   "existingTests": [
+    "tests/intelligence-options.test.ts"
+   ],
+   "missingTests": "Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+   "financialValidation": "TESTED",
+   "productionVerification": "Deployed; live verification with a broker chain not recorded",
+   "priority": "P1",
+   "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
+   "evidence": [],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner broker session during market hours for live acceptance"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4D-005",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "Chain Intelligence page: OI/OI change/volume by strike, PCR, skew, smile, term structure, expected move, max pain (descriptive), rankings, limitations",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/options/chain-analytics.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/option-chain/analyze"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "User broker session for bid/ask and live Greeks; otherwise EOD bhavcopy"
+   ],
+   "existingTests": [
+    "tests/intelligence-options.test.ts"
+   ],
+   "missingTests": "Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+   "financialValidation": "TESTED",
+   "productionVerification": "Deployed; live verification with a broker chain not recorded",
+   "priority": "P1",
+   "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
+   "evidence": [],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner broker session during market hours for live acceptance"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4D-006",
+   "phase": "Phase 4D",
+   "module": "Option intelligence",
+   "requirement": "Selling analysis validates margin, settlement and unlimited/substantial loss; naked selling never presented as low risk",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/options/contract.ts",
+    "lib/intelligence/strategy/evaluate.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-options.test.ts",
+    "tests/intelligence-strategy.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Disclosures always attached; margin never validated",
+   "priority": "P0",
+   "correctiveAction": "Integrate margin data (DATA-006)",
+   "acceptanceCriteria": "Selling plans show validated margin or are blocked",
+   "evidence": [],
+   "milestone": "4.1J",
+   "blockingDependencies": [
+    "DATA-006 margin source"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4E-001",
+   "phase": "Phase 4E",
+   "module": "F&O scanner",
+   "requirement": "Comprehensive F&O scan of all eligible underlyings, futures and options, expiries and strikes; deterministic pre-filter before AI; coverage reporting",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/market-scan/fo.ts",
+    "lib/intelligence/market-scan/jobs.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-fo-scan.test.ts"
+   ],
+   "missingTests": "Production run over ALL_FO_UNDERLYINGS with measured duration and contracts evaluated",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "No production F&O scan with stock/index options has completed with coverage recorded (job 5 had 0 symbols)",
+   "priority": "P0",
+   "correctiveAction": "Run and record full F&O scan after PR #19",
+   "acceptanceCriteria": "Coverage, duration, contracts evaluated and exclusions recorded on production data",
+   "evidence": [],
+   "milestone": "4.1H",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4E-002",
+   "phase": "Phase 4E",
+   "module": "F&O dashboard",
+   "requirement": "F&O opportunity dashboard: ranked futures, calls, puts, buy-only, sell-only, defined-risk, bullish/bearish/neutral/volatility, rejected; each opens TradeVision",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "components/intelligence/market-scan.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Results table on market-scan page; no dedicated F&O dashboard with the listed sections",
+   "priority": "P1",
+   "correctiveAction": "Build dedicated dashboard sections over scan results with TradeVision links",
+   "acceptanceCriteria": "All sections populated from real scan results",
+   "evidence": [],
+   "milestone": "4.1H",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4E-003",
+   "phase": "Phase 4E",
+   "module": "Strategy AI",
+   "requirement": "Strategy registry with genuinely distinct, mathematically documented strategies (no inflation by strike/expiry/parameter variants)",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/strategy/registry.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/strategy/registry"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-strategy.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Registry reports 260 strategies; audit finds ~45 distinct leg structures when strike-anchor/width variants are collapsed (e.g. bull-call-spread + 14 -am2-w1..w4/-aatm variants)",
+   "priority": "P1",
+   "correctiveAction": "Reclassify: count distinct structures separately from preset variants; label variants as presets; correct docs and UI counts",
+   "acceptanceCriteria": "Reported count equals distinct structures; variants shown as presets",
+   "evidence": [
+    "Audit script: 260 entries → 45 structures by (side, right, ratio, expiry, strike rank)"
+   ],
+   "milestone": "4.1H",
+   "blockingDependencies": [],
+   "finalStatus": "FAILED"
+  },
+  {
+   "id": "4E-004",
+   "phase": "Phase 4E",
+   "module": "Strategy AI",
+   "requirement": "Per-strategy legs, debit/credit, max profit/loss (unbounded explicit), breakevens, net Greeks, margin, costs, payoff, scenarios, assignment risk; calendars valued pre-expiry",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/strategy/evaluate.ts",
+    "lib/intelligence/strategy/optimize.ts",
+    "lib/options/strategy.ts",
+    "lib/options/bs.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/strategy/analyze",
+    "/api/intelligence/strategy/optimize"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-strategy.test.ts",
+    "tests/strategy.test.ts",
+    "tests/options.test.ts"
+   ],
+   "missingTests": "Independent reference payoff/Greek dataset per distinct structure; margin",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "NOT_VERIFIED",
+   "priority": "P1",
+   "correctiveAction": "Validate each distinct structure against an independent reference implementation",
+   "acceptanceCriteria": "All distinct structures validated; margin shown or marked unvalidated",
+   "evidence": [],
+   "milestone": "4.1J",
+   "blockingDependencies": [
+    "DATA-006 for margin"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4E-005",
+   "phase": "Phase 4E",
+   "module": "Futures AI",
+   "requirement": "Futures analysis: basis, annualised carry, OI, rollover, conditional setups with margin and stress loss",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/futures/analyze.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/futures/analyze"
+   ],
+   "databaseDependencies": [
+    "fo_futures"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-strategy.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "fo_futures latest session only (2026-11-30)",
+   "priority": "P1",
+   "correctiveAction": "Add futures history (DATA-004); margin (DATA-006)",
+   "acceptanceCriteria": "Validated basis/carry on real data; history-based rollover",
+   "evidence": [],
+   "milestone": "4.1H",
+   "blockingDependencies": [
+    "DATA-004",
+    "DATA-006"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "EXT-018",
+   "phase": "Post-4H (open PR)",
+   "module": "Options agent",
+   "requirement": "Open PR #18 (external author): admin-only Options Agent with its own analysis, payoff math, monitoring, Telegram alerts and minute cron",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "feat/options-agent: lib/agent/*, app/api/agent/*, app/api/cron/agent"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Telegram Bot API",
+    "cron-job.org"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not merged",
+   "priority": "P1",
+   "correctiveAction": "Reconcile before merge: reuse lib/intelligence option analysis, central validation (4.1J), monitoring (4.1K) and feature flags rather than a parallel stack; review regulatory gating",
+   "acceptanceCriteria": "No duplicate analysis/payoff/monitoring engines; flags enforced; tests in CI",
+   "evidence": [
+    "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/18"
+   ],
+   "milestone": "4.1G",
+   "blockingDependencies": [
+    "Owner decision on PR #18 scope"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4F-001",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "TradeVision workspace separate from /charts, on the XChart engine: equity, investment, futures, single-leg, multi-leg",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Deployed; not verified with live data",
+   "priority": "P1",
+   "correctiveAction": "Live-data acceptance; margin and history dependencies",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4F-002",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "Equity/futures charts: price, AI-selected indicators (≤4 with reasons), S/R, zones, entry/stop/targets, invalidation, R:R, evidence, timestamps and provenance",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Deployed; not verified with live data",
+   "priority": "P1",
+   "correctiveAction": "Live-data acceptance; margin and history dependencies",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4F-003",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "Option workspace: synchronised underlying, premium, OI, volume, IV, Greeks panes with toggles; underlying vs premium levels distinguished; short-position zones in correct direction",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Premium/IV/OI panes show observed history only when a broker supplies it; no stored option history (DATA-003)",
+   "priority": "P1",
+   "correctiveAction": "Live-data acceptance; margin and history dependencies",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [
+    "DATA-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4F-004",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "Multi-leg workspace: leg charts, combined value, P&L, payoff, breakevens, net Greeks, sensitivities, heatmaps, stress, margin, adjustments",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Premium/IV/OI panes show observed history only when a broker supplies it; no stored option history (DATA-003)",
+   "priority": "P1",
+   "correctiveAction": "Live-data acceptance; margin and history dependencies",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [
+    "DATA-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4F-005",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "Scanner chart gallery from real scan results with filters (equity, futures, calls, puts, buy/sell only, multi-leg, sector, horizon, risk, freshness)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Deployed; not verified with live data",
+   "priority": "P1",
+   "correctiveAction": "Build gallery over scan_results",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED"
+  },
+  {
+   "id": "4F-006",
+   "phase": "Phase 4F",
+   "module": "TradeVision AI",
+   "requirement": "Structured, allow-listed chart specification; no execution of AI-generated code",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/",
+    "lib/intelligence/workspace/premium.ts",
+    "components/intelligence/workspace.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/tradevision",
+    "/api/intelligence/tradevision/scenario",
+    "/api/intelligence/workspace"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-tradevision.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Deployed; not verified with live data",
+   "priority": "P1",
+   "correctiveAction": "Live-data acceptance; margin and history dependencies",
+   "acceptanceCriteria": "Renders from real data with provenance on every annotation",
+   "evidence": [],
+   "milestone": "4.1I",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4G-001",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Durable background processing: queues, market-session workers, health checks, retries, idempotency, locks, rate limits, metrics; no dependency on an open tab",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Only daily crons run (instruments 08:45 IST, EOD 20:15 IST). /api/cron/intelligence is unscheduled and was unauthenticated (CRON_SECRET unset; fixed fail-closed in PR #19)",
+   "priority": "P0",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1K",
+   "blockingDependencies": [
+    "Minute-level scheduler (Vercel Pro cron or external scheduler) and CRON_SECRET"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4G-002",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Trade-plan lifecycle with timestamped, evidence-backed transitions (identified → awaiting → entry → active → target/stop/invalidated/expired/closed)",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "trade_plans 0 rows, trade_plan_events 0 rows in production: lifecycle never exercised end to end",
+   "priority": "P1",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1K",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4G-003",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Alerts: technical, OI, IV, AI opportunity, watchlist, trade-plan; preferences, duplicate suppression, delivery status, failure handling",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "price_alerts 0, notifications 0, notification_settings 0 in production; evaluated daily on EOD only; per-message delivery failures not recorded",
+   "priority": "P1",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1K",
+   "blockingDependencies": [
+    "4G-001 for intraday evaluation"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4G-004",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Backtesting: equities, futures, single/multi-leg options, intraday/swing/positional; point-in-time; costs, slippage, spreads, margin, expiry, corporate actions; blocks on insufficient data",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Walk-forward equity backtest on EOD bars implemented; options/futures backtests impossible without history; no point-in-time constituents or corporate actions",
+   "priority": "P1",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1L",
+   "blockingDependencies": [
+    "DATA-003",
+    "DATA-004",
+    "DATA-007",
+    "DATA-008"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "4G-005",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Performance reporting: return, P&L, win rate, profit factor, expectancy, drawdown, Sharpe, Sortino, exposure, duration, costs, out-of-sample; separated by source",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "TESTED",
+   "productionVerification": "No production trades/plans to report on",
+   "priority": "P2",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1L",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "4G-006",
+   "phase": "Phase 4G",
+   "module": "Monitoring, backtesting, paper trading",
+   "requirement": "Paper trading: virtual account, funds, orders, fills, positions, P&L, margin simulation, multi-leg, costs, history, journal, dashboard; live execution blocked",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/monitoring/",
+    "lib/intelligence/backtest/",
+    "lib/intelligence/paper/",
+    "app/api/cron/intelligence/route.ts"
+   ],
+   "apiEndpoints": [
+    "/api/intelligence/plans",
+    "/api/intelligence/alerts",
+    "/api/intelligence/backtest",
+    "/api/intelligence/performance",
+    "/api/intelligence/paper",
+    "/api/intelligence/notifications"
+   ],
+   "databaseDependencies": [
+    "trade_plans",
+    "trade_plan_events",
+    "price_alerts",
+    "notifications",
+    "paper_accounts",
+    "paper_orders",
+    "paper_fills",
+    "paper_positions"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-monitoring.test.ts",
+    "tests/intelligence-alerts.test.ts",
+    "tests/intelligence-paper.test.ts",
+    "tests/stats.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "paper_accounts 1, paper_orders 0, paper_fills 0: never exercised end to end; margin simulation absent",
+   "priority": "P1",
+   "correctiveAction": "Exercise end to end in production with a test account; record evidence",
+   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
+   "evidence": [],
+   "milestone": "4.1L",
+   "blockingDependencies": [
+    "DATA-006 for margin simulation"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "FV-001",
+   "phase": "Phase 4H/4.1",
+   "module": "Financial validation",
+   "requirement": "Central financial validation layer (indicators, BSM, Black-76, IV, Greeks, futures basis, payoff, breakeven, max loss/profit, R:R, sizing, exposure, margin, costs, slippage) with independent reference datasets",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/validation/",
+    "lib/intelligence/risk/costs.ts",
+    "lib/options/bs.ts",
+    "lib/intelligence/tradevision/scenarios.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-validation.test.ts",
+    "tests/options.test.ts"
+   ],
+   "missingTests": "Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Validation runs inside analysis endpoints",
+   "priority": "P0",
+   "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
+   "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
+   "evidence": [],
+   "milestone": "4.1J",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "FV-002",
+   "phase": "Phase 4H/4.1",
+   "module": "Financial validation",
+   "requirement": "Transaction costs: brokerage, STT, exchange charges, GST, SEBI fees, stamp duty with effective-dated schedules from authoritative sources",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/validation/",
+    "lib/intelligence/risk/costs.ts",
+    "lib/options/bs.ts",
+    "lib/intelligence/tradevision/scenarios.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-validation.test.ts",
+    "tests/options.test.ts"
+   ],
+   "missingTests": "Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Cost schedule IN-2024-10 lastReviewed 2024-10-01 (over two years old); must be re-checked against current notifications",
+   "priority": "P0",
+   "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
+   "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
+   "evidence": [],
+   "milestone": "4.1J",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "FV-003",
+   "phase": "Phase 4H/4.1",
+   "module": "Financial validation",
+   "requirement": "Risk controls: max loss, exposure, correlation, volatility shocks, gap scenarios, liquidity, expiry and settlement risk, unlimited-loss classification, stale-price and invalid-plan rejection",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/validation/",
+    "lib/intelligence/risk/costs.ts",
+    "lib/options/bs.ts",
+    "lib/intelligence/tradevision/scenarios.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-validation.test.ts",
+    "tests/options.test.ts"
+   ],
+   "missingTests": "Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+   "financialValidation": "PARTIAL",
+   "productionVerification": "Validation runs inside analysis endpoints",
+   "priority": "P0",
+   "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
+   "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
+   "evidence": [],
+   "milestone": "4.1J",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SEC-001",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Authentication, authorisation, user data isolation, API access controls",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/auth.ts",
+    "lib/api.ts",
+    "lib/admin.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Protected APIs return 401 unauthenticated (probe: /api/markets/overview 401)",
+   "priority": "P1",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SEC-002",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Broker credential encryption and API key storage",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/brokers/vault.ts",
+    "lib/crypto.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "BROKER_ENC_KEY set",
+   "priority": "P1",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SEC-003",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Input validation, SQL injection, XSS, CSRF, SSRF, prompt injection defences",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/intelligence/ai-providers/prompts.ts",
+    "next.config.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "CSP present; allows inline scripts (open item from 4H)",
+   "priority": "P1",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SEC-004",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Rate limiting shared across instances",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/intelligence/ratelimit.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Per-instance memory only",
+   "priority": "P1",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SEC-005",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Dependency vulnerability scanning in CI",
+   "status": "NOT_STARTED",
+   "sourceFiles": [
+    ".github/workflows/xchart-ci.yml"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "No npm audit / dependency scan job",
+   "priority": "P2",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED"
+  },
+  {
+   "id": "SEC-006",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Background-job authentication for cron routes",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "app/api/cron/intelligence/route.ts",
+    "app/api/cron/eod/route.ts",
+    "app/api/cron/instruments/route.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "CRON_SECRET unset in production: intelligence route runnable by anyone (fixed fail-closed in PR #19, pending merge); eod/instruments are idempotent and lock-protected",
+   "priority": "P0",
+   "correctiveAction": "Fixed in PR #19; owner to set CRON_SECRET",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1A",
+   "blockingDependencies": [
+    "Owner authorization to merge PR #19"
+   ],
+   "finalStatus": "FAILED"
+  },
+  {
+   "id": "SEC-007",
+   "phase": "Phase 4H/4.1",
+   "module": "Security",
+   "requirement": "Sensitive logging, data retention and audit trails",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/auth.ts (audit)"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts",
+    "tests/crypto.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "audit_logs 17 rows; no retention policy configured",
+   "priority": "P2",
+   "correctiveAction": "Assess and fix in 4.1M",
+   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "REG-001",
+   "phase": "Phase 4H/4.1",
+   "module": "Regulatory",
+   "requirement": "Regulatory readiness register (SEBI RA/IA, algo trading, broker APIs, data redistribution, advertising/performance claims) with restrictive flags until reviewed",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/flags.ts",
+    "docs/intelligence/regulatory.md"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Qualified legal and compliance review"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "ACTIONABLE_RECOMMENDATIONS, PERSONALIZED_RECOMMENDATIONS, RESEARCH, PAPER_TRADING enabled in production at owner request because the site is private; LIVE_EXECUTION hard-disabled",
+   "priority": "P0",
+   "correctiveAction": "Owner obtains legal review before any public access; prepare registration/agreement register in 4.1M",
+   "acceptanceCriteria": "Written review on file; flags match approved scope",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [
+    "Legal/compliance review"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "INF-001",
+   "phase": "Phase 4.1",
+   "module": "Infrastructure",
+   "requirement": "Backups, restore test, migration rollback plans, deployment rollback, DR documentation",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Neon point-in-time restore (plan-dependent)"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not verified; no restore test",
+   "priority": "P1",
+   "correctiveAction": "Owner confirms retention; authorise a restore test on a Neon branch",
+   "acceptanceCriteria": "Recorded restore test with timings",
+   "evidence": [],
+   "milestone": "4.1M",
+   "blockingDependencies": [
+    "Owner authorization for restore test"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "INF-002",
+   "phase": "Phase 4.1",
+   "module": "Infrastructure",
+   "requirement": "Error reporting and service health monitoring (ingestion, AI providers, workers)",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/readiness.ts",
+    "app/(terminal)/admin/readiness/page.tsx",
+    "app/api/health/route.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "/api/health operational; admin readiness dashboard added in this milestone (pending deploy); no external error tracker",
+   "priority": "P1",
+   "correctiveAction": "Deploy readiness dashboard after authorization; choose error tracker (owner)",
+   "acceptanceCriteria": "Admin dashboard live; alerts on missed ingestion",
+   "evidence": [],
+   "milestone": "4.1A",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "INF-003",
+   "phase": "Phase 4.1",
+   "module": "Infrastructure",
+   "requirement": "Production database migrations 001-007 applied and consistent with code",
+   "status": "OPERATIONAL",
+   "sourceFiles": [
+    "lib/migrations/"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [
+    "schema_migrations"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/readiness.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "All 7 applied (001-005 on 2026-11-27, 006-007 on 2026-11-28); readiness check compares checksums",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "All migrations applied, checksums match code",
+   "evidence": [
+    "schema_migrations query 2026-11-30"
+   ],
+   "milestone": "4.1A",
+   "blockingDependencies": [],
+   "finalStatus": "COMPLETED"
+  },
+  {
+   "id": "ACC-001",
+   "phase": "Phase 4.1",
+   "module": "Acceptance",
+   "requirement": "End-to-end user journeys (30 listed in §43) tested in normal, empty, unavailable, stale, unauthorized and provider-failure scenarios",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "CI browser jobs cover the SDK only"
+   ],
+   "missingTests": "App-level Playwright journey suite in Chromium, Firefox, WebKit",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_VERIFIED",
+   "priority": "P0",
+   "correctiveAction": "Build journey suite against a seeded scratch database",
+   "acceptanceCriteria": "All journeys pass in three engines in CI",
+   "evidence": [],
+   "milestone": "4.1N",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED"
+  },
+  {
+   "id": "ACC-002",
+   "phase": "Phase 4.1",
+   "module": "Acceptance",
+   "requirement": "Live-market acceptance during NSE sessions (quotes, chains, intraday candles, scans of every universe, monitoring, alerts, paper trading)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Owner broker session",
+    "Market hours"
+   ],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "NOT_VERIFIED",
+   "priority": "P0",
+   "correctiveAction": "Scheduled acceptance session with the owner's broker connected",
+   "acceptanceCriteria": "Recorded timestamps, coverage, sources, latencies",
+   "evidence": [],
+   "milestone": "4.1N",
+   "blockingDependencies": [
+    "Broker session; DATA-001/002"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "ACC-003",
+   "phase": "Phase 4.1",
+   "module": "Acceptance",
+   "requirement": "Performance and capacity acceptance on production (scan durations, ingestion/chart/AI/DB latency, job delay, notification latency, concurrency, cost)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Partial evidence: NIFTY 50 equity scans 2.0-4.5 s; Claude latency 8-16 s per call",
+   "priority": "P1",
+   "correctiveAction": "Measure and document thresholds",
+   "acceptanceCriteria": "Thresholds documented with production measurements",
+   "evidence": [],
+   "milestone": "4.1N",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED"
+  }
+ ]
+}
