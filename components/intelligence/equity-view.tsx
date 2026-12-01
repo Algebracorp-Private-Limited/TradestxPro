@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InstrumentSearch } from "@/components/instrument-search";
+import { IndexStockPicker } from "@/components/index-stock-picker";
 import { SetupDetail, type SetupView } from "./setup-detail";
 import { Card, Loading, Notice, type Prov } from "./ui";
 
@@ -48,6 +49,10 @@ export function EquityAI() {
             <label className="flex items-center gap-1.5 pb-2"><input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} />AI explanation</label>
             {symbol && <button className="rounded-lg border border-line px-3 py-1.5" onClick={() => analyze(symbol, true)} disabled={busy}>Refresh</button>}
           </div>
+        </div>
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="mb-2 text-xs text-muted">…or browse an index (broad market or sectoral) and pick one of its stocks:</p>
+          <IndexStockPicker current={symbol} disabled={busy} field={field} onPick={(sym) => { setSymbol(sym); analyze(sym); }} />
         </div>
       </Card>
       {err && <Notice tone="error">{err}</Notice>}

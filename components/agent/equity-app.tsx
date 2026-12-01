@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { EquityScanRow, EquitySettings, EquityUniverse, StockAnalysis, StockHolding } from "@/lib/agent/equity/service";
 import { InstrumentSearch } from "@/components/instrument-search";
+import { IndexStockPicker } from "@/components/index-stock-picker";
+import { BROAD_INDICES, SECTORAL_INDICES, indexLabel } from "@/lib/index-groups";
 import { api, post, fmt, tone, minsAgo, Badge, Card, Lv, Conviction, input, btn, primary } from "./ui";
 import { rupee } from "./trade-math";
 import { EquityChart } from "./equity-chart";
@@ -72,8 +74,6 @@ function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbo
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [a, setA] = useState<StockAnalysis | null>(null);
-  const [index, setIndex] = useState("NIFTY 50");
-  const [members, setMembers] = useState<{ symbol: string; name: string; industry: string | null }[]>([]);
   const [sector, setSector] = useState("");
 
   const run = useCallback(async (symbol: string, fresh = false, claude = useClaude) => {
@@ -89,12 +89,7 @@ function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbo
     }
   }, [useClaude]);
   useEffect(() => { if (pick) void Promise.resolve().then(() => run(pick.symbol)); }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!index) return;
-    api<{ constituents: { symbol: string; name: string; industry: string | null }[] }>(`/api/markets/constituents?index=${encodeURIComponent(index)}`)
-      .then((r) => setMembers(r.constituents)).catch(() => setMembers([]));
-  }, [index]);
-  const list = sector ? view?.universe.sectors.find((s) => s.sector === sector)?.stocks ?? [] : index ? members : [];
+  const list = sector ? view?.universe.sectors.find((s) => s.sector === sector)?.stocks ?? [] : [];
 
   return (
     <div className="space-y-4">
@@ -103,23 +98,20 @@ function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbo
           <InstrumentSearch placeholder="Search any NSE stock, e.g. RELIANCE, then press Analyse" onPick={(r) => run(r.symbol)} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useClaude} onChange={(e) => setUseClaude(e.target.checked)} />Claude reads the latest results &amp; news</label>
         </div>
-        <div className="flex flex-wrap items-end gap-2 text-sm">
-          <label className="space-y-1"><span className="block text-xs text-muted">Browse an index</span>
-            <select className={input} value={index} onChange={(e) => { setIndex(e.target.value); setSector(""); }}>
-              <option value="">–</option>{(view?.universe.indices ?? ["NIFTY 50"]).map((i) => <option key={i}>{i}</option>)}
-            </select></label>
-          <label className="space-y-1"><span className="block text-xs text-muted">…or a sector (NIFTY 500)</span>
-            <select className={input} value={sector} onChange={(e) => setSector(e.target.value)}>
-              <option value="">–</option>{view?.universe.sectors.map((s) => <option key={s.sector} value={s.sector}>{s.sector} ({s.stocks.length})</option>)}
-            </select></label>
-        </div>
-        {list.length > 0 && (
-          <div className="flex max-h-40 flex-wrap gap-1 overflow-y-auto">
-            {list.map((s) => (
-              <button key={s.symbol} title={s.name} onClick={() => run(s.symbol)} disabled={Boolean(busy)} className={`rounded-md border px-2 py-0.5 font-mono text-xs ${a?.symbol === s.symbol ? "border-accent text-accent" : "border-line hover:border-accent"}`}>{s.symbol}</button>
-            ))}
-          </div>
-        )}
+        <IndexStockPicker current={a?.symbol ?? null} disabled={Boolean(busy)} field={input} onPick={(sym) => run(sym)} />
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs text-muted">…or browse a NIFTY 500 industry</summary>
+          <select aria-label="NIFTY 500 industry" className={`${input} mt-2 w-auto`} value={sector} onChange={(e) => setSector(e.target.value)}>
+            <option value="">–</option>{view?.universe.sectors.map((s) => <option key={s.sector} value={s.sector}>{s.sector} ({s.stocks.length})</option>)}
+          </select>
+          {list.length > 0 && (
+            <div className="mt-2 flex max-h-40 flex-wrap gap-1 overflow-y-auto">
+              {list.map((s) => (
+                <button key={s.symbol} title={s.name} onClick={() => run(s.symbol)} disabled={Boolean(busy)} className={`rounded-md border px-2 py-0.5 font-mono text-xs ${a?.symbol === s.symbol ? "border-accent text-accent" : "border-line hover:border-accent"}`}>{s.symbol}</button>
+              ))}
+            </div>
+          )}
+        </details>
         {busy && <p className="text-sm text-muted">Analysing {busy}… {useClaude ? "Claude is reading the latest results and news (30–120 s; cached for 24 h)." : ""}</p>}
         {err && <p className="text-sm text-down">{err}</p>}
       </Card>
@@ -432,9 +424,11 @@ function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () 
   // Results of a manual scan, until the stored scan (with Claude's reviews) is newer than it.
   const [local, setLocal] = useState<{ at: number; rows: EquityScanRow[] } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [seen, setSeen] = useState(view.settings);
-  if (view.settings !== seen) {
-    setSeen(view.settings);
+  // Sync from the server only when the saved values change (the 60 s refresh returns a new object each time).
+  const savedKey = JSON.stringify(view.settings);
+  const [seen, setSeen] = useState(savedKey);
+  if (savedKey !== seen) {
+    setSeen(savedKey);
     setCfg(view.settings);
     setStocks(view.settings.scan.stocks.join(", "));
   }
@@ -488,10 +482,15 @@ function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () 
       <Card className="space-y-3">
         <h3 className="font-semibold">What to scan</h3>
         <div>
-          <p className="mb-1 text-xs uppercase tracking-wide text-muted">Indices (all their members)</p>
-          <div className="flex flex-wrap gap-1">{view.universe.indices.map((i) => (
-            <button key={i} onClick={() => setCfg({ ...cfg, scan: { ...sc, indices: toggle(sc.indices, i) } })} className={`rounded-md border px-2 py-0.5 text-xs ${sc.indices.includes(i) ? "border-accent bg-accent/15 text-accent" : "border-line"}`}>{i}</button>
-          ))}</div>
+          <p className="mb-1 text-xs uppercase tracking-wide text-muted">Indices (all their members): broad market and sectoral</p>
+          {([["Broad market", BROAD_INDICES], ["Sectoral", SECTORAL_INDICES]] as const).map(([g, keys]) => (
+            <div key={g} className="mb-2 flex flex-wrap items-center gap-1">
+              <span className="w-24 text-xs text-muted">{g}</span>
+              {keys.filter((k) => view.universe.indices.includes(k)).map((i) => (
+                <button key={i} onClick={() => setCfg({ ...cfg, scan: { ...sc, indices: toggle(sc.indices, i) } })} className={`rounded-md border px-2 py-0.5 text-xs ${sc.indices.includes(i) ? "border-accent bg-accent/15 text-accent" : "border-line"}`}>{indexLabel(i)}</button>
+              ))}
+            </div>
+          ))}
         </div>
         <div>
           <p className="mb-1 text-xs uppercase tracking-wide text-muted">Sectors (NIFTY 500 members)</p>
