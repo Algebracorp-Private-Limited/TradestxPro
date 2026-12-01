@@ -1298,13 +1298,14 @@ def _anchored_vwap(x: A, v: A, keys: A) -> tuple[A, A]:
     return mean, sd
 
 
-@formula("vwap", mult1=1, mult2=2, mult3=3)
+@formula("vwap", offset=0, mult1=1, mult2=2, mult3=3)
 def f_vwap(d: Data, p: dict[str, float]) -> dict[str, A]:
     m, s = _anchored_vwap(hlc3(d), d["volume"], day_keys(d["time"]))
     out = {"vwap": m}
     for k in (1, 2, 3):
         out[f"up{k}"], out[f"lo{k}"] = m + p[f"mult{k}"] * s, m - p[f"mult{k}"] * s
-    return out
+    sh = int(round(p["offset"]))  # plotting offset, applied to every output as in the XChart engine
+    return {k: shift(v, sh) for k, v in out.items()}
 
 
 @formula("avwap", anchor=0)

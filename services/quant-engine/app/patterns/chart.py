@@ -223,23 +223,29 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
         pole_dn = c[e - 10] - c[e] > 4 * atr[e]
         if not (pole_up or pole_dn):
             continue
-        cons = slice(e + 1, min(n, e + 11))
-        ch, cl = h[cons], lo[cons]
-        if len(ch) < 5:
-            continue
-        rng = ch.max() - cl.min()
+        # Consolidation of 5 to 10 bars after the pole. Each length is tested in order and the first that
+        # qualifies is reported at its last bar, so the result at bar t never depends on bars after t
+        # (a fixed rule: later bars cannot remove or reshape a flag that was already reported).
         pole = abs(c[e] - c[e - 10])
-        if rng > 0.5 * pole:
-            continue
-        xs = np.arange(len(ch))
-        sh, sl = np.polyfit(xs, ch, 1)[0], np.polyfit(xs, cl, 1)[0]
-        det = cons.start + len(ch) - 1
-        if pole_up:
-            kind = "bull flag" if sh < 0 and sl < 0 else "pennant (bullish)" if sh < 0 < sl else None
-            fconf, finv, tgt = float(ch.max()), float(cl.min()), float(ch.max() + pole)
-        else:
-            kind = "bear flag" if sh > 0 and sl > 0 else "pennant (bearish)" if sl > 0 > sh else None
-            fconf, finv, tgt = float(cl.min()), float(ch.max()), float(cl.min() - pole)
+        kind = None
+        det, fconf, finv, tgt = e, 0.0, 0.0, 0.0
+        for length in range(5, 11):
+            if e + length >= n:
+                break
+            ch, cl = h[e + 1 : e + 1 + length], lo[e + 1 : e + 1 + length]
+            if ch.max() - cl.min() > 0.5 * pole:
+                continue
+            xs = np.arange(length)
+            sh, sl = np.polyfit(xs, ch, 1)[0], np.polyfit(xs, cl, 1)[0]
+            if pole_up:
+                kind = "bull flag" if sh < 0 and sl < 0 else "pennant (bullish)" if sh < 0 < sl else None
+                fconf, finv, tgt = float(ch.max()), float(cl.min()), float(ch.max() + pole)
+            else:
+                kind = "bear flag" if sh > 0 and sl > 0 else "pennant (bearish)" if sl > 0 > sh else None
+                fconf, finv, tgt = float(cl.min()), float(ch.max()), float(cl.min() - pole)
+            if kind:
+                det = e + length
+                break
         if kind and (kind, e) not in seen:
             seen.add((kind, e))
             status, at = _follow(c, det + 1, fconf, finv, pole_up)

@@ -133,3 +133,15 @@ def test_replaced_swing_keeps_earlier_pattern() -> None:
     part = detect(h[:cut], lo[:cut], c[:cut], None, k=2, tolerance_pct=1, min_depth_pct=5, min_swing_pct=3)
     early = {(p["pattern"], p["detectedAt"]) for p in part["detections"]}
     assert early <= {(p["pattern"], p["detectedAt"]) for p in full["detections"]}
+
+
+def test_flag_not_removed_by_later_bars() -> None:
+    """Codex review: a bull flag reported at bar 25 must survive appending bars after it."""
+    from app.patterns.chart import detect
+
+    base = list(np.linspace(100, 120, 21)) + [119.8, 119.6, 119.4, 119.2, 119.0]
+    for extra in ([], [130.0] * 5, [119.0] * 8):
+        c = np.array(base + extra)
+        res = detect(c + 0.1, c - 0.1, c, None)
+        flags = {(p["pattern"], p["detectedAt"]) for p in res["detections"] if "flag" in p["pattern"] or "pennant" in p["pattern"]}
+        assert ("bull flag", 25) in flags, (extra, flags)

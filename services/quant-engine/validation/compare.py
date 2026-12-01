@@ -91,19 +91,24 @@ def run() -> dict[str, Any]:
             continue
         fn, defaults = FORMULAS[ind]
         params = {k: float(meta["params"].get(k, v)) for k, v in defaults.items()}
+        alt_params = {k: float(meta.get("altParams", {}).get(k, v)) for k, v in defaults.items()}
         per: dict[str, dict[str, Any]] = {}
-        for ds in datasets:
+        # "<dataset>" runs with the defaults; "<dataset>@alt" with the non-default parameter set.
+        runs = datasets + [f"{ds}@alt" for ds in datasets if (HERE / "ts-output" / f"{ds}.alt.json").exists()]
+        for run_id in runs:
+            ds, is_alt = run_id.removesuffix("@alt"), run_id.endswith("@alt")
             data = load(ds)
-            ts_all = json.loads((HERE / "ts-output" / f"{ds}.json").read_text())[ind]
+            ts_all = json.loads((HERE / "ts-output" / (f"{ds}.alt.json" if is_alt else f"{ds}.json")).read_text())[ind]
+            run_params = alt_params if is_alt else params
             if "error" in ts_all:
-                per[ds] = {"*": {"status": "ts-error", "error": ts_all["error"]}}
+                per[run_id] = {"*": {"status": "ts-error", "error": ts_all["error"]}}
                 continue
             with np.errstate(all="ignore"):
-                py_all = fn(data, params)
+                py_all = fn(data, run_params)
             for out in meta["outputs"]:
                 ts = np.array([math.nan if v is None else v for v in ts_all.get(out, [])], dtype=float)
                 if out not in py_all:
-                    per.setdefault(ds, {})[out] = {"status": "py-missing-output"}
+                    per.setdefault(run_id, {})[out] = {"status": "py-missing-output"}
                     continue
                 pyv = np.asarray(py_all[out], dtype=float)
                 if ds in POLICY_DATASETS:
@@ -111,22 +116,32 @@ def run() -> dict[str, Any]:
                     # missing bar (carried forward), which is a display choice, not a calculation.
                     present = ~np.isnan(data["close"])
                     ts, pyv = np.where(present, ts, math.nan), np.where(present, pyv, math.nan)
-                per.setdefault(ds, {})[out] = classify(ts, pyv)
-                if ind in TALIB and ds not in POLICY_DATASETS:
+                per.setdefault(run_id, {})[out] = classify(ts, pyv)
+                if ind in TALIB and ds not in POLICY_DATASETS and not is_alt:
                     with np.errstate(all="ignore"):
-                        ref = TALIB[ind](data, params).get(out)
+                        ref = TALIB[ind](data, run_params).get(out)
                     if ref is not None:
-                        per[ds][out]["talib"] = classify(np.asarray(ref, dtype=float), pyv)["status"]
+                        per[run_id][out]["talib"] = classify(np.asarray(ref, dtype=float), pyv)["status"]
         order = ["mismatch", "ts-error", "py-missing-output", "null-diff", "converges", "match"]
 
         def worst(dss: list[str], per: dict[str, dict[str, Any]] = per, order: list[str] = order) -> str:
             st = [r["status"] for ds in dss for r in per.get(ds, {}).values()]
             return min(st, key=order.index) if st else "match"
 
-        complete = [ds for ds in datasets if ds not in POLICY_DATASETS]
+        complete = [r for r in runs if r.removesuffix("@alt") not in POLICY_DATASETS]
         tl = [r["talib"] for ds in complete for r in per.get(ds, {}).values() if "talib" in r]
         talib_status = min(tl, key=order.index) if tl else None
-        results[ind] = {"name": meta["name"], "category": meta["category"], "params": params, "status": worst(complete), "missingPolicy": worst(list(POLICY_DATASETS)), "talib": talib_status, "outputs": per}
+        results[ind] = {
+            "name": meta["name"],
+            "category": meta["category"],
+            "params": params,
+            "altParams": alt_params,
+            "status": worst(complete),
+            "nonDefaultParams": worst([r for r in complete if r.endswith("@alt")]),
+            "missingPolicy": worst(list(POLICY_DATASETS)),
+            "talib": talib_status,
+            "outputs": per,
+        }
     return results
 
 
@@ -184,6 +199,7 @@ def main() -> None:
             "indicators": {
                 k: {
                     "status": r["status"],
+                    "nonDefaultParams": r.get("nonDefaultParams"),
                     "missingPolicy": r.get("missingPolicy"),
                     "talib": r.get("talib"),
                     "maxRelAtMost": _bound(max((x.get("maxRel", 0.0) for ds, outs in r["outputs"].items() if ds not in POLICY_DATASETS for x in outs.values()), default=None)),

@@ -5,7 +5,7 @@ Generated 2026-12-01 by `services/quant-engine/validation/report.py` from measur
 ## 1. Method
 
 Three independent implementations are compared on the same inputs:
-1. **TypeScript**: the XChart SDK engine that the charts use (`lib/xchart-sdk/indicators`, builtins wrap `lib/ta/indicators.ts`). Run by `scripts/validation/run-ts.ts` with each indicator's default parameters.
+1. **TypeScript**: the XChart SDK engine that the charts use (`lib/xchart-sdk/indicators`, builtins wrap `lib/ta/indicators.ts`). Run by `scripts/validation/run-ts.ts` with each indicator's default parameters on every dataset, and again with a non-default parameter set (integers ×1.5 + 1, numbers ×1.25, zero → 3, clamped to the allowed range) on `trend_up`, `volatile` and `intraday_5m`, so that a parameter one engine ignores is caught. This second pass found that the Python VWAP ignored its plotting offset (fixed).
 2. **Python/NumPy**: `services/quant-engine/app/indicators/formulas.py`, written from the documented formulas and conventions, not from the TypeScript code.
 3. **TA-Lib** (C library, BSD-2): for the 37 indicators it implements (`validation/talib_ref.py`).
 
@@ -82,27 +82,27 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `adl` | Volume | 10 | 0.00e+00 | match | match | match |
 | `adx` | Trend | 10 | 1.13e-15 | match | mismatch | mismatch |
 | `alma` | Trend | 10 | 4.26e-16 | match | — | match |
-| `alpha` | Statistics | 10 | 1.32e-15 | match | — | match |
+| `alpha` | Statistics | 10 | 2.38e-15 | match | — | match |
 | `ao` | Momentum | 10 | 5.26e-13 | match | — | match |
 | `aroon` | Trend | 10 | 0.00e+00 | match | match | match |
 | `aroonosc` | Trend | 10 | 0.00e+00 | match | match | match |
 | `atr` | Volatility | 10 | 0.00e+00 | match | mismatch | mismatch |
 | `autocorr` | Statistics | 10 | 3.34e-15 | match | — | match |
 | `avwap` | Volume | 10 | 0.00e+00 | match | — | match |
-| `bb` | Volatility | 10 | 1.78e-15 | match | match | match |
+| `bb` | Volatility | 10 | 1.93e-15 | match | match | match |
 | `bbpb` | Volatility | 10 | 5.83e-13 | match | — | match |
 | `bbw` | Volatility | 10 | 4.03e-14 | match | — | match |
 | `beta` | Statistics | 10 | 6.07e-15 | match | — | match |
 | `bop` | Momentum | 10 | 4.56e-15 | match | — | match |
 | `camarilla` | Structure | 10 | 0.00e+00 | match | — | match |
 | `cci` | Momentum | 10 | 9.53e-13 | match | match | match |
-| `chaikinosc` | Volume | 10 | 4.71e-16 | match | converges | null-diff |
+| `chaikinosc` | Volume | 10 | 9.82e-16 | match | converges | null-diff |
 | `chaikinvol` | Volatility | 10 | 0.00e+00 | match | — | null-diff |
 | `chandelier` | Trend | 10 | 0.00e+00 | match | — | mismatch |
-| `chop` | Volatility | 10 | 3.28e-16 | match | — | null-diff |
+| `chop` | Volatility | 10 | 4.87e-16 | match | — | null-diff |
 | `ckstop` | Trend | 10 | 0.00e+00 | match | — | mismatch |
 | `cmf` | Volume | 10 | 1.63e-15 | match | — | match |
-| `cmo` | Momentum | 10 | 5.28e-16 | match | mismatch | match |
+| `cmo` | Momentum | 10 | 7.07e-16 | match | mismatch | match |
 | `coppock` | Momentum | 10 | 7.24e-15 | match | — | match |
 | `correl` | Statistics | 10 | 3.30e-15 | match | — | match |
 | `covar` | Statistics | 10 | 9.38e-15 | match | — | match |
@@ -112,19 +112,19 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `demark` | Structure | 10 | 0.00e+00 | match | — | match |
 | `demarker` | Momentum | 10 | 0.00e+00 | match | — | null-diff |
 | `donchian` | Volatility | 10 | 0.00e+00 | match | — | match |
-| `dpo` | Momentum | 10 | 7.29e-13 | match | — | match |
-| `elderray` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `dpo` | Momentum | 10 | 1.07e-12 | match | — | match |
+| `elderray` | Momentum | 10 | 6.67e-15 | match | — | match |
 | `ema` | Trend | 10 | 2.88e-16 | match | match | match |
-| `envelopes` | Trend | 10 | 1.75e-15 | match | — | match |
+| `envelopes` | Trend | 10 | 1.83e-15 | match | — | match |
 | `eom` | Volume | 10 | 3.52e-13 | match | — | match |
 | `er` | Statistics | 10 | 0.00e+00 | match | — | match |
 | `fi` | Volume | 10 | 2.14e-16 | match | — | null-diff |
 | `fibpivots` | Structure | 10 | 0.00e+00 | match | — | match |
-| `fisher` | Momentum | 10 | 6.98e-16 | match | — | null-diff |
+| `fisher` | Momentum | 10 | 7.63e-16 | match | — | null-diff |
 | `fractals` | Structure | 10 | 0.00e+00 | match | — | match |
 | `garmanklass` | Volatility | 10 | 8.02e-16 | match | — | match |
 | `highesthigh` | Structure | 10 | 0.00e+00 | match | match | match |
-| `hma` | Trend | 10 | 1.08e-15 | match | — | match |
+| `hma` | Trend | 10 | 1.27e-15 | match | — | match |
 | `hurst` | Statistics | 10 | 1.70e-15 | match | — | match |
 | `hv` | Volatility | 10 | 3.28e-15 | match | — | match |
 | `ichimoku` | Trend | 10 | 0.00e+00 | match | — | match |
@@ -135,16 +135,16 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `kvo` | Volume | 10 | 2.84e-15 | match | — | mismatch |
 | `linreg` | Statistics | 10 | 1.29e-15 | match | match | match |
 | `lowestlow` | Structure | 10 | 0.00e+00 | match | match | match |
-| `lrchannel` | Statistics | 10 | 2.36e-15 | match | — | match |
-| `lrintercept` | Statistics | 10 | 2.04e-15 | match | match | match |
+| `lrchannel` | Statistics | 10 | 2.38e-15 | match | — | match |
+| `lrintercept` | Statistics | 10 | 2.57e-15 | match | match | match |
 | `lrslope` | Statistics | 10 | 5.39e-13 | match | match | match |
 | `macd` | Momentum | 10 | 1.20e-13 | match | converges | mismatch |
-| `massindex` | Volatility | 10 | 5.68e-16 | match | — | mismatch |
+| `massindex` | Volatility | 10 | 7.23e-16 | match | — | mismatch |
 | `maxdd` | Statistics | 10 | 0.00e+00 | match | — | match |
-| `mcginley` | Trend | 10 | 1.44e-16 | match | — | null-diff |
+| `mcginley` | Trend | 10 | 2.57e-16 | match | — | null-diff |
 | `meandev` | Statistics | 10 | 7.73e-14 | match | — | match |
 | `median` | Statistics | 10 | 0.00e+00 | match | — | match |
-| `mfi` | Volume | 10 | 4.30e-16 | match | mismatch | match |
+| `mfi` | Volume | 10 | 5.73e-16 | match | mismatch | match |
 | `mom` | Momentum | 10 | 0.00e+00 | match | match | match |
 | `natr` | Volatility | 10 | 5.30e-16 | match | mismatch | mismatch |
 | `nvi` | Volume | 10 | 0.00e+00 | match | — | match |
@@ -160,17 +160,17 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `pvi` | Volume | 10 | 0.00e+00 | match | — | match |
 | `pvo` | Volume | 10 | 4.87e-15 | match | — | mismatch |
 | `pvt` | Volume | 10 | 0.00e+00 | match | — | match |
-| `r2` | Statistics | 10 | 6.09e-14 | match | — | match |
+| `r2` | Statistics | 10 | 6.41e-14 | match | — | match |
 | `roc` | Momentum | 10 | 0.00e+00 | match | match | match |
-| `rogerssatchell` | Volatility | 10 | 5.37e-16 | match | — | match |
+| `rogerssatchell` | Volatility | 10 | 7.13e-16 | match | — | match |
 | `rsi` | Momentum | 10 | 0.00e+00 | match | match | mismatch |
 | `rvgi` | Momentum | 10 | 3.70e-15 | match | — | match |
 | `rvol` | Volatility | 10 | 5.93e-16 | match | — | null-diff |
-| `sharpe` | Statistics | 10 | 3.02e-15 | match | — | match |
+| `sharpe` | Statistics | 10 | 5.10e-15 | match | — | match |
 | `skew` | Statistics | 10 | 1.82e-12 | match | — | match |
 | `sma` | Trend | 10 | 1.70e-15 | match | match | match |
-| `smma` | Trend | 10 | 0.00e+00 | match | — | match |
-| `sortino` | Statistics | 10 | 2.80e-15 | match | — | match |
+| `smma` | Trend | 10 | 2.12e-16 | match | — | match |
+| `sortino` | Statistics | 10 | 6.33e-14 | match | — | match |
 | `stc` | Momentum | 10 | 2.87e-13 | match | — | mismatch |
 | `stddev` | Volatility | 10 | 3.47e-15 | match | match | match |
 | `stderr` | Statistics | 10 | 3.13e-14 | match | — | match |
@@ -178,7 +178,7 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `stochrsi` | Momentum | 10 | 7.40e-15 | match | — | mismatch |
 | `supertrend` | Trend | 10 | 0.00e+00 | match | — | mismatch |
 | `swings` | Structure | 10 | 0.00e+00 | match | — | match |
-| `t3` | Trend | 10 | 0.00e+00 | match | match | mismatch |
+| `t3` | Trend | 10 | 6.34e-16 | match | match | mismatch |
 | `tema` | Trend | 10 | 6.78e-16 | match | match | mismatch |
 | `trima` | Trend | 10 | 3.45e-15 | match | match | match |
 | `trix` | Trend | 10 | 6.33e-13 | match | match | mismatch |
@@ -186,14 +186,14 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `ulcer` | Volatility | 10 | 3.63e-15 | match | — | match |
 | `uo` | Momentum | 10 | 2.80e-16 | match | null-diff | null-diff |
 | `variance` | Statistics | 10 | 1.63e-13 | match | match | match |
-| `vidya` | Trend | 10 | 5.59e-16 | match | — | null-diff |
+| `vidya` | Trend | 10 | 6.52e-16 | match | — | null-diff |
 | `volosc` | Volume | 10 | 9.87e-16 | match | — | match |
-| `vortex` | Trend | 10 | 0.00e+00 | match | — | match |
+| `vortex` | Trend | 10 | 4.49e-16 | match | — | match |
 | `vroc` | Volume | 10 | 0.00e+00 | match | — | match |
 | `vwap` | Volume | 10 | 0.00e+00 | match | — | match |
 | `vwma` | Volume | 10 | 6.39e-16 | match | — | match |
 | `willr` | Momentum | 10 | 5.48e-16 | match | mismatch | match |
-| `wma` | Trend | 10 | 1.07e-15 | match | match | match |
+| `wma` | Trend | 10 | 1.28e-15 | match | match | match |
 | `woodie` | Structure | 10 | 0.00e+00 | match | — | match |
 | `yangzhang` | Volatility | 10 | 1.63e-15 | match | — | match |
 | `zigzag` | Structure | 10 | 0.00e+00 | match | — | match |

@@ -17,850 +17,971 @@
  "indicators": {
   "ac": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "adl": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "adx": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "alma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "alpha": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ao": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "aroon": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "aroonosc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "atr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "autocorr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "avwap": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "bb": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "bbpb": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "bbw": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "beta": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "bop": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "camarilla": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "cci": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "chaikinosc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": "converges",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "chaikinvol": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "chandelier": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "chop": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ckstop": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "cmf": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "cmo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "coppock": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "correl": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "covar": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "cpr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "crsi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "dema": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "demark": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "demarker": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "donchian": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "dpo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
-   "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "maxRelAtMost": 1e-11,
+   "datasets": 13
   },
   "elderray": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ema": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "envelopes": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "eom": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "er": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "fi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "fibpivots": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "fisher": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "fractals": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "garmanklass": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "highesthigh": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "hma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "hurst": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "hv": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ichimoku": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "kama": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "keltner": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "kst": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "kurtosis": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-11,
-   "datasets": 10
+   "datasets": 13
   },
   "kvo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "linreg": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "lowestlow": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "lrchannel": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "lrintercept": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "lrslope": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "macd": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "converges",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "massindex": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "maxdd": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "mcginley": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "meandev": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "median": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "mfi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "mom": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "natr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "nvi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "obv": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "openingrange": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "parkinson": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "percentile": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "pivots": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ppo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "prevhl": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "pricechannel": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "psar": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "pvi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "pvo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "pvt": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "r2": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "roc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "rogerssatchell": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "rsi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "rvgi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "rvol": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "sharpe": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "skew": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-11,
-   "datasets": 10
+   "datasets": 13
   },
   "sma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "smma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "sortino": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "stc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "stddev": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "stderr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "stoch": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "stochrsi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "supertrend": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "swings": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "t3": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "tema": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "trima": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "trix": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "tsi": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "mismatch",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "ulcer": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "uo": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": "null-diff",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "variance": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "vidya": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "volosc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "vortex": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "vroc": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "vwap": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "vwma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "willr": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "mismatch",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "wma": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": "match",
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "woodie": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "yangzhang": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "zigzag": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "zlema": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "null-diff",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   },
   "zscore": {
    "status": "match",
+   "nonDefaultParams": "match",
    "missingPolicy": "match",
    "talib": null,
    "maxRelAtMost": 1e-12,
-   "datasets": 10
+   "datasets": 13
   }
  }
 }

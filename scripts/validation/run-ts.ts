@@ -1,6 +1,7 @@
 /**
  * Cross-engine validation, TypeScript side: runs every XChart SDK indicator (builtin + native) with its
- * default parameters on each reference dataset and writes the outputs for the Python comparator.
+ * default parameters on each reference dataset, and with a second, non-default parameter set on a few
+ * datasets (so that a parameter one engine ignores is caught), and writes the outputs for the Python comparator.
  *   node --experimental-strip-types scripts/validation/run-ts.ts
  * Output: services/quant-engine/validation/ts-output/<dataset>.json  ({ id: { output: (number|null)[] } }).
  */
@@ -18,22 +19,45 @@ type Raw = { time: number[]; open: (number | null)[]; high: (number | null)[]; l
 const num = (a: (number | null)[]) => a.map((x) => (x === null ? NaN : x));
 
 const defs = [...BUILTIN_INDICATORS, ...NATIVE_INDICATORS].filter((d) => d.id !== "volume");
-const meta: Record<string, { name: string; category: string; outputs: string[]; params: Record<string, unknown>; warmup: number | null }> = {};
+const meta: Record<string, { name: string; category: string; outputs: string[]; params: Record<string, unknown>; altParams: Record<string, unknown>; warmup: number | null }> = {};
+// Non-default parameters: numeric parameters moved off their defaults (integers ×1.5 + 1, numbers ×1.25,
+// zero → 3), clamped to the allowed range. Proportional, so orderings such as fast < slow are preserved.
+const ALT_DATASETS = new Set(["trend_up.json", "volatile.json", "intraday_5m.json"]);
+type P = { key: string; type: string; default: unknown; min?: number; max?: number };
+const alt = (ps: readonly P[]) =>
+  Object.fromEntries(
+    ps.map((x) => {
+      if ((x.type !== "integer" && x.type !== "number") || typeof x.default !== "number") return [x.key, x.default];
+      if (x.min === 0 && x.max === 1) return [x.key, x.default]; // on/off switches
+      const d = x.default;
+      let v = d === 0 ? 3 : x.type === "integer" ? Math.round(d * 1.5) + 1 : d * 1.25;
+      if (x.max !== undefined) v = Math.min(v, x.max);
+      if (x.min !== undefined) v = Math.max(v, x.min);
+      return [x.key, v];
+    }),
+  );
 for (const file of readdirSync(DS).filter((f) => f.endsWith(".json")).sort()) {
   const raw = JSON.parse(readFileSync(join(DS, file), "utf8")) as Raw;
   const input = { time: raw.time, open: num(raw.open), high: num(raw.high), low: num(raw.low), close: num(raw.close), volume: num(raw.volume), intraday: raw.intraday, benchmark: raw.benchmark };
   const res: Record<string, Record<string, (number | null)[]> | { error: string }> = {};
-  for (const d of defs) {
-    const p = Object.fromEntries(d.params.map((x) => [x.key, x.default]));
+  const resAlt: typeof res = {};
+  const runOne = (d: (typeof defs)[number], p: Record<string, unknown>) => {
     try {
       const r = d.calculate(input as never, p as never);
-      res[d.id] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v as number[]).slice(0, raw.time.length).map((x) => (Number.isFinite(x) ? x : null))]));
+      return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v as number[]).slice(0, raw.time.length).map((x) => (Number.isFinite(x) ? x : null))]));
     } catch (e) {
-      res[d.id] = { error: (e as Error).message };
+      return { error: (e as Error).message };
     }
-    meta[d.id] ??= { name: d.name, category: (d as { category?: string }).category ?? "", outputs: d.outputs.map((o) => o.key), params: p, warmup: null };
+  };
+  for (const d of defs) {
+    const p = Object.fromEntries(d.params.map((x) => [x.key, x.default]));
+    const pa = alt(d.params as readonly P[]);
+    res[d.id] = runOne(d, p);
+    if (ALT_DATASETS.has(file)) resAlt[d.id] = runOne(d, pa);
+    meta[d.id] ??= { name: d.name, category: (d as { category?: string }).category ?? "", outputs: d.outputs.map((o) => o.key), params: p, altParams: pa, warmup: null };
   }
   writeFileSync(join(OUT, file), JSON.stringify(res));
+  if (ALT_DATASETS.has(file)) writeFileSync(join(OUT, file.replace(".json", ".alt.json")), JSON.stringify(resAlt));
 }
 writeFileSync(join(OUT, "_catalog.json"), JSON.stringify(meta, null, 1));
 

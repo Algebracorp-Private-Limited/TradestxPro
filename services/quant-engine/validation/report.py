@@ -47,7 +47,7 @@ def main() -> None:
         "## 1. Method",
         "",
         "Three independent implementations are compared on the same inputs:",
-        "1. **TypeScript**: the XChart SDK engine that the charts use (`lib/xchart-sdk/indicators`, builtins wrap `lib/ta/indicators.ts`). Run by `scripts/validation/run-ts.ts` with each indicator's default parameters.",
+        "1. **TypeScript**: the XChart SDK engine that the charts use (`lib/xchart-sdk/indicators`, builtins wrap `lib/ta/indicators.ts`). Run by `scripts/validation/run-ts.ts` with each indicator's default parameters on every dataset, and again with a non-default parameter set (integers ×1.5 + 1, numbers ×1.25, zero → 3, clamped to the allowed range) on `trend_up`, `volatile` and `intraday_5m`, so that a parameter one engine ignores is caught. This second pass found that the Python VWAP ignored its plotting offset (fixed).",
         "2. **Python/NumPy**: `services/quant-engine/app/indicators/formulas.py`, written from the documented formulas and conventions, not from the TypeScript code.",
         "3. **TA-Lib** (C library, BSD-2): for the 37 indicators it implements (`validation/talib_ref.py`).",
         "",
