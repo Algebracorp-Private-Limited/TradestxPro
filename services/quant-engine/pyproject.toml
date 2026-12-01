@@ -1,0 +1,49 @@
+[project]
+name = "tradestxpro-quant-engine"
+version = "0.1.0"
+description = "TradestXPro quantitative analytics service (internal API, not public)"
+requires-python = ">=3.12,<3.14"
+license = "LicenseRef-Proprietary"
+dependencies = [
+  "fastapi==0.165.0",
+  "uvicorn==0.55.0",
+  "pydantic==2.14.4",
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "TA-Lib==0.8.3.post1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "httpx==0.29.0",
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+  "pip-audit==2.10.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 220
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N"]
+ignore = ["S101", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/indicators/registry.py" = ["E501", "E731"]
+"tests/*" = ["S105", "S106", "E501"]
+"app/schemas/*" = ["N815"]  # camelCase is the JSON contract shared with the TypeScript client
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

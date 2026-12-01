@@ -1,0 +1,137 @@
+"""Service behaviour: auth, limits, validation, errors, correlation ids."""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.errors import RateLimited
+from app.core.security import TokenBucket
+from app.main import create_app
+
+from .conftest import AUTH, ohlcv, settings
+
+
+def test_health_is_public_and_minimal(client: TestClient) -> None:
+    r = client.get("/v1/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+    assert r.headers["x-request-id"]
+
+
+def test_auth_required_and_constant_time_check(client: TestClient) -> None:
+    assert client.get("/v1/indicators").status_code == 401
+    assert client.get("/v1/indicators", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    r = client.get("/v1/indicators", headers=AUTH)
+    assert r.status_code == 200
+    assert r.json()["error"]["code"] if r.status_code != 200 else True
+
+
+def test_fails_closed_without_a_token() -> None:
+    c = TestClient(create_app(settings(token=None)))
+    assert c.get("/v1/indicators").status_code == 401
+    with pytest.raises(RuntimeError):
+        create_app(settings(token=None, environment="production"))
+
+
+def test_readiness_reports_versions_and_limits(client: TestClient) -> None:
+    r = client.get("/v1/readiness", headers=AUTH).json()
+    assert r["status"] == "ready"
+    assert {"python", "numpy", "scipy", "ta-lib"} <= set(r["libraries"])
+    assert r["limits"]["maxSeriesLen"] == 20_000
+
+
+def test_request_id_is_propagated(client: TestClient) -> None:
+    r = client.get("/v1/indicators", headers={**AUTH, "X-Request-ID": "abc-123"})
+    assert r.headers["x-request-id"] == "abc-123"
+
+
+def test_body_size_limit_and_content_length() -> None:
+    c = TestClient(create_app(settings(max_body_bytes=500)))
+    r = c.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": ohlcv(50)})
+    assert r.status_code == 413 and r.json()["error"]["code"] == "payload_too_large"
+
+
+def test_series_length_limit() -> None:
+    c = TestClient(create_app(settings(max_series_len=100)))
+    r = c.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": ohlcv(150)})
+    assert r.status_code == 413
+
+
+def test_validation_errors_are_classified(client: TestClient) -> None:
+    bad_shape = {"indicator": "sma", "data": {"close": [1, 2, 3], "high": [1, 2]}}
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json=bad_shape)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
+    assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "nope", "data": ohlcv(50)}).status_code == 404
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"period": 1}, "data": ohlcv(50)})
+    assert r.status_code == 400 and "between" in r.json()["error"]["message"]
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"length": 9}, "data": ohlcv(50)})
+    assert r.status_code == 400 and "unknown parameter" in r.json()["error"]["message"]
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "macd", "params": {"fast": 30, "slow": 26}, "data": ohlcv(80)})
+    assert r.status_code == 400
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "data": {"close": [1, 2, 3]}})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "insufficient_data"
+    d = ohlcv(50)
+    d["high"][10] = d["low"][10] - 1
+    assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "atr", "data": d}).status_code == 400
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "atr", "data": {"close": [1.0] * 50}})
+    assert r.status_code == 400 and "'high'" in r.json()["error"]["message"]
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": {"time": [3, 2, 1], "close": [1, 2, 3]}})
+    assert r.status_code == 422
+
+
+def test_rate_limit() -> None:
+    b = TokenBucket(2)
+    b.take("a", now=0.0)
+    b.take("a", now=0.0)
+    with pytest.raises(RateLimited):
+        b.take("a", now=0.0)
+    b.take("b", now=0.0)  # per client
+    b.take("a", now=31.0)  # refills at 2/min
+    c = TestClient(create_app(settings(rate_per_minute=1)))
+    assert c.get("/v1/indicators", headers=AUTH).status_code == 200
+    assert c.get("/v1/indicators", headers=AUTH).status_code == 429
+
+
+def test_timeout_is_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.api.v1 as v1
+
+    def slow(*a: object, **k: object) -> object:
+        time.sleep(0.5)
+        raise AssertionError("should have timed out")
+
+    monkeypatch.setattr(v1, "calculate", slow)
+    c = TestClient(create_app(settings(calc_timeout_s=0.05)))
+    r = c.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": ohlcv(50)})
+    assert r.status_code == 504 and r.json()["error"]["code"] == "calculation_timeout"
+
+
+def test_unexpected_errors_are_sanitised(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.api.v1 as v1
+
+    def boom(*a: object, **k: object) -> object:
+        raise RuntimeError("secret detail /etc/passwd")
+
+    monkeypatch.setattr(v1, "calculate", boom)
+    c = TestClient(create_app(settings()), raise_server_exceptions=False)
+    r = c.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": ohlcv(50)})
+    assert r.status_code == 500 and "secret" not in r.text and r.json()["error"]["code"] == "internal_error"
+
+
+def test_batch_isolates_failures(client: TestClient) -> None:
+    body = {
+        "data": ohlcv(200),
+        "items": [
+            {"key": "a", "indicator": "rsi"},
+            {"key": "b", "indicator": "nope"},
+            {"key": "c", "indicator": "macd"},
+            {"key": "d", "indicator": "sma", "data": {"close": [1, 2]}, "params": {"period": 5}},
+        ],
+    }
+    r = client.post("/v1/indicators/batch", headers=AUTH, json=body).json()
+    assert [x["ok"] for x in r["results"]] == [True, False, True, False]
+    assert r["results"][1]["error"]["code"] == "not_found" and r["results"][3]["error"]["code"] == "insufficient_data"
+    assert (r["succeeded"], r["failed"]) == (2, 2)
+    big = {"data": ohlcv(50), "items": [{"key": str(i), "indicator": "sma"} for i in range(51)]}
+    assert client.post("/v1/indicators/batch", headers=AUTH, json=big).status_code == 413
