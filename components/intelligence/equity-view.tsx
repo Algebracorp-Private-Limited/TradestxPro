@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { InstrumentSearch } from "@/components/instrument-search";
 import { IndexStockPicker, type PickerSelection } from "@/components/index-stock-picker";
 import { SetupDetail, type SetupView } from "./setup-detail";
+import { EquityInsights } from "./equity-insights";
 import { Card, Loading, Notice, StatusBadge, inr, fmt, type Prov } from "./ui";
 
 type Row = { symbol: string; setup: SetupView };
@@ -18,10 +19,54 @@ export function EquityAI() {
   const [capital, setCapital] = useState(500000);
   const [maxRisk, setMaxRisk] = useState(5000);
   const [explain, setExplain] = useState(true);
-  const [res, setRes] = useState<{ setup: SetupView; provenance: Prov; analysisId: number | null } | null>(null);
+  const [res, setRes] = useState<{ setup: SetupView; provenance: Prov; analysisId: number | null; archived?: { id: number; savedAt: string; analysedAt: string; note: string } } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [track, setTrack] = useState<string | null>(null);
+  // Archive of saved analyses.
+  const [archive, setArchive] = useState<ArchiveItem[] | null>(null);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const loadArchive = useCallback(() => {
+    fetch("/api/intelligence/equity/archive").then(async (r) => { const j = await r.json().catch(() => ({})); if (r.ok) setArchive(j.items); }).catch(() => {});
+  }, []);
+  useEffect(() => { loadArchive(); }, [loadArchive]);
+  const saveToArchive = async () => {
+    if (!res?.analysisId) return;
+    const note = window.prompt("Note for this saved analysis (optional):", "") ?? null;
+    if (note === null) return;
+    setSaveMsg("Saving…");
+    const r = await fetch("/api/intelligence/equity/archive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ analysisId: res.analysisId, note }) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setSaveMsg(r?.ok ? "Saved to your archive." : j?.error ?? "Could not save.");
+    loadArchive();
+  };
+  const openArchived = async (id: number) => {
+    setBusy(true);
+    setErr(null);
+    const id0 = ++req.current;
+    try {
+      const r = await fetch(`/api/intelligence/equity/archive/${id}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Could not open");
+      if (id0 !== req.current) return;
+      setBatch(null);
+      setSymbol(null);
+      setSaveMsg(null);
+      setRes({ setup: j.setup, provenance: j.provenance ?? { source: "NSE EOD", exchangeTime: null, freshness: "archived" }, analysisId: j.item.analysisId, archived: { id: j.item.id, savedAt: j.item.savedAt, analysedAt: j.item.analysedAt, note: j.item.note } });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      if (id0 === req.current) setBusy(false);
+    }
+  };
+  const deleteArchived = async (id: number) => {
+    if (!window.confirm("Delete this saved analysis from your archive?")) return;
+    const r = await fetch(`/api/intelligence/equity/archive/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) return setErr("Could not delete.");
+    if (res?.archived?.id === id) setRes(null);
+    loadArchive();
+  };
   const [batch, setBatch] = useState<{ label: string; total: number; done: number; rows: Row[]; errors: { symbol: string; error: string }[]; running: boolean } | null>(null);
   const [filter, setFilter] = useState<"setups" | "all">("setups");
   const [open, setOpen] = useState<string | null>(null);
@@ -41,6 +86,7 @@ export function EquityAI() {
     setErr(null);
     setSymbol(sym);
     setTrack(null);
+    setSaveMsg(null);
     try {
       const r = await fetch(`/api/intelligence/equity/analyze?symbol=${encodeURIComponent(sym)}&horizon=${horizon}&capital=${capital}&maxRisk=${maxRisk}${explain ? "&explain=1" : ""}${fresh ? "&fresh=1" : ""}`);
       const j = await r.json();
@@ -145,15 +191,21 @@ export function EquityAI() {
 
       {res && !busy && (
         <Card title={<span>{res.setup.name} <span className="font-mono text-xs text-muted">NSE:{res.setup.symbol}{res.setup.sector ? ` · ${res.setup.sector}` : ""}</span></span>} right={res.analysisId ? <span className="text-[10px] text-muted">analysis #{res.analysisId} (stored, immutable)</span> : null}>
-          <SetupDetail s={res.setup} provenance={res.provenance} />
-          {res.setup.entry && res.setup.stop && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              <button onClick={trackPlan} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5">Track this plan (paper)</button>
-              {track && <span className="text-muted">{track} <a href="/ai-intelligence/monitor?tab=plans" className="text-accent hover:underline">Open monitor</a></span>}
-            </div>
+          {res.archived && (
+            <p className="mb-3 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs">From your archive: analysed {new Date(res.archived.analysedAt).toLocaleString("en-IN")}, saved {new Date(res.archived.savedAt).toLocaleString("en-IN")}{res.archived.note ? ` · “${res.archived.note}”` : ""}. Prices and indicators are as of that date — <button className="text-accent underline" onClick={() => analyze(res.setup.symbol)}>analyse again with today&apos;s data</button>.</p>
           )}
+          <SetupDetail s={res.setup} provenance={res.provenance} />
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            {res.setup.entry && res.setup.stop && <button onClick={trackPlan} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5">Track this plan (paper)</button>}
+            {!res.archived && <button onClick={saveToArchive} disabled={!res.analysisId} title={res.analysisId ? "" : "This analysis was not stored, so it can't be archived"} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/5 disabled:opacity-50">Save to archive</button>}
+            {res.archived && <button onClick={() => deleteArchived(res.archived!.id)} className="rounded-md border border-down/50 px-3 py-1.5 text-down hover:bg-down/10">Delete from archive</button>}
+            {saveMsg && <span className="text-muted">{saveMsg}</span>}
+            {track && <span className="text-muted">{track} <a href="/ai-intelligence/monitor?tab=plans" className="text-accent hover:underline">Open monitor</a></span>}
+          </div>
         </Card>
       )}
+      {res && !busy && <EquityInsights s={res.setup} />}
+      <ArchiveList items={archive} current={res?.archived?.id ?? null} onOpen={openArchived} onDelete={deleteArchived} />
       <p className="text-[11px] leading-5 text-muted">Conditional setups from end-of-day data. A setup is not a prediction or a recommendation: act only after the stated confirmation, and only after confirming prices with your broker. Stops are not guaranteed fills; gaps can exceed the planned risk.</p>
     </div>
   );
@@ -181,5 +233,35 @@ function FragmentRow({ s, busy, open, onToggle, onFull }: { s: SetupView; busy: 
         </td></tr>
       )}
     </>
+  );
+}
+
+type ArchiveItem = { id: number; symbol: string; name: string | null; horizon: string; status: string; note: string; analysedAt: string; savedAt: string };
+
+function ArchiveList({ items, current, onOpen, onDelete }: { items: ArchiveItem[] | null; current: number | null; onOpen: (id: number) => void; onDelete: (id: number) => void }) {
+  if (!items) return null;
+  return (
+    <Card title={`Archive (${items.length} saved)`}>
+      {!items.length ? <p className="text-sm text-muted">No saved analyses yet. Run a single-stock analysis and press <b>Save to archive</b>.</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead><tr className="text-left text-xs text-muted"><th className="py-1">Stock</th><th>Status</th><th>Horizon</th><th>Analysed</th><th>Note</th><th /></tr></thead>
+            <tbody>{items.map((a) => (
+              <tr key={a.id} className={`border-t border-line ${current === a.id ? "bg-accent/10" : ""}`}>
+                <td className="py-1.5"><b>{a.symbol}</b><span className="block max-w-48 truncate text-xs text-muted">{a.name}</span></td>
+                <td><StatusBadge status={a.status || "—"} /></td>
+                <td className="text-xs">{a.horizon}</td>
+                <td className="text-xs">{new Date(a.analysedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
+                <td className="max-w-56 truncate text-xs text-muted" title={a.note}>{a.note || "—"}</td>
+                <td className="whitespace-nowrap text-right">
+                  <button onClick={() => onOpen(a.id)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-white/5">Open</button>
+                  <button onClick={() => onDelete(a.id)} aria-label={`Delete ${a.symbol} from archive`} className="ml-1 rounded-md border border-line px-2 py-1 text-xs text-down hover:bg-down/10">Delete</button>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
