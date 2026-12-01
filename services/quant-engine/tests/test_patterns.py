@@ -163,3 +163,15 @@ def test_rectangle_breaks_either_way() -> None:
         last = rects[-1]
         assert last["status"] == "confirmed" and last["direction"] == want, last
         assert (last["target"] < 100) if want == "bearish" else (last["target"] > 110)
+
+
+def test_status_follow_up_is_bounded() -> None:
+    """Codex review: unresolved formations are followed for at most FOLLOW_BARS bars, then reported as expired."""
+    from app.patterns.chart import FOLLOW_BARS, detect
+
+    x = np.arange(3000)
+    c = 105 + 4.5 * np.sin(x * 2 * np.pi / 20)  # range-bound: tops near 110, bottoms near 100, never breaks out
+    res = detect(c + 0.4, c - 0.4, c, None, k=3, tolerance_pct=3, min_depth_pct=5, min_swing_pct=2)
+    assert res["method"]["followBars"] == FOLLOW_BARS
+    st = {p["status"] for p in res["detections"] if p["pattern"] in ("double top", "double bottom")}
+    assert "expired" in st and "forming" in st

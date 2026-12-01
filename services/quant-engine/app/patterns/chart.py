@@ -83,27 +83,37 @@ def _line(p1: Swing, p2: Swing) -> tuple[float, float]:
     return slope, p1.price - slope * p1.bar
 
 
+# Status is followed for at most this many bars after detection. A formation that neither breaks out nor
+# fails within it is "expired" (stale). This also bounds the work per formation, so a long range-bound
+# series with many unresolved formations stays linear instead of rescanning the rest of the history.
+FOLLOW_BARS = 250
+
+
+def _unresolved(c: np.ndarray, start: int) -> str:
+    return "expired" if start + FOLLOW_BARS <= len(c) else "forming"
+
+
 def _follow(c: np.ndarray, start: int, confirm: Any, invalid: Any, bullish: bool) -> tuple[str, int | None]:
     """Status after detection. confirm/invalid are callables bar → level (lines) or constants."""
-    for j in range(start, len(c)):
+    for j in range(start, min(len(c), start + FOLLOW_BARS)):
         cl = confirm(j) if callable(confirm) else confirm
         il = invalid(j) if callable(invalid) else invalid
         if (bullish and c[j] > cl) or (not bullish and c[j] < cl):
             return "confirmed", j
         if (bullish and c[j] < il) or (not bullish and c[j] > il):
             return "invalidated", j
-    return "forming", None
+    return _unresolved(c, start), None
 
 
 def _follow_both(c: np.ndarray, start: int, upper: Any, lower: Any) -> tuple[str, int | None, str]:
     """Neutral formations (rectangle, symmetrical triangle): the first close beyond either boundary confirms
     a breakout in that direction. Returns (status, bar, direction)."""
-    for j in range(start, len(c)):
+    for j in range(start, min(len(c), start + FOLLOW_BARS)):
         if c[j] > upper(j):
             return "confirmed", j, "bullish"
         if c[j] < lower(j):
             return "confirmed", j, "bearish"
-    return "forming", None, "neutral"
+    return _unresolved(c, start), None, "neutral"
 
 
 def _vol(v: np.ndarray | None, a: int, b: int) -> dict[str, Any] | None:
@@ -296,7 +306,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
     # ---- breakout and retest of a prior swing high (resistance → support) or low
     for s in ever:
         lvl = s.price
-        for j in range(s.confirmed_at + 1, n):
+        for j in range(s.confirmed_at + 1, min(n, s.confirmed_at + 1 + FOLLOW_BARS)):
             if (s.kind == "H" and c[j] > lvl) or (s.kind == "L" and c[j] < lvl):
                 for r in range(j + 1, min(n, j + 20)):
                     touched = lo[r] <= lvl * (1 + tol) if s.kind == "H" else h[r] >= lvl * (1 - tol)
@@ -331,7 +341,14 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
     for f in found:
         counts[f["pattern"]] = counts.get(f["pattern"], 0) + 1
     return {
-        "method": {"swingBars": k, "tolerancePct": tolerance_pct, "minDepthPct": min_depth_pct, "minSwingPct": min_swing_pct, "lookAhead": "none: patterns are reported at the bar their last swing was confirmed"},
+        "method": {
+            "swingBars": k,
+            "tolerancePct": tolerance_pct,
+            "minDepthPct": min_depth_pct,
+            "minSwingPct": min_swing_pct,
+            "lookAhead": "none: patterns are reported at the bar their last swing was confirmed",
+            "followBars": FOLLOW_BARS,
+        },
         "swings": [{"bar": s.bar, "price": s.price, "type": s.kind, "confirmedAt": s.confirmed_at} for s in sw],
         "detections": found,
         "counts": counts,

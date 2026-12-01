@@ -43,7 +43,7 @@
 | `POST /v1/indicators/batch` | Many indicators and/or series in one request. One failing item doesn't fail the others. |
 | `GET /v1/patterns` | Supported patterns: 61 candlestick (TA-Lib), 19 chart. Counted separately from indicators. |
 | `POST /v1/patterns/candlestick` | Detections with direction, strength, pattern range, context (trend before the pattern), confirmation and invalidation conditions, status (pending, confirmed, invalidated or unconfirmed) and in-sample statistics for the series. Optional `patterns`, `confirmBars`, `horizonBars`. |
-| `POST /v1/patterns/chart` | Swing points and deterministic chart patterns: double and triple tops/bottoms, head and shoulders, triangles, wedges, rectangles, channels, flags, pennants, breakout-retest. Each comes with its points, formation, confirmation and invalidation levels, measured-move target, volume evidence and status. Reported at the bar its last swing is confirmed, so no look-ahead. Parameters: `swingBars`, `tolerancePct`, `minDepthPct`, `minSwingPct`. |
+| `POST /v1/patterns/chart` | Swing points and deterministic chart patterns: double and triple tops/bottoms, head and shoulders, triangles, wedges, rectangles, channels, flags, pennants, breakout-retest. Each comes with its points, formation, confirmation and invalidation levels, measured-move target, volume evidence and status. Reported at the bar its last swing is confirmed, so no look-ahead. Status is followed for at most 250 bars (`method.followBars`); a formation that neither breaks out nor fails within that is `expired`. Rectangles and symmetrical triangles are `neutral` until the first close beyond either boundary sets the direction. Parameters: `swingBars`, `tolerancePct`, `minDepthPct`, `minSwingPct`. |
 
 ## 3. Examples
 

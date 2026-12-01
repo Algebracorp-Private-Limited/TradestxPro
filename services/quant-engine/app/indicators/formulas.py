@@ -31,16 +31,24 @@ def first_valid(x: A) -> int:
     return int(idx[0]) if len(idx) else len(x)
 
 
+# Rolling-window work is done in chunks of at most this many window elements (~16 MB of float64 per
+# temporary), so memory stays bounded for long series with long windows (100,000 bars × 5,000 would
+# otherwise materialise several 3.8 GB arrays). Each row is computed the same way; matrix products may differ
+# in the last bit with the BLAS block size (well inside the 1e-6 validation tolerance).
+ROLLING_CHUNK_ELEMENTS = 2_000_000
+
+
 def rolling(x: A, n: int, fn: Callable[[A], A]) -> A:
     """Applies fn over trailing windows of n values; windows containing NaN give NaN."""
     out = nan_like(x)
     if n <= 0 or len(x) < n:
         return out
     w = sliding_window_view(x, n)
-    vals = fn(w)
-    bad = np.isnan(w).any(axis=1)
-    vals = np.where(bad, NAN, vals)
-    out[n - 1 :] = vals
+    rows = max(1, ROLLING_CHUNK_ELEMENTS // n)
+    for a in range(0, len(w), rows):
+        part = w[a : a + rows]
+        vals = fn(part)
+        out[n - 1 + a : n - 1 + a + len(part)] = np.where(np.isnan(part).any(axis=1), NAN, vals)
     return out
 
 
