@@ -24,7 +24,7 @@
 | 401 | `unauthorized` | Missing or wrong token, or no token configured |
 | 404 | `not_found` | Unknown indicator |
 | 411 | `length_required` | A POST without `Content-Length` |
-| 413 | `payload_too_large` | The body, series length or batch size is over its limit |
+| 413 | `payload_too_large` | The body, series length, batch size or batch output budget (`QUANT_ENGINE_MAX_BATCH_POINTS`, bars × output series) is over its limit |
 | 422 | `invalid_request` | The request failed schema validation |
 | 422 | `insufficient_data` | Fewer bars than the warm-up needs |
 | 429 | `rate_limited` | Over the per-minute limit |
