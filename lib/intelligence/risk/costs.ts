@@ -14,6 +14,8 @@ export type CostSchedule = {
   effectiveFrom: string; // YYYY-MM-DD
   lastReviewed: string; // YYYY-MM-DD: when someone last checked these rates against the sources
   sources: string[];
+  /** Components carried over from an earlier schedule and not re-verified at `lastReviewed`. */
+  unverified?: string[];
   /** Rates as fractions of turnover (options: of premium turnover). */
   stt: Record<Segment, { buy: number; sell: number }>;
   exchangeTxn: Record<Segment, number>;
@@ -38,6 +40,29 @@ export const SCHEDULES: CostSchedule[] = [
       "equity-intraday": { buy: 0, sell: 0.00025 },
       futures: { buy: 0, sell: 0.0002 },
       options: { buy: 0, sell: 0.001 },
+    },
+    exchangeTxn: { "equity-delivery": 0.0000297, "equity-intraday": 0.0000297, futures: 0.0000173, options: 0.0003503 },
+    sebiPerCrore: 10,
+    stampBuy: { "equity-delivery": 0.00015, "equity-intraday": 0.00003, futures: 0.00002, options: 0.00003 },
+    gst: 0.18,
+  },
+  {
+    // Finance Act, 2026 (assent 30 Mar 2026): higher STT on derivatives from 1 Apr 2026.
+    id: "IN-2026-04",
+    effectiveFrom: "2026-04-01",
+    lastReviewed: "2026-12-01",
+    sources: [
+      "NSE circular NSE/FATAX/73524: Finance Act, 2026 — STT on sale of options 0.15% of premium (was 0.1%), on sale of an exercised option 0.15% of intrinsic value (was 0.125%), on sale of futures 0.05% (was 0.02%), from 1 Apr 2026",
+      "Finance Bill, 2026 memorandum (indiabudget.gov.in): equity delivery and intraday STT unchanged",
+    ],
+    unverified: [
+      "exchange transaction charges, stamp duty, SEBI fee and GST carried over from IN-2024-10 (not re-checked against current NSE/BSE circulars)",
+    ],
+    stt: {
+      "equity-delivery": { buy: 0.001, sell: 0.001 },
+      "equity-intraday": { buy: 0, sell: 0.00025 },
+      futures: { buy: 0, sell: 0.0005 },
+      options: { buy: 0, sell: 0.0015 },
     },
     exchangeTxn: { "equity-delivery": 0.0000297, "equity-intraday": 0.0000297, futures: 0.0000173, options: 0.0003503 },
     sebiPerCrore: 10,
@@ -123,6 +148,7 @@ export function estimateCosts(legs: Leg[], opts: CostAssumptions & { tradeDate: 
   const statutoryTotal = stt + exchange + sebi + stamp + gst;
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
   const reviewDue = (Date.parse(today) - Date.parse(s.lastReviewed)) / 86_400_000 > REVIEW_AFTER_DAYS;
+  for (const u of s.unverified ?? []) assumptions.push(`schedule ${s.id}: ${u}`);
   if (reviewDue) assumptions.push(`statutory rates from schedule ${s.id} (last reviewed ${s.lastReviewed}): verify against current exchange and tax notifications`);
   return {
     scheduleId: s.id, scheduleReviewDue: reviewDue, turnover: r2(turnover), brokerage: r2(brokerage), stt: r2(stt), exchange: r2(exchange), sebi: r2(sebi), stamp: r2(stamp), gst: r2(gst),

@@ -1,4 +1,36 @@
-# Production readiness (Phase 4.1A)
+# Production readiness (Phase 4.1A, updated in 4.1A.1.1)
+
+## Update 2026-12-01: 4.1A.1.1 defect verification
+
+Re-checked against `main@7e26ac8` (PRs #17–#26 merged) and this branch. This environment has **no production access**: no Neon or Vercel credentials, and the site is not reachable through the sandbox proxy. So "verified" below means verified in source code and tests. Production confirmation is listed as an owner action, and no defect is marked resolved just because its PR was merged.
+
+| # | Defect | Verdict now | Evidence | Still needed |
+|---|---|---|---|---|
+| 1 | AI structured responses rejected | **Partly fixed.** PR #19 only puts the limits in the schema descriptions, so the model can still ignore them. This branch also trims over-long text and extra list items and accepts the answer. | `client.ts`, `schema.ts`; new test shows 1 call instead of 2 | Measure acceptance in production (`ai_usage`) |
+| 2 | AI calls billed despite invalid output | **Reduced.** Length-only failures no longer trigger a second paid call. Other invalid output (wrong numbers, missing fields) is still rejected, and the call is still billed. That is inherent and intended. | same | as #1 |
+| 3 | Evening EOD freshness | **Fixed in code** (PR #19 grace window) | freshness tests | One evening production scan |
+| 4 | Index constituent downloads | **Fixed in code** (PR #17) | constituents code | Scan NIFTY 100/200 and one sectoral index in production |
+| 5 | Unauthenticated background jobs | **Fixed in code.** `/api/cron/intelligence` (PR #19); `/api/cron/eod` was still anonymous and could trigger monitoring and e-mails, so it now requires the token; shared constant-time `lib/cron-auth.ts` | `intelligence-safety` test | Anonymous call returns 401 in production |
+| 6 | Missing scheduler | **Partly.** cron-job.org calls `/api/cron/agent` every minute (owner, 2026-12-01). `/api/cron/intelligence` is still unscheduled. | `vercel.json` | Owner action A below |
+| 7 | Duplicate Options Agent engines | **Open.** It shares Black-Scholes and Greeks with the platform, but has its own payoff, rules, monitoring and alerts. The Equity Agent (PR #22) adds its own scoring. | `lib/agent/*` | Reconcile in 4.1A.1.5 |
+| 8 | Regulatory feature-gate inconsistency | **Fixed in code.** The agents now honour `ACTIONABLE_RECOMMENDATIONS` (APIs 403, pages, cron, Telegram). | `lib/agent/http.ts` | Legal review (REG-001) |
+| 9 | Strategy count inflation | **Fixed in code.** 260 presets = 45 distinct structures; the API and UI now report structures. | strategy test | — |
+| 10 | Missing historical derivatives data | **Open (blocked).** `fo_contracts` and `fo_futures` keep the latest row per contract only. | `schema.ts` | Owner approval of F&O history storage |
+| 11 | Outdated transaction-cost schedule | **Confirmed and fixed for STT.** Under the Finance Act, 2026 (NSE circular NSE/FATAX/73524), from 1 Apr 2026 STT is 0.15% on options premium, 0.15% on exercised options and 0.05% on futures. Schedule `IN-2026-04` was added; the other components are carried over and disclosed as not re-checked. | cost tests | Optional: confirm current exchange charges |
+| 12 | Missing application-level browser tests | **Open.** CI runs only the SDK browser suite (three engines). | `.github/workflows` | 4.1A.1.6 / ACC-001 |
+
+**New owner actions from this update:**
+
+- **A.** Add a second cron-job.org job:
+  - URL: `GET https://www.tradestxpro.com/api/cron/intelligence`
+  - schedule: every 5 minutes, weekdays 09:00–16:00 IST
+  - header: `Authorization: Bearer <CRON_SECRET>`
+- **B.** After this PR deploys, check that an anonymous call to `/api/cron/eod` and `/api/cron/intelligence` returns 401, and that the daily Vercel crons still succeed (Vercel → Cron Jobs).
+- **C.** Run 10 option and 10 equity AI explanations in production, then share the `ai_usage` summary or allow a read-only query, so acceptance can be measured.
+- **D.** To let later audits verify production directly, provide read-only access from the audit environment, for example a read-only Neon role, through the environment's credential settings (never in chat).
+
+---
+
 
 Audit date: 2026-12-01. Baseline: `main@902db0d`. The live view is the admin-only page `/admin/readiness` (API `/api/admin/readiness`). It shows each check as Operational, Degraded, Unavailable, Not configured or Blocked, with the last successful verification, data freshness and a corrective action. Users not listed in `ADMIN_EMAILS` get "not found", and secret values are never returned.
 

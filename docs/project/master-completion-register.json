@@ -1,7 +1,7 @@
 {
  "title": "TradestXPro Phase 1-4 master completion register",
  "auditDate": "2026-12-01",
- "baseline": "main@902db0d",
+ "baseline": "main@7e26ac8 (after PRs #17–#26) + branch feature/phase-4-1a-1-technical-infrastructure",
  "statusVocabulary": [
   "NOT_STARTED",
   "IN_PROGRESS",
@@ -2135,16 +2135,31 @@
    "productionVerification": "Production ai_usage 2026-11-30: anthropic options.contract 9 invalid-output / 0 ok ($0.4262 wasted); equity.explain 1 ok. Root cause: wireSchema stripped maxLength/maxItems so the model never saw limits",
    "priority": "P0",
    "correctiveAction": "PR #19 states limits in schema descriptions; after authorized merge, re-measure acceptance rate (target >90% accepted)",
-   "acceptanceCriteria": "≥90% of provider outputs accepted over 24 h; spend recorded per request",
+   "acceptanceCriteria": "≥ 90% of production AI explanations accepted (including repaired) over at least 20 calls, no paid retries for length-only issues, recorded from ai_usage",
    "evidence": [
     "ai_usage query 2026-11-30",
-    "PR #19"
+    "PR #19",
+    "4.1A.1.1 reconciliation: PR #19 (merged 2026-12-01) states schema length/count limits in the wire-schema descriptions (lib/intelligence/core/schema.ts wireSchema). That is advisory only: structured-output modes still ignore the limits, and a rejected answer was retried — a second paid call. This branch adds repairLengths(): length-only violations (over-long strings, too many items) are trimmed deterministically and the paid answer is accepted, logged as outcome \"ok\" with \"repaired: …\"; numbers, enums, types and missing fields are never repaired (lib/intelligence/ai-providers/client.ts)."
    ],
    "milestone": "4.1A",
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "FAILED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "FAILED",
+    "sourceEvidence": "PR #19 (merged 2026-12-01) states schema length/count limits in the wire-schema descriptions (lib/intelligence/core/schema.ts wireSchema). That is advisory only: structured-output modes still ignore the limits, and a rejected answer was retried — a second paid call. This branch adds repairLengths(): length-only violations (over-long strings, too many items) are trimmed deterministically and the paid answer is accepted, logged as outcome \"ok\" with \"repaired: …\"; numbers, enums, types and missing fields are never repaired (lib/intelligence/ai-providers/client.ts).",
+    "testEvidence": "tests/intelligence-core.test.ts: \"over-long text / too many items are trimmed and accepted (no paid retry); other errors are not repaired\" (1 provider call instead of 2; out-of-range number still rejected).",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment). PR #19 is merged to main and auto-deployed by Vercel; the repair step deploys with this PR.",
+    "financialValidationEvidence": "Not applicable (text acceptance); numbers are never altered.",
+    "remainingBlockers": [
+     "Production acceptance rate after PR #19 + this PR has not been measured"
+    ],
+    "ownerActions": [
+     "After deploy, run 10 authorised production option-contract explanations and 10 equity explanations, then report from ai_usage: attempted, ok, repaired, invalid-output (with reasons), cost, latency, fallback"
+    ],
+    "revisedAcceptanceCriteria": "≥ 90% of production AI explanations accepted (including repaired) over at least 20 calls, no paid retries for length-only issues, recorded from ai_usage"
+   }
   },
   {
    "id": "4B-002",
@@ -2202,16 +2217,31 @@
    "productionVerification": "Scans 3,4,6 on 2026-11-30 (18:00-19:35 IST) marked 50/50 and 38/38 symbols stale: EOD treated as due at the 15:30 close although loaded ~21:00 IST",
    "priority": "P0",
    "correctiveAction": "PR #19 adds a publication grace window until 22:00 IST",
-   "acceptanceCriteria": "Evening scans use the previous session with a note; data becomes stale only after 22:00 IST if the load has not run",
+   "acceptanceCriteria": "An evening production scan returns setups with eod freshness and a note; recorded scan id",
    "evidence": [
     "scan_jobs coverage rows 3,4,6",
-    "PR #19"
+    "PR #19",
+    "4.1A.1.1 reconciliation: PR #19 (merged) adds EOD_PUBLICATION_GRACE_S = 6.5 h after the 15:30 IST close: until the day's file is due, the previous session counts as the latest end-of-day data, with a note (lib/intelligence/core/freshness.ts)."
    ],
    "milestone": "4.1A",
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "FAILED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "FAILED",
+    "sourceEvidence": "PR #19 (merged) adds EOD_PUBLICATION_GRACE_S = 6.5 h after the 15:30 IST close: until the day's file is due, the previous session counts as the latest end-of-day data, with a note (lib/intelligence/core/freshness.ts).",
+    "testEvidence": "tests/intelligence-core.test.ts freshness tests (evening before/after the grace window) pass.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment). Evidence needed: a scan started between 15:30 and 21:30 IST returns setups rather than INSUFFICIENT DATA.",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "No production scan observed after the fix"
+    ],
+    "ownerActions": [
+     "Start one NIFTY 50 scan between 16:00 and 21:00 IST and confirm it is not all INSUFFICIENT DATA (scan_jobs row)"
+    ],
+    "revisedAcceptanceCriteria": "An evening production scan returns setups with eod freshness and a note; recorded scan id"
+   }
   },
   {
    "id": "4B-004",
@@ -2329,14 +2359,29 @@
    "productionVerification": "fo_contracts keeps latest session only (1 day); fo_activity has 14 days of per-underlying totals",
    "priority": "P0",
    "correctiveAction": "Persist each daily F&O bhavcopy per contract (partitioned by month) going forward; derive IV/Greeks with model version",
-   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "acceptanceCriteria": "Daily per-contract option and futures history accumulates from the approval date",
    "evidence": [
     "lib/intelligence/market-data/capabilities.ts",
-    "Production queries 2026-11-30"
+    "Production queries 2026-11-30",
+    "4.1A.1.1 reconciliation: Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored."
    ],
    "milestone": "4.1E",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "IN_PROGRESS",
+    "sourceEvidence": "Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored.",
+    "testEvidence": "—",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [
+     "Owner approval for F&O history storage (PRODUCTION_READINESS §3 item 6)"
+    ],
+    "ownerActions": [
+     "Approve milestone 4.1E (new migration)"
+    ],
+    "revisedAcceptanceCriteria": "Daily per-contract option and futures history accumulates from the approval date"
+   }
   },
   {
    "id": "DATA-004",
@@ -2385,16 +2430,31 @@
    "productionVerification": "Current-snapshot skew/smile/term structure only; IV rank unavailable (no IV history)",
    "priority": "P1",
    "correctiveAction": "Becomes computable once DATA-003 history accumulates (≥1 year for IV rank)",
-   "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
+   "acceptanceCriteria": "IV rank/percentile reported only after ≥ 1 year of stored history; before that, shown as unavailable",
    "evidence": [
     "lib/intelligence/market-data/capabilities.ts",
-    "Production queries 2026-11-30"
+    "Production queries 2026-11-30",
+    "4.1A.1.1 reconciliation: Unchanged: IV rank/percentile cannot be computed without stored history (see DATA-003)."
    ],
    "milestone": "4.1E",
    "blockingDependencies": [
     "DATA-003 history accumulation"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "reconciliation": {
+    "previousFinalStatus": "BLOCKED",
+    "sourceEvidence": "Unchanged: IV rank/percentile cannot be computed without stored history (see DATA-003).",
+    "testEvidence": "—",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [
+     "F&O history (DATA-003)"
+    ],
+    "ownerActions": [
+     "As DATA-003"
+    ],
+    "revisedAcceptanceCriteria": "IV rank/percentile reported only after ≥ 1 year of stored history; before that, shown as unavailable"
+   }
   },
   {
    "id": "DATA-006",
@@ -2551,14 +2611,29 @@
    "productionVerification": "Production scans: NIFTY 50 only (6 jobs). NIFTY 100 failed 'No constituent data' until PR #17 (merged, deployed 2026-11-30). Only NIFTY 50, NIFTY 500, NIFTY BANK constituent lists stored",
    "priority": "P0",
    "correctiveAction": "Run and record live coverage for each universe after PR #19 merges",
-   "acceptanceCriteria": "Each universe scanned with coverage %, duration, rejections, freshness recorded",
+   "acceptanceCriteria": "Each supported index scans in production with recorded coverage; download failures are reported, not silent",
    "evidence": [
     "scan_jobs rows 1-6",
-    "PR #17"
+    "PR #17",
+    "4.1A.1.1 reconciliation: PR #17 (merged) downloads missing NSE constituent lists before a scan (lib/constituents.ts getConstituents, 3-day cache). The NSE archive download from Vercel (sin1) has not been confirmed in production for indices other than NIFTY 50/500/BANK."
    ],
    "milestone": "4.1F",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "IN_PROGRESS",
+    "sourceEvidence": "PR #17 (merged) downloads missing NSE constituent lists before a scan (lib/constituents.ts getConstituents, 3-day cache). The NSE archive download from Vercel (sin1) has not been confirmed in production for indices other than NIFTY 50/500/BANK.",
+    "testEvidence": "Scanner/constituent tests pass locally.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "Production download of each constituent file unconfirmed (NSE may block cloud IPs)"
+    ],
+    "ownerActions": [
+     "Run one scan each for NIFTY 100, NIFTY 200 and one sectoral index in production and confirm coverage > 0"
+    ],
+    "revisedAcceptanceCriteria": "Each supported index scans in production with recorded coverage; download failures are reported, not silent"
+   }
   },
   {
    "id": "4C-002",
@@ -2711,13 +2786,29 @@
    "productionVerification": "AI explanation for contracts rejected 9/9 times in production (see 4B-001); deterministic analysis shown",
    "priority": "P0",
    "correctiveAction": "Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
-   "acceptanceCriteria": "Works on a live chain during market hours with recorded timestamps and sources",
-   "evidence": [],
+   "acceptanceCriteria": "Contract panel shows deterministic analysis and an accepted AI explanation on a live chain, with timestamps and sources",
+   "evidence": [
+    "4.1A.1.1 reconciliation: The FAILED verdict came from 4B-001 (AI explanations rejected 9/9). Deterministic contract analysis is unaffected; AI acceptance is addressed as in 4B-001."
+   ],
    "milestone": "4.1G",
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "FAILED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "FAILED",
+    "sourceEvidence": "The FAILED verdict came from 4B-001 (AI explanations rejected 9/9). Deterministic contract analysis is unaffected; AI acceptance is addressed as in 4B-001.",
+    "testEvidence": "As 4B-001.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "Deterministic analysis covered by existing option tests; independent validation pending (4.1A.1.3/4).",
+    "remainingBlockers": [
+     "Live-session acceptance with a connected broker"
+    ],
+    "ownerActions": [
+     "As 4B-001; plus one live-market session test with a broker connected"
+    ],
+    "revisedAcceptanceCriteria": "Contract panel shows deterministic analysis and an accepted AI explanation on a live chain, with timestamps and sources"
+   }
   },
   {
    "id": "4D-003",
@@ -2918,13 +3009,28 @@
    "productionVerification": "Registry reports 260 strategies; audit finds ~45 distinct leg structures when strike-anchor/width variants are collapsed (e.g. bull-call-spread + 14 -am2-w1..w4/-aatm variants)",
    "priority": "P1",
    "correctiveAction": "Reclassify: count distinct structures separately from preset variants; label variants as presets; correct docs and UI counts",
-   "acceptanceCriteria": "Reported count equals distinct structures; variants shown as presets",
+   "acceptanceCriteria": "Every user-facing count reports distinct structures; presets are labelled as presets",
    "evidence": [
-    "Audit script: 260 entries → 45 structures by (side, right, ratio, expiry, strike rank)"
+    "Audit script: 260 entries → 45 structures by (side, right, ratio, expiry, strike rank)",
+    "4.1A.1.1 reconciliation: Confirmed: allStrategies() returns 260 entries but only 45 distinct structures; the other 215 are strike-width/anchor presets. This branch adds StrategyDef.structure (legs by side, right, ratio and expiry in strike order, offsets ignored), the registry API returns `structures`, and Strategy AI now titles the registry \"45 distinct structures (260 presets incl. strike widths and anchors)\"."
    ],
    "milestone": "4.1H",
    "blockingDependencies": [],
-   "finalStatus": "FAILED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "FAILED",
+    "sourceEvidence": "Confirmed: allStrategies() returns 260 entries but only 45 distinct structures; the other 215 are strike-width/anchor presets. This branch adds StrategyDef.structure (legs by side, right, ratio and expiry in strike order, offsets ignored), the registry API returns `structures`, and Strategy AI now titles the registry \"45 distinct structures (260 presets incl. strike widths and anchors)\".",
+    "testEvidence": "tests/intelligence-strategy.test.ts: \"strategy count is honest\" (45 structures; bull vs bear call spread distinct; widths merge).",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "Payoff maths per structure: existing tests; independent validation in 4.1A.1.4.",
+    "remainingBlockers": [
+     "Any remaining marketing/doc copy claiming 260 strategies"
+    ],
+    "ownerActions": [
+     "Remove any \"260 strategies\" claim from external material"
+    ],
+    "revisedAcceptanceCriteria": "Every user-facing count reports distinct structures; presets are labelled as presets"
+   }
   },
   {
    "id": "4E-004",
@@ -3000,7 +3106,7 @@
    "phase": "Post-4H (open PR)",
    "module": "Options agent",
    "requirement": "Open PR #18 (external author): admin-only Options Agent with its own analysis, payoff math, monitoring, Telegram alerts and minute cron",
-   "status": "IMPLEMENTED",
+   "status": "DEPLOYED",
    "sourceFiles": [
     "feat/options-agent: lib/agent/*, app/api/agent/*, app/api/cron/agent"
    ],
@@ -3016,15 +3122,30 @@
    "productionVerification": "Not merged",
    "priority": "P1",
    "correctiveAction": "Reconcile before merge: reuse lib/intelligence option analysis, central validation (4.1J), monitoring (4.1K) and feature flags rather than a parallel stack; review regulatory gating",
-   "acceptanceCriteria": "No duplicate analysis/payoff/monitoring engines; flags enforced; tests in CI",
+   "acceptanceCriteria": "Agents compute prices, Greeks, payoffs, plans and risk through the same validated engines as the platform; differences recorded in FINANCIAL_VALIDATION_REPORT; flags enforced; conviction never shown as a probability",
    "evidence": [
-    "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/18"
+    "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/18",
+    "4.1A.1.1 reconciliation: PR #18 merged 2026-12-01 (owner decision), extended by PR #21. Shares Black-Scholes and Greeks with the platform (lib/agent/engine.ts imports lib/options/bs.ts) but keeps its own trade-plan maths (lib/agent/payoff.ts), rules, monitoring, alerts and Telegram, separate from lib/intelligence. PR #22 added a second agent (Equity Agent) with its own scoring separate from lib/intelligence/equity/setup.ts. This branch makes both agents honour the ACTIONABLE_RECOMMENDATIONS flag (pages, APIs, cron, Telegram), which they previously bypassed."
    ],
    "milestone": "4.1G",
    "blockingDependencies": [
     "Owner decision on PR #18 scope"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "BLOCKED",
+    "sourceEvidence": "PR #18 merged 2026-12-01 (owner decision), extended by PR #21. Shares Black-Scholes and Greeks with the platform (lib/agent/engine.ts imports lib/options/bs.ts) but keeps its own trade-plan maths (lib/agent/payoff.ts), rules, monitoring, alerts and Telegram, separate from lib/intelligence. PR #22 added a second agent (Equity Agent) with its own scoring separate from lib/intelligence/equity/setup.ts. This branch makes both agents honour the ACTIONABLE_RECOMMENDATIONS flag (pages, APIs, cron, Telegram), which they previously bypassed.",
+    "testEvidence": "tests/agent.test.ts, tests/equity-agent.test.ts pass; flag gating is enforced in lib/agent/http.ts.",
+    "deploymentEvidence": "Merged to main and deployed by Vercel (PR #18, #21, #22–#26).",
+    "financialValidationEvidence": "Agent trade maths not yet compared with the central validation layer (planned 4.1A.1.3–4.1A.1.5).",
+    "remainingBlockers": [
+     "Duplicate payoff/monitoring/alert engines remain"
+    ],
+    "ownerActions": [
+     "Approve the reconciliation approach in 4.1A.1.5 (agents call the central engines; agent-only features — start/stop/pause, sectors, Telegram — are kept)"
+    ],
+    "revisedAcceptanceCriteria": "Agents compute prices, Greeks, payoffs, plans and risk through the same validated engines as the platform; differences recorded in FINANCIAL_VALIDATION_REPORT; flags enforced; conviction never shown as a probability"
+   }
   },
   {
    "id": "4F-001",
@@ -3264,13 +3385,29 @@
    "productionVerification": "Only daily crons run (instruments 08:45 IST, EOD 20:15 IST). /api/cron/intelligence is unscheduled and was unauthenticated (CRON_SECRET unset; fixed fail-closed in PR #19)",
    "priority": "P0",
    "correctiveAction": "Exercise end to end in production with a test account; record evidence",
-   "acceptanceCriteria": "State transitions and notifications observed in production with timestamps and data evidence",
-   "evidence": [],
+   "acceptanceCriteria": "Scans advance and monitoring runs without an open browser tab; scheduler history shows 2xx; recorded evidence",
+   "evidence": [
+    "4.1A.1.1 reconciliation: Minute-level scheduling now exists for the agents only: the owner configured cron-job.org to call /api/cron/agent every minute in market hours (2026-12-01), and that route runs the work after responding. /api/cron/intelligence (scan advancement, intraday monitoring) is still not scheduled anywhere: vercel.json has only the two daily crons."
+   ],
    "milestone": "4.1K",
    "blockingDependencies": [
     "Minute-level scheduler (Vercel Pro cron or external scheduler) and CRON_SECRET"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "reconciliation": {
+    "previousFinalStatus": "BLOCKED",
+    "sourceEvidence": "Minute-level scheduling now exists for the agents only: the owner configured cron-job.org to call /api/cron/agent every minute in market hours (2026-12-01), and that route runs the work after responding. /api/cron/intelligence (scan advancement, intraday monitoring) is still not scheduled anywhere: vercel.json has only the two daily crons.",
+    "testEvidence": "tests/readiness.test.ts compares vercel.json crons.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "/api/cron/intelligence unscheduled"
+    ],
+    "ownerActions": [
+     "Add a second cron-job.org job: GET https://www.tradestxpro.com/api/cron/intelligence every 5 minutes, weekdays 09:00–16:00 IST, header Authorization: Bearer <CRON_SECRET> (same as the agent job)"
+    ],
+    "revisedAcceptanceCriteria": "Scans advance and monitoring runs without an open browser tab; scheduler history shows 2xx; recorded evidence"
+   }
   },
   {
    "id": "4G-002",
@@ -3575,11 +3712,27 @@
    "productionVerification": "Cost schedule IN-2024-10 lastReviewed 2024-10-01 (over two years old); must be re-checked against current notifications",
    "priority": "P0",
    "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
-   "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
-   "evidence": [],
+   "acceptanceCriteria": "All statutory components verified against current sources within 6 months; each estimate states its schedule and any unverified component",
+   "evidence": [
+    "4.1A.1.1 reconciliation: The built-in schedule IN-2024-10 was outdated: the Finance Act, 2026 (assent 30 Mar 2026) raised STT on sale of options to 0.15% of premium (from 0.1%), on exercised options to 0.15% (from 0.125%) and on sale of futures to 0.05% (from 0.02%) from 1 Apr 2026 (NSE circular NSE/FATAX/73524). This branch adds schedule IN-2026-04 (effective 2026-04-01) with those rates; exchange charges, stamp duty, SEBI fee and GST are carried over and disclosed as not re-checked. Trades before 1 Apr 2026 still use IN-2024-10."
+   ],
    "milestone": "4.1J",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "IN_PROGRESS",
+    "sourceEvidence": "The built-in schedule IN-2024-10 was outdated: the Finance Act, 2026 (assent 30 Mar 2026) raised STT on sale of options to 0.15% of premium (from 0.1%), on exercised options to 0.15% (from 0.125%) and on sale of futures to 0.05% (from 0.02%) from 1 Apr 2026 (NSE circular NSE/FATAX/73524). This branch adds schedule IN-2026-04 (effective 2026-04-01) with those rates; exchange charges, stamp duty, SEBI fee and GST are carried over and disclosed as not re-checked. Trades before 1 Apr 2026 still use IN-2024-10.",
+    "testEvidence": "tests/intelligence-equity.test.ts: hand-calculated options sell STT 7.5 → 11.25 across 1 Apr 2026, futures sell STT 50 on ₹1,00,000; the previous test asserted the outdated rate for a Nov 2026 trade and was corrected.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "STT verified against NSE circular NSE/FATAX/73524; other components unverified.",
+    "remainingBlockers": [
+     "Exchange transaction charges, stamp duty and SEBI fee not re-verified against current circulars"
+    ],
+    "ownerActions": [
+     "Optionally confirm current NSE transaction charges for your segments (NSE circulars) so the carried-over components can be marked reviewed"
+    ],
+    "revisedAcceptanceCriteria": "All statutory components verified against current sources within 6 months; each estimate states its schedule and any unverified component"
+   }
   },
   {
    "id": "FV-003",
@@ -3779,13 +3932,29 @@
    "productionVerification": "CRON_SECRET unset in production: intelligence route runnable by anyone (fixed fail-closed in PR #19, pending merge); eod/instruments are idempotent and lock-protected",
    "priority": "P0",
    "correctiveAction": "Fixed in PR #19; owner to set CRON_SECRET",
-   "acceptanceCriteria": "No material vulnerability; findings documented with severity",
-   "evidence": [],
+   "acceptanceCriteria": "Anonymous calls to every /api/cron/* route return 401 in production; scheduled runs succeed; recorded responses",
+   "evidence": [
+    "4.1A.1.1 reconciliation: All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts."
+   ],
    "milestone": "4.1A",
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "FAILED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "FAILED",
+    "sourceEvidence": "All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts.",
+    "testEvidence": "tests/intelligence-safety.test.ts: behavioural cronAuth test (ok / wrong token / missing header / missing secret) and every cron route uses it.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment). The owner reported on 2026-12-01 that CRON_SECRET is set in Vercel and that cron-job.org calls /api/cron/agent with the bearer header.",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "Production 401 for an anonymous call not observed from this environment"
+    ],
+    "ownerActions": [
+     "After deploy: call /api/cron/eod and /api/cron/intelligence without the header and confirm 401; confirm the Vercel daily crons still succeed (Vercel → Cron Jobs → logs)"
+    ],
+    "revisedAcceptanceCriteria": "Anonymous calls to every /api/cron/* route return 401 in production; scheduled runs succeed; recorded responses"
+   }
   },
   {
    "id": "SEC-007",
@@ -3836,13 +4005,29 @@
    "productionVerification": "ACTIONABLE_RECOMMENDATIONS, PERSONALIZED_RECOMMENDATIONS, RESEARCH, PAPER_TRADING enabled in production at owner request because the site is private; LIVE_EXECUTION hard-disabled",
    "priority": "P0",
    "correctiveAction": "Owner obtains legal review before any public access; prepare registration/agreement register in 4.1M",
-   "acceptanceCriteria": "Written review on file; flags match approved scope",
-   "evidence": [],
+   "acceptanceCriteria": "Legal review recorded; every actionable output behind the same flags; site private until then",
+   "evidence": [
+    "4.1A.1.1 reconciliation: Gate inconsistency fixed in this branch: the Options and Equity Agents (admin-only) bypassed ACTIONABLE_RECOMMENDATIONS; they now honour it (APIs return 403, pages show a notice, cron does nothing, Telegram replies that they are off). Public pages keep gate()/present(). Regulatory review itself remains an owner action."
+   ],
    "milestone": "4.1M",
    "blockingDependencies": [
     "Legal/compliance review"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "reconciliation": {
+    "previousFinalStatus": "BLOCKED",
+    "sourceEvidence": "Gate inconsistency fixed in this branch: the Options and Equity Agents (admin-only) bypassed ACTIONABLE_RECOMMENDATIONS; they now honour it (APIs return 403, pages show a notice, cron does nothing, Telegram replies that they are off). Public pages keep gate()/present(). Regulatory review itself remains an owner action.",
+    "testEvidence": "lib/agent/http.ts agentsEnabled(); typecheck/lint clean.",
+    "deploymentEvidence": "Not re-verified in production in this audit (no production access from the audit environment).",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "Qualified legal review (SEBI RA/IA, redistribution, advertising)"
+    ],
+    "ownerActions": [
+     "As PRODUCTION_READINESS §3 item 12"
+    ],
+    "revisedAcceptanceCriteria": "Legal review recorded; every actionable output behind the same flags; site private until then"
+   }
   },
   {
    "id": "INF-001",
@@ -3944,11 +4129,25 @@
    "productionVerification": "NOT_VERIFIED",
    "priority": "P0",
    "correctiveAction": "Build journey suite against a seeded scratch database",
-   "acceptanceCriteria": "All journeys pass in three engines in CI",
-   "evidence": [],
+   "acceptanceCriteria": "The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states",
+   "evidence": [
+    "4.1A.1.1 reconciliation: CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository."
+   ],
    "milestone": "4.1N",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED"
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "NOT_STARTED",
+    "sourceEvidence": "CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository.",
+    "testEvidence": "None in CI for app pages.",
+    "deploymentEvidence": "Not applicable.",
+    "financialValidationEvidence": "Not applicable.",
+    "remainingBlockers": [
+     "App-level journey suite not written"
+    ],
+    "ownerActions": [],
+    "revisedAcceptanceCriteria": "The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states"
+   }
   },
   {
    "id": "ACC-002",
@@ -3998,6 +4197,500 @@
    "milestone": "4.1N",
    "blockingDependencies": [],
    "finalStatus": "NOT_STARTED"
+  },
+  {
+   "id": "EXT-021",
+   "phase": "Post-4.1A",
+   "module": "Options agent",
+   "requirement": "Options Agent scan controls: start/stop/pause-until-date, index options + F&O stocks by sector, scan by sector/index/stock, conviction-threshold alerts",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/agent/scanplan.ts",
+    "components/agent/scan-panels.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/agent.test.ts"
+   ],
+   "missingTests": "App-level browser tests in three engines",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not re-verified in production in this audit (no production access from the audit environment).",
+   "priority": "P2",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As EXT-018; scheduled scans observed in production",
+   "evidence": [
+    "PR #21"
+   ],
+   "milestone": "4.1A.1.5",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "EXT-022",
+   "phase": "Post-4.1A",
+   "module": "Equity agent",
+   "requirement": "Private Equity Agent: 3-month (12-month only at conviction ≥ 90) stock analysis with Claude web research, holdings monitor, daily scan, Telegram",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/agent/equity/*",
+    "components/agent/equity-*.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/equity-agent.test.ts"
+   ],
+   "missingTests": "App-level browser tests in three engines",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not re-verified in production in this audit (no production access from the audit environment).",
+   "priority": "P2",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Uses the central equity engine and validation; research cost and acceptance measured in production",
+   "evidence": [
+    "PR #22",
+    "PR #23"
+   ],
+   "milestone": "4.1A.1.5",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "EQ-005",
+   "phase": "Post-4.1A",
+   "module": "Equity AI",
+   "requirement": "Equity AI index (broad/sectoral) → industry → component multi-select picker; Analyse button; batch analysis of all/selected components",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "components/index-stock-picker.tsx",
+    "components/intelligence/equity-view.tsx",
+    "app/api/intelligence/equity/batch/route.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/index-groups.test.ts"
+   ],
+   "missingTests": "App-level browser tests in three engines",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not re-verified in production in this audit (no production access from the audit environment).",
+   "priority": "P2",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Three-engine app browser test of the picker and batch flow",
+   "evidence": [
+    "PR #23",
+    "PR #24",
+    "PR #25"
+   ],
+   "milestone": "4.1B",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "EQ-006",
+   "phase": "Post-4.1A",
+   "module": "Equity AI",
+   "requirement": "Equity AI research: per-indicator explanation tiles, buy checklist, daily chart with EMAs/Bollinger/levels, archive save/open/delete",
+   "status": "DEPLOYED",
+   "sourceFiles": [
+    "lib/intelligence/equity/evidence-explain.ts",
+    "components/intelligence/equity-insights.tsx",
+    "app/api/intelligence/equity/archive"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/evidence-explain.test.ts"
+   ],
+   "missingTests": "App-level browser tests in three engines",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not re-verified in production in this audit (no production access from the audit environment).",
+   "priority": "P2",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Explanations validated against engine outputs; archive in production; app browser tests",
+   "evidence": [
+    "PR #26"
+   ],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "SEC-008",
+   "phase": "Post-4.1A",
+   "module": "Security",
+   "requirement": "/api/cron/eod (EOD load + monitoring + e-mail digests) callable anonymously",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "app/api/cron/eod/route.ts",
+    "lib/cron-auth.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/intelligence-safety.test.ts"
+   ],
+   "missingTests": "App-level browser tests in three engines",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not re-verified in production in this audit (no production access from the audit environment).",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Anonymous call returns 401 in production; Vercel cron still succeeds",
+   "evidence": [
+    "This branch"
+   ],
+   "milestone": "4.1A.1.1",
+   "blockingDependencies": [],
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "PY-001",
+   "phase": "Phase 4.1A.1",
+   "module": "Quant engine",
+   "requirement": "Python quantitative service (FastAPI + Pydantic): locked dependencies, auth, rate limits, timeouts, size limits, health/readiness, structured logs, container, versioned API",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.2",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "PY-002",
+   "phase": "Phase 4.1A.1",
+   "module": "Quant engine",
+   "requirement": "Technical library evaluation (maintenance, accuracy, licence, security, deployment) with the smallest reliable selection documented",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.2",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "TA-001",
+   "phase": "Phase 4.1A.1",
+   "module": "Indicators",
+   "requirement": "Unified TypeScript/Python indicator registry with formula, parameters, warm-up, outputs, engines, tolerance and validation status; no count inflation",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "TA-002",
+   "phase": "Phase 4.1A.1",
+   "module": "Indicators",
+   "requirement": "Catalogue toward 200+ distinct validated indicators reported by category (trend, momentum, volatility, volume, structure, statistics)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "TA-003",
+   "phase": "Phase 4.1A.1",
+   "module": "Patterns",
+   "requirement": "Candlestick pattern recognition with interpretation, confirmation and invalidation; counted separately",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "TA-004",
+   "phase": "Phase 4.1A.1",
+   "module": "Patterns",
+   "requirement": "Deterministic chart-pattern recognition without look-ahead (double/triple tops, H&S, triangles, wedges, flags, cup and handle, channels, breakout-retest)",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "FV-004",
+   "phase": "Phase 4.1A.1",
+   "module": "Financial validation",
+   "requirement": "Dual-engine validation (TypeScript vs Python vs reference) with reference datasets and documented tolerances; FINANCIAL_VALIDATION_REPORT",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.3",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "OPT-001",
+   "phase": "Phase 4.1A.1",
+   "module": "Derivatives",
+   "requirement": "Options engine: BSM, Black-76, IV, first- and second-order Greeks, skew/smile/term structure, documented conventions; validated against an independent library",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.4",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "API-001",
+   "phase": "Phase 4.1A.1",
+   "module": "Integration",
+   "requirement": "Analytics gateway: typed TypeScript client, OpenAPI, service auth, caching, timeouts, retries, circuit breaker, correlation ids, provenance; calculation router",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.5",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "DATA-010",
+   "phase": "Phase 4.1A.1",
+   "module": "Market data",
+   "requirement": "Technical-analysis API and Indian market-data provider evaluation with capability matrix and recommendation",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.5",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "RDY-002",
+   "phase": "Phase 4.1A.1",
+   "module": "Readiness",
+   "requirement": "Readiness dashboard: Python engine, indicator validation, market data, AI acceptance, security/compliance — measured, not static",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.6",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
+  },
+  {
+   "id": "PERF-001",
+   "phase": "Phase 4.1A.1",
+   "module": "Performance",
+   "requirement": "Quant engine and scan benchmarks (1k–100k candles; 50–500+ instruments) and infrastructure cost model",
+   "status": "NOT_STARTED",
+   "sourceFiles": [],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "All",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
+   "evidence": [],
+   "milestone": "4.1A.1.6",
+   "blockingDependencies": [],
+   "finalStatus": "NOT_STARTED",
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)"
+   }
   }
- ]
+ ],
+ "historicalBaseline": {
+  "baseline": "main@902db0d",
+  "auditDate": "2026-12-01",
+  "finalStatusCounts": {
+   "COMPLETED": 1,
+   "IN_PROGRESS": 97,
+   "BLOCKED": 17,
+   "FAILED": 5,
+   "NOT_STARTED": 4
+  },
+  "total": 124
+ },
+ "reconciliation": {
+  "milestone": "4.1A.1.1",
+  "date": "2026-12-01",
+  "method": "Source code, tests (npm test, local Postgres 16), GitHub PR/CI records, official documents. No production access from this environment (no Neon/Vercel credentials; tradestxpro.com is not reachable through the sandbox proxy): production behaviour is NOT re-verified here and is listed as an owner action wherever it matters.",
+  "prsReviewed": [
+   "#17",
+   "#18",
+   "#19",
+   "#20",
+   "#21",
+   "#22",
+   "#23",
+   "#24",
+   "#25",
+   "#26"
+  ]
+ }
 }

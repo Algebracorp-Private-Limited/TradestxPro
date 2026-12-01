@@ -11,7 +11,7 @@ type Rank = {
   underlying: string; expiry: string; spot: number | null; expiries: string[]; source: "broker" | "eod"; mode: Mode; candidates: number; evaluated: number; insufficient: number; missingSample: string[];
   provenance: Prov; ranked: StrategyView[]; scoreNote: string; futuresNote: string | null; context: { direction: number | null; regime: string | null };
 };
-type Reg = { total: number; families: string[]; strategies: { id: string; name: string; family: string; view: string; classification: Mode | "MIXED"; risk: string; summary: string; legs: { side: string; right: string; offset: number; ratio: number; expiry: string }[] }[] };
+type Reg = { total: number; structures?: number; families: string[]; strategies: { id: string; name: string; family: string; view: string; classification: Mode | "MIXED"; risk: string; summary: string; legs: { side: string; right: string; offset: number; ratio: number; expiry: string }[] }[] };
 
 const MODES: [Mode, string, string][] = [
   ["ALL", "All strategies", "Every registry strategy that fits your filters."],
@@ -108,7 +108,7 @@ export function StrategyAI({ initial }: { initial?: string }) {
       )}
       <Optimizer u={u} strategies={reg?.strategies.map((s) => ({ id: s.id, name: s.name })) ?? []} />
       <Card title={`Futures AI · ${u}`}>{fut ? <FuturesDetail f={fut} /> : <Empty>No futures analysis available.</Empty>}</Card>
-      <Card title={`Strategy registry${reg ? ` · ${reg.total} strategies` : ""}`} right={reg && <select value={family} onChange={(e) => setFamily(e.target.value)} className="rounded-md border border-line bg-ink px-2 py-1 text-xs" aria-label="Family"><option value="">All families</option>{reg.families.map((f) => <option key={f}>{f}</option>)}</select>}>
+      <Card title={`Strategy registry${reg ? ` · ${reg.structures ?? reg.total} distinct structures${reg.structures && reg.structures !== reg.total ? ` (${reg.total} presets incl. strike widths and anchors)` : ""}` : ""}`} right={reg && <select value={family} onChange={(e) => setFamily(e.target.value)} className="rounded-md border border-line bg-ink px-2 py-1 text-xs" aria-label="Family"><option value="">All families</option>{reg.families.map((f) => <option key={f}>{f}</option>)}</select>}>
         {!reg ? <Loading /> : (
           <div className="max-h-80 overflow-y-auto"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-panel text-muted"><tr><th className="py-1">Strategy</th><th>Type</th><th>Risk</th><th>Legs (strikes in steps from ATM)</th></tr></thead>
             <tbody>{reg.strategies.map((s) => (

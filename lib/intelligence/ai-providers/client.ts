@@ -14,7 +14,7 @@
  */
 import { createHash } from "node:crypto";
 import { TokenBucket } from "../ratelimit.ts";
-import { extractJson, validate, wireSchema } from "../core/schema.ts";
+import { extractJson, repairLengths, validate, wireSchema } from "../core/schema.ts";
 import { promptHash, type PromptTemplate } from "./prompts.ts";
 import { ProviderError, type AIProvider, type Pricing, type ProviderId, type UsageRecord } from "./types.ts";
 
@@ -135,13 +135,25 @@ export class AIClient {
             attempts.push({ provider: p.id, error: `unparseable output: ${(e as Error).message}` });
             continue;
           }
-          const problems = [...validate(prompt.schema, value), ...(args.check?.(value) ?? [])];
+          let problems = [...validate(prompt.schema, value), ...(args.check?.(value) ?? [])];
+          let repaired: string[] = [];
+          // Over-long text / too many list items only: trim deterministically and accept, rather than
+          // discarding a paid answer and paying for a retry (the cause of most rejections seen in production).
+          if (problems.length && problems.every((x) => /: (longer than|more than) \d+/.test(x))) {
+            const r = repairLengths(prompt.schema, value);
+            const again = [...validate(prompt.schema, r.value), ...(args.check?.(r.value as T) ?? [])];
+            if (!again.length) {
+              value = r.value as T;
+              repaired = r.repairs;
+              problems = [];
+            }
+          }
           if (problems.length) {
             usage({ provider: p.id, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: cost, latencyMs: this.o.now() - t0, outcome: "invalid-output", error: problems.slice(0, 5).join("; ") });
             attempts.push({ provider: p.id, error: `rejected output: ${problems.slice(0, 3).join("; ")}` });
             continue;
           }
-          usage({ provider: p.id, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: cost, latencyMs: this.o.now() - t0, outcome: "ok" });
+          usage({ provider: p.id, model: r.model, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: cost, latencyMs: this.o.now() - t0, outcome: "ok", ...(repaired.length ? { error: `repaired: ${repaired.slice(0, 5).join("; ")}` } : {}) });
           if (this.cache.size >= this.o.cacheMax) this.cache.delete(this.cache.keys().next().value!);
           this.cache.set(cacheKey, { at: this.o.now(), value, provider: p.id, model: r.model });
           return { value, source: "ai", provider: p.id, model: r.model, ...base, attempts, inputTokens: r.inputTokens, outputTokens: r.outputTokens, costUsd: cost };

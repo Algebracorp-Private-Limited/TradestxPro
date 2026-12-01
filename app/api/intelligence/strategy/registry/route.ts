@@ -17,5 +17,6 @@ export const GET = userHandler(async ({ req }) => {
   };
   const all = filterStrategies(f);
   const families = [...new Set(filterStrategies({}).map((d) => d.family))].sort();
-  return json({ ok: true, total: all.length, families, strategies: all.map((d) => ({ id: d.id, name: d.name, family: d.family, view: d.view, summary: d.summary, classification: d.classification, risk: d.risk, legs: d.legs, multiExpiry: d.multiExpiry, usesFutures: d.usesFutures })) });
+  // `structures` is the honest count: presets (strike widths, anchors) of one structure count once.
+  return json({ ok: true, total: all.length, structures: new Set(all.map((d) => d.structure)).size, families, strategies: all.map((d) => ({ id: d.id, name: d.name, family: d.family, view: d.view, summary: d.summary, classification: d.classification, risk: d.risk, legs: d.legs, multiExpiry: d.multiExpiry, usesFutures: d.usesFutures })) });
 });

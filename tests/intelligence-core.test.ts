@@ -237,3 +237,22 @@ test("capability register reports missing feeds instead of approximating them", 
   assert.deepEqual(missingKinds(["financial-statements", "historical-ohlcv", "margin"]), ["financial-statements", "margin"]);
   assert.ok(CAPABILITIES.every((c) => c.source && c.notes !== undefined));
 });
+
+test("AI client: over-long text / too many items are trimmed and accepted (no paid retry); other errors are not repaired", async () => {
+  const long = { status: "WATCHLIST", score: 40, notes: ["breakout on volume", "b", "c"] };
+  const m = new MockProvider([ok(long), ok(good)]);
+  const { c, usage } = client([m]);
+  const a = await c.generate({ prompt: P, vars: { r: 1 }, userId: 9, fallback: () => good });
+  assert.equal(a.source, "ai");
+  assert.equal(m.calls.length, 1, "no second paid call");
+  assert.deepEqual(validate(S, a.value), []);
+  assert.equal((a.value as typeof good).notes.length, 2);
+  assert.ok((a.value as typeof good).notes[0].length <= 10 && (a.value as typeof good).notes[0].endsWith("…"));
+  assert.match(usage.at(-1)!.error ?? "", /^repaired: /);
+  assert.equal(usage.at(-1)!.outcome, "ok");
+  // A wrong number is never "repaired": it is rejected and retried.
+  const m2 = new MockProvider([ok({ status: "WATCHLIST", score: 500, notes: ["x"] }), ok(good)]);
+  const b = await client([m2]).c.generate({ prompt: P, vars: { r: 2 }, userId: 9, fallback: () => good });
+  assert.equal(m2.calls.length, 2);
+  assert.deepEqual(b.value, good);
+});

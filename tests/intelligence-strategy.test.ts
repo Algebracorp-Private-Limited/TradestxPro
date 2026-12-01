@@ -198,3 +198,17 @@ test("parseFoFutures keeps index and stock futures that traded or carry OI", () 
   assert.equal(rows.length, 1);
   assert.deepEqual(rows[0], { underlying: "NIFTY", inst: "IDF", expiry: "2026-11-25", close: 26010, prev_close: 25900, settle: 26008, underlying_px: 25950, oi_qty: 1500000, oi_chg_qty: -25000, contracts: 90000, lot: 75 });
 });
+
+test("strategy count is honest: presets of one structure count once", async () => {
+  const { allStrategies, structureOf } = await import("../lib/intelligence/strategy/registry.ts");
+  const all = allStrategies();
+  const structures = new Set(all.map((d) => d.structure));
+  assert.ok(structures.size < all.length, "width/anchor presets must not inflate the count");
+  assert.equal(structures.size, 45);
+  // A bull call spread and a bear call spread are different structures even at the same strikes.
+  assert.notEqual(structureOf([{ side: "BUY", right: "CE", offset: 0, ratio: 1, expiry: "near" }, { side: "SELL", right: "CE", offset: 2, ratio: 1, expiry: "near" }]),
+    structureOf([{ side: "SELL", right: "CE", offset: 0, ratio: 1, expiry: "near" }, { side: "BUY", right: "CE", offset: 2, ratio: 1, expiry: "near" }]));
+  // Widths of the same spread are one structure.
+  assert.equal(structureOf([{ side: "BUY", right: "CE", offset: 0, ratio: 1, expiry: "near" }, { side: "SELL", right: "CE", offset: 2, ratio: 1, expiry: "near" }]),
+    structureOf([{ side: "BUY", right: "CE", offset: -1, ratio: 1, expiry: "near" }, { side: "SELL", right: "CE", offset: 4, ratio: 1, expiry: "near" }]));
+});

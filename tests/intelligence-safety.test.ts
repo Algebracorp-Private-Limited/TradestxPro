@@ -61,10 +61,20 @@ test("costly routes are rate limited per user; plan-producing routes validate in
   assert.match(readFileSync(join(ROOT, "lib/intelligence/market-scan/jobs.ts"), "utf8"), /applyEquityValidation/);
 });
 
-test("background job routes require the cron secret when one is configured", () => {
-  const s = readFileSync(join(ROOT, "app/api/cron/intelligence/route.ts"), "utf8");
-  assert.match(s, /CRON_SECRET/);
-  assert.match(s, /Unauthorized/);
+test("background job routes require the cron secret when one is configured", async () => {
+  const { cronAuth } = await import("../lib/cron-auth.ts");
+  const req = (h?: string) => new Request("https://x/api/cron/eod", { headers: h ? { authorization: h } : {} });
+  assert.equal(cronAuth(req("Bearer s3cret"), "s3cret"), "ok");
+  assert.equal(cronAuth(req("Bearer wrong!"), "s3cret"), "unauthorized");
+  assert.equal(cronAuth(req(), "s3cret"), "unauthorized");
+  assert.equal(cronAuth(req("Bearer s3cret"), undefined), "missing-secret");
+  // Every scheduler route checks it (instruments has its own constant-time check + a throttled first-run path).
+  for (const r of ["intelligence", "eod", "agent"]) {
+    const src = readFileSync(join(ROOT, `app/api/cron/${r}/route.ts`), "utf8");
+    assert.match(src, /cronAuth\(req\)/, `${r} uses cronAuth`);
+    assert.match(src, /Unauthorized/, `${r} rejects a wrong token`);
+  }
+  assert.match(readFileSync(join(ROOT, "app/api/cron/instruments/route.ts"), "utf8"), /timingSafeEqual/);
 });
 
 test("live execution can never be enabled; actionable and personalised default off", () => {

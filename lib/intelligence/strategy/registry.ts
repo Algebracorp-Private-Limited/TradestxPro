@@ -19,8 +19,16 @@ export type StrategyDef = {
   id: string; name: string; family: string; view: View; summary: string; legs: LegSpec[];
   /** Derived fields (filled by registerStrategy). */
   classification: "BUY_ONLY" | "SELL_ONLY" | "MIXED"; risk: "defined" | "undefined"; multiExpiry: boolean; usesFutures: boolean; legCount: number;
+  /** Distinct structure: legs (side, right, ratio, expiry) in strike order, ignoring the actual strike offsets. Width/anchor presets of one structure share it. */
+  structure: string;
 };
-type Input = Omit<StrategyDef, "classification" | "risk" | "multiExpiry" | "usesFutures" | "legCount">;
+type Input = Omit<StrategyDef, "classification" | "risk" | "multiExpiry" | "usesFutures" | "legCount" | "structure">;
+
+/** Structural signature used to count distinct strategies (presets of the same structure are not separate strategies). */
+export function structureOf(legs: LegSpec[]): string {
+  const offs = [...new Set(legs.filter((l) => l.right !== "FUT").map((l) => l.offset))].sort((a, b) => a - b);
+  return legs.map((l) => `${l.side}${l.ratio}${l.right}@${l.right === "FUT" ? "F" : offs.indexOf(l.offset)}:${l.expiry}`).sort().join("|");
+}
 
 const L = (side: "BUY" | "SELL", right: LegRight, offset = 0, ratio = 1, expiry: "near" | "next" = "near"): LegSpec => ({ side, right, offset, ratio, expiry });
 const sgn = (s: "BUY" | "SELL") => (s === "BUY" ? 1 : -1);
@@ -66,6 +74,7 @@ export function registerStrategy(d: Input): StrategyDef {
   const def: StrategyDef = {
     ...d, classification: buys ? "BUY_ONLY" : sells ? "SELL_ONLY" : "MIXED", risk: riskOf(d.legs),
     multiExpiry: d.legs.some((l) => l.expiry === "next"), usesFutures: d.legs.some((l) => l.right === "FUT"), legCount: d.legs.length,
+    structure: structureOf(d.legs),
   };
   REGISTRY.set(def.id, def);
   return def;

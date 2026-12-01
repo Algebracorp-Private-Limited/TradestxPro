@@ -20,13 +20,19 @@ test("transaction costs: delivery round trip matches a hand calculation; schedul
   // turnover 210000; brokerage 2×20; STT 0.1% both sides = 210; exchange 210000×0.00297% = 6.237; SEBI 0.21;
   // stamp 0.015% of buy = 15; GST 18% × (40 + 6.237 + 0.21) = 8.360; slippage 5 bps × 210000 = 105.
   assert.deepEqual([c.turnover, c.brokerage, c.stt, c.exchange, c.sebi, c.stamp, c.gst, c.statutoryTotal, c.slippage, c.total], [210000, 40, 210, 6.24, 0.21, 15, 8.36, 239.81, 105, 384.81]);
-  assert.equal(c.scheduleId, "IN-2024-10");
-  assert.equal(c.scheduleReviewDue, true, "a schedule not reviewed for >180 days is flagged, not trusted silently");
+  assert.equal(c.scheduleId, "IN-2026-04");
+  assert.ok(c.assumptions.some((a) => a.includes("not re-checked")), "carried-over components are disclosed");
+  const old = estimateCosts([{ segment: "equity-delivery", side: "BUY", price: 1000, quantity: 1 }], { tradeDate: "2025-06-02", today: "2026-11-27" });
+  assert.equal(old.scheduleId, "IN-2024-10");
+  assert.equal(old.scheduleReviewDue, true, "a schedule not reviewed for >180 days is flagged, not trusted silently");
   assert.ok(c.assumptions.some((a) => a.includes("brokerage")));
-  const o = estimateCosts([{ segment: "options", side: "SELL", price: 100, quantity: 75 }], { tradeDate: "2026-11-26", brokeragePerOrder: 0, slippage: 0, today: "2024-12-01" });
-  // options sell: STT 0.1% of premium 7500 = 7.5; exchange 0.03503% = 2.627; stamp none (sell); SEBI 0.0075; GST 18% × 2.635 = 0.474.
+  const o = estimateCosts([{ segment: "options", side: "SELL", price: 100, quantity: 75 }], { tradeDate: "2026-03-31", brokeragePerOrder: 0, slippage: 0, today: "2024-12-01" });
+  // options sell before 1 Apr 2026: STT 0.1% of premium 7500 = 7.5; exchange 0.03503% = 2.627; stamp none (sell); SEBI 0.0075; GST 18% × 2.635 = 0.474.
   assert.deepEqual([o.stt, o.exchange, o.stamp, o.gst], [7.5, 2.63, 0, 0.47]);
   assert.equal(o.scheduleReviewDue, false);
+  // Finance Act, 2026: from 1 Apr 2026 options sell STT 0.15% of premium (7500 → 11.25) and futures sell 0.05% (1,00,000 → 50).
+  assert.equal(estimateCosts([{ segment: "options", side: "SELL", price: 100, quantity: 75 }], { tradeDate: "2026-04-01", brokeragePerOrder: 0, slippage: 0 }).stt, 11.25);
+  assert.equal(estimateCosts([{ segment: "futures", side: "SELL", price: 1000, quantity: 100 }], { tradeDate: "2026-11-26", brokeragePerOrder: 0, slippage: 0 }).stt, 50);
   assert.throws(() => scheduleFor("2020-01-01"), /no cost schedule/);
   assert.ok(SCHEDULES.every((s) => s.sources.length > 0));
 });
