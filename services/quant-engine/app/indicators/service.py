@@ -45,7 +45,9 @@ def _compute_with_gaps(compute: Callable[[dict[str, np.ndarray], dict[str, float
             continue
         part = compute({k: v[start:stop] for k, v in data.items()}, p)
         for k, v in part.items():
-            out.setdefault(k, np.full(n, np.nan))[start:stop] = v
+            if k not in out:  # allocate each full-length output once, not per gap
+                out[k] = np.full(n, np.nan)
+            out[k][start:stop] = v
     if not out:
         raise InsufficientData(f"no run of complete bars is longer than the {warm}-bar warm-up")
     return out

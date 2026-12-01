@@ -158,3 +158,28 @@ def test_registry_has_no_parameter_variants() -> None:
     names = [d.name for d in REGISTRY.values()]
     assert len(names) == len(set(names))
     assert not any(any(ch.isdigit() for ch in i) for i in REGISTRY), "ids must not encode parameters"
+
+
+def test_many_gaps_allocate_each_output_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Alternating complete/missing bars must not allocate a full-length buffer per gap (was quadratic)."""
+    import app.indicators.service as svc
+    from app.main import create_app
+
+    from .conftest import settings
+
+    calls = {"n": 0}
+    real_full = np.full
+
+    def counting_full(*a: object, **k: object) -> np.ndarray:
+        calls["n"] += 1
+        return real_full(*a, **k)  # type: ignore[call-overload,no-any-return]
+
+    monkeypatch.setattr(svc.np, "full", counting_full)
+    client = TestClient(create_app(settings(max_series_len=100_000, max_body_bytes=8_000_000)))
+    n = 20_000
+    closes: list[float | None] = [None if i % 2 else 100.0 + i % 7 for i in range(n)]
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "obv", "data": {"close": closes, "volume": [1.0] * n}})
+    assert r.status_code == 200
+    out = r.json()["outputs"]["value"]
+    assert out[1] is None and out[0] is not None
+    assert calls["n"] == 1, f"np.full called {calls['n']} times for one output"
