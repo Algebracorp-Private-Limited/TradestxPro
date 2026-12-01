@@ -180,3 +180,24 @@ def test_alternating_missing_bars_follow_the_drop_policy() -> None:
     assert r.status_code == 200
     out = r.json()["outputs"]["obv"]
     assert out[1] is None and out[0] is not None and out[2] is not None
+
+
+def test_review_edge_cases() -> None:
+    """Codex review: HMA length 1, Ichimoku displacement beyond the series, AVWAP anchor after the synthetic series."""
+    from app.indicators.formulas import FORMULAS, shift
+
+    x = np.arange(5.0)
+    assert np.isnan(shift(x, 7)).all() and np.isnan(shift(x, -7)).all()
+    c = np.linspace(100, 110, 30)
+    d = {"open": c, "high": c + 1, "low": c - 1, "close": c, "volume": np.full(30, 1e3), "time": 1_800_000_000 + np.arange(30) * 86_400.0}
+    out = FORMULAS["hma"][0](d, {"length": 1})["hma"]
+    assert np.allclose(out, c)
+    ich = FORMULAS["ichimoku"][0](d, {"conv": 9, "base": 26, "spanB": 52, "disp": 50})
+    assert np.isnan(ich["spanA"]).all()
+    assert "avwap" in REGISTRY and REGISTRY["avwap"].id == "avwap"
+    from app.indicators.service import calculate
+    from app.schemas.indicators import Series
+
+    series = Series(**{k: [float(z) for z in v] for k, v in d.items()})
+    r = calculate("avwap", {"anchor": 1_800_000_000}, series, 10_000, None)
+    assert r.outputs["avwap"][0] is not None

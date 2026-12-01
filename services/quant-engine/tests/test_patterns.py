@@ -112,3 +112,24 @@ def test_pattern_api(client: TestClient) -> None:
     bad["close"] = [None] + d["close"][1:]
     assert client.post("/v1/patterns/chart", headers=AUTH, json={"data": bad}).status_code == 400
     assert client.post("/v1/patterns/chart", json={"data": d}).status_code == 401
+
+
+def test_replaced_swing_keeps_earlier_pattern() -> None:
+    """Codex review: H=120, L=100, H=120 forms a double top even if a later H=130 replaces the second top."""
+    from app.patterns.chart import detect
+
+    # Zig-zag path with a small, filtered dip between the second top and the higher top.
+    path = [100, 110, 120, 110, 100, 110, 120, 119, 118, 125, 130, 120, 110]
+    closes: list[float] = []
+    for a, b in zip(path, path[1:], strict=False):
+        closes += list(np.linspace(a, b, 5, endpoint=False))
+    closes.append(path[-1])
+    c = np.array(closes)
+    h, lo = c + 0.2, c - 0.2
+    full = detect(h, lo, c, None, k=2, tolerance_pct=1, min_depth_pct=5, min_swing_pct=3)
+    assert any(p["pattern"] == "double top" for p in full["detections"])
+    # Same answer whether or not the later bars exist (no look-ahead), for the bars it covers.
+    cut = int(np.argmax(c >= 129.9))
+    part = detect(h[:cut], lo[:cut], c[:cut], None, k=2, tolerance_pct=1, min_depth_pct=5, min_swing_pct=3)
+    early = {(p["pattern"], p["detectedAt"]) for p in part["detections"]}
+    assert early <= {(p["pattern"], p["detectedAt"]) for p in full["detections"]}

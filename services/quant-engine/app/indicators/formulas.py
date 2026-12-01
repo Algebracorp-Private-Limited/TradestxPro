@@ -97,6 +97,8 @@ def wilder(x: A, n: int) -> A:
 
 def shift(x: A, k: int) -> A:
     out = nan_like(x)
+    if abs(k) >= len(x):
+        return out
     if k >= 0:
         out[k:] = x[: len(x) - k] if k else x
     else:
@@ -207,8 +209,8 @@ def f_wma(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("hma", length=21)
 def f_hma(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
-    raw = 2 * wma(d["close"], n // 2) - wma(d["close"], n)
-    return {"hma": wma(raw, int(math.floor(math.sqrt(n))))}
+    raw = 2 * wma(d["close"], max(1, n // 2)) - wma(d["close"], n)
+    return {"hma": wma(raw, max(1, int(math.floor(math.sqrt(n)))))}
 
 
 @formula("dema", length=20)

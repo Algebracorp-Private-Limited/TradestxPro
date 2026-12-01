@@ -29,7 +29,7 @@ class Swing:
     confirmed_at: int
 
 
-def swings(h: np.ndarray, lo: np.ndarray, k: int, min_swing: float = 0.0) -> list[Swing]:
+def _raw_swings(h: np.ndarray, lo: np.ndarray, k: int) -> list[Swing]:
     out: list[Swing] = []
     for i in range(k, len(h) - k):
         win_h = np.concatenate([h[i - k : i], h[i + 1 : i + k + 1]])
@@ -39,19 +39,39 @@ def swings(h: np.ndarray, lo: np.ndarray, k: int, min_swing: float = 0.0) -> lis
         if lo[i] < win_l.min():
             out.append(Swing(i, float(lo[i]), "L", i + k))
     out.sort(key=lambda s: (s.confirmed_at, s.bar))
-    # Alternate highs and lows: of consecutive same-kind swings keep the more extreme one.
-    # Ignore swings smaller than min_swing (fraction) from the previous opposite swing (noise filter).
+    return out
+
+
+def swing_history(h: np.ndarray, lo: np.ndarray, k: int, min_swing: float = 0.0, keep: int = 5) -> tuple[list[Swing], list[list[Swing]], list[Swing]]:
+    """Alternating swings, built bar by bar as each swing is confirmed.
+
+    Of consecutive same-kind swings the more extreme one is kept, and swings smaller than `min_swing`
+    (fraction) from the previous opposite swing are ignored (noise filter). Because a later, more extreme
+    swing can replace an earlier one, patterns must be tested on every intermediate state, not only on the
+    final list; otherwise a pattern that existed at bar t could disappear because of bars after t.
+
+    Returns (final swings, the last `keep` swings after every change, every swing that was ever accepted).
+    """
     alt: list[Swing] = []
-    for s in out:
+    states: list[list[Swing]] = []
+    ever: list[Swing] = []
+    for s in _raw_swings(h, lo, k):
         if alt and alt[-1].kind == s.kind:
             better = s.price > alt[-1].price if s.kind == "H" else s.price < alt[-1].price
-            if better:
-                alt[-1] = s
+            if not better:
+                continue
+            alt[-1] = s
+        elif alt and abs(s.price / alt[-1].price - 1) < min_swing:
             continue
-        if alt and abs(s.price / alt[-1].price - 1) < min_swing:
-            continue
-        alt.append(s)
-    return alt
+        else:
+            alt.append(s)
+        ever.append(s)
+        states.append(alt[-keep:])
+    return alt, states, ever
+
+
+def swings(h: np.ndarray, lo: np.ndarray, k: int, min_swing: float = 0.0) -> list[Swing]:
+    return swing_history(h, lo, k, min_swing)[0]
 
 
 def _near(a: float, b: float, tol: float) -> bool:
@@ -85,7 +105,7 @@ def _vol(v: np.ndarray | None, a: int, b: int) -> dict[str, Any] | None:
 
 def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k: int = 3, tolerance_pct: float = 3.0, min_depth_pct: float = 5.0, min_swing_pct: float = 2.0) -> dict[str, Any]:
     tol, depth = tolerance_pct / 100, min_depth_pct / 100
-    sw = swings(h, lo, k, min_swing_pct / 100)
+    sw, states, ever = swing_history(h, lo, k, min_swing_pct / 100)
     found: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
 
@@ -115,8 +135,8 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
             }
         )
 
-    for idx in range(len(sw)):
-        last = sw[: idx + 1]
+    # Test every state the swing list went through (each uses only bars up to its confirmation bar).
+    for last in states:
         # ---- double / triple tops and bottoms; head and shoulders
         if len(last) >= 3:
             a, b, x = last[-3], last[-2], last[-1]
@@ -240,7 +260,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                 }
             )
     # ---- breakout and retest of a prior swing high (resistance → support) or low
-    for s in sw:
+    for s in ever:
         lvl = s.price
         for j in range(s.confirmed_at + 1, n):
             if (s.kind == "H" and c[j] > lvl) or (s.kind == "L" and c[j] < lvl):
