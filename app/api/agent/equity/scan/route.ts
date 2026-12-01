@@ -20,7 +20,7 @@ export const POST = adminHandler(async ({ user, body }) => {
     return json({ ok: true });
   }
   if (b.action !== "run") throw new Error("Unknown action.");
-  const symbols = Array.isArray(b.symbols) ? b.symbols.map((s) => String(s).trim().toUpperCase()).filter((s) => SYM.test(s)).slice(0, b.prefilter === true ? 600 : 100) : [];
+  const symbols = Array.isArray(b.symbols) ? b.symbols.map((s) => String(s).trim().toUpperCase()).filter((s) => SYM.test(s)).slice(0, 600) : [];
   const job = await startEquityScan(user.id, { scheduled: false, send: b.send === true, symbols: symbols.length ? symbols : undefined, prefilter: b.prefilter === true });
   after(() => continueEquityScan(user.id, 270_000).catch((e) => console.error("equity scan failed", e)));
   return json({ ok: true, total: job.total, rows: job.rows, claudeQueue: job.queue });

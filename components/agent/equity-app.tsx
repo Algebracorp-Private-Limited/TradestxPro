@@ -82,7 +82,7 @@ function AnalyseTab({ view, pick, onBought, onScanned }: { view: View | null; pi
     setBusy(s.label);
     setErr("");
     try {
-      const r = await post<{ rows: EquityScanRow[] }>("/api/agent/equity/scan", { action: "run", symbols: s.members.map((m) => m.symbol), prefilter: true });
+      const r = await post<{ rows: EquityScanRow[] }>("/api/agent/equity/scan", { action: "run", symbols: s.members.map((m) => m.symbol), prefilter: s.all });
       onScanned(r.rows);
     } catch (e) {
       setErr((e as Error).message);
@@ -116,10 +116,10 @@ function AnalyseTab({ view, pick, onBought, onScanned }: { view: View | null; pi
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1"><IndexStockPicker disabled={Boolean(busy)} field={input} onChange={setSel} /></div>
           <button className={primary} disabled={!sel || Boolean(busy) || (!sel.symbol && !sel.members.length)} onClick={() => sel && (sel.symbol ? run(sel.symbol) : scanAll(sel))}>
-            {sel && !sel.symbol ? `Scan all ${sel.members.length}` : "Analyse"}
+            {sel && !sel.symbol ? (sel.all ? `Scan all ${sel.members.length}` : `Scan ${sel.members.length} selected`) : "Analyse"}
           </button>
         </div>
-        {sel && !sel.symbol && <p className="text-xs text-muted">“Scan all” filters {sel.label} to stocks in a long-term uptrend with enough liquidity, scores them, and has Claude review the top {view?.settings.scan.maxClaude ?? 3} BUY setups (if enabled). Results open in Scan &amp; alerts.</p>}
+        {sel && !sel.symbol && <p className="text-xs text-muted">{sel.all ? <>“Scan all” filters {sel.label} to stocks in a long-term uptrend with enough liquidity, scores them, and</> : <>Scores the {sel.members.length} stocks you ticked and</>} has Claude review the top {view?.settings.scan.maxClaude ?? 3} BUY setups (if enabled). Results open in Scan &amp; alerts.</p>}
         <details className="text-sm">
           <summary className="cursor-pointer text-xs text-muted">…or browse a NIFTY 500 industry</summary>
           <select aria-label="NIFTY 500 industry" className={`${input} mt-2 w-auto`} value={sector} onChange={(e) => setSector(e.target.value)}>

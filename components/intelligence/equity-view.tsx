@@ -12,7 +12,7 @@ const CHUNK = 50;
 
 export function EquityAI() {
   // What the Analyse button will run: one stock (search or picker) or all stocks of the picked index.
-  const [target, setTarget] = useState<{ kind: "one"; symbol: string; label: string } | { kind: "all"; symbols: string[]; label: string } | null>(null);
+  const [target, setTarget] = useState<{ kind: "one"; symbol: string; label: string } | { kind: "many"; all: boolean; symbols: string[]; label: string } | null>(null);
   const [symbol, setSymbol] = useState<string | null>(null);
   const [horizon, setHorizon] = useState("swing");
   const [capital, setCapital] = useState(500000);
@@ -82,7 +82,7 @@ export function EquityAI() {
   };
   const onPicker = (s: PickerSelection) => {
     if (s.touchedAt < searchAt.current) return; // e.g. members finished loading after a search pick
-    setTarget(s.symbol ? { kind: "one", symbol: s.symbol, label: s.label } : s.members.length ? { kind: "all", symbols: s.members.map((m) => m.symbol), label: s.label } : null);
+    setTarget(s.symbol ? { kind: "one", symbol: s.symbol, label: s.label } : s.members.length ? { kind: "many", all: s.all, symbols: s.members.map((m) => m.symbol), label: s.label } : null);
   };
 
   const field = "rounded-lg border border-line bg-panel px-2 py-1.5 text-sm";
@@ -97,7 +97,7 @@ export function EquityAI() {
         <div className="space-y-3">
           <InstrumentSearch placeholder="Search an NSE stock — e.g. RELIANCE" onPick={(r) => { searchAt.current = Date.now(); setTarget({ kind: "one", symbol: r.symbol, label: r.symbol }); }} />
           <div className="border-t border-line pt-3">
-            <p className="mb-2 text-xs text-muted">…or browse an index (broad market or sectoral). Pick one stock, or leave <b>All stocks</b> to analyse every member.</p>
+            <p className="mb-2 text-xs text-muted">…or browse an index (broad market or sectoral). Tick one or more stocks, or leave <b>All stocks</b> to analyse every member.</p>
             <IndexStockPicker disabled={working} field={field} onChange={onPicker} />
           </div>
           <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3 text-xs">
@@ -106,7 +106,7 @@ export function EquityAI() {
             <label className="space-y-1"><span className="block text-muted">Max risk ₹</span><input type="number" className={`${field} w-24`} value={maxRisk} onChange={(e) => setMaxRisk(Number(e.target.value))} /></label>
             <label className="flex items-center gap-1.5 pb-2" title="Applies to single-stock analysis"><input type="checkbox" checked={explain} onChange={(e) => setExplain(e.target.checked)} />AI explanation (single stock)</label>
             <button onClick={run} disabled={!target || working} className="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-ink hover:opacity-90 disabled:opacity-50">
-              {target?.kind === "all" ? `Analyse all ${target.symbols.length}` : "Analyse"}
+              {target?.kind === "many" ? (target.all ? `Analyse all ${target.symbols.length}` : `Analyse ${target.symbols.length} selected`) : "Analyse"}
             </button>
             {batch?.running && <button className="rounded-lg border border-line px-3 py-1.5" onClick={() => { stop.current = true; }}>Stop</button>}
             {symbol && !batch && <button className="rounded-lg border border-line px-3 py-1.5" onClick={() => analyze(symbol, true)} disabled={working}>Refresh</button>}
