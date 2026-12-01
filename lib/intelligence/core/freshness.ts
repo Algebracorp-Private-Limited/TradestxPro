@@ -4,7 +4,10 @@
  *
  * - real-time: a streaming/broker quote stamped within REALTIME_MAX_AGE_S of now, while NSE is open.
  * - delayed:   a quote older than that (or a source declared delayed) from the current session.
- * - eod:       an end-of-day record for the most recent completed session.
+ * - eod:       an end-of-day record for the most recent completed session. Until that session's
+ *              file is due (EOD_PUBLICATION_GRACE_S after the close: NSE publishes the bhavcopy in
+ *              the evening and the daily load runs after it), the previous session's record still
+ *              counts as the latest end-of-day data, with a note saying so.
  * - stale:     anything older (an EOD record older than the last completed session, a quote from an
  *              earlier session, a snapshot past its maximum age).
  *
@@ -16,6 +19,8 @@ import { TradingCalendar } from "../../xchart-sdk/calendar/index.ts";
 import type { Entitlement, Freshness, Provenance } from "./types.ts";
 
 export const REALTIME_MAX_AGE_S = 120;
+/** Time after the 15:30 IST close by which that session's end-of-day file is expected to be loaded (22:00 IST). */
+export const EOD_PUBLICATION_GRACE_S = 6.5 * 3600;
 const NSE = new TradingCalendar("NSE");
 const DAY = 86_400;
 
@@ -60,6 +65,10 @@ export function classifyFreshness(i: FreshnessInput): { freshness: Freshness; ag
     const close = NSE.regularBounds(d)?.close ?? Date.parse(`${d}T10:00:00Z`) / 1000;
     const ageSeconds = Math.max(0, Math.round(now.getTime() / 1000 - close));
     if (d === last) return { freshness: "eod", ageSeconds, notes };
+    const lastClose = NSE.regularBounds(last)?.close;
+    if (lastClose !== undefined && now.getTime() / 1000 < lastClose + EOD_PUBLICATION_GRACE_S && d === lastCompletedSession(new Date((lastClose - 1) * 1000))) {
+      return { freshness: "eod", ageSeconds, notes: [...notes, `the ${last} end-of-day file is not due yet; this is the previous session's`] };
+    }
     if (d > last) return { freshness: "unknown", ageSeconds, notes: [...notes, "trading date is in the future"] };
     return { freshness: "stale", ageSeconds, notes: [...notes, `latest completed session is ${last}`] };
   }

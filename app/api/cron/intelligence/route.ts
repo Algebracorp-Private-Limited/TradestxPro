@@ -11,12 +11,14 @@ export const maxDuration = 60;
 /**
  * Background trigger: advances pending scans and runs trade-plan / alert monitoring without an open browser tab.
  * (Monitoring also runs daily at the end of /api/cron/eod, which is scheduled.)
- * Requires `Authorization: Bearer $CRON_SECRET` when CRON_SECRET is set (it can spend AI budget).
+ * Requires `Authorization: Bearer $CRON_SECRET`; in production it refuses to run when CRON_SECRET is unset (it can spend AI budget).
  * Not scheduled in vercel.json: the current plan allows only daily cron jobs. Schedule it on a plan
  * or scheduler that permits minute-level runs (see docs/intelligence/monitoring.md).
  */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
+  // Fail closed in production: without a secret anyone could trigger AI spend.
+  if (!secret && process.env.NODE_ENV === "production") return fail("CRON_SECRET is not configured.", 503);
   if (secret && req.headers.get("authorization") !== `Bearer ${secret}`) return fail("Unauthorized", 401);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
   const sql = await db();

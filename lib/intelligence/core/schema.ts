@@ -73,11 +73,21 @@ export function validate(schema: JsonSchema, value: unknown, path = "$", out: st
   return out;
 }
 
-/** Schema for providers' structured-output modes: numeric/length/array-size constraints removed (enforced by `validate`). */
+/** Schema for providers' structured-output modes: numeric/length/array-size constraints moved into descriptions (enforced by `validate`). */
 export function wireSchema(schema: JsonSchema): JsonSchema {
   const { minimum: _a, maximum: _b, minLength: _c, maxLength: _d, minItems: _e, maxItems: _f, ...rest } = schema;
   void [_a, _b, _c, _d, _e, _f];
   const out: JsonSchema = { ...rest };
+  // Structured-output modes ignore these constraints, so state them in the description the model reads.
+  const limits = [
+    schema.maxLength !== undefined && `at most ${schema.maxLength} characters (aim for about ${Math.floor(schema.maxLength * 0.7)})`,
+    schema.minLength !== undefined && `at least ${schema.minLength} characters`,
+    schema.maxItems !== undefined && `at most ${schema.maxItems} items`,
+    schema.minItems !== undefined && `at least ${schema.minItems} items`,
+    schema.minimum !== undefined && `minimum ${schema.minimum}`,
+    schema.maximum !== undefined && `maximum ${schema.maximum}`,
+  ].filter(Boolean);
+  if (limits.length) out.description = [schema.description, `Limit: ${limits.join(", ")}.`].filter(Boolean).join(" ");
   if (schema.properties) out.properties = Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, wireSchema(v)]));
   if (schema.items) out.items = wireSchema(schema.items);
   if (schema.anyOf) out.anyOf = schema.anyOf.map(wireSchema);
