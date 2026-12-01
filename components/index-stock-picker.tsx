@@ -60,7 +60,7 @@ export function IndexStockPicker({ onChange, disabled, field = "rounded-lg borde
     setReported(key);
     const where = `${indexLabel(index)}${industry ? ` · ${industry}` : ""}`;
     const members = all ? shown : chosen;
-    const sym = !all && chosen.length === 1 ? chosen[0].symbol : null;
+    const sym = chosen.length === 1 ? chosen[0].symbol : null; // one stock = full single-stock analysis
     const label = all ? `all ${shown.length} stocks of ${where}` : !chosen.length ? `no stocks ticked in ${where}` : sym ?? `${chosen.length} stocks of ${where}: ${chosen.map((m) => m.symbol).join(", ")}`;
     queueMicrotask(() => onChange({ index, industry, symbol: sym, members, all, label, touchedAt }));
   }

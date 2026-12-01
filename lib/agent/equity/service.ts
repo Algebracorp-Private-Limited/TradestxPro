@@ -415,7 +415,7 @@ export async function startEquityScan(userId: number, opts: { scheduled: boolean
   // Hand-picked stocks always get scored; a whole index passed as symbols (prefilter) goes through the filter.
   if (!opts.prefilter) for (const s of opts.symbols ?? []) pick.add(s.toUpperCase());
   for (const s of cfg.scan.stocks) if (sel.includes(s)) pick.add(s);
-  const syms = [...pick].slice(0, 100);
+  const syms = [...pick].slice(0, 600); // a whole NIFTY 500 hand-picked selection fits
   const [bars, nifty] = await Promise.all([barsFor(syms), dailyBars(sql, NIFTY, 300)]);
   const meta = await sql<{ symbol: string; name: string; industry: string | null }[]>`
     SELECT DISTINCT ON (symbol) symbol, name, industry FROM index_constituents WHERE symbol IN ${sql(syms.length ? syms : ["-"])} ORDER BY symbol, (index_key = 'NIFTY 500') DESC`;
