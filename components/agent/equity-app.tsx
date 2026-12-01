@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { EquityScanRow, EquitySettings, EquityUniverse, StockAnalysis, StockHolding } from "@/lib/agent/equity/service";
 import { InstrumentSearch } from "@/components/instrument-search";
-import { IndexStockPicker } from "@/components/index-stock-picker";
+import { IndexStockPicker, type PickerSelection } from "@/components/index-stock-picker";
 import { BROAD_INDICES, SECTORAL_INDICES, indexLabel } from "@/lib/index-groups";
 import { api, post, fmt, tone, minsAgo, Badge, Card, Lv, Conviction, input, btn, primary } from "./ui";
 import { rupee } from "./trade-math";
@@ -30,6 +30,7 @@ export function EquityAgentApp() {
   const [loadErr, setLoadErr] = useState("");
   const [pick, setPick] = useState<{ symbol: string; n: number } | null>(null);
   const [prefill, setPrefill] = useState<Prefill | null>(null);
+  const [scanned, setScanned] = useState<{ at: number; rows: EquityScanRow[] } | null>(null);
   const load = useCallback(() => api<View>("/api/agent/equity").then((v) => { setView(v); setLoadErr(""); }).catch((e) => setLoadErr((e as Error).message)), []);
   useEffect(() => {
     load();
@@ -60,21 +61,35 @@ export function EquityAgentApp() {
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t ? "border-accent text-soft" : "border-transparent text-muted hover:text-soft"}`}>{label}</button>
         ))}
       </nav>
-      <div hidden={tab !== "analyse"}><AnalyseTab view={view} pick={pick} onBought={(p) => { setPrefill(p); setTab("holdings"); }} /></div>
+      <div hidden={tab !== "analyse"}><AnalyseTab view={view} pick={pick} onBought={(p) => { setPrefill(p); setTab("holdings"); }} onScanned={(rows) => { setScanned({ at: Date.now(), rows }); load(); setTab("scan"); }} /></div>
       <div hidden={tab !== "holdings"}><HoldingsTab view={view} reload={load} prefill={prefill} onAnalyse={analyse} /></div>
-      <div hidden={tab !== "scan"}>{view && <ScanTab view={view} reload={load} onSaved={(s) => setView({ ...view, ...s })} onAnalyse={analyse} />}</div>
+      <div hidden={tab !== "scan"}>{view && <ScanTab view={view} incoming={scanned} reload={load} onSaved={(s) => setView({ ...view, ...s })} onAnalyse={analyse} />}</div>
       <div hidden={tab !== "learn"}><EquityGuide /></div>
     </div>
   );
 }
 
 // ================================================================== Analyse
-function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbol: string; n: number } | null; onBought: (p: Prefill) => void }) {
+function AnalyseTab({ view, pick, onBought, onScanned }: { view: View | null; pick: { symbol: string; n: number } | null; onBought: (p: Prefill) => void; onScanned: (rows: EquityScanRow[]) => void }) {
   const [useClaude, setUseClaude] = useState(true);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [a, setA] = useState<StockAnalysis | null>(null);
   const [sector, setSector] = useState("");
+  const [sel, setSel] = useState<PickerSelection | null>(null);
+  // Searching a stock analyses it at once; the index picker waits for the Analyse button.
+  const scanAll = async (s: PickerSelection) => {
+    setBusy(s.label);
+    setErr("");
+    try {
+      const r = await post<{ rows: EquityScanRow[] }>("/api/agent/equity/scan", { action: "run", symbols: s.members.map((m) => m.symbol), prefilter: true });
+      onScanned(r.rows);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
 
   const run = useCallback(async (symbol: string, fresh = false, claude = useClaude) => {
     setBusy(symbol);
@@ -98,7 +113,13 @@ function AnalyseTab({ view, pick, onBought }: { view: View | null; pick: { symbo
           <InstrumentSearch placeholder="Search any NSE stock, e.g. RELIANCE, then press Analyse" onPick={(r) => run(r.symbol)} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={useClaude} onChange={(e) => setUseClaude(e.target.checked)} />Claude reads the latest results &amp; news</label>
         </div>
-        <IndexStockPicker current={a?.symbol ?? null} disabled={Boolean(busy)} field={input} onPick={(sym) => run(sym)} />
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1"><IndexStockPicker disabled={Boolean(busy)} field={input} onChange={setSel} /></div>
+          <button className={primary} disabled={!sel || Boolean(busy) || (!sel.symbol && !sel.members.length)} onClick={() => sel && (sel.symbol ? run(sel.symbol) : scanAll(sel))}>
+            {sel && !sel.symbol ? `Scan all ${sel.members.length}` : "Analyse"}
+          </button>
+        </div>
+        {sel && !sel.symbol && <p className="text-xs text-muted">“Scan all” filters {sel.label} to stocks in a long-term uptrend with enough liquidity, scores them, and has Claude review the top {view?.settings.scan.maxClaude ?? 3} BUY setups (if enabled). Results open in Scan &amp; alerts.</p>}
         <details className="text-sm">
           <summary className="cursor-pointer text-xs text-muted">…or browse a NIFTY 500 industry</summary>
           <select aria-label="NIFTY 500 industry" className={`${input} mt-2 w-auto`} value={sector} onChange={(e) => setSector(e.target.value)}>
@@ -416,13 +437,19 @@ function HoldingCard({ h, act, onAnalyse }: { h: StockHolding; act: (fn: () => P
 }
 
 // ================================================================== Scan & alerts
-function ScanTab({ view, reload, onSaved, onAnalyse }: { view: View; reload: () => void; onSaved: (v: Partial<View>) => void; onAnalyse: (s: string) => void }) {
+function ScanTab({ view, incoming, reload, onSaved, onAnalyse }: { view: View; incoming: { at: number; rows: EquityScanRow[] } | null; reload: () => void; onSaved: (v: Partial<View>) => void; onAnalyse: (s: string) => void }) {
   const [cfg, setCfg] = useState<EquitySettings>(view.settings);
   const [stocks, setStocks] = useState(view.settings.scan.stocks.join(", "));
   const [pauseDate, setPauseDate] = useState("");
   const [msg, setMsg] = useState("");
   // Results of a manual scan, until the stored scan (with Claude's reviews) is newer than it.
   const [local, setLocal] = useState<{ at: number; rows: EquityScanRow[] } | null>(null);
+  // A scan started from the Analyse tab ("Scan all") arrives here.
+  const [seenIncoming, setSeenIncoming] = useState(incoming);
+  if (incoming !== seenIncoming) {
+    setSeenIncoming(incoming);
+    setLocal(incoming);
+  }
   const [busy, setBusy] = useState(false);
   // Sync from the server only when the saved values change (the 60 s refresh returns a new object each time).
   const savedKey = JSON.stringify(view.settings);

@@ -401,7 +401,7 @@ export async function runStockMonitor(userId: number) {
 
 // ------------------------------------------------------------------ daily scan
 /** Phase 1 (fast, no Claude): prefilter on the screener snapshot, then the full engine on the survivors. */
-export async function startEquityScan(userId: number, opts: { scheduled: boolean; send: boolean; symbols?: string[] }): Promise<EquityJob> {
+export async function startEquityScan(userId: number, opts: { scheduled: boolean; send: boolean; symbols?: string[]; prefilter?: boolean }): Promise<EquityJob> {
   const { cfg } = await getEquity(userId);
   const sel = opts.symbols?.length ? opts.symbols.map((s) => s.toUpperCase()) : await resolveEquitySelection(cfg.scan);
   if (!sel.length) throw new Error("Nothing selected to scan: pick indices, sectors or stocks first.");
@@ -412,7 +412,8 @@ export async function startEquityScan(userId: number, opts: { scheduled: boolean
      WHERE symbol IN ${sql(sel)} AND close > ema200 AND ema50 > ema200 AND close * avg_vol20 >= 20000000
      ORDER BY ret60 DESC NULLS LAST LIMIT 80`;
   const pick = new Set(snap.map((r) => r.symbol));
-  for (const s of opts.symbols ?? []) pick.add(s.toUpperCase());
+  // Hand-picked stocks always get scored; a whole index passed as symbols (prefilter) goes through the filter.
+  if (!opts.prefilter) for (const s of opts.symbols ?? []) pick.add(s.toUpperCase());
   for (const s of cfg.scan.stocks) if (sel.includes(s)) pick.add(s);
   const syms = [...pick].slice(0, 100);
   const [bars, nifty] = await Promise.all([barsFor(syms), dailyBars(sql, NIFTY, 300)]);
