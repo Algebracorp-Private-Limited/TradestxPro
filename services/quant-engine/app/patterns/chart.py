@@ -306,7 +306,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
     # ---- breakout and retest of a prior swing high (resistance → support) or low
     for s in ever:
         lvl, bull = s.price, s.kind == "H"
-        inv = lvl * (1 - tol) if bull else lvl * (1 + tol)
+        retest_fail = lvl * (1 - tol) if bull else lvl * (1 + tol)
         end = min(n, s.confirmed_at + 1 + FOLLOW_BARS)
         j = s.confirmed_at + 1
         while j < end and ("breakout and retest", s.bar) not in seen:
@@ -317,7 +317,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
             # the breakout failed; a later breakout is then a new attempt, not a retest of this one.
             nxt = j + 1
             for r in range(j + 1, min(n, j + 20)):
-                if (bull and c[r] < inv) or (not bull and c[r] > inv):
+                if (bull and c[r] < retest_fail) or (not bull and c[r] > retest_fail):
                     nxt = r + 1
                     break
                 touched = lo[r] <= lvl * (1 + tol) if bull else h[r] >= lvl * (1 - tol)
@@ -336,7 +336,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                             ],
                             "formation": {"startBar": s.bar, "endBar": r, "bars": r - s.bar},
                             "confirmationLevel": lvl,
-                            "invalidationLevel": inv,
+                            "invalidationLevel": retest_fail,
                             "target": None,
                             "targetMethod": "none: the retest is an entry location, not a measured pattern",
                             "status": "confirmed",
