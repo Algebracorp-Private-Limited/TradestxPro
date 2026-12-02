@@ -555,7 +555,7 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
       await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
       // Calls, puts and strategies at the conviction threshold: their own message(s), split on line
       // boundaries so an HTML tag is never cut (a cut tag makes Telegram reject the whole message).
-      if (freshIdeas.length || !settings.scan.quiet) {
+      if (freshIdeas.length || !quietSkip) { // manual scans always get their ideas
         let ok = true;
         for (const part of chunkLines(ideasDigest(withIdeas))) ok = (await sendTelegram(part)).ok && ok;
         if (ok) for (const k of shown) ideasSent[k] = now.getTime(); // only what the digest showed
