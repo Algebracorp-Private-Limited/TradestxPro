@@ -165,3 +165,13 @@ test("TypeScript fallback follows the engine's implied-volatility rules, and sha
   assert.equal(r.shadow?.agreed, false);
   assert.ok(logs.some((l) => l.event === "shadow_mismatch"));
 });
+
+test("TypeScript fallback: implied volatility over the engine's whole interval, and a benchmark is required where the engine requires one", () => {
+  const base = { underlying: 100, strike: 100, days: 365, r: 0, q: 0, right: "CE" as const };
+  const at = (sigma: number) => bsPrice({ S: 100, K: 100, T: 1, r: 0, q: 0, sigma, right: "CE" });
+  for (const sigma of [6, 0.00001, 0.2]) {
+    const iv = localOption({ ...base, premium: at(sigma) }).impliedVol as number;
+    assert.ok(Math.abs(iv - sigma) < 1e-9 * Math.max(1, sigma), `IV ${sigma}: got ${iv}`);
+  }
+  assert.throws(() => localIndicator("beta", { length: 3 }, { close: [100, 101, 99, 103, 105, 100, 108, 109] } as never), /needs the 'benchmark' column/);
+});
