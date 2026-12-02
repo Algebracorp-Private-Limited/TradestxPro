@@ -3897,7 +3897,7 @@
    "phase": "Phase 4H/4.1",
    "module": "Security",
    "requirement": "Dependency vulnerability scanning in CI",
-   "status": "NOT_STARTED",
+   "status": "TESTED",
    "sourceFiles": [
     ".github/workflows/xchart-ci.yml"
    ],
@@ -3911,14 +3911,19 @@
    ],
    "missingTests": "",
    "financialValidation": "NOT_APPLICABLE",
-   "productionVerification": "No npm audit / dependency scan job",
+   "productionVerification": "CI job on this branch; production dependencies upgraded only after merge and deploy",
    "priority": "P2",
    "correctiveAction": "Assess and fix in 4.1M",
    "acceptanceCriteria": "No material vulnerability; findings documented with severity",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.6: npm audit --audit-level=high added to the quality CI job (pip-audit --strict already ran for the engine). The first audit found Next.js 16.1.6 critical advisories and high advisories in postcss and sharp (production) plus development-only advisories; the lockfile upgrade (Next 16.4.6, postcss 8.5.23, sharp 0.35.6) leaves 0 vulnerabilities, with build, 359 unit tests and browser tests passing. SECURITY_ASSESSMENT.md."
+   ],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "4.1A.1.6": "Scan in CI; fixes pending merge and deploy."
+   }
   },
   {
    "id": "SEC-006",
@@ -4128,34 +4133,36 @@
    "phase": "Phase 4.1",
    "module": "Acceptance",
    "requirement": "End-to-end user journeys (30 listed in §43) tested in normal, empty, unavailable, stale, unauthorized and provider-failure scenarios",
-   "status": "NOT_STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
    "existingTests": [
-    "CI browser jobs cover the SDK only"
+    "CI browser jobs cover the SDK",
+    "tests/app-browser.test.ts (CI, Chromium, Firefox, WebKit): public pages, XChart demo, signed-out redirects"
    ],
-   "missingTests": "App-level Playwright journey suite in Chromium, Firefox, WebKit",
+   "missingTests": "The §43 journeys against a seeded database (signed-in, empty, unavailable, stale, provider-failure states)",
    "financialValidation": "NOT_APPLICABLE",
    "productionVerification": "NOT_VERIFIED",
    "priority": "P0",
    "correctiveAction": "Build journey suite against a seeded scratch database",
    "acceptanceCriteria": "The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states",
    "evidence": [
-    "4.1A.1.1 reconciliation: CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository."
+    "4.1A.1.1 reconciliation: CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository.",
+    "4.1A.1.6: first app-level browser suite in CI, in Chromium, Firefox and WebKit, against the production build (next start): public pages render with no script errors, the XChart demo paints, and protected pages redirect signed-out visitors to /login without showing protected content. This is a start; the seeded-database journeys are still missing, so the status stays NOT_STARTED → IN_PROGRESS."
    ],
    "milestone": "4.1N",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
     "previousFinalStatus": "NOT_STARTED",
-    "sourceEvidence": "CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository.",
-    "testEvidence": "None in CI for app pages.",
+    "sourceEvidence": "CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository. Update 4.1A.1.6: tests/app-browser.test.ts now runs in CI in Chromium, Firefox and WebKit against the production build (public pages, XChart demo, signed-out redirects).",
+    "testEvidence": "4.1A.1.6: tests/app-browser.test.ts (CI matrix of three engines). No seeded-database journeys yet.",
     "deploymentEvidence": "Not applicable.",
     "financialValidationEvidence": "Not applicable.",
     "remainingBlockers": [
-     "App-level journey suite not written"
+     "Signed-in §43 journeys against a seeded database not written"
     ],
     "ownerActions": [],
     "revisedAcceptanceCriteria": "The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states"
@@ -4718,24 +4725,34 @@
    "phase": "Phase 4.1A.1",
    "module": "Readiness",
    "requirement": "Readiness dashboard: Python engine, indicator validation, market data, AI acceptance, security/compliance — measured, not static",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/readiness-quant.ts",
+    "lib/readiness.ts",
+    "app/(terminal)/admin/readiness/page.tsx"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
-   "existingTests": [],
-   "missingTests": "All",
+   "existingTests": [
+    "tests/readiness-quant.test.ts",
+    "tests/readiness.test.ts"
+   ],
+   "missingTests": "Production observation of the live engine probe (engine not deployed)",
    "financialValidation": "NOT_VALIDATED",
-   "productionVerification": "Not started",
+   "productionVerification": "Not deployed; engine not hosted (owner decision)",
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.6: new 'Analytics engines' group on the readiness dashboard, all measured, none static. (1) Indicator cross-engine validation and (2) derivatives validation, read from the CI-generated validation.json summaries committed with the deployment; they turn degraded on any failure. (3) A live probe of the quant engine: readiness, version, round-trip latency (degraded at 1.5 s or more), router mode. (4) A live check that the engine refuses an unauthenticated request; it turns blocked if that request succeeds. When the engine is not configured, the dashboard says so and names the owner decision. Market data, AI acceptance and security/compliance groups already existed (4.1A)."
+   ],
    "milestone": "4.1A.1.6",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.6": "Implemented and tested; production pending deploy and the hosting decision."
    }
   },
   {
@@ -4743,24 +4760,34 @@
    "phase": "Phase 4.1A.1",
    "module": "Performance",
    "requirement": "Quant engine and scan benchmarks (1k–100k candles; 50–500+ instruments) and infrastructure cost model",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/benchmarks/run.py",
+    "scripts/quant/bench-ts.ts",
+    "docs/project/QUANT_ENGINE_BENCHMARKS.md",
+    "docs/project/INFRASTRUCTURE_COST_MODEL.md"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
-   "existingTests": [],
-   "missingTests": "All",
+   "existingTests": [
+    "Benchmarks are reported, not asserted (runner speeds vary)"
+   ],
+   "missingTests": "Measurements on the chosen host after deployment",
    "financialValidation": "NOT_VALIDATED",
-   "productionVerification": "Not started",
+   "productionVerification": "Development container only (4 vCPU Xeon 2.1 GHz); not on a production host",
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.6: measured 1k/10k/100k bars for 12 NumPy indicators, the HTTP API in-process, scans of 50 and 500 instruments (5.4 s through the batch API vs about 35 ms in-process TypeScript, so scan indicators stay in TypeScript), options (5,000 contracts with IV in about 0.2 s), patterns, GARCH and VaR; process memory about 91 MB per worker. Cost model with sourced prices (Cloud Run, Fly.io, Render; checked 2026-12-02): recommendation Cloud Run scale-to-zero in Singapore, expected $0 a month at the planning load. Nothing provisioned."
+   ],
    "milestone": "4.1A.1.6",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.6": "Measured and documented; host decision with the owner."
    }
   }
  ],

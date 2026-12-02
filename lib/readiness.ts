@@ -19,6 +19,7 @@ import { providerStatus } from "./intelligence/ai-providers/config.ts";
 import { lastCompletedSession } from "./intelligence/core/freshness.ts";
 import { TradingCalendar } from "./xchart-sdk/calendar/index.ts";
 import { FLAGS, isEnabled, type Flag } from "./flags.ts";
+import { engineChecks, validationChecks } from "./readiness-quant.ts";
 
 type Sql = postgres.Sql;
 type Env = Record<string, string | undefined>;
@@ -26,7 +27,7 @@ type Env = Record<string, string | undefined>;
 export type ReadinessStatus = "operational" | "degraded" | "unavailable" | "not-configured" | "blocked";
 export type ReadinessCheck = {
   id: string;
-  group: "Platform" | "Scheduling" | "Market data" | "AI" | "Intelligence" | "Security and compliance";
+  group: "Platform" | "Scheduling" | "Market data" | "AI" | "Intelligence" | "Analytics engines" | "Security and compliance";
   name: string;
   status: ReadinessStatus;
   detail: string;
@@ -76,6 +77,8 @@ export type ReadinessOptions = {
   now?: Date;
   /** Number of NSE indices whose constituent files the app knows (CONSTITUENT_FILES). */
   constituentIndexCount?: number;
+  /** Injected fetch for the quant-engine probe (tests). */
+  fetch?: typeof fetch;
 };
 
 /** Runs every check. Individual failures become an "unavailable" check instead of failing the dashboard. */
@@ -271,6 +274,12 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
 
   // ---------------- Security and compliance ----------------
   const flags = (Object.keys(FLAGS) as Flag[]).map((f) => `${f} ${isEnabled(f, env) ? "on" : "off"}`).join(", ");
+  // ---------------- Analytics engines (4.1A.1.6) ----------------
+  for (const c of validationChecks()) add(c);
+  await guard("quant-engine", "Analytics engines", "Python quant engine", async () => {
+    for (const c of await engineChecks(env, o.fetch, now)) add(c);
+  });
+
   add({ id: "flags", group: "Security and compliance", name: "Feature flags", status: "operational", detail: `${flags}. LIVE_EXECUTION cannot be enabled in this release.`, lastVerified: nowIso });
   const regulated = (["ACTIONABLE_RECOMMENDATIONS", "PERSONALIZED_RECOMMENDATIONS"] as Flag[]).filter((f) => isEnabled(f, env));
   add({ id: "regulatory", group: "Security and compliance", name: "Regulatory review (SEBI RA/IA, data redistribution)", status: "blocked", detail: regulated.length ? `${regulated.join(" and ")} enabled while the regulatory review is outstanding. Acceptable only while the site is private to the owner.` : "Regulated features are off; review outstanding before any public activation.", action: "Qualified legal/compliance review before public access (docs/intelligence/regulatory.md)." });

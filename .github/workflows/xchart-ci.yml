@@ -2,6 +2,8 @@
 # Required checks (configure in branch protection, by job name):
 #   - "XChart CI / quality"   (typecheck, lint, unit tests, production build)
 #   - "XChart CI / browser (chromium)", "browser (firefox)", "browser (webkit)"
+#   - "XChart CI / app browser (chromium)", "app browser (firefox)", "app browser (webkit)"
+#     (the production site in each engine: public pages, XChart demo, protected-page redirects)
 #     (mandatory Playwright canvas tests in each engine)
 #   - "XChart CI / package"   (npm pack + install into sample projects: Node ESM/CJS, TypeScript,
 #     plain ES modules with a module worker, Vue 3, Next.js SSR build with the React bindings)
@@ -56,6 +58,8 @@ jobs:
           cache: npm
       - name: Install dependencies (lockfile)
         run: npm ci
+      - name: Dependency audit (npm; fails on high or critical advisories in any dependency)
+        run: npm audit --audit-level=high
       - name: TypeScript
         run: npm run typecheck
       - name: ESLint
@@ -72,6 +76,39 @@ jobs:
           if grep -E "^not ok" unit-tests.tap; then exit 1; fi
       - name: Production build
         run: npm run build
+
+  app-browser:
+    # App-level browser tests (4.1A.1.6): the production build served by `next start`, without a
+    # database. Public pages render without script errors in every engine, the XChart demo paints,
+    # and protected pages redirect signed-out visitors to /login.
+    name: app browser (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+      - name: Install dependencies (lockfile, pins playwright@1.63.0)
+        run: npm ci
+      - name: Install ${{ matrix.browser }} and system dependencies
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Production build
+        run: npx next build
+      - name: Start the app and run the browser tests (fail instead of skipping)
+        env:
+          APP_BASE_URL: http://localhost:3000
+          APP_REQUIRE_BROWSER: "1"
+          XCHART_BROWSER: ${{ matrix.browser }}
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null localhost:3000/ && break; sleep 1; done
+          node --test --experimental-strip-types --no-warnings --test-reporter=spec tests/app-browser.test.ts || { tail -60 next.log; exit 1; }
 
   browser:
     name: browser (${{ matrix.browser }})

@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { engineChecks, validationChecks } from "../lib/readiness-quant.ts";
+
+const env = { QUANT_ENGINE_URL: "https://qe.example.test", QUANT_ENGINE_TOKEN: "tok", QUANT_ENGINE_MODE: "shadow" };
+function fetchWith(answer: (url: string, auth: string | undefined) => { status: number; json: unknown } | Error) {
+  return (async (url: string, init: RequestInit) => {
+    const r = answer(url, (init.headers as Record<string, string>).Authorization);
+    if (r instanceof Error) throw r;
+    return new Response(JSON.stringify(r.json), { status: r.status });
+  }) as unknown as typeof fetch;
+}
+
+test("validation checks read the committed CI summaries", () => {
+  const [ind, der] = validationChecks();
+  assert.equal(ind.status, "operational");
+  assert.match(ind.detail, /121 of 121 indicators match/);
+  assert.equal(der.status, "operational");
+  const bad = validationChecks({ datasets: ["a"], indicators: { x: { status: "mismatch" } } }, { cases: 1, allPass: false, firstOrder: { p: { pass: false } }, secondOrder: {}, impliedVol: {}, typescript: {}, garch: [], smile: { pass: true } });
+  assert.deepEqual(bad.map((c) => c.status), ["degraded", "degraded"]);
+});
+
+test("engine not configured: one not-configured check, no network", async () => {
+  let called = false;
+  const c = await engineChecks({}, (async () => { called = true; return new Response("{}"); }) as unknown as typeof fetch);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].status, "not-configured");
+  assert.equal(called, false);
+});
+
+test("engine configured: live readiness probe and the unauthenticated request must be refused", async () => {
+  const ready = { status: "ready", engine: "python-numpy", engineVersion: "0.2.0", libraries: {}, indicators: 121, limits: {} };
+  const good = await engineChecks(env, fetchWith((url, auth) => (url.endsWith("/v1/indicators") && auth === "Bearer " ? { status: 401, json: { error: { code: "unauthorized", message: "no" } } } : { status: 200, json: ready })));
+  assert.deepEqual(good.map((c) => [c.id, c.status]), [["quant-engine", "operational"], ["quant-engine-auth", "operational"]]);
+  assert.match(good[0].detail, /121 indicators; round trip \d+ ms\. Router mode: shadow/);
+  const open = await engineChecks(env, fetchWith(() => ({ status: 200, json: ready })));
+  assert.equal(open.find((c) => c.id === "quant-engine-auth")?.status, "blocked", "an engine that answers without a token is a blocker");
+  const down = await engineChecks(env, fetchWith(() => new TypeError("connect ECONNREFUSED")));
+  assert.equal(down[0].status, "unavailable");
+  const wrongToken = await engineChecks(env, fetchWith(() => ({ status: 401, json: { error: { code: "unauthorized", message: "bad token" } } })));
+  assert.match(wrongToken[0].action ?? "", /does not match/);
+});
