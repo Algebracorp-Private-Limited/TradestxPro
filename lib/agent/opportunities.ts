@@ -241,3 +241,17 @@ export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; str
 export function sendableIdeas<T extends { error?: string | null; ideas?: unknown; style: Style }>(rows: T[], pastCutoff: boolean): T[] {
   return rows.filter((r) => !r.error && r.ideas && !(pastCutoff && r.style === "intraday"));
 }
+
+type IdeaRow = { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } };
+/** Stable identities of a row's ideas: the contract (right, strike, expiry) and each strategy's structure and strikes. */
+export function ideaKeys(r: IdeaRow): string[] {
+  const out: string[] = [];
+  const c = r.ideas?.contract;
+  if (c) out.push(`${c.symbol}|${c.style}|${c.right}${c.strike}@${c.expiry}`);
+  for (const x of r.ideas?.strategies ?? []) out.push(`${x.symbol}|${x.style}|${x.id}@${x.expiry}:${x.legs.map((l) => `${l.side}${l.right}${l.strike}`).join(",")}`);
+  return out;
+}
+/** Rows with at least one idea not already sent within the repeat window (the same cooldown as signals). */
+export function newIdeaRows<T extends IdeaRow>(rows: T[], sentIdeas: Record<string, number>, nowMs: number, repeatMs: number): T[] {
+  return rows.filter((r) => ideaKeys(r).some((k) => !(nowMs - (sentIdeas[k] ?? -Infinity) < repeatMs)));
+}

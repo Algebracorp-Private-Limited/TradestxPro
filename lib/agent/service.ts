@@ -8,7 +8,7 @@ import { istDate, istHm } from "./payoff.ts";
 import type { TradeMath } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrategies, type ClaudeMonitor, type ClaudeReco, type ClaudeStrategyReview, type LlmError } from "./llm";
-import { chunkLines, contractIdea, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
+import { chunkLines, contractIdea, ideaKeys, newIdeaRows, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
@@ -541,14 +541,23 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
     .filter((r) => r.conviction >= tg.minConviction && (r.style === "intraday" ? tg.newIntraday && !pastCutoff : tg.newPositional))
     .sort((a, b) => b.conviction - a.conviction);
   const sent = { ...(settings.state.sent ?? {}) };
+  const repeatMs = settings.scan.repeatMin * 60_000;
+  const ideasSent = Object.fromEntries(Object.entries(settings.state.ideasSent ?? {}).filter(([, at]) => now.getTime() - at < Math.max(repeatMs, 86_400_000)));
   if (job.send && telegramConfigured() && !frozen) {
-    // Quiet mode skips scheduled digests with nothing new; conviction-80 ideas (contracts or strategies) count.
+    // Quiet mode skips scheduled digests with nothing new. Conviction-80 ideas (contracts or strategies)
+    // count as new only when not already sent within the repeat window, like signals.
     const withIdeas = sendableIdeas(rows, pastCutoff);
-    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length && !withIdeas.length)) {
+    const freshIdeas = newIdeaRows(withIdeas, ideasSent, now.getTime(), repeatMs);
+    const quietSkip = settings.scan.quiet && job.scheduled;
+    if (tg.digest && !(quietSkip && !wanted.length && !freshIdeas.length)) {
       await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
       // Calls, puts and strategies at the conviction threshold: their own message(s), split on line
       // boundaries so an HTML tag is never cut (a cut tag makes Telegram reject the whole message).
-      if (withIdeas.length || !settings.scan.quiet) for (const part of chunkLines(ideasDigest(withIdeas))) await sendTelegram(part);
+      if (freshIdeas.length || !settings.scan.quiet) {
+        let ok = true;
+        for (const part of chunkLines(ideasDigest(withIdeas))) ok = (await sendTelegram(part)).ok && ok;
+        if (ok) for (const r of withIdeas) for (const k of ideaKeys(r)) ideasSent[k] = now.getTime();
+      }
     }
     // A signal counts as sent (muted for repeatMin) only once its message was delivered.
     for (const r of wanted) {
@@ -557,7 +566,7 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
     }
   }
   const publicRows = rows.map(publicRow);
-  await store.patchState(userId, { sent, lastSpots: spots, scanJob: null, lastScanResult: { at: Date.now(), scheduled: job.scheduled, total: job.total, rows: publicRows } });
+  await store.patchState(userId, { sent, ideasSent, lastSpots: spots, scanJob: null, lastScanResult: { at: Date.now(), scheduled: job.scheduled, total: job.total, rows: publicRows } });
 }
 
 async function digest(userId: number, rows: ScanRow[], settings: store.AgentSettings, late: boolean, now: Date) {

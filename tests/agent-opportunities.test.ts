@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bsGreeks, bsPrice } from "../lib/options/bs.ts";
 import type { AgentChain, AgentLeg } from "../lib/agent/engine.ts";
 import { tradeMath } from "../lib/agent/payoff.ts";
-import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, sendableIdeas, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
+import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, ideaKeys, newIdeaRows, sendableIdeas, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
 import type { Provenance } from "../lib/intelligence/core/types.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -105,4 +105,17 @@ test("past the intraday cutoff, intraday ideas are no longer sent; positional on
   ];
   assert.deepEqual(sendableIdeas(rows, false).map((r) => r.symbol), ["A", "B"]);
   assert.deepEqual(sendableIdeas(rows, true).map((r) => r.symbol), ["B"]);
+});
+
+test("an idea already sent within the repeat window is not new (quiet mode stays quiet)", () => {
+  const contract = { symbol: "NIFTY", style: "positional", right: "CE", strike: 24000, expiry: "2026-12-29" } as never;
+  const strat = { symbol: "NIFTY", style: "positional", id: "bull-call-spread", expiry: "2026-12-29", legs: [{ side: "BUY", right: "CE", strike: 24000 }, { side: "SELL", right: "CE", strike: 24500 }] } as never;
+  const row = { ideas: { contract, strategies: [strat] } };
+  const keys = ideaKeys(row);
+  assert.equal(keys.length, 2);
+  const now = 1_000_000_000, hour = 3_600_000;
+  assert.equal(newIdeaRows([row], {}, now, hour).length, 1, "never sent: new");
+  assert.equal(newIdeaRows([row], Object.fromEntries(keys.map((k) => [k, now - 10 * 60_000])), now, hour).length, 0, "both sent 10 min ago: not new");
+  assert.equal(newIdeaRows([row], { [keys[0]]: now - 10 * 60_000 }, now, hour).length, 1, "the strategy was never sent: new");
+  assert.equal(newIdeaRows([row], Object.fromEntries(keys.map((k) => [k, now - 2 * hour])), now, hour).length, 1, "outside the window: new again");
 });
