@@ -2435,7 +2435,8 @@
    "evidence": [
     "lib/intelligence/market-data/capabilities.ts",
     "Production queries 2026-11-30",
-    "4.1A.1.1 reconciliation: Unchanged: IV rank/percentile cannot be computed without stored history (see DATA-003)."
+    "4.1A.1.1 reconciliation: Unchanged: IV rank/percentile cannot be computed without stored history (see DATA-003).",
+    "4.1A.1.4: analytics for smile, skew, 25Δ RR/BF and term structure (with calendar/butterfly arbitrage checks) exist at POST /v1/options/surface; still blocked on historical option-chain data for IV rank/percentile and history"
    ],
    "milestone": "4.1E",
    "blockingDependencies": [
@@ -3062,7 +3063,9 @@
    "priority": "P1",
    "correctiveAction": "Validate each distinct structure against an independent reference implementation",
    "acceptanceCriteria": "All distinct structures validated; margin shown or marked unvalidated",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.4: Python payoff engine (exact breakevens, bounded/unbounded max profit/loss with the price floor at zero, net Greeks, risk-neutral probability of profit) at POST /v1/options/payoff; app integration in 4.1A.1.5"
+   ],
    "milestone": "4.1J",
    "blockingDependencies": [
     "DATA-006 for margin"
@@ -3094,7 +3097,9 @@
    "priority": "P1",
    "correctiveAction": "Add futures history (DATA-004); margin (DATA-006)",
    "acceptanceCriteria": "Validated basis/carry on real data; history-based rollover",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.4: Python futures analytics (fair value with yield or discrete dividends, basis, simple and continuous carry, implied dividend yield, roll spread and carry, rollover %) at POST /v1/futures/analytics; simple carry matches lib/intelligence/futures/analyze.ts"
+   ],
    "milestone": "4.1H",
    "blockingDependencies": [
     "DATA-004",
@@ -3684,7 +3689,9 @@
    "priority": "P0",
    "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
    "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.4: derivatives validation layer added (validation/derivatives.py, CI): options vs QuantLib, app TypeScript pricing vs Python, GARCH vs arch, smile recovery; payoff, futures and VaR unit-tested against closed forms"
+   ],
    "milestone": "4.1J",
    "blockingDependencies": [],
    "finalStatus": "IN_PROGRESS"
@@ -4584,24 +4591,40 @@
    "phase": "Phase 4.1A.1",
    "module": "Derivatives",
    "requirement": "Options engine: BSM, Black-76, IV, first- and second-order Greeks, skew/smile/term structure, documented conventions; validated against an independent library",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
-   "apiEndpoints": [],
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/derivatives/options.py",
+    "services/quant-engine/app/derivatives/surface.py",
+    "lib/options/bs.ts",
+    "lib/intelligence/options/pricing.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/options/price",
+    "POST /v1/options/surface",
+    "POST /v1/options/payoff"
+   ],
    "databaseDependencies": [],
    "externalDependencies": [],
-   "existingTests": [],
+   "existingTests": [
+    "services/quant-engine/tests/test_derivatives.py",
+    "services/quant-engine/validation/derivatives.py (CI --check)",
+    "tests/options.test.ts"
+   ],
    "missingTests": "All",
    "financialValidation": "NOT_VALIDATED",
-   "productionVerification": "Not started",
+   "productionVerification": "Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.4: BSM and Black-76 price, first- and second-order Greeks (vanna, volga, charm, speed, zomma, color, veta), IV (Brent) validated against QuantLib 1.44 on 1,920 cases (first order ≤1e-9 scaled, second order ≤1e-5 relative); smile, 25Δ RR/BF, skew slope, term structure and arbitrage checks; the app's TypeScript pricing agrees to ~1e-15 after its normal-CDF defect was fixed"
+   ],
    "milestone": "4.1A.1.4",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.4": "Engine and validation done; app integration (calculation router) in 4.1A.1.5."
    }
   },
   {

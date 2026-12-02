@@ -10,6 +10,15 @@ test("normal CDF", () => {
   near(cdf(-1), 0.158655, 1e-5);
 });
 
+test("normal CDF is double precision (validated against QuantLib, Phase 4.1A.1.4)", () => {
+  // Reference values from the error function (Python math.erfc), exact to double precision.
+  near(cdf(1.959963984540054), 0.975, 1e-15);
+  near(cdf(-1), 0.15865525393145707, 1e-15);
+  near(cdf(-8), 6.220960574271819e-16, 1e-20); // the old Abramowitz–Stegun approximation was off by ~1e-7 here
+  near(cdf(3.5), 0.9997673709209645, 1e-15);
+  for (const x of [-6, -2.5, -0.3, 0.7, 2.2, 5]) near(cdf(x) + cdf(-x), 1, 1e-15);
+});
+
 test("Black-Scholes matches the textbook example (Hull: S=42, K=40, r=10%, σ=20%, T=0.5)", () => {
   const base = { S: 42, K: 40, T: 0.5, r: 0.1, sigma: 0.2 };
   near(bsPrice({ ...base, right: "CE" }), 4.76, 0.01);

@@ -6,8 +6,8 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 |---|---|---|---|
 | 4.1A.1.1 | Audit reconciliation and defect verification | Merged | #27 |
 | 4.1A.1.2 | Python quant engine foundation and library evaluation | Merged | #28 |
-| 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Ready for review | this PR |
-| 4.1A.1.4 | Options, futures, volatility and risk analytics | Not started | — |
+| 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Merged | #29 |
+| 4.1A.1.4 | Options, futures, volatility and risk analytics | Ready for review | this PR |
 | 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Not started | — |
 | 4.1A.1.6 | Readiness dashboard, benchmarks, cost model, security, acceptance | Not started | — |
 
@@ -89,3 +89,46 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 **Not in this package:**
 - Statistical tests (ADF, KPSS, cointegration), which need statsmodels: next tranche.
 - App integration: 4.1A.1.5.
+
+## 4.1A.1.4: derivatives, volatility and risk
+
+**Options**
+- Black-Scholes-Merton (on the spot, with dividend yield) and Black-76 (on the futures price).
+- First-order Greeks, and second-order Greeks: vanna, volga, charm, speed, zomma, color, veta.
+- Implied volatility, solved with Brent's method.
+- Put-call parity and no-arbitrage bounds.
+
+**Volatility surface** (built from an option chain)
+- Implied forward and smile.
+- ATM volatility, 25-delta risk reversal and butterfly, skew slope.
+- Term structure, with checks for butterfly and calendar arbitrage.
+
+**Futures**
+- Fair value, basis, carry (simple and continuous) and implied dividend yield.
+- Roll spread and carry, rollover %.
+
+**Strategy payoff**
+- Exact breakevens.
+- Maximum profit and loss, with unlimited cases flagged.
+- Net Greeks and probability of profit.
+
+**Risk and volatility models**
+- GARCH(1,1) with forecasts.
+- VaR and expected shortfall: historical, normal and Cornish-Fisher.
+
+**Validation**, in CI on every change (FINANCIAL_VALIDATION_REPORT.md §7). All checks pass:
+- **Options against QuantLib 1.44**, 1,920 cases: first-order values within 1e-9 scaled, second-order Greeks within 1e-5 relative.
+- **The app's TypeScript pricing** on the same grid.
+- **GARCH against `arch`** on simulated series.
+- **Smile recovery** from a synthetic chain.
+
+**Defect found in the app and fixed:** the normal CDF in `lib/options/bs.ts` was a 1.5e-7-accuracy approximation, and implied volatility stopped at 1e-6.
+- Before the fix, the app's prices, implied volatilities and Greeks differed by up to about 3e-7, enough to fail the validation. The money effect was small: about ₹0.004 per unit at Nifty 24,000.
+- The function now has double precision, and the app agrees with QuantLib to about 1e-15.
+
+QuantLib and `arch` are test-only dependencies and are not in the runtime image. Their licences are BSD-3 and NCSA.
+
+**Not in this package:**
+- App integration (calculation router, Options and Equity Agent reconciliation): 4.1A.1.5.
+- IV rank and percentile, which need historical option-chain data (DATA-005, blocked).
+- American options, which NSE doesn't list.

@@ -1,6 +1,6 @@
 # Technical indicator inventory
 
-Generated 2026-12-01 from the unified registry (`services/quant-engine/app/indicators/registry.py`, specification `catalog.json` exported from the XChart SDK); do not edit by hand.
+Generated 2026-12-02 from the unified registry (`services/quant-engine/app/indicators/registry.py`, specification `catalog.json` exported from the XChart SDK); do not edit by hand.
 
 **Counting rule.** One row per mathematically distinct indicator. Parameter variants (RSI 9 vs RSI 14), aliases and extra output series (MACD's signal and histogram) are not counted separately. Patterns are counted separately from indicators.
 
@@ -49,7 +49,7 @@ Generated 2026-12-01 from the unified registry (`services/quant-engine/app/indic
 | `roc` | Rate of Change | Momentum | close | length=12 [1–500] | roc | 12 | ROC = 100·(x − x[n])/x[n]. | — | cross-validated |
 | `rsi` | Relative Strength Index | Momentum | close | length=14 [1–500], ob=70 [50–100], os=30 [0–50] | rsi | 14 | RSI = 100 − 100/(1 + RMA(up,n)/RMA(down,n)), Wilder smoothing. | — | cross-validated |
 | `rvgi` | Relative Vigor Index | Momentum | open, high, low, close | length=10 [1–500] | rvi, signal | 12 | num = (co + 2co[1] + 2co[2] + co[3])/6, co = C − O; den likewise with H − L; RVI = Σnum/Σden (n); Signal = (RVI + 2RVI[1] + 2RVI[2] + RVI[3])/6. | — | cross-validated |
-| `stc` | Schaff Trend Cycle | Momentum | close | fast=23 [1–500], slow=50 [1–500], cycle=10 [1–500], factor=0.5 [0.01–1] | stc | 87 (data-dependent) | MACD = EMA(f) − EMA(s); F1 = stoch(MACD, c), PF = PF[1] + f·(F1 − PF[1]); F2 = stoch(PF, c); STC = STC[1] + f·(F2 − STC[1]). | stoch(v, c) = 100·(v − LL)/(HH − LL); when HH = LL the previous stochastic value is kept. PF and STC are seeded with their first stochastic value. | cross-validated |
+| `stc` | Schaff Trend Cycle | Momentum | close | fast=23 [1–500], slow=50 [1–500], cycle=10 [2–500], factor=0.5 [0.01–1] | stc | 87 (data-dependent) | MACD = EMA(f) − EMA(s); F1 = stoch(MACD, c), PF = PF[1] + f·(F1 − PF[1]); F2 = stoch(PF, c); STC = STC[1] + f·(F2 − STC[1]). | stoch(v, c) = 100·(v − LL)/(HH − LL); when HH = LL the previous stochastic value is kept. PF and STC are seeded with their first stochastic value. | cross-validated |
 | `stoch` | Stochastic | Momentum | high, low, close | k=14 [1–500], smooth=3 [1–500], d=3 [1–500] | k, d | 15 | %K raw = 100·(C − LL)/(HH − LL) (50 when HH = LL); %K = SMA(raw, smooth); %D = SMA(%K, d). | — | cross-validated |
 | `stochrsi` | Stochastic RSI | Momentum | close | rsi=14 [1–500], stoch=14 [1–500], k=3 [1–500], d=3 [1–500] | k, d | 29 | S = 100·(RSI − LL(RSI,m))/(HH(RSI,m) − LL(RSI,m)) (50 when the range is 0); %K = SMA(S,k); %D = SMA(%K,d). | — | cross-validated |
 | `tsi` | True Strength Index | Momentum | close | long=25 [1–500], short=13 [1–500], signal=13 [1–500] | tsi, signal | 37 | m = x − x[1]; TSI = 100·EMA(EMA(m,r),s)/EMA(EMA(\|m\|,r),s); Signal = EMA(TSI, k). | — | cross-validated |
@@ -119,13 +119,13 @@ Generated 2026-12-01 from the unified registry (`services/quant-engine/app/indic
 | `zlema` | Zero-Lag EMA | Trend | close | length=20 [1–500] | zlema | 28 | lag = ⌊(n−1)/2⌋; ZLEMA = EMA(x + (x − x[lag]), n). | — | cross-validated |
 | `atr` | Average True Range | Volatility | high, low, close | length=14 [1–500] | atr | 13 | ATR = RMA(TR, n), TR = max(H − L, \|H − C[1]\|, \|L − C[1]\|). | — | cross-validated |
 | `bb` | Bollinger Bands | Volatility | close | length=20 [1–500], mult=2 [0.1–10] | upper, mid, lower | 19 | Mid = SMA(x,n); Upper/Lower = Mid ± m·σ (population σ). | — | cross-validated |
-| `bbpb` | Bollinger %B | Volatility | close | length=20 [1–500], mult=2 [0.1–10] | pb | 19 | %B = (x − Lower)/(Upper − Lower) (NaN when the bands coincide). | — | cross-validated |
+| `bbpb` | Bollinger %B | Volatility | close | length=20 [2–500], mult=2 [0.1–10] | pb | 19 | %B = (x − Lower)/(Upper − Lower) (NaN when the bands coincide). | — | cross-validated |
 | `bbw` | Bollinger Bandwidth | Volatility | close | length=20 [1–500], mult=2 [0.1–10] | bbw | 19 | BBW = (Upper − Lower)/Middle, bands = SMA ± m·σ (population σ). | — | cross-validated |
 | `chaikinvol` | Chaikin Volatility | Volatility | high, low | ema=10 [1–500], roc=10 [1–500] | cv | 19 | E = EMA(H − L, n); CV = 100·(E − E[m])/E[m]. | — | cross-validated |
 | `chop` | Choppiness Index | Volatility | high, low, close | length=14 [2–500] | chop | 13 | CHOP = 100·log10(Σ TR / (HH − LL)) / log10(n) over n bars (TR of the first bar = H − L). | — | cross-validated |
 | `donchian` | Donchian Channels | Volatility | high, low | length=20 [1–500] | upper, mid, lower | 19 | Upper = HH(H,n); Lower = LL(L,n); Mid = (Upper + Lower)/2. | — | cross-validated |
 | `garmanklass` | Garman-Klass Volatility | Volatility | open, high, low, close | length=20 [1–500], periods=252 [1–1e+06] | vol | 19 | σ² = (1/n)·Σ[0.5·ln(H/L)² − (2 ln 2 − 1)·ln(C/O)²]; annualised. | Annualised as σ·√P·100, where P (periods per year) is a parameter: 252 for daily bars by default; set it for your bar size (e.g. 252·375 for NSE 1-minute bars). | cross-validated |
-| `hv` | Historical Volatility | Volatility | close | length=20 [1–500], periods=252 [1–1e+06] | hv | 20 | r = ln(C/C[1]); HV = sd(r, n; sample, n−1)·√P·100. | Annualised as σ·√P·100, where P (periods per year) is a parameter: 252 for daily bars by default; set it for your bar size (e.g. 252·375 for NSE 1-minute bars). | cross-validated |
+| `hv` | Historical Volatility | Volatility | close | length=20 [2–500], periods=252 [1–1e+06] | hv | 20 | r = ln(C/C[1]); HV = sd(r, n; sample, n−1)·√P·100. | Annualised as σ·√P·100, where P (periods per year) is a parameter: 252 for daily bars by default; set it for your bar size (e.g. 252·375 for NSE 1-minute bars). | cross-validated |
 | `keltner` | Keltner Channels | Volatility | high, low, close | length=20 [1–500], mult=2 [0.1–10], atr=10 [1–500] | upper, mid, lower | 19 | Mid = EMA(C,n); Upper/Lower = Mid ± m·ATR(atr) (Wilder). | — | cross-validated |
 | `massindex` | Mass Index | Volatility | high, low | ema=9 [1–500], length=25 [1–500] | mi | 40 | R = EMA(H − L, 9)/EMA(EMA(H − L, 9), 9); MI = Σ R over 25 bars. | — | cross-validated |
 | `natr` | Normalized ATR | Volatility | high, low, close | length=14 [1–500] | natr | 13 | NATR = 100·ATR(n)/C (Wilder ATR). | — | cross-validated |

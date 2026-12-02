@@ -256,6 +256,45 @@
     "title": "CandlestickRequest",
     "type": "object"
    },
+   "ChainRow": {
+    "additionalProperties": false,
+    "properties": {
+     "call": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Call"
+     },
+     "put": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Put"
+     },
+     "strike": {
+      "exclusiveMinimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     }
+    },
+    "required": [
+     "strike"
+    ],
+    "title": "ChainRow",
+    "type": "object"
+   },
    "ChartPatternRequest": {
     "additionalProperties": false,
     "properties": {
@@ -298,6 +337,172 @@
     "title": "ChartPatternRequest",
     "type": "object"
    },
+   "Expiry": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 3650.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "futures": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Futures"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ChainRow"
+      },
+      "maxItems": 500,
+      "minItems": 2,
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "days",
+     "rows"
+    ],
+    "title": "Expiry",
+    "type": "object"
+   },
+   "FuturesLeg": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 3650.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "oi": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oi"
+     },
+     "price": {
+      "exclusiveMinimum": 0.0,
+      "title": "Price",
+      "type": "number"
+     }
+    },
+    "required": [
+     "price",
+     "days"
+    ],
+    "title": "FuturesLeg",
+    "type": "object"
+   },
+   "FuturesRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "far": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FuturesLeg"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "near": {
+      "$ref": "#/components/schemas/FuturesLeg"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FuturesLeg"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "q": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": -0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Give r for fair value and mispricing",
+      "title": "R"
+     },
+     "spot": {
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     }
+    },
+    "required": [
+     "spot",
+     "near"
+    ],
+    "title": "FuturesRequest",
+    "type": "object"
+   },
+   "GarchRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "horizon": {
+      "default": 10,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "description": "Periodic returns as decimals, oldest first",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 20000,
+      "minItems": 100,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "GarchRequest",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -309,6 +514,219 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "OptionContract": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "description": "Calendar days to expiry",
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "model": {
+      "default": "bsm",
+      "enum": [
+       "bsm",
+       "black76"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "premium": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Market premium; implied volatility is solved from it",
+      "title": "Premium"
+     },
+     "q": {
+      "default": 0.0,
+      "description": "Continuous dividend yield (bsm only)",
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "right": {
+      "enum": [
+       "CE",
+       "PE"
+      ],
+      "title": "Right",
+      "type": "string"
+     },
+     "sigma": {
+      "anyOf": [
+       {
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Volatility; give this or premium",
+      "title": "Sigma"
+     },
+     "strike": {
+      "exclusiveMinimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     },
+     "underlying": {
+      "description": "Spot (bsm) or the futures price of the same expiry (black76)",
+      "exclusiveMinimum": 0.0,
+      "title": "Underlying",
+      "type": "number"
+     }
+    },
+    "required": [
+     "underlying",
+     "strike",
+     "days",
+     "right"
+    ],
+    "title": "OptionContract",
+    "type": "object"
+   },
+   "OptionsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "contracts": {
+      "items": {
+       "$ref": "#/components/schemas/OptionContract"
+      },
+      "maxItems": 5000,
+      "minItems": 1,
+      "title": "Contracts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "contracts"
+    ],
+    "title": "OptionsRequest",
+    "type": "object"
+   },
+   "PayoffLeg": {
+    "additionalProperties": false,
+    "properties": {
+     "entry": {
+      "description": "Premium per unit, or the futures entry price",
+      "minimum": 0.0,
+      "title": "Entry",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "CE",
+       "PE",
+       "FUT"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "qty": {
+      "description": "+ long / \u2212 short, in units of the underlying (lots \u00d7 lot size)",
+      "title": "Qty",
+      "type": "number"
+     },
+     "sigma": {
+      "anyOf": [
+       {
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sigma"
+     },
+     "strike": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind",
+     "qty",
+     "entry"
+    ],
+    "title": "PayoffLeg",
+    "type": "object"
+   },
+   "PayoffRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "legs": {
+      "items": {
+       "$ref": "#/components/schemas/PayoffLeg"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Legs",
+      "type": "array"
+     },
+     "points": {
+      "default": 401,
+      "maximum": 2001.0,
+      "minimum": 21.0,
+      "title": "Points",
+      "type": "integer"
+     },
+     "q": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "spot": {
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     }
+    },
+    "required": [
+     "legs",
+     "spot",
+     "days"
+    ],
+    "title": "PayoffRequest",
     "type": "object"
    },
    "Provenance": {
@@ -509,6 +927,38 @@
     "title": "Series",
     "type": "object"
    },
+   "SurfaceRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "expiries": {
+      "items": {
+       "$ref": "#/components/schemas/Expiry"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Expiries",
+      "type": "array"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "spot": {
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     }
+    },
+    "required": [
+     "spot",
+     "expiries"
+    ],
+    "title": "SurfaceRequest",
+    "type": "object"
+   },
    "ValidationError": {
     "properties": {
      "ctx": {
@@ -548,6 +998,39 @@
     ],
     "title": "ValidationError",
     "type": "object"
+   },
+   "VarRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "confidence": {
+      "default": 0.99,
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.5,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "horizon": {
+      "default": 1,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "returns": {
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 100000,
+      "minItems": 30,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "VarRequest",
+    "type": "object"
    }
   }
  },
@@ -557,6 +1040,49 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/v1/futures/analytics": {
+   "post": {
+    "operationId": "futures_analytics_v1_futures_analytics_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FuturesRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Futures Analytics V1 Futures Analytics Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Futures Analytics",
+    "tags": [
+     "derivatives"
+    ]
+   }
+  },
   "/v1/health": {
    "get": {
     "description": "Liveness: the process is up. No authentication, no details.",
@@ -685,6 +1211,136 @@
     "summary": "Calculate One",
     "tags": [
      "indicators"
+    ]
+   }
+  },
+  "/v1/options/payoff": {
+   "post": {
+    "operationId": "options_payoff_v1_options_payoff_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PayoffRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Options Payoff V1 Options Payoff Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Options Payoff",
+    "tags": [
+     "derivatives"
+    ]
+   }
+  },
+  "/v1/options/price": {
+   "post": {
+    "description": "Price, Greeks (first and second order) and implied volatility for European options.",
+    "operationId": "options_price_v1_options_price_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OptionsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Options Price V1 Options Price Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Options Price",
+    "tags": [
+     "derivatives"
+    ]
+   }
+  },
+  "/v1/options/surface": {
+   "post": {
+    "operationId": "options_surface_v1_options_surface_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SurfaceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Options Surface V1 Options Surface Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Options Surface",
+    "tags": [
+     "derivatives"
     ]
    }
   },
@@ -818,6 +1474,92 @@
     "summary": "Readiness",
     "tags": [
      "service"
+    ]
+   }
+  },
+  "/v1/risk/var": {
+   "post": {
+    "operationId": "risk_var_v1_risk_var_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VarRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Risk Var V1 Risk Var Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Risk Var",
+    "tags": [
+     "risk"
+    ]
+   }
+  },
+  "/v1/volatility/garch": {
+   "post": {
+    "operationId": "volatility_garch_v1_volatility_garch_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GarchRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Garch V1 Volatility Garch Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Garch",
+    "tags": [
+     "volatility"
     ]
    }
   }

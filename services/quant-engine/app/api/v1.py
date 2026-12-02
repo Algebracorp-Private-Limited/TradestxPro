@@ -12,6 +12,7 @@ from ..indicators.registry import REGISTRY, describe
 from ..indicators.service import ENGINE, ENGINE_VERSION, LIBRARIES, calculate
 from ..patterns import candlestick as candle
 from ..patterns import chart
+from ..schemas.derivatives import FuturesRequest, GarchRequest, OptionsRequest, PayoffRequest, SurfaceRequest, VarRequest
 from ..schemas.indicators import BatchRequest, BatchResponse, BatchResult, CalculateRequest, CalculateResponse
 from ..schemas.patterns import CandlestickRequest, ChartPatternRequest
 from .deps import authorized
@@ -152,3 +153,133 @@ def list_patterns() -> dict[str, Any]:
         "chart": {"count": len(chart.SUPPORTED), "patterns": chart.SUPPORTED},
         "note": "Pattern counts are reported separately from indicator counts.",
     }
+
+
+# ----------------------------------------------------------------------------- derivatives and risk
+DERIV_ENGINE = "python-derivatives"
+DERIV_VERSION = "0.1.0"
+
+
+def _prov(request: Request, **extra: Any) -> dict[str, Any]:
+    return {"engine": DERIV_ENGINE, "engineVersion": DERIV_VERSION, "library": LIBRARIES, "requestId": getattr(request.state, "request_id", None), **extra}
+
+
+@router.post("/options/price", tags=["derivatives"], dependencies=[Depends(authorized)])
+async def options_price(body: OptionsRequest, request: Request) -> dict[str, Any]:
+    """Price, Greeks (first and second order) and implied volatility for European options."""
+    from ..derivatives import options as opt
+
+    def run() -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for c in body.contracts:
+            base = opt.OptionInput(c.model, c.underlying, c.strike, c.days / 365.0, c.r, c.sigma or 0.0, c.right, c.q)
+            item: dict[str, Any] = {"input": c.model_dump()}
+            try:
+                sigma = c.sigma
+                if c.premium is not None:
+                    iv = opt.implied_vol(c.premium, base)
+                    item["impliedVol"] = iv
+                    if iv is None:
+                        lo, hi = opt.bounds(base)
+                        item["note"] = f"no implied volatility: premium outside ({lo:.6g}, {hi:.6g}) or no time value"
+                    sigma = sigma if sigma is not None else iv
+                if sigma is None:
+                    item["error"] = "give sigma, or a premium with time value"
+                else:
+                    i = opt.OptionInput(c.model, c.underlying, c.strike, c.days / 365.0, c.r, sigma, c.right, c.q)
+                    item.update({"sigma": sigma, "price": opt.price(i), "greeks": opt.greeks(i).as_dict(), "bounds": opt.bounds(i)})
+            except ValueError as e:
+                item["error"] = str(e)
+            out.append(item)
+        return out
+
+    res = await run_calc(run, request.app.state.settings.calc_timeout_s)
+    return {
+        "results": res,
+        "conventions": "T = days/365; theta per calendar day; vega, rho per 1 percentage point; vanna, volga, zomma per vol point; charm, color, veta per day passing; Black-76 delta/gamma w.r.t. the futures price.",
+        "provenance": _prov(request, validated="QuantLib 1.44 (see FINANCIAL_VALIDATION_REPORT.md)"),
+    }
+
+
+@router.post("/options/payoff", tags=["derivatives"], dependencies=[Depends(authorized)])
+async def options_payoff(body: PayoffRequest, request: Request) -> dict[str, Any]:
+    from ..derivatives import payoff as po
+
+    legs = [po.Leg(lg.kind, lg.qty, lg.entry, lg.strike, lg.sigma) for lg in body.legs]
+    for lg in legs:
+        if lg.kind != "FUT" and lg.strike <= 0:
+            raise BadRequest("option legs need a positive strike")
+
+    def run() -> dict[str, Any]:
+        try:
+            return po.analyze(legs, body.spot, body.days / 365.0, body.r, body.q, body.points)
+        except ValueError as e:
+            raise BadRequest(str(e)) from e
+
+    res = await run_calc(run, request.app.state.settings.calc_timeout_s)
+    return {"result": res, "provenance": _prov(request), "disclaimer": "Model payoff per unit of the underlying × quantity; excludes costs and taxes; not a recommendation."}
+
+
+@router.post("/options/surface", tags=["derivatives"], dependencies=[Depends(authorized)])
+async def options_surface(body: SurfaceRequest, request: Request) -> dict[str, Any]:
+    from ..derivatives import surface as sf
+
+    def run() -> dict[str, Any]:
+        smiles = []
+        for e in body.expiries:
+            try:
+                smiles.append({"days": e.days, **sf.smile([r.model_dump() for r in e.rows], e.days / 365.0, body.r, body.spot, e.futures)})
+            except ValueError as err:
+                smiles.append({"days": e.days, "t": e.days / 365.0, "error": str(err)})
+        return {"smiles": smiles, "termStructure": sf.term_structure([x for x in smiles if "error" not in x])}
+
+    res = await run_calc(run, request.app.state.settings.calc_timeout_s)
+    return {"result": res, "provenance": _prov(request)}
+
+
+@router.post("/futures/analytics", tags=["derivatives"], dependencies=[Depends(authorized)])
+def futures_analytics(body: FuturesRequest, request: Request) -> dict[str, Any]:
+    from ..derivatives import futures as fu
+
+    def leg(x: Any) -> fu.Contract | None:
+        return None if x is None else fu.Contract(x.price, x.days, x.oi)
+
+    near = leg(body.near)
+    assert near is not None
+    try:
+        res = fu.analyze(body.spot, near, body.r, body.q, leg(body.next), leg(body.far))
+    except ValueError as e:
+        raise BadRequest(str(e)) from e
+    return {"result": res, "provenance": _prov(request)}
+
+
+@router.post("/volatility/garch", tags=["volatility"], dependencies=[Depends(authorized)])
+async def volatility_garch(body: GarchRequest, request: Request) -> dict[str, Any]:
+    import numpy as np
+
+    from ..derivatives.volatility import garch11
+
+    def run() -> dict[str, Any]:
+        try:
+            return garch11(np.asarray(body.returns, dtype=float), body.horizon, body.periodsPerYear)
+        except ValueError as e:
+            raise BadRequest(str(e)) from e
+
+    res = await run_calc(run, request.app.state.settings.calc_timeout_s)
+    return {"result": res, "provenance": _prov(request, validated="arch (see FINANCIAL_VALIDATION_REPORT.md)")}
+
+
+@router.post("/risk/var", tags=["risk"], dependencies=[Depends(authorized)])
+async def risk_var(body: VarRequest, request: Request) -> dict[str, Any]:
+    import numpy as np
+
+    from ..derivatives.risk import var_es
+
+    def run() -> dict[str, Any]:
+        try:
+            return var_es(np.asarray(body.returns, dtype=float), body.confidence, body.horizon)
+        except ValueError as e:
+            raise BadRequest(str(e)) from e
+
+    res = await run_calc(run, request.app.state.settings.calc_timeout_s)
+    return {"result": res, "provenance": _prov(request)}

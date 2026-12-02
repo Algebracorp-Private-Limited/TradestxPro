@@ -21,8 +21,12 @@ export function black76Price(F: number, K: number, T: number, r: number, sigma: 
 export function black76Greeks(F: number, K: number, T: number, r: number, sigma: number, right: Right): Greeks {
   const df = Math.exp(-r * T);
   if (T <= 0 || sigma <= 0) {
+    // Expiry or zero volatility: the Greeks of the discounted intrinsic value df·max(0, ±(F − K)), with F
+    // held fixed (theta = r·price per year, rho = −T·price), matching the quant engine.
     const itm = right === "CE" ? F > K : F < K;
-    return { delta: itm ? (right === "CE" ? df : -df) : 0, gamma: 0, theta: 0, vega: 0, rho: 0 };
+    if (!itm) return { delta: 0, gamma: 0, theta: 0, vega: 0, rho: 0 };
+    const p = df * Math.abs(F - K);
+    return { delta: right === "CE" ? df : -df, gamma: 0, theta: T > 0 ? (r * p) / 365 : 0, vega: 0, rho: T > 0 ? (-T * p) / 100 : 0 };
   }
   const sq = Math.sqrt(T), st = sigma * sq;
   const d1 = (Math.log(F / K) + 0.5 * sigma * sigma * T) / st;
@@ -47,7 +51,7 @@ export function iv(premium: number, i: Omit<PriceInput, "sigma">): number {
   let lo = 1e-4, hi = 5;
   if (black76Price(i.underlying, i.K, i.T, i.r, hi, i.right) < premium) return NaN;
   if (black76Price(i.underlying, i.K, i.T, i.r, lo, i.right) > premium) return NaN;
-  for (let k = 0; k < 100 && hi - lo > 1e-7; k++) {
+  for (let k = 0; k < 100 && hi - lo > 1e-10; k++) {
     const mid = (lo + hi) / 2;
     if (black76Price(i.underlying, i.K, i.T, i.r, mid, i.right) > premium) hi = mid;
     else lo = mid;

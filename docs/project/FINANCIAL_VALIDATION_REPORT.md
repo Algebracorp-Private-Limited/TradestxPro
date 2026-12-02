@@ -1,6 +1,6 @@
-# Financial validation report: technical indicators (Phase 4.1A.1.3)
+# Financial validation report: technical indicators and derivatives (Phases 4.1A.1.3–4.1A.1.4)
 
-Generated 2026-12-01 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
+Generated 2026-12-02 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
 
 ## 1. Method
 
@@ -200,10 +200,98 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `zlema` | Trend | 10 | 3.15e-16 | match | — | null-diff |
 | `zscore` | Statistics | 10 | 3.02e-13 | match | — | match |
 
-## 7. Not yet validated (later packages)
+## 7. Derivatives: options, implied volatility, GARCH, smile (4.1A.1.4)
 
-- Option prices, implied volatility and Greeks against QuantLib (4.1A.1.4).
-- Strategy payoffs against an independent payoff calculation (4.1A.1.4).
-- Futures basis and carry (4.1A.1.4).
+Reproduce: `node --experimental-strip-types scripts/validation/run-ts-options.ts`, then `uv run python -m validation.derivatives --check` (both run in CI).
+
+**Engines compared**
+
+- **Python** (`app/derivatives`): closed-form BSM and Black-76 with the normal CDF from `math.erfc`; second-order Greeks in closed form; implied volatility by Brent's method; GARCH(1,1) by maximum likelihood.
+- **QuantLib 1.44**: `AnalyticEuropeanEngine` (BSM) and `BlackCalculator` (Black-76). For theta and rho in Black-76, and for every second-order Greek, the reference is a central difference of QuantLib's analytic values, with one Richardson extrapolation step.
+- **The app's TypeScript pricing**: `lib/options/bs.ts` and `lib/intelligence/options/pricing.ts`.
+- **`arch` 9**: GARCH(1,1) reference.
+
+**Grid:** 1920 cases.
+
+- BSM and Black-76; spot 100 and 24,000.
+- Strike from 0.7 to 1.3 × spot.
+- Expiry 1, 7, 30, 91, 365 and 730 days.
+- Volatility 5%, 20%, 60% and 150%.
+- r and q of (0, 0) and (6.5%, 1.2%); calls and puts.
+
+The app's TypeScript is also compared at zero volatility (2,400 cases in all). There both engines use the discounted forward intrinsic value and its delta, theta and rho.
+
+**How errors are scaled**
+
+- Prices and theta: divided by the underlying.
+- Delta: as is.
+- Gamma: multiplied by S.
+- Vega and rho: divided by S/100.
+- Implied volatility: in volatility points.
+- Second-order Greeks: relative error, counting values below 1e-4 of their natural scale as zero.
+
+| Check | Worst error | Tolerance | Result |
+|---|---|---|---|
+| black76.delta vs QuantLib | 2.9e-15 | 1e-09 | pass |
+| black76.gamma vs QuantLib | 2.1e-14 | 1e-09 | pass |
+| black76.price vs QuantLib | 2.8e-16 | 1e-09 | pass |
+| black76.rho (fd) vs QuantLib | 8.8e-11 | 1e-05 | pass |
+| black76.theta (fd) vs QuantLib | 9.5e-08 | 1e-05 | pass |
+| black76.vega vs QuantLib | 9.4e-16 | 1e-09 | pass |
+| bsm.delta vs QuantLib | 2.9e-14 | 1e-09 | pass |
+| bsm.gamma vs QuantLib | 1.1e-12 | 1e-09 | pass |
+| bsm.price vs QuantLib | 4.9e-16 | 1e-09 | pass |
+| bsm.rho vs QuantLib | 1.9e-15 | 1e-09 | pass |
+| bsm.theta vs QuantLib | 3.8e-14 | 1e-09 | pass |
+| bsm.vega vs QuantLib | 1.8e-15 | 1e-09 | pass |
+| charm vs QuantLib (relative) | 1.8e-07 | 1e-05 | pass |
+| color vs QuantLib (relative) | 1.5e-06 | 1e-05 | pass |
+| speed vs QuantLib (relative) | 1.6e-07 | 1e-05 | pass |
+| vanna vs QuantLib (relative) | 3.5e-08 | 1e-05 | pass |
+| veta vs QuantLib (relative) | 3.7e-07 | 1e-05 | pass |
+| volga vs QuantLib (relative) | 4.1e-09 | 1e-05 | pass |
+| zomma vs QuantLib (relative) | 1.3e-08 | 1e-05 | pass |
+| implied vol round trip (vol points) | 1.0e-10 | 1e-08 | pass |
+| implied vol round trip (price, vega ≈ 0) | 7.6e-17 | 1e-08 | pass |
+| app TypeScript delta vs Python | 2.2e-16 | 1e-09 | pass |
+| app TypeScript gamma vs Python | 4.4e-14 | 1e-09 | pass |
+| app TypeScript iv vs Python | 7.2e-11 | 1e-08 | pass |
+| app TypeScript price vs Python | 4.3e-16 | 1e-09 | pass |
+| app TypeScript rho vs Python | 4.7e-16 | 1e-09 | pass |
+| app TypeScript theta vs Python | 1.6e-15 | 1e-09 | pass |
+| app TypeScript vega vs Python | 1.8e-16 | 1e-09 | pass |
+| GARCH(1,1) vs arch, seed 7: log-likelihood, parameters, conditional vol (relative) | 6.7e-11, 6.9e-05, 2.6e-05 | 1e-04, 2e-03, 2e-03 | pass |
+| GARCH(1,1) vs arch, seed 8: log-likelihood, parameters, conditional vol (relative) | 1.4e-13, 3.6e-06, 1.4e-06 | 1e-04, 2e-03, 2e-03 | pass |
+| GARCH(1,1) vs arch, seed 9: log-likelihood, parameters, conditional vol (relative) | 1.0e-10, 6.7e-05, 2.6e-05 | 1e-04, 2e-03, 2e-03 | pass |
+| smile recovery from a synthetic chain: implied vols, implied forward | 4.4e-14, 1.5e-16 | 1e-06, 1e-12 | pass |
+
+Implied volatility was solved for 1688 cases. In the other 232, the option has no time value at double precision (deep in or out of the money, or very short expiry). There the volatility is not determined by the price, and the engine returns null instead of an arbitrary number.
+
+**Defect found and corrected in the app (TypeScript)**
+
+- The normal CDF in `lib/options/bs.ts` used the Abramowitz–Stegun 7.1.26 approximation, with absolute error up to 1.5e-7. That is a large relative error on cheap out-of-the-money options, and the implied-volatility bisection stopped at 1e-6 (1e-7 for Black-76). The CDF is now Hart's double-precision algorithm (West 2005). The bisections stop at 1e-10. The app's pricing now agrees with QuantLib and Python to about 1e-15. Before the fix, on this grid the app's prices differed by up to 1.5e-7 × the underlying, implied volatility by 2.9e-7, and delta, theta and rho by up to 2.7e-7, so none would have passed. In money terms this is small: about ₹0.004 per unit at Nifty 24,000.
+
+**Conventions (shared by all engines)**
+
+- T = calendar days / 365.
+- Theta per calendar day.
+- Vega and rho per 1 percentage point.
+- Black-76 delta and gamma are with respect to the futures price, and rho holds F fixed (−T·price).
+- Second-order Greeks are scaled the same way: vanna, volga and zomma per vol point; charm, color and veta per day passing.
+
+**Futures, payoff, VaR and smile analytics** are closed-form or arithmetic. They are checked by unit tests against hand-computed and textbook values (`tests/test_derivatives.py`):
+
+- Hull's BSM example.
+- Put-call parity and the Black-76/BSM identity.
+- Fair value with discrete dividends.
+- Breakevens, maximum profit and loss of spreads and straddles.
+- Probability of profit against N(d2).
+- Normal VaR and ES against their closed forms.
+- Calendar and butterfly arbitrage detection.
+
+## 8. Not yet validated (later packages)
+
 - The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.
 - Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.
+- American-style options are not modelled: NSE index and stock options are European.
+- Stationarity and cointegration tests (statsmodels) come in a later tranche.
