@@ -46,8 +46,11 @@ async function visit(browser: Any, path: string) {
   const errors: string[] = [];
   page.on("pageerror", (e: Error) => errors.push(`pageerror: ${e.message}`));
   // Scripts that fail to load leave a page rendered but inert, with no script error: report them.
+  // Requests the browser itself cancelled (prefetches abandoned when the page closes or navigates) are not failures.
   page.on("requestfailed", (r: Any) => {
-    if (["script", "stylesheet", "fetch", "xhr"].includes(r.resourceType())) errors.push(`requestfailed: ${r.url()} (${r.failure()?.errorText ?? "?"})`);
+    const why = r.failure()?.errorText ?? "?";
+    if (/ABORTED|cancel/i.test(why) || /[?&]_rsc=/.test(r.url())) return;
+    if (["script", "stylesheet", "fetch", "xhr"].includes(r.resourceType())) errors.push(`requestfailed: ${r.url()} (${why})`);
   });
   page.on("console", (m: Any) => {
     // Resource 404s for optional assets are reported by the response check, not here.
