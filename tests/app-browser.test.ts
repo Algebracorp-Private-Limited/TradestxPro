@@ -45,6 +45,10 @@ async function visit(browser: Any, path: string) {
   const page = await browser.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e: Error) => errors.push(`pageerror: ${e.message}`));
+  // Scripts that fail to load leave a page rendered but inert, with no script error: report them.
+  page.on("requestfailed", (r: Any) => {
+    if (["script", "stylesheet", "fetch", "xhr"].includes(r.resourceType())) errors.push(`requestfailed: ${r.url()} (${r.failure()?.errorText ?? "?"})`);
+  });
   page.on("console", (m: Any) => {
     // Resource 404s for optional assets are reported by the response check, not here.
     if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`);

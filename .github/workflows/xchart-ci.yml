@@ -98,12 +98,15 @@ jobs:
         run: npm ci
       - name: Install ${{ matrix.browser }} and system dependencies
         run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
-      - name: Production build
+      - name: Production build (served over http://localhost, so without upgrade-insecure-requests)
         run: npx next build
+        env:
+          CSP_LOCAL_HTTP_TEST: "1"
       - name: Start the app and run the browser tests (fail instead of skipping)
         env:
           APP_BASE_URL: http://localhost:3000
           APP_REQUIRE_BROWSER: "1"
+          CSP_LOCAL_HTTP_TEST: "1"
           XCHART_BROWSER: ${{ matrix.browser }}
         run: |
           npx next start -p 3000 > next.log 2>&1 &
