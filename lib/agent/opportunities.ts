@@ -235,3 +235,9 @@ export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; str
   return out;
 }
 
+
+/** Rows whose ideas may still be sent: intraday ideas are dropped once the intraday cutoff has passed
+ *  (a multi-batch scan can cross it after its early rows were analysed). */
+export function sendableIdeas<T extends { error?: string | null; ideas?: unknown; style: Style }>(rows: T[], pastCutoff: boolean): T[] {
+  return rows.filter((r) => !r.error && r.ideas && !(pastCutoff && r.style === "intraday"));
+}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bsGreeks, bsPrice } from "../lib/options/bs.ts";
 import type { AgentChain, AgentLeg } from "../lib/agent/engine.ts";
 import { tradeMath } from "../lib/agent/payoff.ts";
-import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
+import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, sendableIdeas, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
 import type { Provenance } from "../lib/intelligence/core/types.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -94,4 +94,15 @@ test("Telegram digest lists ideas by side and splits messages on line boundaries
   const parts = chunkLines(lines, 1000);
   assert.ok(parts.length > 1 && parts.every((p) => p.length <= 1000));
   assert.deepEqual(parts.join("\n").split("\n"), lines, "nothing lost or split");
+});
+
+test("past the intraday cutoff, intraday ideas are no longer sent; positional ones still are", () => {
+  const rows = [
+    { symbol: "A", style: "intraday" as const, ideas: { contract: null, strategies: [] } },
+    { symbol: "B", style: "positional" as const, ideas: { contract: null, strategies: [] } },
+    { symbol: "C", style: "positional" as const, error: "feed down", ideas: { contract: null, strategies: [] } },
+    { symbol: "D", style: "intraday" as const },
+  ];
+  assert.deepEqual(sendableIdeas(rows, false).map((r) => r.symbol), ["A", "B"]);
+  assert.deepEqual(sendableIdeas(rows, true).map((r) => r.symbol), ["B"]);
 });

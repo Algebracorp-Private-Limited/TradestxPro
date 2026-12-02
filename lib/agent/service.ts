@@ -8,7 +8,7 @@ import { istDate, istHm } from "./payoff.ts";
 import type { TradeMath } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrategies, type ClaudeMonitor, type ClaudeReco, type ClaudeStrategyReview, type LlmError } from "./llm";
-import { chunkLines, contractIdea, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
+import { chunkLines, contractIdea, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
@@ -543,7 +543,7 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
   const sent = { ...(settings.state.sent ?? {}) };
   if (job.send && telegramConfigured() && !frozen) {
     // Quiet mode skips scheduled digests with nothing new; conviction-80 ideas (contracts or strategies) count.
-    const withIdeas = rows.filter((r) => !r.error && r.ideas);
+    const withIdeas = sendableIdeas(rows, pastCutoff);
     if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length && !withIdeas.length)) {
       await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
       // Calls, puts and strategies at the conviction threshold: their own message(s), split on line
