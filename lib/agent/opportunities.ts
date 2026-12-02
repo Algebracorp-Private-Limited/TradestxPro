@@ -203,9 +203,26 @@ export function chunkLines(lines: string[], max = 3900): string[] {
 }
 
 /** Digest section: calls, puts and strategies at or above the conviction threshold, with Greeks in rupees. */
-export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } }[]): string[] {
+/** At most this many contracts and strategies per side go into the Telegram digest. */
+const DIGEST_PER_GROUP = 6;
+/** The ideas the digest shows: per side, the top contracts and the top strategies by conviction. */
+function digestSelection(rows: { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } }[]) {
   const contracts = rows.flatMap((r) => (r.ideas?.contract ? [r.ideas.contract] : [])).sort((a, b) => b.conviction - a.conviction);
   const strategies = rows.flatMap((r) => r.ideas?.strategies ?? []).sort((a, b) => b.conviction - a.conviction);
+  const pick = <T extends { side: "bullish" | "bearish" }>(xs: T[], side: "bullish" | "bearish") => xs.filter((x) => x.side === side).slice(0, DIGEST_PER_GROUP);
+  return {
+    contracts: [...pick(contracts, "bullish"), ...pick(contracts, "bearish")],
+    strategies: [...pick(strategies, "bullish"), ...pick(strategies, "bearish")],
+  };
+}
+/** Identities of the ideas the digest actually shows (only those count as sent). */
+export function digestIdeaKeys(rows: { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } }[]): string[] {
+  const sel = digestSelection(rows);
+  return [...sel.contracts.map(contractKey), ...sel.strategies.map(strategyKey)];
+}
+
+export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } }[]): string[] {
+  const { contracts, strategies } = digestSelection(rows);
   if (!contracts.length && !strategies.length) return [`🎯 <i>No call, put or strategy reached conviction ${IDEA_MIN_CONVICTION} in this scan.</i>`];
   const out = [`🎯 <b>Conviction ${IDEA_MIN_CONVICTION}+ ideas</b> <i>(strength of the setup, not a win probability)</i>`];
   const greekLine = (g: { situations: { label: string; pnl: number }[] } | null) =>
@@ -214,7 +231,7 @@ export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; str
     const cs = contracts.filter((c) => c.side === side);
     if (cs.length) {
       out.push(side === "bullish" ? "🟢 <b>Calls to buy</b>" : "🔴 <b>Puts to buy</b>");
-      for (const c of cs.slice(0, 6)) {
+      for (const c of cs) {
         out.push(`• <b>${esc(c.symbol)} ${c.strike} ${c.right}</b> ${esc(c.expiry)} · ${c.conviction} · ₹${f2(c.premium)} SL ${f2(c.stopLoss)} T1 ${f2(c.target1)}${c.maxLossPerLot ? ` · max loss ₹${c.maxLossPerLot.toLocaleString("en-IN")}/lot` : ""}`);
         const gl = greekLine(c.greekPnl);
         if (gl) out.push(gl);
@@ -223,7 +240,7 @@ export function ideasDigest(rows: { ideas?: { contract: ContractIdea | null; str
     const ss = strategies.filter((x) => x.side === side);
     if (ss.length) {
       out.push(side === "bullish" ? "🟢 <b>Bullish strategies</b>" : "🔴 <b>Bearish strategies</b>");
-      for (const x of ss.slice(0, 6)) {
+      for (const x of ss) {
         const legs = x.legs.map((l) => `${l.side === "BUY" ? "+" : "−"}${l.ratio > 1 ? `${l.ratio}×` : ""}${l.strike}${l.right}`).join(" ");
         out.push(`• <b>${esc(x.symbol)} ${esc(x.name)}</b> ${esc(x.expiry)} · ${x.conviction} · ${esc(legs)} · max profit ${x.maxProfit !== null ? `₹${x.maxProfit.toLocaleString("en-IN")}` : "unlimited"}, max loss ₹${Math.abs(x.maxLoss ?? 0).toLocaleString("en-IN")}${x.breakevens.length ? ` · BE ${x.breakevens.map(f2).join(", ")}` : ""}`);
         const gl = greekLine(x.greekPnl);
@@ -245,12 +262,11 @@ export function sendableIdeas<T extends { error?: string | null; ideas?: unknown
 type IdeaRow = { ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] } };
 /** Stable identities of a row's ideas: the contract (right, strike, expiry) and each strategy's structure and strikes. */
 export function ideaKeys(r: IdeaRow): string[] {
-  const out: string[] = [];
   const c = r.ideas?.contract;
-  if (c) out.push(`${c.symbol}|${c.style}|${c.right}${c.strike}@${c.expiry}`);
-  for (const x of r.ideas?.strategies ?? []) out.push(`${x.symbol}|${x.style}|${x.id}@${x.expiry}:${x.legs.map((l) => `${l.side}${l.right}${l.strike}`).join(",")}`);
-  return out;
+  return [...(c ? [contractKey(c)] : []), ...(r.ideas?.strategies ?? []).map(strategyKey)];
 }
+const contractKey = (c: ContractIdea) => `${c.symbol}|${c.style}|${c.right}${c.strike}@${c.expiry}`;
+const strategyKey = (x: StrategyIdea) => `${x.symbol}|${x.style}|${x.id}@${x.expiry}:${x.legs.map((l) => `${l.side}${l.right}${l.strike}`).join(",")}`;
 /** Rows with at least one idea not already sent within the repeat window (the same cooldown as signals). */
 export function newIdeaRows<T extends IdeaRow>(rows: T[], sentIdeas: Record<string, number>, nowMs: number, repeatMs: number): T[] {
   return rows.filter((r) => ideaKeys(r).some((k) => !(nowMs - (sentIdeas[k] ?? -Infinity) < repeatMs)));

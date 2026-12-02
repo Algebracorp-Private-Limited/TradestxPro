@@ -8,7 +8,7 @@ import { istDate, istHm } from "./payoff.ts";
 import type { TradeMath } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrategies, type ClaudeMonitor, type ClaudeReco, type ClaudeStrategyReview, type LlmError } from "./llm";
-import { chunkLines, contractIdea, ideaKeys, newIdeaRows, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
+import { chunkLines, contractIdea, digestIdeaKeys, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
@@ -547,7 +547,9 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
     // Quiet mode skips scheduled digests with nothing new. Conviction-80 ideas (contracts or strategies)
     // count as new only when not already sent within the repeat window, like signals.
     const withIdeas = sendableIdeas(rows, pastCutoff);
-    const freshIdeas = newIdeaRows(withIdeas, ideasSent, now.getTime(), repeatMs);
+    // Judged on what the digest would show, so an idea below the per-side cut can't keep waking quiet mode.
+    const shown = digestIdeaKeys(withIdeas);
+    const freshIdeas = shown.filter((k) => !(now.getTime() - (ideasSent[k] ?? -Infinity) < repeatMs));
     const quietSkip = settings.scan.quiet && job.scheduled;
     if (tg.digest && !(quietSkip && !wanted.length && !freshIdeas.length)) {
       await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
@@ -556,7 +558,7 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
       if (freshIdeas.length || !settings.scan.quiet) {
         let ok = true;
         for (const part of chunkLines(ideasDigest(withIdeas))) ok = (await sendTelegram(part)).ok && ok;
-        if (ok) for (const r of withIdeas) for (const k of ideaKeys(r)) ideasSent[k] = now.getTime();
+        if (ok) for (const k of shown) ideasSent[k] = now.getTime(); // only what the digest showed
       }
     }
     // A signal counts as sent (muted for repeatMin) only once its message was delivered.

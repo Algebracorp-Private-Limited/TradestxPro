@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bsGreeks, bsPrice } from "../lib/options/bs.ts";
 import type { AgentChain, AgentLeg } from "../lib/agent/engine.ts";
 import { tradeMath } from "../lib/agent/payoff.ts";
-import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, ideaKeys, newIdeaRows, sendableIdeas, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
+import { chunkLines, contractIdea, greekPnl, ideasDigest, IDEA_MIN_CONVICTION, digestIdeaKeys, ideaKeys, newIdeaRows, sendableIdeas, strategyConviction, strategyIdeas, withClaude } from "../lib/agent/opportunities.ts";
 import type { Provenance } from "../lib/intelligence/core/types.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -118,4 +118,13 @@ test("an idea already sent within the repeat window is not new (quiet mode stays
   assert.equal(newIdeaRows([row], Object.fromEntries(keys.map((k) => [k, now - 10 * 60_000])), now, hour).length, 0, "both sent 10 min ago: not new");
   assert.equal(newIdeaRows([row], { [keys[0]]: now - 10 * 60_000 }, now, hour).length, 1, "the strategy was never sent: new");
   assert.equal(newIdeaRows([row], Object.fromEntries(keys.map((k) => [k, now - 2 * hour])), now, hour).length, 1, "outside the window: new again");
+});
+
+test("only ideas the digest shows count as sent: at most 6 per side and kind, by conviction", () => {
+  const mk = (i: number) => ({ ideas: { contract: { symbol: `S${i}`, style: "positional", side: "bullish", right: "CE", strike: 100 + i, expiry: "2026-12-29", conviction: 80 + i } as never, strategies: [] } });
+  const rows = Array.from({ length: 8 }, (_, i) => mk(i));
+  const keys = digestIdeaKeys(rows);
+  assert.equal(keys.length, 6);
+  assert.ok(!keys.some((k) => k.startsWith("S0|") || k.startsWith("S1|")), "the two lowest-conviction calls were not shown");
+  assert.equal(ideasDigest(rows).filter((l) => l.startsWith("• ")).length, 6);
 });
