@@ -149,3 +149,19 @@ test("TypeScript fallback rejects a missing required column, as the engine does 
   assert.throws(() => localIndicator("atr", { length: 3 }, { close: [100, 101, 102, 103, 104, 105, 106, 107] } as never), /needs the 'high' column/);
   assert.throws(() => localIndicator("obv", {}, { close: [1, 2, 3, 4] } as never), /needs the 'volume' column/);
 });
+
+test("TypeScript fallback follows the engine's implied-volatility rules, and shadow mode flags one-sided results", async () => {
+  // Premium equal to the discounted intrinsic value: no time value, so no implied volatility (engine: None).
+  const intrinsic = { underlying: 100, strike: 90, days: 30, r: 0, q: 0, right: "CE" as const, premium: 10 };
+  const loc = localOption(intrinsic);
+  assert.equal(loc.impliedVol, null);
+  assert.ok(loc.error, "no sigma and no implied volatility: an error, not Greeks");
+  // A normal premium still solves.
+  assert.ok(Number.isFinite(localOption({ ...intrinsic, premium: 11 }).impliedVol as number));
+  // The engine priced a contract that TypeScript could not (or vice versa): a disagreement, not agreement.
+  const engine = { results: [{ input: intrinsic, impliedVol: 0.05, sigma: 0.05, price: 10, greeks: { delta: 1, gamma: 0, theta: 0, vega: 0, rho: 0 } }], conventions: "", provenance: {} };
+  const logs: Record<string, unknown>[] = [];
+  const r = await new CalcRouter(new QuantClient(cfg(fakeFetch(() => ({ status: 200, json: engine })).f)), "shadow", (e) => logs.push(e)).optionsPrice([intrinsic]);
+  assert.equal(r.shadow?.agreed, false);
+  assert.ok(logs.some((l) => l.event === "shadow_mismatch"));
+});

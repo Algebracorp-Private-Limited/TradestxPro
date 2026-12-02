@@ -130,6 +130,18 @@ export class CalcRouter {
 // ------------------------------------------------------------------ TypeScript implementations
 const SECOND_ORDER_NOTE = "second-order Greeks need the quant engine";
 
+/** The engine's rules for when an implied volatility exists (options.py implied_vol): a positive premium,
+ *  time left, strictly inside the no-arbitrage bounds, and reproducible by a volatility in [1e-6, 10]. */
+const IV_LOW = 1e-6, IV_HIGH = 10;
+function ivAvailable(premium: number, model: string, c: OptionContract, T: number, r: number, q: number, priceAt: (sig: number) => number): boolean {
+  if (!(Number.isFinite(premium) && premium > 0) || T <= 0) return false;
+  const carry = model === "black76" ? r : q;
+  const eq = Math.exp(-carry * T), er = Math.exp(-r * T), fwd = c.underlying * eq - c.strike * er;
+  const [lo, hi] = c.right === "CE" ? [Math.max(0, fwd), c.underlying * eq] : [Math.max(0, -fwd), c.strike * er];
+  if (premium <= lo || premium >= hi) return false;
+  return priceAt(IV_LOW) - premium <= 0 && priceAt(IV_HIGH) - premium >= 0;
+}
+
 export function localOption(c: OptionContract): OptionResult {
   const model = c.model ?? "bsm";
   const T = c.days / 365, r = c.r ?? 0.065, q = c.q ?? 0;
@@ -137,7 +149,10 @@ export function localOption(c: OptionContract): OptionResult {
   let sigma = c.sigma ?? null;
   const out: OptionResult = { input };
   if (c.premium != null) {
-    const v = model === "black76" ? black76Iv(c.premium, { model, underlying: c.underlying, K: c.strike, T, r, right: c.right }) : impliedVol(c.premium, { S: c.underlying, K: c.strike, T, r, q, right: c.right });
+    const priceAt = (sig: number) => (model === "black76" ? black76Price(c.underlying, c.strike, T, r, sig, c.right) : bsPrice({ S: c.underlying, K: c.strike, T, r, q, sigma: sig, right: c.right }));
+    const v = ivAvailable(c.premium, model, c, T, r, q, priceAt)
+      ? (model === "black76" ? black76Iv(c.premium, { model, underlying: c.underlying, K: c.strike, T, r, right: c.right }) : impliedVol(c.premium, { S: c.underlying, K: c.strike, T, r, q, right: c.right }))
+      : NaN;
     out.impliedVol = Number.isFinite(v) ? v : null;
     if (!Number.isFinite(v)) out.note = "no implied volatility: premium outside the no-arbitrage bounds or no time value";
     sigma = sigma ?? (Number.isFinite(v) ? v : null);
@@ -210,6 +225,14 @@ function compareOptions(a: OptionResult[], b: OptionResult[]) {
   let compared = 0, maxDiff = 0;
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
     const x = a[i], y = b[i], S = Number(x.input.underlying);
+    // One side priced (or found an implied volatility) and the other didn't: that is a disagreement.
+    const priced = (o: OptionResult) => o.price !== undefined && !!o.greeks;
+    const hasIv = (o: OptionResult) => o.impliedVol != null && Number.isFinite(o.impliedVol);
+    if (priced(x) !== priced(y) || hasIv(x) !== hasIv(y)) {
+      compared++;
+      maxDiff = Infinity;
+      continue;
+    }
     if (x.price === undefined || y.price === undefined || !x.greeks || !y.greeks) continue;
     const scaled: [number, number, number][] = [[x.price, y.price, S], [x.greeks.delta, y.greeks.delta, 1], [x.greeks.gamma, y.greeks.gamma, 1 / S], [x.greeks.theta, y.greeks.theta, S / 365], [x.greeks.vega, y.greeks.vega, S / 100], [x.greeks.rho, y.greeks.rho, S / 100]];
     for (const [u, v, sc] of scaled) {
