@@ -182,7 +182,13 @@ export function localIndicator(id: string, params: Record<string, number>, s: Se
   cols.close ??= cols.open ?? new Array(n).fill(NaN);
   // The engine's missing-data policy: drop bars missing a required value, calculate on the rest
   // (recursions continue across the gap) and return null on the dropped bars.
-  const required = (INDICATOR_INPUTS[id] ?? d.inputs).filter((c) => c !== "time" && cols[c]);
+  // A required column that wasn't supplied is an error, as in the engine: never substitute closes or zeros.
+  const needs = INDICATOR_INPUTS[id] ?? d.inputs;
+  for (const c of needs) {
+    const given = c === "time" ? s.time : (s as Record<string, unknown>)[c];
+    if (given == null) throw new QuantError(400, "invalid_request", `this indicator needs the '${c}' column`, null);
+  }
+  const required = needs.filter((c) => c !== "time" && cols[c]);
   const keep: number[] = [];
   for (let i = 0; i < n; i++) if (required.every((c) => Number.isFinite(cols[c]![i]))) keep.push(i);
   const pick = (a: number[] | undefined) => (a && keep.length !== n ? keep.map((i) => a[i]) : a);
