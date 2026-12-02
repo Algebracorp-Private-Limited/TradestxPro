@@ -1,0 +1,124 @@
+{
+ "tolerances": {
+  "analytic": 1e-09,
+  "fd": 1e-05,
+  "fd2_rel": 1e-05,
+  "iv": 1e-08,
+  "ts": 1e-09,
+  "ts_iv": 1e-08,
+  "garch_ll": 0.0001,
+  "garch_par": 0.002,
+  "smile": 1e-06
+ },
+ "cases": 1920,
+ "firstOrder": {
+  "black76.delta": {
+   "pass": true
+  },
+  "black76.gamma": {
+   "pass": true
+  },
+  "black76.price": {
+   "pass": true
+  },
+  "black76.rho (fd)": {
+   "pass": true
+  },
+  "black76.theta (fd)": {
+   "pass": true
+  },
+  "black76.vega": {
+   "pass": true
+  },
+  "bsm.delta": {
+   "pass": true
+  },
+  "bsm.gamma": {
+   "pass": true
+  },
+  "bsm.price": {
+   "pass": true
+  },
+  "bsm.rho": {
+   "pass": true
+  },
+  "bsm.theta": {
+   "pass": true
+  },
+  "bsm.vega": {
+   "pass": true
+  }
+ },
+ "secondOrder": {
+  "charm": {
+   "pass": true
+  },
+  "color": {
+   "pass": true
+  },
+  "speed": {
+   "pass": true
+  },
+  "vanna": {
+   "pass": true
+  },
+  "veta": {
+   "pass": true
+  },
+  "volga": {
+   "pass": true
+  },
+  "zomma": {
+   "pass": true
+  }
+ },
+ "impliedVol": {
+  "roundTripPrice": {
+   "pass": true
+  },
+  "roundTripVolPoints": {
+   "pass": true
+  }
+ },
+ "typescript": {
+  "delta": {
+   "pass": true
+  },
+  "gamma": {
+   "pass": true
+  },
+  "iv": {
+   "pass": true
+  },
+  "price": {
+   "pass": true
+  },
+  "rho": {
+   "pass": true
+  },
+  "theta": {
+   "pass": true
+  },
+  "vega": {
+   "pass": true
+  }
+ },
+ "garch": [
+  {
+   "seed": 7,
+   "pass": true
+  },
+  {
+   "seed": 8,
+   "pass": true
+  },
+  {
+   "seed": 9,
+   "pass": true
+  }
+ ],
+ "smile": {
+  "pass": true
+ },
+ "allPass": true
+}

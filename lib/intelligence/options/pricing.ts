@@ -47,7 +47,7 @@ export function iv(premium: number, i: Omit<PriceInput, "sigma">): number {
   let lo = 1e-4, hi = 5;
   if (black76Price(i.underlying, i.K, i.T, i.r, hi, i.right) < premium) return NaN;
   if (black76Price(i.underlying, i.K, i.T, i.r, lo, i.right) > premium) return NaN;
-  for (let k = 0; k < 100 && hi - lo > 1e-7; k++) {
+  for (let k = 0; k < 100 && hi - lo > 1e-10; k++) {
     const mid = (lo + hi) / 2;
     if (black76Price(i.underlying, i.K, i.T, i.r, mid, i.right) > premium) hi = mid;
     else lo = mid;

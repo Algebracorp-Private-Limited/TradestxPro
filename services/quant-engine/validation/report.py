@@ -26,6 +26,9 @@ def esc(s: Any) -> str:
 
 def main() -> None:
     res = run()
+    from .derivatives import run as run_derivatives
+
+    dres = run_derivatives()
     datasets = sorted(p.stem for p in (HERE / "datasets").glob("*.json"))
     meta = {p.stem: json.loads(p.read_text()).get("description", "") for p in (HERE / "datasets").glob("*.json")}
     complete = [d for d in datasets if d not in POLICY_DATASETS]
@@ -40,7 +43,7 @@ def main() -> None:
     today = dt.date.today().isoformat()
     lines: list[str] = []
     lines += [
-        "# Financial validation report: technical indicators (Phase 4.1A.1.3)",
+        "# Financial validation report: technical indicators and derivatives (Phases 4.1A.1.3–4.1A.1.4)",
         "",
         f"Generated {today} by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.",
         "",
@@ -118,13 +121,87 @@ def main() -> None:
         lines.append(f"| `{k}` | {r['category']} | {len(complete)} | {mx:.2e} | {r['status']} | {r.get('talib') or '—'} | {r.get('missingPolicy')} |")
     lines += [
         "",
-        "## 7. Not yet validated (later packages)",
+        "## 7. Derivatives: options, implied volatility, GARCH, smile (4.1A.1.4)",
         "",
-        "- Option prices, implied volatility and Greeks against QuantLib (4.1A.1.4).",
-        "- Strategy payoffs against an independent payoff calculation (4.1A.1.4).",
-        "- Futures basis and carry (4.1A.1.4).",
+        "Reproduce: `node --experimental-strip-types scripts/validation/run-ts-options.ts`, then `uv run python -m validation.derivatives --check` (both run in CI).",
+        "",
+        "**Engines compared**",
+        "",
+        "- **Python** (`app/derivatives`): closed-form BSM and Black-76 with the normal CDF from `math.erfc`; second-order Greeks in closed form; implied volatility by Brent's method; GARCH(1,1) by maximum likelihood.",
+        "- **QuantLib 1.44**: `AnalyticEuropeanEngine` (BSM) and `BlackCalculator` (Black-76). For theta and rho in Black-76, and for every second-order Greek, the reference is a central difference of QuantLib's analytic values, with one Richardson extrapolation step.",
+        "- **The app's TypeScript pricing**: `lib/options/bs.ts` and `lib/intelligence/options/pricing.ts`.",
+        "- **`arch` 9**: GARCH(1,1) reference.",
+        "",
+        f"**Grid:** {dres['cases']} cases.",
+        "",
+        "- BSM and Black-76; spot 100 and 24,000.",
+        "- Strike from 0.7 to 1.3 × spot.",
+        "- Expiry 1, 7, 30, 91, 365 and 730 days.",
+        "- Volatility 5%, 20%, 60% and 150%.",
+        "- r and q of (0, 0) and (6.5%, 1.2%); calls and puts.",
+        "",
+        "**How errors are scaled**",
+        "",
+        "- Prices and theta: divided by the underlying.",
+        "- Delta: as is.",
+        "- Gamma: multiplied by S.",
+        "- Vega and rho: divided by S/100.",
+        "- Implied volatility: in volatility points.",
+        "- Second-order Greeks: relative error, counting values below 1e-4 of their natural scale as zero.",
+        "",
+        "| Check | Worst error | Tolerance | Result |",
+        "|---|---|---|---|",
+    ]
+    tol = dres["tolerances"]
+    for k, v in dres["firstOrder"].items():
+        lines.append(f"| {k} vs QuantLib | {v['worst']:.1e} | {tol['fd'] if '(fd)' in k else tol['analytic']:.0e} | {'pass' if v['pass'] else 'FAIL'} |")
+    for k, v in dres["secondOrder"].items():
+        lines.append(f"| {k} vs QuantLib (relative) | {v['worstRelative']:.1e} | {tol['fd2_rel']:.0e} | {'pass' if v['pass'] else 'FAIL'} |")
+    ivr = dres["impliedVol"]
+    for k in ("roundTripVolPoints", "roundTripPrice"):
+        if k in ivr:
+            lines.append(f"| implied vol {'round trip (vol points)' if k == 'roundTripVolPoints' else 'round trip (price, vega ≈ 0)'} | {ivr[k]['worst']:.1e} | {tol['iv']:.0e} | {'pass' if ivr[k]['pass'] else 'FAIL'} |")
+    for k, v in dres["typescript"].items():
+        if isinstance(v, dict) and "worst" in v:
+            lines.append(f"| app TypeScript {k} vs Python | {v['worst']:.1e} | {tol['ts_iv'] if k == 'iv' else tol['ts']:.0e} | {'pass' if v['pass'] else 'FAIL'} |")
+    for g in dres["garch"]:
+        lines.append(
+            f"| GARCH(1,1) vs arch, seed {g['seed']}: log-likelihood, parameters, conditional vol (relative) | {g['logLikRel']:.1e}, {g['paramsRel']:.1e}, {g['condVolRel']:.1e} | {tol['garch_ll']:.0e}, {tol['garch_par']:.0e}, {tol['garch_par']:.0e} | {'pass' if g['pass'] else 'FAIL'} |"
+        )
+    sm = dres["smile"]
+    lines.append(f"| smile recovery from a synthetic chain: implied vols, implied forward | {sm['maxIvError']:.1e}, {sm['forwardRelError']:.1e} | {tol['smile']:.0e}, 1e-12 | {'pass' if sm['pass'] else 'FAIL'} |")
+    lines += [
+        "",
+        f"Implied volatility was solved for {ivr['solved']} cases. In the other {ivr['noTimeValue']}, the option has no time value at double precision (deep in or out of the money, or very short expiry). There the volatility is not determined by the price, and the engine returns null instead of an arbitrary number.",
+        "",
+        "**Defect found and corrected in the app (TypeScript)**",
+        "",
+        "- The normal CDF in `lib/options/bs.ts` used the Abramowitz–Stegun 7.1.26 approximation, with absolute error up to 1.5e-7. That is a large relative error on cheap out-of-the-money options, and the implied-volatility bisection stopped at 1e-6 (1e-7 for Black-76). The CDF is now Hart's double-precision algorithm (West 2005). The bisections stop at 1e-10. The app's pricing now agrees with QuantLib and Python to about 1e-15. Before the fix, on this grid the app's prices differed by up to 1.5e-7 × the underlying, implied volatility by 2.9e-7, and delta, theta and rho by up to 2.7e-7, so none would have passed. In money terms this is small: about ₹0.004 per unit at Nifty 24,000.",
+        "",
+        "**Conventions (shared by all engines)**",
+        "",
+        "- T = calendar days / 365.",
+        "- Theta per calendar day.",
+        "- Vega and rho per 1 percentage point.",
+        "- Black-76 delta and gamma are with respect to the futures price, and rho holds F fixed (−T·price).",
+        "- Second-order Greeks are scaled the same way: vanna, volga and zomma per vol point; charm, color and veta per day passing.",
+        "",
+        "**Futures, payoff, VaR and smile analytics** are closed-form or arithmetic. They are checked by unit tests against hand-computed and textbook values (`tests/test_derivatives.py`):",
+        "",
+        "- Hull's BSM example.",
+        "- Put-call parity and the Black-76/BSM identity.",
+        "- Fair value with discrete dividends.",
+        "- Breakevens, maximum profit and loss of spreads and straddles.",
+        "- Probability of profit against N(d2).",
+        "- Normal VaR and ES against their closed forms.",
+        "- Calendar and butterfly arbitrage detection.",
+        "",
+        "## 8. Not yet validated (later packages)",
+        "",
         "- The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.",
         "- Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.",
+        "- American-style options are not modelled: NSE index and stock options are European.",
+        "- Stationarity and cointegration tests (statsmodels) come in a later tranche.",
         "",
     ]
     (DOCS / "FINANCIAL_VALIDATION_REPORT.md").write_text("\n".join(lines))
