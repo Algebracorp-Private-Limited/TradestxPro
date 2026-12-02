@@ -175,3 +175,23 @@ def test_status_follow_up_is_bounded() -> None:
     assert res["method"]["followBars"] == FOLLOW_BARS
     st = {p["status"] for p in res["detections"] if p["pattern"] in ("double top", "double bottom")}
     assert "expired" in st and "forming" in st
+
+
+def test_failed_breakout_is_not_a_retest() -> None:
+    """Codex review: swing high 110, breakout close 112, then a close of 100 (below the 106.7 invalidation),
+    then a bar touching 109 and closing 112. The failed breakout must not be reported as a confirmed retest."""
+    from app.patterns.chart import detect
+
+    up = list(np.linspace(100, 110, 8)) + list(np.linspace(108, 100, 8)) + [101.0, 102.0, 103.0]
+    c = np.array([*up, 112.0, 100.0, 112.0])
+    h, lo = c + 0.3, c - 0.3
+    lo[-1] = 109.0
+    res = detect(h, lo, c, None, k=2, tolerance_pct=3, min_depth_pct=5, min_swing_pct=2)
+    br = [p for p in res["detections"] if p["pattern"] == "breakout and retest" and p["points"][0]["price"] == pytest.approx(110.3)]
+    assert br == [] or all(p["points"][1]["bar"] == len(c) - 1 for p in br), br
+    # Without the failure bar, the same retest is confirmed.
+    c2 = np.array([*up, 112.0, 111.0, 112.0])
+    h2, lo2 = c2 + 0.3, c2 - 0.3
+    lo2[-1] = 109.0
+    res2 = detect(h2, lo2, c2, None, k=2, tolerance_pct=3, min_depth_pct=5, min_swing_pct=2)
+    assert any(p["pattern"] == "breakout and retest" for p in res2["detections"]), res2["swings"]

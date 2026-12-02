@@ -305,37 +305,49 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
             )
     # ---- breakout and retest of a prior swing high (resistance → support) or low
     for s in ever:
-        lvl = s.price
-        for j in range(s.confirmed_at + 1, min(n, s.confirmed_at + 1 + FOLLOW_BARS)):
-            if (s.kind == "H" and c[j] > lvl) or (s.kind == "L" and c[j] < lvl):
-                for r in range(j + 1, min(n, j + 20)):
-                    touched = lo[r] <= lvl * (1 + tol) if s.kind == "H" else h[r] >= lvl * (1 - tol)
-                    held = c[r] > lvl if s.kind == "H" else c[r] < lvl
-                    if touched and held and ("breakout and retest", s.bar) not in seen:
-                        seen.add(("breakout and retest", s.bar))
-                        bull = s.kind == "H"
-                        found.append(
-                            {
-                                "pattern": "breakout and retest",
-                                "direction": "bullish" if bull else "bearish",
-                                "detectedAt": r,
-                                "points": [
-                                    {"bar": s.bar, "price": lvl, "type": "level"},
-                                    {"bar": j, "price": float(c[j]), "type": "breakout close"},
-                                    {"bar": r, "price": float(lo[r] if bull else h[r]), "type": "retest"},
-                                ],
-                                "formation": {"startBar": s.bar, "endBar": r, "bars": r - s.bar},
-                                "confirmationLevel": lvl,
-                                "invalidationLevel": lvl * (1 - tol) if bull else lvl * (1 + tol),
-                                "target": None,
-                                "targetMethod": "none: the retest is an entry location, not a measured pattern",
-                                "status": "confirmed",
-                                "statusBar": r,
-                                "volume": _vol(v, j, r),
-                            }
-                        )
-                        break
-                break
+        lvl, bull = s.price, s.kind == "H"
+        inv = lvl * (1 - tol) if bull else lvl * (1 + tol)
+        end = min(n, s.confirmed_at + 1 + FOLLOW_BARS)
+        j = s.confirmed_at + 1
+        while j < end and ("breakout and retest", s.bar) not in seen:
+            if not ((bull and c[j] > lvl) or (not bull and c[j] < lvl)):
+                j += 1
+                continue
+            # Breakout at j: look for a retest that holds. A close beyond the invalidation level first means
+            # the breakout failed; a later breakout is then a new attempt, not a retest of this one.
+            nxt = j + 1
+            for r in range(j + 1, min(n, j + 20)):
+                if (bull and c[r] < inv) or (not bull and c[r] > inv):
+                    nxt = r + 1
+                    break
+                touched = lo[r] <= lvl * (1 + tol) if bull else h[r] >= lvl * (1 - tol)
+                held = c[r] > lvl if bull else c[r] < lvl
+                if touched and held:
+                    seen.add(("breakout and retest", s.bar))
+                    found.append(
+                        {
+                            "pattern": "breakout and retest",
+                            "direction": "bullish" if bull else "bearish",
+                            "detectedAt": r,
+                            "points": [
+                                {"bar": s.bar, "price": lvl, "type": "level"},
+                                {"bar": j, "price": float(c[j]), "type": "breakout close"},
+                                {"bar": r, "price": float(lo[r] if bull else h[r]), "type": "retest"},
+                            ],
+                            "formation": {"startBar": s.bar, "endBar": r, "bars": r - s.bar},
+                            "confirmationLevel": lvl,
+                            "invalidationLevel": inv,
+                            "target": None,
+                            "targetMethod": "none: the retest is an entry location, not a measured pattern",
+                            "status": "confirmed",
+                            "statusBar": r,
+                            "volume": _vol(v, j, r),
+                        }
+                    )
+                    break
+            else:
+                break  # no retest within 20 bars and no failure: the breakout simply ran away
+            j = nxt
     found.sort(key=lambda x: (x["detectedAt"], x["pattern"]))
     counts: dict[str, int] = {}
     for f in found:
