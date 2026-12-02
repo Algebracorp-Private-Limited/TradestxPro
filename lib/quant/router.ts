@@ -171,12 +171,15 @@ export function localIndicator(id: string, params: Record<string, number>, s: Se
   const d = DEFS.get(id);
   if (!d) throw new QuantError(404, "not_found", `unknown indicator '${id}'`, null);
   const num = (a?: (number | null)[] | null) => (a ?? []).map((x) => (x === null || x === undefined ? NaN : x));
-  const n = s.close?.length ?? 0;
+  // Length from the first supplied column, as the engine's Series.length() does (close is optional for
+  // high/low- or volume-only indicators).
+  const n = [s.close, s.high, s.low, s.open, s.volume, s.time, s.benchmark].find((a) => a != null)?.length ?? 0;
   const time0 = s.time ?? Array.from({ length: n }, (_, i) => i * 86400);
-  const cols: Record<string, number[] | undefined> = {
-    open: s.open?.length ? num(s.open) : undefined, high: s.high?.length ? num(s.high) : undefined, low: s.low?.length ? num(s.low) : undefined,
-    close: num(s.close), volume: s.volume ? num(s.volume) : undefined, benchmark: s.benchmark ? num(s.benchmark) : undefined,
-  };
+  const opt = (a?: (number | null)[] | null) => (a?.length ? num(a) : undefined);
+  const cols: Record<string, number[] | undefined> = { open: opt(s.open), high: opt(s.high), low: opt(s.low), close: opt(s.close), volume: opt(s.volume), benchmark: opt(s.benchmark) };
+  // Without closes, the SDK still needs a close column: the engine uses opens; otherwise placeholders
+  // (indicators that don't require close never read it).
+  cols.close ??= cols.open ?? new Array(n).fill(NaN);
   // The engine's missing-data policy: drop bars missing a required value, calculate on the rest
   // (recursions continue across the gap) and return null on the dropped bars.
   const required = (INDICATOR_INPUTS[id] ?? d.inputs).filter((c) => c !== "time" && cols[c]);

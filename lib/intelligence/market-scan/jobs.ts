@@ -177,8 +177,19 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
  * Processes one chunk of a scan under a lease. Safe to call concurrently (only one caller gets the
  * lease). `userId` null = background trigger (any user's job); otherwise only the caller's job.
  */
-export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date; quant?: CalcRouter | null } = {}): Promise<JobSummary | null> {
+/** Wall-clock budget for one advanceScan call: inside the 45 s lease and the routes' 60 s limit. */
+export const SCAN_CALL_BUDGET_MS = 38_000;
+
+/** Resolves to `fallback` if `p` hasn't settled within `ms` (the underlying call is bounded by its own timeout). */
+export function withDeadline<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  if (ms <= 0) return Promise.resolve(fallback);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<T>((res) => (timer = setTimeout(() => res(fallback), ms)))]).finally(() => clearTimeout(timer));
+}
+
+export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date; quant?: CalcRouter | null; budgetMs?: number } = {}): Promise<JobSummary | null> {
   const now = opts.now ?? new Date();
+  const deadline = Date.now() + (opts.budgetMs ?? SCAN_CALL_BUDGET_MS);
   const [j] = await sql<JobRow[]>`
     UPDATE scan_jobs SET lease_until = now() + interval '45 seconds', status = CASE WHEN status = 'queued' THEN 'running' ELSE status END,
            started_at = COALESCE(started_at, now())
@@ -278,9 +289,13 @@ export async function advanceScan(sql: Sql, jobId: number, userId: number | null
         const top = await sql<{ key: string; symbol: string }[]>`
           SELECT key, symbol FROM scan_results WHERE job_id = ${jobId} AND kind = 'equity' AND status IN ('ENTER IF CONFIRMED', 'WAIT FOR CONFIRMATION') ORDER BY score DESC NULLS LAST LIMIT 10`;
         if (top.length) {
+          // Bounded by this call's budget so the work stays inside the lease (renewed here) and the
+          // request limit: candidates left when the budget runs out say so instead of being retried.
+          await sql`UPDATE scan_jobs SET lease_until = now() + interval '45 seconds' WHERE id = ${jobId} AND status <> 'cancelled'`;
           const { bars } = await loadBars(sql, top.map((t) => t.symbol));
+          const outOfTime = { available: false as const, reason: "time budget for pattern evidence ran out in this scan" };
           for (const t of top) {
-            const ev = await patternEvidence(quant, bars.get(t.symbol) ?? []);
+            const ev = await withDeadline(patternEvidence(quant, bars.get(t.symbol) ?? []), deadline - Date.now(), outOfTime);
             await sql`UPDATE scan_results SET payload = payload || ${sql.json({ patterns: ev } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
           }
         }

@@ -61,8 +61,9 @@ for (const id of ids) {
 }
 // Non-default parameters (the engine has no select parameters) and missing bars (dropped, then null on output).
 const gappy = { ...series, close: series.close.map((v, i) => (i % 37 === 5 ? null : v)), volume: series.volume.map((v, i) => (i % 53 === 7 ? null : v)) };
-const cases: [string, Record<string, number>, typeof series | typeof gappy][] = [
+const cases: [string, Record<string, number>, Partial<typeof series> | typeof gappy][] = [
   ["vwap", { mult1: 1.5, mult2: 2.5, mult3: 4 }, series], ["stoch", { k: 21, smooth: 5, d: 4 }, series], ["bb", { length: 30, mult: 2.5 }, series],
+  ["donchian", {}, { high: series.high, low: series.low }], ["pvo", {}, { volume: series.volume }],
   ["sma", {}, gappy], ["ema", {}, gappy], ["rsi", {}, gappy], ["obv", {}, gappy], ["macd", {}, gappy],
 ];
 for (const [id, params, data] of cases) {
