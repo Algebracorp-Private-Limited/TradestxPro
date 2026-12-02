@@ -17,8 +17,8 @@
 import { BUILTIN_INDICATORS } from "../xchart-sdk/indicators/builtins.ts";
 import { NATIVE_INDICATORS } from "../xchart-sdk/indicators/native/index.ts";
 import type { IndicatorDefinition } from "../xchart-sdk/indicators/types.ts";
-import { bsGreeks, bsPrice, impliedVol } from "../options/bs.ts";
-import { black76Greeks, black76Price, iv as black76Iv } from "../intelligence/options/pricing.ts";
+import { bsGreeks, bsPrice } from "../options/bs.ts";
+import { black76Greeks, black76Price } from "../intelligence/options/pricing.ts";
 import { QuantClient, QuantError, quantConfigFromEnv, type GreeksOut, type OptionResult } from "./client.ts";
 import { INDICATOR_INPUTS, type OptionContract, type Series } from "./types.gen.ts";
 
@@ -142,6 +142,18 @@ function ivAvailable(premium: number, model: string, c: OptionContract, T: numbe
   return priceAt(IV_LOW) - premium <= 0 && priceAt(IV_HIGH) - premium >= 0;
 }
 
+/** Implied volatility over the engine's full interval [1e-6, 10] (price is increasing in volatility;
+ *  ivAvailable has checked the bracket). Bisection to an absolute width of 1e-14, as the engine's xtol. */
+function solveIv(premium: number, priceAt: (sig: number) => number): number {
+  let lo = IV_LOW, hi = IV_HIGH;
+  for (let i = 0; i < 200 && hi - lo > 1e-14; i++) {
+    const mid = (lo + hi) / 2;
+    if (priceAt(mid) < premium) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 export function localOption(c: OptionContract): OptionResult {
   const model = c.model ?? "bsm";
   const T = c.days / 365, r = c.r ?? 0.065, q = c.q ?? 0;
@@ -150,9 +162,7 @@ export function localOption(c: OptionContract): OptionResult {
   const out: OptionResult = { input };
   if (c.premium != null) {
     const priceAt = (sig: number) => (model === "black76" ? black76Price(c.underlying, c.strike, T, r, sig, c.right) : bsPrice({ S: c.underlying, K: c.strike, T, r, q, sigma: sig, right: c.right }));
-    const v = ivAvailable(c.premium, model, c, T, r, q, priceAt)
-      ? (model === "black76" ? black76Iv(c.premium, { model, underlying: c.underlying, K: c.strike, T, r, right: c.right }) : impliedVol(c.premium, { S: c.underlying, K: c.strike, T, r, q, right: c.right }))
-      : NaN;
+    const v = ivAvailable(c.premium, model, c, T, r, q, priceAt) ? solveIv(c.premium, priceAt) : NaN;
     out.impliedVol = Number.isFinite(v) ? v : null;
     if (!Number.isFinite(v)) out.note = "no implied volatility: premium outside the no-arbitrage bounds or no time value";
     sigma = sigma ?? (Number.isFinite(v) ? v : null);
@@ -203,7 +213,8 @@ export function localIndicator(id: string, params: Record<string, number>, s: Se
     const given = c === "time" ? s.time : (s as Record<string, unknown>)[c];
     if (given == null) throw new QuantError(400, "invalid_request", `this indicator needs the '${c}' column`, null);
   }
-  const required = needs.filter((c) => c !== "time" && cols[c]);
+  // Gaps: drop bars missing a required value, except the benchmark (its gaps stay inside rolling windows, as in the engine).
+  const required = needs.filter((c) => c !== "time" && c !== "benchmark" && cols[c]);
   const keep: number[] = [];
   for (let i = 0; i < n; i++) if (required.every((c) => Number.isFinite(cols[c]![i]))) keep.push(i);
   const pick = (a: number[] | undefined) => (a && keep.length !== n ? keep.map((i) => a[i]) : a);

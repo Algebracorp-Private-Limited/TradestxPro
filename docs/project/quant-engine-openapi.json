@@ -1584,7 +1584,8 @@
    "close"
   ],
   "alpha": [
-   "close"
+   "close",
+   "benchmark"
   ],
   "ao": [
    "high",
@@ -1623,7 +1624,8 @@
    "close"
   ],
   "beta": [
-   "close"
+   "close",
+   "benchmark"
   ],
   "bop": [
    "open",
@@ -1681,10 +1683,12 @@
    "close"
   ],
   "correl": [
-   "close"
+   "close",
+   "benchmark"
   ],
   "covar": [
-   "close"
+   "close",
+   "benchmark"
   ],
   "cpr": [
    "time",

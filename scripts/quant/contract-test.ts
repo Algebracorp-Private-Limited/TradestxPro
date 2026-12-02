@@ -64,6 +64,7 @@ const gappy = { ...series, close: series.close.map((v, i) => (i % 37 === 5 ? nul
 const cases: [string, Record<string, number>, Partial<typeof series> | typeof gappy][] = [
   ["vwap", { mult1: 1.5, mult2: 2.5, mult3: 4 }, series], ["stoch", { k: 21, smooth: 5, d: 4 }, series], ["bb", { length: 30, mult: 2.5 }, series],
   ["donchian", {}, { high: series.high, low: series.low }], ["pvo", {}, { volume: series.volume }],
+  ["beta", {}, { ...series, benchmark: series.close.map((v, i) => v * (1 + Math.sin(i / 5) * 0.01)) } as Partial<typeof series>],
   ["sma", {}, gappy], ["ema", {}, gappy], ["rsi", {}, gappy], ["obv", {}, gappy], ["macd", {}, gappy],
 ];
 for (const [id, params, data] of cases) {

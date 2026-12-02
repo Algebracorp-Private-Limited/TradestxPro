@@ -20,9 +20,9 @@ OUT = Path(__file__).resolve().parents[3] / "docs" / "project" / "quant-engine-o
 def main() -> int:
     app = create_app(Settings(None, True, 1, 1, 1, 1, 1.0, 1, "openapi"))
     doc = app.openapi()
-    # Columns each indicator requires: bars missing any of them are dropped before calculating (the
-    # missing-data policy). Published so the app's TypeScript fallback applies the same policy.
-    doc["x-indicator-inputs"] = {k: [c for c in d.inputs if c != "benchmark"] for k, d in sorted(REGISTRY.items())}
+    # Columns each indicator requires (a missing column is a 400). Bars with a gap in any of them except
+    # the benchmark are dropped before calculating (the missing-data policy). Published so the app's TypeScript fallback applies the same policy.
+    doc["x-indicator-inputs"] = {k: list(d.inputs) for k, d in sorted(REGISTRY.items())}
     spec = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != spec:
