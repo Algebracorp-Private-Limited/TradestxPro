@@ -29,4 +29,6 @@ def ohlcv(n: int = 300, seed: int = 7) -> dict[str, list[float]]:
     h = np.maximum(o, c) * (1 + rng.uniform(0, 0.01, n))
     lo = np.minimum(o, c) * (1 - rng.uniform(0, 0.01, n))
     v = rng.integers(10_000, 1_000_000, n).astype(float)
-    return {"open": o.tolist(), "high": h.tolist(), "low": lo.tolist(), "close": c.tolist(), "volume": v.tolist()}
+    t = (1_704_067_200 + np.arange(n) * 86_400).tolist()
+    b = (20_000 * np.exp(np.cumsum(rng.normal(0.0003, 0.009, n)))).tolist()
+    return {"time": t, "open": o.tolist(), "high": h.tolist(), "low": lo.tolist(), "close": c.tolist(), "volume": v.tolist(), "benchmark": b}

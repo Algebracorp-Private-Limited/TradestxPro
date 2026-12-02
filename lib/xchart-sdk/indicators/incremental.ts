@@ -621,7 +621,8 @@ class MfiK extends Kernel {
       if (t > prev) pos += flow;
       else if (t < prev) neg += flow;
     }
-    return neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+    if (neg === 0) return pos === 0 ? 50 : 100; // no money flow at all is neutral (matches lib/ta/indicators.ts)
+    return 100 - 100 / (1 + pos / neg);
   }
   clone() {
     const k = this.base(new MfiK(this.n));

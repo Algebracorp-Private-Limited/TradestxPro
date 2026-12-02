@@ -201,7 +201,7 @@ function builtinStream(id: string, P: Record<string, number>, srcName: S.SourceN
     case "hma": {
       const n = P.length;
       const diff = S.map("hmaDiff", [S.wma(x, Math.max(1, Math.floor(n / 2))), S.wma(x, n)], ([h, f]) => 2 * h - f);
-      return { outputs: [out("hma", S.wma(diff, Math.max(1, Math.round(Math.sqrt(n)))))] };
+      return { outputs: [out("hma", S.wma(diff, Math.max(1, Math.floor(Math.sqrt(n))))  /* ⌊√n⌋ per Hull; matches lib/ta/indicators.ts */)] };
     }
     case "bb": {
       const m = S.sma(x, P.length), sd = S.stdev(x, P.length), k = P.mult;

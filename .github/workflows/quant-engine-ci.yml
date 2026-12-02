@@ -5,10 +5,10 @@ name: Quant engine CI
 on:
   pull_request:
     branches: [main]
-    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml"]
+    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/ta/**", "lib/xchart-sdk/indicators/**", "scripts/validation/**"]
   push:
     branches: [main]
-    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml"]
+    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/ta/**", "lib/xchart-sdk/indicators/**", "scripts/validation/**"]
   workflow_dispatch:
 
 permissions:
@@ -45,6 +45,15 @@ jobs:
         run: uv export --frozen --no-hashes --format requirements-txt > /tmp/requirements.txt && uv run --frozen pip-audit --strict --progress-spinner off -r /tmp/requirements.txt
       - name: OpenAPI contract is up to date
         run: uv run --frozen python scripts/export_openapi.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+      - name: Cross-engine validation (TypeScript XChart engine vs independent Python formulas)
+        run: |
+          node --experimental-strip-types --no-warnings ../../scripts/validation/run-ts.ts
+          uv run --frozen python -m validation.compare --summary --check
+      - name: Shared indicator specification and validation summary are committed and current
+        run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json
 
   container:
     name: quant-engine container
@@ -64,7 +73,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/v1/indicators)" = 401
           curl -fs -H 'Authorization: Bearer ci-token' localhost:8080/v1/readiness | grep -q '"ready"'
           curl -fs -H 'Authorization: Bearer ci-token' -H 'Content-Type: application/json' \
-            -d '{"indicator":"sma","params":{"period":2},"data":{"close":[1,2,3,4]}}' localhost:8080/v1/indicators/calculate | grep -q '3.5'
+            -d '{"indicator":"sma","params":{"length":2},"data":{"close":[1,2,3,4]}}' localhost:8080/v1/indicators/calculate | grep -q '3.5'
           docker inspect --format '{{.Config.User}}' qe | grep -q engine
           docker images quant-engine:ci --format 'image size {{.Size}}'
       - name: Logs

@@ -64,9 +64,9 @@ def test_validation_errors_are_classified(client: TestClient) -> None:
     r = client.post("/v1/indicators/calculate", headers=AUTH, json=bad_shape)
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_request"
     assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "nope", "data": ohlcv(50)}).status_code == 404
-    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"period": 1}, "data": ohlcv(50)})
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"length": 0}, "data": ohlcv(50)})
     assert r.status_code == 400 and "between" in r.json()["error"]["message"]
-    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"length": 9}, "data": ohlcv(50)})
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "rsi", "params": {"period": 9}, "data": ohlcv(50)})
     assert r.status_code == 400 and "unknown parameter" in r.json()["error"]["message"]
     r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "macd", "params": {"fast": 30, "slow": 26}, "data": ohlcv(80)})
     assert r.status_code == 400
@@ -76,7 +76,7 @@ def test_validation_errors_are_classified(client: TestClient) -> None:
     d["high"][10] = d["low"][10] - 1
     assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "atr", "data": d}).status_code == 400
     r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "atr", "data": {"close": [1.0] * 50}})
-    assert r.status_code == 400 and "'high'" in r.json()["error"]["message"]
+    assert r.status_code == 400 and "column" in r.json()["error"]["message"]
     r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": {"time": [3, 2, 1], "close": [1, 2, 3]}})
     assert r.status_code == 422
 
@@ -126,7 +126,7 @@ def test_batch_isolates_failures(client: TestClient) -> None:
             {"key": "a", "indicator": "rsi"},
             {"key": "b", "indicator": "nope"},
             {"key": "c", "indicator": "macd"},
-            {"key": "d", "indicator": "sma", "data": {"close": [1, 2]}, "params": {"period": 5}},
+            {"key": "d", "indicator": "sma", "data": {"close": [1, 2]}, "params": {"length": 5}},
         ],
     }
     r = client.post("/v1/indicators/batch", headers=AUTH, json=body).json()
@@ -151,7 +151,7 @@ def test_batch_output_budget_is_enforced_before_running(monkeypatch: pytest.Monk
     c = TestClient(create_app(settings(max_batch_points=1_000)))
     shared = ohlcv(300)
     # 4 × 300 bars × (1 or 3 outputs) = 300 + 300 + 900 + 300 = 1,800 > 1,000
-    body = {"data": shared, "items": [{"key": "a", "indicator": "sma"}, {"key": "b", "indicator": "rsi"}, {"key": "c", "indicator": "bbands"}, {"key": "d", "indicator": "ema"}]}
+    body = {"data": shared, "items": [{"key": "a", "indicator": "sma"}, {"key": "b", "indicator": "rsi"}, {"key": "c", "indicator": "bb"}, {"key": "d", "indicator": "ema"}]}
     r = c.post("/v1/indicators/batch", headers=AUTH, json=body)
     assert r.status_code == 413 and "output values" in r.json()["error"]["message"]
     assert ran["n"] == 0, "nothing is calculated when the budget is exceeded"
