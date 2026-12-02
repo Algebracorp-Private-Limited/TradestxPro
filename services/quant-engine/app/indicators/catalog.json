@@ -1672,7 +1672,7 @@
      "key": "cycle",
      "type": "integer",
      "default": 10,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
@@ -1857,7 +1857,7 @@
      "key": "length",
      "type": "integer",
      "default": 20,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
@@ -1916,7 +1916,7 @@
      "key": "length",
      "type": "integer",
      "default": 20,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {

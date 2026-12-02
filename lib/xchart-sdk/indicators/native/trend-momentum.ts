@@ -296,7 +296,7 @@ export const MOMENTUM = [
     },
   }),
   defineNative({
-    id: "stc", name: "Schaff Trend Cycle", category: "Momentum", pane: "separate", source: true, params: [len("fast", 23, "Fast"), len("slow", 50, "Slow"), len("cycle", 10, "Cycle"), num("factor", 0.5, "Smoothing factor", 0.01, 1, 0.01)], range: [0, 100], levels: [75, 25],
+    id: "stc", name: "Schaff Trend Cycle", category: "Momentum", pane: "separate", source: true, params: [len("fast", 23, "Fast"), len("slow", 50, "Slow"), len("cycle", 10, "Cycle", 2), num("factor", 0.5, "Smoothing factor", 0.01, 1, 0.01)], range: [0, 100], levels: [75, 25],
     description: "Double stochastic of MACD with smoothing.", outputs: [line("stc", "STC", "#a78bfa")],
     meta: { formula: "MACD = EMA(f) − EMA(s); F1 = stoch(MACD, c), PF = PF[1] + f·(F1 − PF[1]); F2 = stoch(PF, c); STC = STC[1] + f·(F2 − STC[1]).", conventions: "stoch(v, c) = 100·(v − LL)/(HH − LL); when HH = LL the previous stochastic value is kept. PF and STC are seeded with their first stochastic value." },
     build: (p, x) => {

@@ -227,3 +227,29 @@ def test_warmup_probe_extends_for_chained_smoothers() -> None:
 
     d = REGISTRY["t3"]
     assert d.warmup(resolve_params(d, {"length": 100})) == 594
+
+
+@pytest.mark.parametrize("ind", sorted(REGISTRY))
+def test_every_parameter_minimum_can_produce_values(ind: str) -> None:
+    """Codex review: a parameter value the specification allows must be able to produce a result.
+
+    Each parameter is set to its minimum (the others at their defaults) on 2,000 bars. Event-driven
+    indicators whose first value depends on the data are exempt.
+    """
+    from app.indicators.registry import DATA_DEPENDENT_WARMUP, resolve_params
+
+    d = REGISTRY[ind]
+    if ind in DATA_DEPENDENT_WARMUP:
+        return
+    rng = np.random.default_rng(5)
+    n = 2000
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+    data = {"open": c, "high": c * 1.01, "low": c * 0.99, "close": c, "volume": np.full(n, 1e3), "time": 1.7e9 + np.arange(n) * 86_400.0, "benchmark": c[::-1].copy()}
+    for p in d.params:
+        try:
+            prm = resolve_params(d, {p.name: p.min})
+        except ValueError:
+            continue  # e.g. fast must stay below slow
+        with np.errstate(all="ignore"):
+            out = d.compute(data, prm)
+        assert any((~np.isnan(v)).any() for v in out.values()), f"{ind}.{p.name}={p.min:g} never produces a value"

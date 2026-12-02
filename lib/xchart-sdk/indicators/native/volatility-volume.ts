@@ -27,7 +27,7 @@ export const VOLATILITY = [
     build: (p, x) => { const b = bandsOf(x, Number(p.length), Number(p.mult)); return [out("bbw", map("bbw", [b.up, b.dn, b.mid], ([u, l, m]) => (u - l) / m))]; },
   }),
   defineNative({
-    id: "bbpb", name: "Bollinger %B", category: "Volatility", pane: "separate", source: true, params: [len("length", 20), num("mult", 2, "Multiplier", 0.1, 10)], levels: [1, 0.5, 0],
+    id: "bbpb", name: "Bollinger %B", category: "Volatility", pane: "separate", source: true, params: [len("length", 20, "Length", 2), num("mult", 2, "Multiplier", 0.1, 10)], levels: [1, 0.5, 0],
     description: "Position of the price within the Bollinger Bands.", outputs: [line("pb", "%B", "#3b82f6")],
     meta: { formula: "%B = (x − Lower)/(Upper − Lower) (NaN when the bands coincide)." },
     build: (p, x) => { const b = bandsOf(x, Number(p.length), Number(p.mult)); return [out("pb", map("pctb", [x, b.up, b.dn], ([v, u, l]) => (u === l ? NaN : (v - l) / (u - l))))]; },
@@ -39,7 +39,7 @@ export const VOLATILITY = [
     build: (p) => [out("natr", map("pctOf", [atr(Number(p.length)), cl], ([a, c]) => (100 * a) / c))],
   }),
   defineNative({
-    id: "hv", name: "Historical Volatility", category: "Volatility", pane: "separate", params: [len("length", 20), periods],
+    id: "hv", name: "Historical Volatility", category: "Volatility", pane: "separate", params: [len("length", 20, "Length", 2), periods],
     description: "Annualised standard deviation of log returns.", outputs: [line("hv", "HV %", "#f472b6")],
     meta: { formula: "r = ln(C/C[1]); HV = sd(r, n; sample, n−1)·√P·100.", conventions: ANN },
     build: (p) => { const P = Number(p.periods); return [out("hv", rolling(`hv:${P}`, [map("logret", [cl, lag(cl, 1)], ([c, c1]) => Math.log(c / c1))], Number(p.length), (g, n) => Math.sqrt(sampleVar(g, n)) * Math.sqrt(P) * 100))]; },
