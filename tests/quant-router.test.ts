@@ -122,3 +122,17 @@ test("market-scan pattern evidence: recent forming/confirmed patterns only; unav
   assert.equal(off.available, false);
   assert.equal((await patternEvidence(new CalcRouter(null, "off", silent), bars.slice(0, 30))).available, false);
 });
+
+test("TypeScript fallback matches the engine's API: select indices and the missing-data policy", () => {
+  // Missing bars are dropped, the calculation continues across the gap, and the gap is null on output.
+  assert.deepEqual(localIndicator("sma", { length: 2 }, { close: [1, 2, 3, null, 5, 6] } as never).sma, [null, 1.5, 2.5, null, 4, 5.5]);
+  assert.equal(localIndicator("ema", { length: 2 }, { close: [1, 2, 3, null, 5, 6] } as never).ema[3], null);
+  // Only the indicator's required columns count: a missing volume does not drop bars for a close-only SMA.
+  assert.deepEqual(localIndicator("sma", { length: 2 }, { close: [1, 2, 3, 4], volume: [1, null, 1, 1] } as never).sma, [null, 1.5, 2.5, 3.5]);
+  // Selects arrive as option indices (as in the engine API) and must not silently become option 0.
+  const c = Array.from({ length: 40 }, (_, i) => 100 + i);
+  const s = { time: c.map((_, i) => 1_700_000_000 + i * 86400), open: c.map((x) => x - 0.5), high: c.map((x) => x + 1), low: c.map((x) => x - 1), close: c, volume: c.map(() => 1000) };
+  const open = localIndicator("vwap", { source: 2 }, s as never).vwap; // "Open"
+  assert.ok(Math.abs((open.at(-1) as number) - (c.at(-1)! - 0.5)) < 1e-9);
+  assert.throws(() => localIndicator("vwap", { source: 99 }, s as never), /option index/);
+});

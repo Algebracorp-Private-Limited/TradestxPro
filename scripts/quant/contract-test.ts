@@ -59,7 +59,22 @@ for (const id of ids) {
     iWorst = Math.max(iWorst, r.shadow.maxDiff);
   }
 }
-console.log(`indicators: ${ids.length} indicators, ${iCompared} values compared, worst relative difference ${iWorst.toExponential(1)}`);
+// Non-default parameters (the engine has no select parameters) and missing bars (dropped, then null on output).
+const gappy = { ...series, close: series.close.map((v, i) => (i % 37 === 5 ? null : v)), volume: series.volume.map((v, i) => (i % 53 === 7 ? null : v)) };
+const cases: [string, Record<string, number>, typeof series | typeof gappy][] = [
+  ["vwap", { mult1: 1.5, mult2: 2.5, mult3: 4 }, series], ["stoch", { k: 21, smooth: 5, d: 4 }, series], ["bb", { length: 30, mult: 2.5 }, series],
+  ["sma", {}, gappy], ["ema", {}, gappy], ["rsi", {}, gappy], ["obv", {}, gappy], ["macd", {}, gappy],
+];
+for (const [id, params, data] of cases) {
+  const r = await router.indicator(id, params, data as typeof series);
+  if (!r.shadow) problems.push(`indicator ${id} ${JSON.stringify(params)}: no shadow comparison`);
+  else {
+    iCompared += r.shadow.compared;
+    iWorst = Math.max(iWorst, r.shadow.maxDiff);
+  }
+}
+if (!(iWorst <= SHADOW_TOL)) problems.push(`indicators: worst relative difference ${iWorst} exceeds ${SHADOW_TOL}`);
+console.log(`indicators: ${ids.length} indicators with defaults plus ${cases.length} cases with non-default parameters or missing bars, ${iCompared} values compared, worst relative difference ${iWorst.toExponential(1)}`);
 
 // Engine-only analytics answer through the router.
 const garch = await router.engineOnly("garch", (c) => c.garch({ returns: bars.slice(1).map((b, i) => b.close / bars[i].close - 1) }));
