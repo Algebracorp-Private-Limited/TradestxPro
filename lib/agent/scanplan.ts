@@ -43,6 +43,9 @@ export function conviction(score: number, claude: { verdict: string; confidence:
   return Math.round(0.5 * rule + 0.5 * Math.max(0, Math.min(100, claude.confidence)));
 }
 
+/** Ideas (contracts and strategies) are listed after a scan only at or above this conviction. */
+export const IDEA_MIN_CONVICTION = 80;
+
 export type ScanRunState = { state: "running" | "stopped" | "paused"; label: string };
 
 /** Paused through the end of `pausedUntil` (IST date); resumes automatically the next day. */

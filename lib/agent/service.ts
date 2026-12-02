@@ -7,7 +7,8 @@ import { defaultLevels, evaluate, freshAlerts, type Level } from "./rules.ts";
 import { istDate, istHm } from "./payoff.ts";
 import type { TradeMath } from "./payoff.ts";
 import * as store from "./store";
-import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, type ClaudeMonitor, type ClaudeReco, type LlmError } from "./llm";
+import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrategies, type ClaudeMonitor, type ClaudeReco, type ClaudeStrategyReview, type LlmError } from "./llm";
+import { chunkLines, contractIdea, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
@@ -349,6 +350,8 @@ export type ScanRow = {
   symbol: string; style: Style; action: string; score: number; summary: string; claude: string | null; signal: boolean; status: string;
   conviction: number; pick: string | null; spot: number; pcr: number | null; support: number | null; resistance: number | null;
   dayChangePct: number | null; probProfit: number | null; error?: string; msg?: string; sigKey?: string;
+  /** Ideas at or above IDEA_MIN_CONVICTION: the contract to buy and defined-risk strategies, with Greeks in rupees. */
+  ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] };
 };
 
 /**
@@ -361,10 +364,10 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
   const state = settings.state;
   const analysed = await Promise.all(jobs.map(async (j) => {
     try {
-      const [{ chain }, bars] = await Promise.all([loadChain(userId, j.sym, j.style), loadBars(userId, j.sym, j.style)]);
-      return { ...j, chain, plan: buildPlan(chain, bars, j.style), error: null as string | null };
+      const [{ raw, chain }, bars] = await Promise.all([loadChain(userId, j.sym, j.style), loadBars(userId, j.sym, j.style)]);
+      return { ...j, raw, chain, plan: buildPlan(chain, bars, j.style), error: null as string | null };
     } catch (e) {
-      return { ...j, chain: null, plan: null, error: (e as Error).message };
+      return { ...j, raw: null, chain: null, plan: null, error: (e as Error).message };
     }
   }));
 
@@ -390,6 +393,40 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
     reviews.set(i, r);
   }));
 
+  // Defined-risk strategies on the favoured side. Directional conviction: rules + Claude when Claude took the
+  // single-option trade, otherwise rules only (a spread can suit a setup where buying the option outright
+  // does not, e.g. high IV or fast decay; Claude then reviews the strategy itself).
+  const strategies = new Map<number, StrategyIdea[]>();
+  await Promise.all(order.map(async ({ a, i }) => {
+    if (!a.plan || !a.chain || !a.raw || lateFor(a.style)) return;
+    const rv = reviews.get(i);
+    const c = rv && !isLlmError(rv) && rv.verdict === "TAKE" ? rv : null;
+    const directional = conviction(a.plan.biasScore, c ? { verdict: c.verdict, confidence: c.confidence } : null);
+    if (directional < IDEA_MIN_CONVICTION - 20) return; // cannot reach the threshold (strategy conviction ≤ 0.6·directional + 40)
+    const prov = { source: `broker:${a.raw.broker ?? "unknown"}`, exchangeTime: a.raw.asOf ?? null, receivedAt: new Date().toISOString(), ageSeconds: null, freshness: "real-time" as const, entitlement: "user-broker-session" as const, missing: [], validation: "valid" as const };
+    let ideas = strategyIdeas(a.chain, { kind: a.raw.kind, prov, now: new Date(), score: a.plan.biasScore, directional, style: a.style, maxRiskPerTrade: Number.MAX_SAFE_INTEGER, capital: Number.MAX_SAFE_INTEGER }).filter((x) => x.conviction >= IDEA_MIN_CONVICTION);
+    if (!ideas.length) return;
+    if (opts.llm && sc.llm !== "never") {
+      const ck = `${a.sym}|${a.style}|strategies`;
+      const ruleKey = ideas.map((x) => `${x.id}@${x.legs.map((l) => l.strike).join("/")}`).join(",");
+      const hit = claudeCache[ck];
+      let out: ClaudeStrategyReview[] | LlmError | null = hit && hit.ruleKey === ruleKey && Date.now() - hit.at < repeatMs ? (hit.review as ClaudeStrategyReview[]) : null;
+      if (!out && claudeUsed < opts.claudeLeft) {
+        claudeUsed++;
+        out = await reviewStrategies({
+          symbol: a.sym, style: a.style, spot: a.plan.metrics.spot, bias_score: a.plan.biasScore, reasons: a.plan.reasons, metrics: a.plan.metrics, technicals: a.plan.technicals,
+          strategies: ideas.map((x) => ({ id: x.id, name: x.name, view: x.view, expiry: x.expiry, legs: x.legs, net_premium_per_lot: x.netPremium, max_profit: x.maxProfit, max_loss: x.maxLoss, breakevens: x.breakevens, reward_risk: x.rewardRisk, rank_score: x.rankScore, rule_notes: x.analysis, greekPnl: x.greekPnl })),
+        });
+        if (!isLlmError(out)) claudeCache[ck] = { at: Date.now(), ruleKey, review: out };
+      }
+      if (out && !isLlmError(out)) {
+        const byId = new Map(out.map((r) => [r.id, r]));
+        ideas = ideas.map((x) => (byId.has(x.id) ? withClaude(x, byId.get(x.id)!) : x)).filter((x) => x.conviction >= IDEA_MIN_CONVICTION);
+      }
+    }
+    if (ideas.length) strategies.set(i, ideas.sort((x, y) => y.conviction - x.conviction));
+  }));
+
   const sent = state.sent ?? {};
   const rows: ScanRow[] = analysed.map((a, i) => {
     if (!a.plan || !a.chain) {
@@ -413,7 +450,16 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
     }
     const t = plan.technicals;
     const tm = take?.tradeMath ?? plan.tradeMath;
+    const contract = signal && conv >= IDEA_MIN_CONVICTION
+      ? take
+        ? contractIdea({ symbol: a.sym, style: a.style, right: take.option_type as Right, strike: take.strike!, expiry: a.chain.expiry, lotSize: a.chain.lotSize, premium: take.tradeMath?.premium ?? take.entry_high ?? 0, stopLoss: take.stop_loss, target1: take.target1, target2: take.target2, underlyingStop: take.underlying_stop, conviction: conv, tradeMath: take.tradeMath, claude: take })
+        : plan.contract
+          ? contractIdea({ symbol: a.sym, style: a.style, right: plan.contract.right, strike: plan.contract.strike, expiry: a.chain.expiry, lotSize: a.chain.lotSize, premium: plan.tradeMath?.premium ?? plan.contract.ltp, stopLoss: plan.stopLoss ?? null, target1: plan.target1 ?? null, target2: plan.target2 ?? null, underlyingStop: plan.underlyingStop ?? null, conviction: conv, tradeMath: plan.tradeMath, claude: null })
+          : null
+      : null;
+    const strat = strategies.get(i) ?? [];
     return {
+      ideas: contract || strat.length ? { contract, strategies: strat } : undefined,
       symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status, conviction: conv, pick,
       claude: c ? c.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear, support: plan.metrics.support, resistance: plan.metrics.resistance,
       dayChangePct: t.available ? t.dayChangePct : null, probProfit: signal && tm ? tm.probProfitExpiry : null,
@@ -496,7 +542,14 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
     .sort((a, b) => b.conviction - a.conviction);
   const sent = { ...(settings.state.sent ?? {}) };
   if (job.send && telegramConfigured() && !frozen) {
-    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length)) await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
+    // Quiet mode skips scheduled digests with nothing new; conviction-80 ideas (contracts or strategies) count.
+    const withIdeas = rows.filter((r) => !r.error && r.ideas);
+    if (tg.digest && !(settings.scan.quiet && job.scheduled && !wanted.length && !withIdeas.length)) {
+      await sendTelegram(await digest(userId, rows, settings, pastCutoff, now));
+      // Calls, puts and strategies at the conviction threshold: their own message(s), split on line
+      // boundaries so an HTML tag is never cut (a cut tag makes Telegram reject the whole message).
+      if (withIdeas.length || !settings.scan.quiet) for (const part of chunkLines(ideasDigest(withIdeas))) await sendTelegram(part);
+    }
     // A signal counts as sent (muted for repeatMin) only once its message was delivered.
     for (const r of wanted) {
       const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "🆕 <b>New trade idea</b>\n") + (r.msg ?? ""));

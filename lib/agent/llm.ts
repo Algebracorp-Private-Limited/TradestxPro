@@ -49,6 +49,47 @@ Premiums are in rupees per unit; underlying levels are index/stock points.`;
 
 const MONITOR_SYSTEM = `You are monitoring an OPEN long option position (the user bought it) for a retail trader in India. You receive the position, live premium and spot, P&L, rule-based alerts, and current chain/technical context. Recommend HOLD, TRAIL_SL (give new_stop_loss, never below the current stop), BOOK_PARTIAL or EXIT. Protecting capital beats squeezing the last rupee: if the original thesis is invalidated, say EXIT. Be brief and concrete; each rationale item is one short sentence with numbers. Do not invent data.`;
 
+const STRATEGY_SCHEMA = {
+  type: "object",
+  properties: {
+    reviews: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          verdict: { type: "string", enum: ["TAKE", "WAIT", "AVOID"] },
+          confidence: { type: "integer" },
+          analysis: { type: "array", items: { type: "string" } },
+          greeks_pnl: { type: "array", items: { type: "string" } },
+          risks: { type: "array", items: { type: "string" } },
+          exit_plan: { type: "string" },
+        },
+        required: ["id", "verdict", "confidence", "analysis", "greeks_pnl", "risks", "exit_plan"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["reviews"],
+  additionalProperties: false,
+};
+
+const STRATEGY_SYSTEM = `You are an experienced Indian F&O options trader reviewing DEFINED-RISK option strategies (spreads, butterflies and similar; no naked selling) for one underlying on NSE/BSE, for a retail trader who wants to understand them. You receive the underlying's chain analytics and technicals, the rule engine's bias, and for each strategy: legs, net premium, maximum profit and loss, breakevens, reward:risk, a rank score and the net Greeks already translated into rupees (greekPnl).
+
+For each strategy, return:
+- verdict TAKE / WAIT / AVOID and confidence 0-100. Prefer WAIT when signals conflict, a breakeven is far beyond the expected move, a leg is illiquid, or the reward does not justify the maximum loss.
+- analysis: 3-5 short sentences: why this structure fits (or not) the current view, what has to happen for it to reach maximum profit, and how it compares with simply buying the call/put.
+- greeks_pnl: 4 short sentences, one each for delta, gamma, theta and vega, each stating its rupee effect from greekPnl (use those numbers, do not recompute differently) and whether it helps or hurts this position.
+- risks: 2-4 short sentences with numbers (maximum loss, margin for short legs, early assignment is not possible on European index options but stock options settle physically, liquidity).
+- exit_plan: one sentence: when to book profit and when to exit at a loss, in rupees per lot or underlying levels.
+Use only the numbers in the input; if something is missing, say so in risks. Rupees per lot unless the input says per unit.`;
+
+export type ClaudeStrategyReview = { id: string; verdict: "TAKE" | "WAIT" | "AVOID"; confidence: number; analysis: string[]; greeks_pnl: string[]; risks: string[]; exit_plan: string };
+
+export function reviewStrategies(context: unknown) {
+  return safe(async () => (await ask<{ reviews: ClaudeStrategyReview[] }>(STRATEGY_SYSTEM, { task: "Review these option strategies", ...(context as object) }, STRATEGY_SCHEMA)).reviews);
+}
+
 export type ClaudeReco = {
   verdict: "TAKE" | "WAIT" | "AVOID"; option_type: "CE" | "PE" | "NONE"; strike: number | null; entry_low: number | null; entry_high: number | null;
   stop_loss: number | null; target1: number | null; target2: number | null; underlying_stop: number | null; confidence: number;

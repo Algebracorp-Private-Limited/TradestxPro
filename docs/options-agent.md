@@ -25,6 +25,35 @@ What it does:
 
 It never places orders.
 
+
+## Conviction 80+ ideas after each scan
+
+After every scan the **Last scan** card, and a separate Telegram message, list the ideas that reached conviction 80:
+
+- **Calls to buy (bullish)** and **Puts to buy (bearish)**: the contract the agent picked for each underlying with a clear bias, with premium, stop loss, targets, underlying stop, breakeven, maximum loss and model odds.
+- **Bullish and bearish strategies**: defined-risk, multi-leg, single-expiry structures, such as bull call or bear put debit spreads, bull put or bear call credit spreads, butterflies and ratio backspreads with limited loss. They are ranked by the app's strategy engine (`lib/intelligence/strategy`) on the side the underlying favours, with only the best variant of each structure. Each shows its legs, net debit or credit, maximum profit and loss, breakevens, reward:risk and estimated costs.
+- **Greeks in rupees**, for every idea, per lot:
+  - **delta**: profit or loss for a 1% rise or fall in the underlying;
+  - **gamma**: the extra profit or loss on a 1% move, and how much delta shifts;
+  - **theta**: rupees per day and over the holding period;
+  - **vega**: rupees per 1-point change in implied volatility.
+  - Four situations are also shown: +1% today, −1% today, flat for the holding period, and IV −2 points. These come from today's Greeks: a guide, not an exact repricing.
+- **Claude's analysis.** The single-option pick uses Claude's existing review. For strategies, Claude reviews those at 80 or above within the scan's Claude budget, with repeat reviews cached. It returns TAKE, WAIT or AVOID with a confidence; the analysis; one sentence per Greek on its rupee effect; risks; and an exit plan.
+  - A TAKE averages the rule conviction with Claude's confidence.
+  - WAIT or AVOID removes the strategy from the list.
+
+**How conviction is calculated**
+
+- A strategy's conviction is 60% the underlying's directional conviction and 40% the strategy's rank score (view fit, reward:risk, liquidity, breakeven reach, volatility fit).
+- The contract's conviction is unchanged.
+- In both cases it is the strength of the setup, **not** a probability of profit.
+
+**Limits**
+
+- Naked (undefined-risk) selling is never suggested.
+- Required margin for short legs is not shown, and stock options are physically settled.
+- Like every agent output, this is admin-only and needs the `ACTIONABLE_RECOMMENDATIONS` flag.
+
 ## One-time setup
 
 ### 1. Environment variables (Vercel → Project → Settings → Environment Variables)
