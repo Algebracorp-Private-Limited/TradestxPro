@@ -1,0 +1,72 @@
+/**
+ * Contract test: the typed TypeScript client and the calculation router against a RUNNING quant engine.
+ * Runs the router in shadow mode (TypeScript answers, the engine is compared) over option contracts and
+ * indicators, and fails if any call errors or any comparison exceeds the shadow tolerance.
+ *   QUANT_ENGINE_URL=http://localhost:8080 QUANT_ENGINE_TOKEN=… node --experimental-strip-types scripts/quant/contract-test.ts
+ * Run in CI by the quant-engine workflow against the engine it just built.
+ */
+import { QuantClient, quantConfigFromEnv } from "../../lib/quant/client.ts";
+import { CalcRouter, SHADOW_TOL } from "../../lib/quant/router.ts";
+import type { OptionContract } from "../../lib/quant/types.gen.ts";
+
+const cfg = quantConfigFromEnv(process.env);
+if (!cfg) {
+  console.error("Set QUANT_ENGINE_URL and QUANT_ENGINE_TOKEN");
+  process.exit(2);
+}
+const client = new QuantClient(cfg);
+const problems: string[] = [];
+const router = new CalcRouter(client, "shadow", (e) => problems.push(JSON.stringify(e)));
+
+const ready = await client.readiness();
+console.log(`engine ${ready.engine} ${ready.engineVersion}: ${ready.status}, ${ready.indicators} indicators`);
+
+// Options: BSM and Black-76, calls and puts, with sigma and with a premium (implied volatility).
+let compared = 0, worst = 0;
+for (const model of ["bsm", "black76"] as const) {
+  const contracts: OptionContract[] = [];
+  for (const m of [0.8, 0.95, 1, 1.05, 1.2]) for (const days of [3, 30, 180]) for (const right of ["CE", "PE"] as const) {
+    contracts.push({ model, underlying: 24000, strike: 24000 * m, days, r: 0.065, q: model === "bsm" ? 0.012 : 0, right, sigma: 0.18 });
+  }
+  const priced = await router.optionsPrice(contracts);
+  if (!priced.shadow) problems.push(`options ${model}: no shadow comparison (engine call failed)`);
+  else ({ compared, worst } = { compared: compared + priced.shadow.compared, worst: Math.max(worst, priced.shadow.maxDiff) });
+  // Implied volatility from the prices just computed.
+  const withPremium = priced.value.filter((x) => x.price && x.price > 1).map((x) => ({ ...(x.input as OptionContract), sigma: undefined, premium: x.price! }));
+  const iv = await router.optionsPrice(withPremium);
+  if (!iv.shadow) problems.push(`implied volatility ${model}: no shadow comparison`);
+  else ({ compared, worst } = { compared: compared + iv.shadow.compared, worst: Math.max(worst, iv.shadow.maxDiff) });
+}
+console.log(`options: ${compared} values compared, worst scaled difference ${worst.toExponential(1)} (tolerance ${SHADOW_TOL})`);
+
+// Indicators on a deterministic series.
+let x = 7, p = 24000;
+const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+const n = 400, t0 = 1_767_225_600;
+const bars = Array.from({ length: n }, (_, i) => {
+  const o = p;
+  p *= 1 + (rnd() - 0.5) * 0.02;
+  return { time: t0 + i * 86400, open: o, high: Math.max(o, p) * (1 + rnd() * 0.01), low: Math.min(o, p) * (1 - rnd() * 0.01), close: p, volume: 1e5 + rnd() * 1e5 };
+});
+const series = { time: bars.map((b) => b.time), open: bars.map((b) => b.open), high: bars.map((b) => b.high), low: bars.map((b) => b.low), close: bars.map((b) => b.close), volume: bars.map((b) => b.volume) };
+const ids = ["sma", "ema", "rsi", "atr", "macd", "bb", "stoch", "adx", "supertrend", "vwap", "obv", "cci", "mfi", "ichimoku", "psar"];
+let iCompared = 0, iWorst = 0;
+for (const id of ids) {
+  const r = await router.indicator(id, {}, series);
+  if (!r.shadow) problems.push(`indicator ${id}: no shadow comparison`);
+  else {
+    iCompared += r.shadow.compared;
+    iWorst = Math.max(iWorst, r.shadow.maxDiff);
+  }
+}
+console.log(`indicators: ${ids.length} indicators, ${iCompared} values compared, worst relative difference ${iWorst.toExponential(1)}`);
+
+// Engine-only analytics answer through the router.
+const garch = await router.engineOnly("garch", (c) => c.garch({ returns: bars.slice(1).map((b, i) => b.close / bars[i].close - 1) }));
+if (!garch.available) problems.push(`garch: ${garch.reason}`);
+
+if (problems.length) {
+  console.error(`contract test FAILED:\n${problems.join("\n")}`);
+  process.exit(1);
+}
+console.log("contract test: client, router and engine agree");

@@ -19,6 +19,9 @@ import { sanitizeScanConfig, type ScanConfig } from "./config.ts";
 import { evaluateFoSymbol, loadFo } from "./fo.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
 import { UNDERLYING_INDEX } from "../../options/underlyings.ts";
+import { cleanBars } from "../../ta/clean.ts";
+import { router as defaultRouter, type CalcRouter } from "../../quant/router.ts";
+import { patternEvidence } from "./patterns.ts";
 
 type Sql = postgres.Sql;
 export type ScanMode = "comprehensive" | "accelerated";
@@ -161,6 +164,8 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
     bars.get(s)!.push({ t: Date.parse(r.d.toISOString().slice(0, 10) + "T00:00:00Z") / 1000, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v });
     last.set(s, r.d.toISOString().slice(0, 10));
   }
+  // Same input hygiene as every chart and agent (lib/ta/clean.ts): incomplete or inconsistent bars are dropped.
+  for (const [k, v] of bars) bars.set(k, cleanBars(v).bars);
   return { bars, last };
 }
 
@@ -168,7 +173,7 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
  * Processes one chunk of a scan under a lease. Safe to call concurrently (only one caller gets the
  * lease). `userId` null = background trigger (any user's job); otherwise only the caller's job.
  */
-export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date } = {}): Promise<JobSummary | null> {
+export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date; quant?: CalcRouter | null } = {}): Promise<JobSummary | null> {
   const now = opts.now ?? new Date();
   const [j] = await sql<JobRow[]>`
     UPDATE scan_jobs SET lease_until = now() + interval '45 seconds', status = CASE WHEN status = 'queued' THEN 'running' ELSE status END,
@@ -260,6 +265,20 @@ export async function advanceScan(sql: Sql, jobId: number, userId: number | null
             cov.aiCostUsd = Math.round((cov.aiCostUsd + (r.costUsd ?? 0)) * 1e6) / 1e6;
           }
           await sql`UPDATE scan_results SET payload = payload || ${sql.json({ explanation: { ...r.value, source: r.source, model: r.model, promptVersion: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null } } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
+        }
+      }
+      // Stage 8: chart-pattern evidence from the Python quant engine for the top candidates, when the engine
+      // is enabled (QUANT_ENGINE_MODE shadow or primary). Off: nothing is called and results are unchanged.
+      const quant = opts.quant === undefined ? defaultRouter() : opts.quant;
+      if (quant && quant.mode !== "off") {
+        const top = await sql<{ key: string; symbol: string }[]>`
+          SELECT key, symbol FROM scan_results WHERE job_id = ${jobId} AND kind = 'equity' AND status IN ('ENTER IF CONFIRMED', 'WAIT FOR CONFIRMATION') ORDER BY score DESC NULLS LAST LIMIT 10`;
+        if (top.length) {
+          const { bars } = await loadBars(sql, top.map((t) => t.symbol));
+          for (const t of top) {
+            const ev = await patternEvidence(quant, bars.get(t.symbol) ?? []);
+            await sql`UPDATE scan_results SET payload = payload || ${sql.json({ patterns: ev } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
+          }
         }
       }
       cov.finishedAt = new Date().toISOString();

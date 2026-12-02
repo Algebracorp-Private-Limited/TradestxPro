@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { QuantClient, quantConfigFromEnv } from "../lib/quant/client.ts";
+import { CalcRouter, localIndicator, localOption, quantMode } from "../lib/quant/router.ts";
+import { bsGreeks, bsPrice } from "../lib/options/bs.ts";
+
+type Call = { url: string; init: RequestInit };
+function fakeFetch(respond: (url: string, body: unknown) => { status: number; json: unknown } | Error) {
+  const calls: Call[] = [];
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const r = respond(url, init.body ? JSON.parse(String(init.body)) : undefined);
+    if (r instanceof Error) throw r;
+    return new Response(JSON.stringify(r.json), { status: r.status, headers: { "Content-Type": "application/json" } });
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+const cfg = (f: typeof fetch) => ({ baseUrl: "https://qe.example.test", token: "t0k3n", timeoutMs: 1000, clientId: "tradestxpro-web", fetch: f });
+const contract = { underlying: 42, strike: 40, days: 182.5, r: 0.1, right: "CE" as const, sigma: 0.2 };
+const silent = () => {};
+
+test("configuration: needs URL and token, HTTPS except localhost; mode defaults to off", () => {
+  assert.equal(quantConfigFromEnv({}), null);
+  assert.equal(quantConfigFromEnv({ QUANT_ENGINE_URL: "http://qe.example.test", QUANT_ENGINE_TOKEN: "x" }), null);
+  assert.equal(quantConfigFromEnv({ QUANT_ENGINE_URL: "http://localhost:8080/", QUANT_ENGINE_TOKEN: "x" })?.baseUrl, "http://localhost:8080");
+  assert.equal(quantConfigFromEnv({ QUANT_ENGINE_URL: "https://qe.example.test", QUANT_ENGINE_TOKEN: "x", QUANT_ENGINE_TIMEOUT_MS: "999999" })?.timeoutMs, 30_000);
+  assert.equal(quantMode({}), "off");
+  assert.equal(quantMode({ QUANT_ENGINE_MODE: "Primary" }), "primary");
+  assert.equal(quantMode({ QUANT_ENGINE_MODE: "bogus" }), "off");
+  assert.equal(CalcRouter.fromEnv({ QUANT_ENGINE_MODE: "primary" }).mode, "off", "no engine configured => off");
+});
+
+test("off: TypeScript answers and nothing is sent to the engine", async () => {
+  const { f, calls } = fakeFetch(() => ({ status: 200, json: {} }));
+  const r = new CalcRouter(new QuantClient(cfg(f)), "off", silent);
+  const out = await r.optionsPrice([contract]);
+  assert.equal(out.source, "typescript");
+  assert.equal(calls.length, 0);
+  assert.ok(Math.abs(out.value[0].price! - 4.7594) < 5e-5, "Hull's example");
+  const eo = await r.engineOnly("garch", (c) => c.garch({ returns: [] }));
+  assert.equal(eo.available, false);
+});
+
+test("primary: the engine answers with auth and correlation headers", async () => {
+  const { f, calls } = fakeFetch(() => ({ status: 200, json: { results: [{ input: contract, price: 4.75942, greeks: {} }], conventions: "", provenance: { engine: "python-derivatives" } } }));
+  const r = new CalcRouter(new QuantClient(cfg(f)), "primary", silent);
+  const out = await r.optionsPrice([contract]);
+  assert.equal(out.source, "python");
+  assert.equal(out.value[0].price, 4.75942);
+  const h = calls[0].init.headers as Record<string, string>;
+  assert.equal(calls[0].url, "https://qe.example.test/v1/options/price");
+  assert.equal(h.Authorization, "Bearer t0k3n");
+  assert.ok(h["X-Request-ID"] && h["X-Client-Id"] === "tradestxpro-web");
+});
+
+test("primary: transient failures fall back to TypeScript, and the circuit opens after three", async () => {
+  let t = 1_000_000;
+  const { f, calls } = fakeFetch(() => ({ status: 503, json: { error: { code: "unavailable", message: "down" }, requestId: "x" } }));
+  const logs: Record<string, unknown>[] = [];
+  const r = new CalcRouter(new QuantClient(cfg(f)), "primary", (e) => logs.push(e), () => t);
+  for (let i = 0; i < 3; i++) {
+    const out = await r.optionsPrice([contract]);
+    assert.equal(out.source, "typescript");
+    assert.match(out.fallback!, /quant engine unavailable/);
+  }
+  assert.ok(logs.some((l) => l.event === "circuit_open"));
+  await r.optionsPrice([contract]);
+  assert.equal(calls.length, 3, "no call while the circuit is open");
+  t += 61_000;
+  await r.optionsPrice([contract]);
+  assert.equal(calls.length, 4, "retried after the pause");
+  const net = new CalcRouter(new QuantClient(cfg(fakeFetch(() => new TypeError("fetch failed")).f)), "primary", silent);
+  assert.equal((await net.optionsPrice([contract])).source, "typescript");
+});
+
+test("primary: an input the engine rejects is an error, not silently recomputed", async () => {
+  const { f } = fakeFetch(() => ({ status: 400, json: { error: { code: "invalid_request", message: "bad strike" }, requestId: "r1" } }));
+  const r = new CalcRouter(new QuantClient(cfg(f)), "primary", silent);
+  await assert.rejects(r.optionsPrice([contract]), /bad strike/);
+});
+
+test("shadow: TypeScript answers; disagreements with the engine are measured and logged", async () => {
+  const g = bsGreeks({ S: 42, K: 40, T: 0.5, r: 0.1, sigma: 0.2, right: "CE" });
+  const same = { results: [{ input: contract, price: bsPrice({ S: 42, K: 40, T: 0.5, r: 0.1, sigma: 0.2, right: "CE" }), greeks: { ...g } }], conventions: "", provenance: {} };
+  const logs: Record<string, unknown>[] = [];
+  const agree = await new CalcRouter(new QuantClient(cfg(fakeFetch(() => ({ status: 200, json: same })).f)), "shadow", (e) => logs.push(e)).optionsPrice([contract]);
+  assert.equal(agree.source, "typescript");
+  assert.equal(agree.shadow?.agreed, true);
+  assert.equal(agree.shadow?.compared, 6);
+  const off = { ...same, results: [{ ...same.results[0], price: same.results[0].price + 0.01 }] };
+  const differ = await new CalcRouter(new QuantClient(cfg(fakeFetch(() => ({ status: 200, json: off })).f)), "shadow", (e) => logs.push(e)).optionsPrice([contract]);
+  assert.equal(differ.shadow?.agreed, false);
+  assert.ok(logs.some((l) => l.event === "shadow_mismatch"));
+});
+
+test("TypeScript implementations: options and indicators", () => {
+  const o = localOption({ ...contract, sigma: undefined, premium: 4.7594 });
+  assert.ok(Math.abs(o.impliedVol! - 0.2) < 1e-4);
+  assert.ok(Number.isNaN(o.greeks!.vanna), "second-order Greeks need the engine");
+  assert.match(localOption({ ...contract, sigma: undefined, premium: 0.5 }).error!, /sigma/);
+  const close = Array.from({ length: 60 }, (_, i) => 100 + Math.sin(i / 4) * 3 + i * 0.1);
+  const out = localIndicator("sma", { length: 5 }, { close });
+  assert.equal(out.sma.length, 60);
+  assert.equal(out.sma[3], null);
+  assert.ok(Math.abs(out.sma[4]! - close.slice(0, 5).reduce((a, b) => a + b) / 5) < 1e-12);
+  assert.throws(() => localIndicator("nope", {}, { close }), /unknown indicator/);
+});
+
+test("market-scan pattern evidence: recent forming/confirmed patterns only; unavailable when the engine is off", async () => {
+  const { patternEvidence } = await import("../lib/intelligence/market-scan/patterns.ts");
+  const bars = Array.from({ length: 120 }, (_, i) => ({ t: 1_767_225_600 + i * 86400, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
+  const det = (detectedAt: number, status: string) => ({ pattern: "double bottom", direction: "bullish", status, detectedAt, confirmationLevel: 101, invalidationLevel: 98, target: 104 });
+  const reply = { result: { detections: [det(40, "confirmed"), det(110, "forming"), det(115, "invalidated"), det(118, "confirmed")], counts: {}, swings: [], method: {} }, provenance: {} };
+  const { f } = fakeFetch(() => ({ status: 200, json: reply }));
+  const ev = await patternEvidence(new CalcRouter(new QuantClient(cfg(f)), "shadow", silent), bars);
+  assert.ok(ev.available);
+  if (ev.available) {
+    assert.deepEqual(ev.recent.map((r) => r.status), ["forming", "confirmed"], "old and invalidated detections are left out");
+    assert.equal(ev.recent[1].date, new Date(bars[118].t * 1000).toISOString().slice(0, 10));
+  }
+  const off = await patternEvidence(new CalcRouter(null, "off", silent), bars);
+  assert.equal(off.available, false);
+  assert.equal((await patternEvidence(new CalcRouter(null, "off", silent), bars.slice(0, 30))).available, false);
+});
