@@ -54,6 +54,8 @@ def garch11(returns: np.ndarray, horizon: int = 10, periods_per_year: float = 25
     if horizon < 1 or horizon > 1000:
         raise ValueError("horizon must be between 1 and 1000")
     var = float(np.var(r))
+    if np.ptp(r) == 0:
+        raise ValueError("returns have no variation: GARCH cannot be estimated")
     bc = _backcast(r - np.mean(r))  # fixed during the fit, from residuals at the sample mean (as `arch`)
     best = None
     for a0, b0 in ((0.05, 0.90), (0.10, 0.80), (0.02, 0.97)):

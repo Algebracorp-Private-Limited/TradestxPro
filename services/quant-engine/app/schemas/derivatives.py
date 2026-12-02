@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class OptionContract(BaseModel):
@@ -61,12 +61,26 @@ class Expiry(BaseModel):
     rows: list[ChainRow] = Field(min_length=2, max_length=500)
     futures: float | None = Field(default=None, gt=0)
 
+    @field_validator("rows")
+    @classmethod
+    def _distinct_strikes(cls, v: list[ChainRow]) -> list[ChainRow]:
+        if len({r.strike for r in v}) != len(v):
+            raise ValueError("each strike may appear only once per expiry")
+        return v
+
 
 class SurfaceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     spot: float = Field(gt=0)
     r: float = Field(default=0.065, ge=-0.5, le=1.0)
     expiries: list[Expiry] = Field(min_length=1, max_length=12)
+
+    @field_validator("expiries")
+    @classmethod
+    def _distinct_expiries(cls, v: list[Expiry]) -> list[Expiry]:
+        if len({e.days for e in v}) != len(v):
+            raise ValueError("each expiry must have a different 'days'")
+        return v
 
 
 class FuturesLeg(BaseModel):

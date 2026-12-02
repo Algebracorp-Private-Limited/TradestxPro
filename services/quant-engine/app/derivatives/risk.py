@@ -29,6 +29,8 @@ def var_es(returns: np.ndarray, confidence: float = 0.99, horizon: int = 1) -> d
         raise ValueError("horizon must be between 1 and 250 periods")
     a = 1 - confidence
     mu, sd = float(np.mean(r)), float(np.std(r, ddof=1))
+    if np.ptp(r) == 0:  # every return identical (the sample sd can be a rounding-level, non-zero number)
+        raise ValueError("returns have no variation: VaR is undefined")
     z = float(norm.ppf(a))
     sc = math.sqrt(horizon)
     q = float(np.quantile(r, a))

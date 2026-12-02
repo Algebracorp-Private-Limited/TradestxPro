@@ -55,27 +55,32 @@ def analyze(legs: list[Leg], spot: float, t: float, r: float, q: float = 0.0, po
     if spot <= 0:
         raise ValueError("spot must be positive")
     strikes = sorted({lg.strike for lg in legs if lg.kind != "FUT"} | {lg.entry for lg in legs if lg.kind == "FUT"})
-    lo = max(1e-9, min([spot, *strikes]) * 0.5)
-    hi = max([spot, *strikes]) * 1.5
-    grid = np.unique(np.concatenate([np.linspace(lo, hi, points), np.array(strikes, dtype=float)]))
-    pnl = at_expiry(legs, grid)
-    # Exact breakevens: the payoff is piecewise linear with kinks at strikes, so solve on each segment.
-    knots = np.unique(np.array([lo, *strikes, hi], dtype=float))
+    # Exact breakevens over the whole price domain [0, ∞), independent of the display grid. The expiry
+    # payoff is piecewise linear with kinks only at the strikes (and futures entries): solve each segment
+    # between knots, then the unbounded segment above the highest knot using its slope.
+    knots = np.unique(np.array([0.0, *strikes], dtype=float))
     vals = at_expiry(legs, knots)
     be: list[float] = []
     for a, b, va, vb in zip(knots[:-1], knots[1:], vals[:-1], vals[1:], strict=False):
-        if va == 0:
+        if va == 0 and a > 0:
             be.append(float(a))
         elif va * vb < 0:
             be.append(float(a - va * (b - a) / (vb - va)))
-    if vals[-1] == 0:
-        be.append(float(knots[-1]))
-    # The price cannot fall below zero, so only the slope above the highest strike can make the payoff
-    # unbounded; the downside extreme is the payoff at S = 0.
     up = _slope_at(legs, True)
-    at_zero = float(at_expiry(legs, np.array([0.0]))[0])
-    max_profit: float | None = None if up > 0 else float(max(vals.max(), at_zero))
-    max_loss: float | None = None if up < 0 else float(min(vals.min(), at_zero))
+    top, v_top = float(knots[-1]), float(vals[-1])
+    if v_top == 0 and top > 0:
+        be.append(top)
+    elif up != 0 and v_top * up < 0:
+        be.append(top - v_top / up)
+    # The price cannot fall below zero, so only the slope above the highest knot can make the payoff
+    # unbounded; the downside extreme is the payoff at S = 0 (the first knot).
+    max_profit: float | None = None if up > 0 else float(vals.max())
+    max_loss: float | None = None if up < 0 else float(vals.min())
+    # Display grid: wide enough to show the spot, every strike and every breakeven.
+    lo = max(1e-9, min([spot, *strikes, *be]) * 0.5)
+    hi = max([spot, *strikes, *be]) * 1.5
+    grid = np.unique(np.concatenate([np.linspace(lo, hi, points), np.array([x for x in (*strikes, *be) if x > 0], dtype=float)]))
+    pnl = at_expiry(legs, grid)
     out: dict[str, Any] = {
         "grid": grid.tolist(),
         "pnlAtExpiry": pnl.tolist(),

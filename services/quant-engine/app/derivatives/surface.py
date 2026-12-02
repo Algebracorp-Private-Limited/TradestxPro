@@ -37,6 +37,8 @@ def smile(rows: list[dict[str, Any]], t: float, r: float, spot: float, futures: 
     if t <= 0:
         raise ValueError("time to expiry must be positive")
     rows = sorted((x for x in rows if x.get("strike", 0) > 0), key=lambda x: x["strike"])
+    if len({x["strike"] for x in rows}) != len(rows):
+        raise ValueError("each strike may appear only once per expiry")
     both = [x for x in rows if (x.get("call") or 0) > 0 and (x.get("put") or 0) > 0]
     if not both:
         raise ValueError("need at least one strike with both call and put premiums to imply the forward")
@@ -93,6 +95,8 @@ def term_structure(smiles: list[dict[str, Any]]) -> dict[str, Any]:
     pts = sorted(({"t": s["t"], "atmIv": s.get("atmIv")} for s in smiles if s.get("atmIv") is not None), key=lambda x: x["t"])
     fwd_vols: list[dict[str, Any]] = []
     issues: list[str] = []
+    if len({p["t"] for p in pts}) != len(pts):
+        raise ValueError("each expiry must have a different time to expiry")
     for a, b in zip(pts[:-1], pts[1:], strict=False):
         var = b["atmIv"] ** 2 * b["t"] - a["atmIv"] ** 2 * a["t"]
         if var < 0:

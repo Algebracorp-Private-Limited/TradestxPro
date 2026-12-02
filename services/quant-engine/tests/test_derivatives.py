@@ -223,3 +223,29 @@ def test_other_derivative_endpoints(client: TestClient) -> None:
     assert v.status_code == 200 and v.json()["result"]["historical"]["var"] > 0
     g = client.post("/v1/volatility/garch", json={"returns": rng.normal(0, 0.01, 50).tolist()}, headers=AUTH)
     assert g.status_code == 422  # fewer than 100 returns
+
+
+def test_breakevens_outside_the_display_range() -> None:
+    """Codex review: a long call at strike 100 bought for 80 breaks even at 180; a put for 80 at 20."""
+    call = po.analyze([po.Leg("CE", 1, 80.0, 100.0, 0.3)], 100.0, 0.5, 0.0)
+    assert call["breakevens"] == [pytest.approx(180.0)]
+    assert 0 < call["probabilityOfProfit"] < 0.1
+    put = po.analyze([po.Leg("PE", 1, 80.0, 100.0, 0.3)], 100.0, 0.5, 0.0)
+    assert put["breakevens"] == [pytest.approx(20.0)]
+    assert 0 < put["probabilityOfProfit"] < 0.1
+    assert max(call["grid"]) >= 180.0 and min(put["grid"]) <= 20.0
+
+
+def test_degenerate_inputs_are_rejected_not_500(client: TestClient) -> None:
+    """Codex review: duplicate expiries (and, found in the same audit, duplicate strikes and flat returns)."""
+    rows = [{"strike": 100.0, "call": 6.0, "put": 5.0}, {"strike": 105.0, "call": 3.5, "put": 7.4}]
+    dup = client.post("/v1/options/surface", json={"spot": 100, "expiries": [{"days": 30, "rows": rows}, {"days": 30, "rows": rows}]}, headers=AUTH)
+    assert dup.status_code == 422
+    dk = client.post("/v1/options/surface", json={"spot": 100, "expiries": [{"days": 30, "rows": [rows[0], rows[0]]}]}, headers=AUTH)
+    assert dk.status_code == 422
+    with pytest.raises(ValueError):
+        sf.term_structure([{"t": 0.1, "atmIv": 0.2}, {"t": 0.1, "atmIv": 0.2}])
+    flat = client.post("/v1/risk/var", json={"returns": [0.001] * 100}, headers=AUTH)
+    assert flat.status_code == 400
+    g = client.post("/v1/volatility/garch", json={"returns": [0.0] * 200}, headers=AUTH)
+    assert g.status_code == 400
