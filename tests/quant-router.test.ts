@@ -144,3 +144,8 @@ test("TypeScript fallback works without closes: length comes from the supplied c
   const v = Array.from({ length: 80 }, (_, i) => 1000 + i * 7);
   assert.equal(localIndicator("pvo", {}, { volume: v } as never).pvo.length, 80);
 });
+
+test("TypeScript fallback rejects a missing required column, as the engine does (no fabricated highs or lows)", () => {
+  assert.throws(() => localIndicator("atr", { length: 3 }, { close: [100, 101, 102, 103, 104, 105, 106, 107] } as never), /needs the 'high' column/);
+  assert.throws(() => localIndicator("obv", {}, { close: [1, 2, 3, 4] } as never), /needs the 'volume' column/);
+});
