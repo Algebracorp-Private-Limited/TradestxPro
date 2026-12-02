@@ -175,3 +175,13 @@ test("TypeScript fallback: implied volatility over the engine's whole interval, 
   }
   assert.throws(() => localIndicator("beta", { length: 3 }, { close: [100, 101, 99, 103, 105, 100, 108, 109] } as never), /needs the 'benchmark' column/);
 });
+
+test("shadow mode compares implied-volatility values, not just their presence", async () => {
+  const c = { underlying: 100, strike: 100, days: 365, r: 0, q: 0, right: "CE" as const, sigma: 0.2, premium: bsPrice({ S: 100, K: 100, T: 1, r: 0, q: 0, sigma: 0.2, right: "CE" }) };
+  const loc = localOption(c);
+  const run = (iv: number) => new CalcRouter(new QuantClient(cfg(fakeFetch(() => ({ status: 200, json: { results: [{ ...loc, impliedVol: iv }], conventions: "", provenance: {} } })).f)), "shadow", silent).optionsPrice([c]);
+  assert.equal((await run(loc.impliedVol as number)).shadow?.agreed, true);
+  const bad = await run(0.9);
+  assert.equal(bad.shadow?.agreed, false);
+  assert.equal(bad.shadow?.compared, 7, "six price/Greek values plus the implied volatility");
+});

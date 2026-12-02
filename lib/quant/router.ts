@@ -244,6 +244,15 @@ function compareOptions(a: OptionResult[], b: OptionResult[]) {
       maxDiff = Infinity;
       continue;
     }
+    // Implied volatility is a returned analytic of its own (price and Greeks may come from a supplied sigma).
+    // Compared as the price difference it implies (Δσ × vega, scaled like the price): where vega is ~0
+    // (deep in or out of the money near expiry) many volatilities reproduce the premium and none is wrong.
+    if (hasIv(x) && hasIv(y)) {
+      compared++;
+      const dv = Math.abs((x.impliedVol as number) - (y.impliedVol as number));
+      const vegaPerUnit = 100 * Math.max(Math.abs(x.greeks?.vega ?? NaN), Math.abs(y.greeks?.vega ?? NaN));
+      maxDiff = Math.max(maxDiff, Number.isFinite(vegaPerUnit) ? (dv * vegaPerUnit) / S : dv);
+    }
     if (x.price === undefined || y.price === undefined || !x.greeks || !y.greeks) continue;
     const scaled: [number, number, number][] = [[x.price, y.price, S], [x.greeks.delta, y.greeks.delta, 1], [x.greeks.gamma, y.greeks.gamma, 1 / S], [x.greeks.theta, y.greeks.theta, S / 365], [x.greeks.vega, y.greeks.vega, S / 100], [x.greeks.rho, y.greeks.rho, S / 100]];
     for (const [u, v, sc] of scaled) {
