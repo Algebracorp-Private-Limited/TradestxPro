@@ -219,6 +219,8 @@ Reproduce: `node --experimental-strip-types scripts/validation/run-ts-options.ts
 - Volatility 5%, 20%, 60% and 150%.
 - r and q of (0, 0) and (6.5%, 1.2%); calls and puts.
 
+The app's TypeScript is also compared at zero volatility (2,400 cases in all). There both engines use the discounted forward intrinsic value and its delta, theta and rho.
+
 **How errors are scaled**
 
 - Prices and theta: divided by the underlying.

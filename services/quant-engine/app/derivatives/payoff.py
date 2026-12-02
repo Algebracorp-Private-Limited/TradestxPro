@@ -96,8 +96,13 @@ def analyze(legs: list[Leg], spot: float, t: float, r: float, q: float = 0.0, po
         agg = {k: 0.0 for k in ("delta", "gamma", "theta", "vega", "rho")}
         for lg in legs:
             if lg.kind == "FUT":
-                now += lg.qty * (grid * math.exp((r - q) * t) - lg.entry)
-                agg["delta"] += lg.qty * math.exp((r - q) * t)
+                # Marked at the cost-of-carry fair value F = S·e^((r−q)T): delta e^((r−q)T), theta per day
+                # −∂F/∂T ÷ 365, rho per percentage point S·T·e^((r−q)T) ÷ 100.
+                carry = math.exp((r - q) * t)
+                now += lg.qty * (grid * carry - lg.entry)
+                agg["delta"] += lg.qty * carry
+                agg["theta"] += lg.qty * (-spot * (r - q) * carry / 365.0)
+                agg["rho"] += lg.qty * (spot * t * carry / 100.0)
                 continue
             right: Right = lg.kind
             sig = float(lg.sigma or 0.0)

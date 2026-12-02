@@ -11,8 +11,8 @@ Conventions (identical to the TypeScript engine in lib/options/bs.ts and lib/int
   (vega itself per vol point); zomma = ∂gamma/∂σ per vol point; charm, color and veta are the change per
   calendar day that passes (−∂/∂T ÷ 365); speed = ∂gamma/∂S.
 - Black-76 delta and gamma are with respect to F; rho holds F fixed (= −T·price).
-- At expiry (T ≤ 0) or zero volatility the price is the discounted intrinsic value and the Greeks are the
-  limiting values (delta 0/±1, others 0).
+- At expiry (T ≤ 0) or zero volatility the price is the discounted intrinsic value; delta, and before
+  expiry theta and rho, are the derivatives of that value (non-zero when in the money); the others are 0.
 All outputs are theoretical model values, not executable quotes.
 """
 
@@ -109,10 +109,22 @@ def greeks(i: OptionInput) -> Greeks:
     q = _carry_q(i)
     call = i.right == "CE"
     if t <= 0 or v <= 0:
+        # Expiry, or zero volatility with time left: the price is the discounted intrinsic value
+        # max(0, ±(S·e^(−qT) − K·e^(−rT))). Its delta, theta and rho are those of that expression (they
+        # stay non-zero before expiry when the option is in the money); gamma, vega and the second-order
+        # Greeks are zero away from the kink.
         eq, er = math.exp(-q * t), math.exp(-r * t)
-        itm = (s * eq > k * er) if call else (s * eq < k * er)
-        d = (eq if call else -eq) if itm else 0.0
-        return Greeks(d, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        fwd = s * eq - k * er
+        itm = fwd > 0 if call else fwd < 0
+        if not itm:
+            return Greeks(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        sign = 1.0 if call else -1.0
+        delta = sign * eq
+        if t <= 0:
+            return Greeks(delta, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        dp_dt = sign * (-q * s * eq + r * k * er)
+        rho = -t * sign * fwd if i.model == "black76" else sign * k * t * er
+        return Greeks(delta, 0.0, -dp_dt / 365.0, 0.0, rho / 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     sq = math.sqrt(t)
     st = v * sq
     b = r - q

@@ -20,7 +20,7 @@ for (const model of ["bsm", "black76"] as const)
   for (const S of [100, 24000])
     for (const m of [0.7, 0.9, 1, 1.1, 1.3])
       for (const days of [1, 7, 30, 91, 365, 730])
-        for (const sigma of [0.05, 0.2, 0.6, 1.5])
+        for (const sigma of [0, 0.05, 0.2, 0.6, 1.5]) // 0: the zero-volatility limit (discounted intrinsic value)
           for (const [r, q] of [[0, 0], [0.065, 0.012]])
             for (const right of ["CE", "PE"] as const) cases.push({ model, S, K: S * m, days, r, q: model === "bsm" ? q : 0, sigma, right });
 

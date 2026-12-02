@@ -249,3 +249,23 @@ def test_degenerate_inputs_are_rejected_not_500(client: TestClient) -> None:
     assert flat.status_code == 400
     g = client.post("/v1/volatility/garch", json={"returns": [0.0] * 200}, headers=AUTH)
     assert g.status_code == 400
+
+
+def test_zero_volatility_keeps_carry_sensitivities() -> None:
+    """Codex review: a deep-ITM call with σ = 0 and a year left still has theta and rho (equal to the σ → 0 limit)."""
+    for model, right, kk in (("bsm", "CE", 100.0), ("bsm", "PE", 140.0), ("black76", "CE", 100.0), ("black76", "PE", 140.0)):
+        z = greeks(OptionInput(model, 120.0, kk, 1.0, 0.1, 0.0, right, 0.02 if model == "bsm" else 0.0))  # type: ignore[arg-type]
+        e = greeks(OptionInput(model, 120.0, kk, 1.0, 0.1, 1e-6, right, 0.02 if model == "bsm" else 0.0))  # type: ignore[arg-type]
+        for k in ("delta", "theta", "rho"):
+            assert getattr(z, k) == pytest.approx(getattr(e, k), rel=1e-9, abs=1e-12), (model, right, k)
+    g = greeks(OptionInput("bsm", 120.0, 100.0, 1.0, 0.1, 0.0, "CE"))
+    assert g.theta == pytest.approx(-0.0247901, abs=1e-7) and g.rho == pytest.approx(0.904837, abs=1e-6)
+    assert greeks(OptionInput("bsm", 80.0, 100.0, 1.0, 0.1, 0.0, "CE")).rho == 0.0  # out of the money
+
+
+def test_futures_leg_theta_and_rho() -> None:
+    """Codex review: a long futures leg (S = 100, 1 year, r = 10%) has theta ≈ −0.030279/day and rho ≈ 1.105171."""
+    res = po.analyze([po.Leg("FUT", 1, 100.0)], 100.0, 1.0, 0.1)
+    assert res["greeks"]["theta"] == pytest.approx(-0.030279, abs=1e-6)
+    assert res["greeks"]["rho"] == pytest.approx(1.105171, abs=1e-6)
+    assert res["greeks"]["delta"] == pytest.approx(math.exp(0.1))

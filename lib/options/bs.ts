@@ -55,7 +55,12 @@ function d1d2({ S, K, T, r, sigma, q = 0 }: BsInput) {
 
 export function bsPrice(i: BsInput): number {
   const { S, K, T, r, q = 0, right } = i;
-  if (T <= 0 || i.sigma <= 0) return Math.max(0, right === "CE" ? S - K : K - S);
+  // At expiry the payoff; with zero volatility before expiry, the discounted forward intrinsic value.
+  if (T <= 0) return Math.max(0, right === "CE" ? S - K : K - S);
+  if (i.sigma <= 0) {
+    const fwd = S * Math.exp(-q * T) - K * Math.exp(-r * T);
+    return Math.max(0, right === "CE" ? fwd : -fwd);
+  }
   const { d1, d2 } = d1d2(i);
   return right === "CE"
     ? S * Math.exp(-q * T) * cdf(d1) - K * Math.exp(-r * T) * cdf(d2)
@@ -67,9 +72,18 @@ export type Greeks = { delta: number; gamma: number; theta: number; vega: number
 /** Greeks per market convention: theta per calendar day, vega and rho per 1 percentage point. */
 export function bsGreeks(i: BsInput): Greeks {
   const { S, K, T, r, sigma, q = 0, right } = i;
-  if (T <= 0 || sigma <= 0) {
+  if (T <= 0) {
     const itm = right === "CE" ? S > K : S < K;
     return { delta: itm ? (right === "CE" ? 1 : -1) : 0, gamma: 0, theta: 0, vega: 0, rho: 0 };
+  }
+  if (sigma <= 0) {
+    // Zero volatility before expiry: the Greeks of the discounted forward intrinsic value (non-zero theta
+    // and rho when in the money), matching the quant engine.
+    const eq = Math.exp(-q * T), er = Math.exp(-r * T), fwd = S * eq - K * er;
+    const itm = right === "CE" ? fwd > 0 : fwd < 0;
+    if (!itm) return { delta: 0, gamma: 0, theta: 0, vega: 0, rho: 0 };
+    const sign = right === "CE" ? 1 : -1;
+    return { delta: sign * eq, gamma: 0, theta: (sign * (q * S * eq - r * K * er)) / 365, vega: 0, rho: (sign * K * T * er) / 100 };
   }
   const { d1, d2 } = d1d2(i);
   const sqT = Math.sqrt(T);
