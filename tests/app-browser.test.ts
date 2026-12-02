@@ -85,9 +85,7 @@ test(`[${ENGINE}] the XChart demo draws on its canvas`, async (t) => {
   try {
     const { page, res, errors } = await visit(browser, "/xchart-demo");
     assert.equal(res.status(), 200);
-    const canvas = page.locator("canvas").first();
-    await canvas.waitFor({ state: "visible", timeout: 15_000 });
-    // Wait until something non-transparent has been painted.
+    // Wait until some canvas has non-transparent pixels (no visibility heuristics: they differ by engine).
     const painted = await page.waitForFunction(() => {
       for (const c of Array.from(document.querySelectorAll("canvas"))) {
         const ctx = (c as HTMLCanvasElement).getContext("2d");
@@ -99,7 +97,8 @@ test(`[${ENGINE}] the XChart demo draws on its canvas`, async (t) => {
       }
       return false;
     }, undefined, { timeout: 15_000 }).then(() => true, () => false);
-    assert.ok(painted, "a canvas has painted pixels");
+    const seen = await page.evaluate(() => Array.from(document.querySelectorAll("canvas")).map((c) => `${c.width}x${c.height} css ${Math.round(c.getBoundingClientRect().width)}x${Math.round(c.getBoundingClientRect().height)} 2d=${!!c.getContext("2d")}`));
+    assert.ok(painted, `a canvas has painted pixels. Canvases: ${JSON.stringify(seen)}; page errors: ${JSON.stringify(errors)}`);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
