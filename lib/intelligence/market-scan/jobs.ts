@@ -162,10 +162,14 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
     const s = r.series;
     if (!bars.has(s)) bars.set(s, []);
     bars.get(s)!.push({ t: Date.parse(r.d.toISOString().slice(0, 10) + "T00:00:00Z") / 1000, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v });
-    last.set(s, r.d.toISOString().slice(0, 10));
   }
   // Same input hygiene as every chart and agent (lib/ta/clean.ts): incomplete or inconsistent bars are dropped.
-  for (const [k, v] of bars) bars.set(k, cleanBars(v).bars);
+  // Freshness comes from the bars kept, so a dropped latest bar can't make older prices look current.
+  for (const [k, v] of bars) {
+    const kept = cleanBars(v).bars;
+    bars.set(k, kept);
+    if (kept.length) last.set(k, new Date(kept[kept.length - 1].t * 1000).toISOString().slice(0, 10));
+  }
   return { bars, last };
 }
 

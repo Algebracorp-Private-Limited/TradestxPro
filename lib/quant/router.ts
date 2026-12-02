@@ -20,7 +20,7 @@ import type { IndicatorDefinition } from "../xchart-sdk/indicators/types.ts";
 import { bsGreeks, bsPrice, impliedVol } from "../options/bs.ts";
 import { black76Greeks, black76Price, iv as black76Iv } from "../intelligence/options/pricing.ts";
 import { QuantClient, QuantError, quantConfigFromEnv, type GreeksOut, type OptionResult } from "./client.ts";
-import type { OptionContract, Series } from "./types.gen.ts";
+import { INDICATOR_INPUTS, type OptionContract, type Series } from "./types.gen.ts";
 
 export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
@@ -152,18 +152,48 @@ export function localOption(c: OptionContract): OptionResult {
 
 const DEFS: Map<string, IndicatorDefinition> = new Map([...BUILTIN_INDICATORS, ...NATIVE_INDICATORS].map((d) => [d.id, d as IndicatorDefinition]));
 
+/** Engine API parameters (selects as option indices, booleans as 0/1) in the form SDK definitions take. */
+function sdkParams(d: IndicatorDefinition, params: Record<string, number>): Record<string, unknown> {
+  const out: Record<string, unknown> = Object.fromEntries(d.params.map((x) => [x.key, x.default]));
+  for (const [k, v] of Object.entries(params)) {
+    const sch = d.params.find((x) => x.key === k);
+    if (sch?.type === "select" && typeof v === "number") {
+      const opt = sch.options?.[v];
+      if (opt === undefined) throw new QuantError(400, "bad_request", `'${k}' must be an option index from 0 to ${(sch.options?.length ?? 1) - 1}`, null);
+      out[k] = opt;
+    } else if (sch?.type === "boolean" && typeof v === "number") out[k] = v !== 0;
+    else out[k] = v;
+  }
+  return out;
+}
+
 export function localIndicator(id: string, params: Record<string, number>, s: Series): Record<string, (number | null)[]> {
   const d = DEFS.get(id);
   if (!d) throw new QuantError(404, "not_found", `unknown indicator '${id}'`, null);
   const num = (a?: (number | null)[] | null) => (a ?? []).map((x) => (x === null || x === undefined ? NaN : x));
-  const close = num(s.close);
-  const n = close.length;
-  const col = (a?: (number | null)[] | null) => (a && a.length ? num(a) : close);
-  const time = s.time ?? Array.from({ length: n }, (_, i) => i * 86400);
+  const n = s.close?.length ?? 0;
+  const time0 = s.time ?? Array.from({ length: n }, (_, i) => i * 86400);
+  const cols: Record<string, number[] | undefined> = {
+    open: s.open?.length ? num(s.open) : undefined, high: s.high?.length ? num(s.high) : undefined, low: s.low?.length ? num(s.low) : undefined,
+    close: num(s.close), volume: s.volume ? num(s.volume) : undefined, benchmark: s.benchmark ? num(s.benchmark) : undefined,
+  };
+  // The engine's missing-data policy: drop bars missing a required value, calculate on the rest
+  // (recursions continue across the gap) and return null on the dropped bars.
+  const required = (INDICATOR_INPUTS[id] ?? d.inputs).filter((c) => c !== "time" && cols[c]);
+  const keep: number[] = [];
+  for (let i = 0; i < n; i++) if (required.every((c) => Number.isFinite(cols[c]![i]))) keep.push(i);
+  const pick = (a: number[] | undefined) => (a && keep.length !== n ? keep.map((i) => a[i]) : a);
+  const close = pick(cols.close)!;
+  const time = keep.length !== n ? keep.map((i) => time0[i]) : time0;
+  const col = (a: number[] | undefined) => pick(a) ?? close;
   const intraday = time.length > 1 && time[1] - time[0] < 86400;
-  const p = { ...Object.fromEntries(d.params.map((x) => [x.key, x.default])), ...params };
-  const r = d.calculate({ time, open: col(s.open), high: col(s.high), low: col(s.low), close, volume: s.volume ? num(s.volume) : new Array(n).fill(0), intraday, benchmark: s.benchmark ? num(s.benchmark) : undefined }, p);
-  return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.slice(0, n).map((x) => (Number.isFinite(x) ? x : null))]));
+  const r = d.calculate({ time, open: col(cols.open), high: col(cols.high), low: col(cols.low), close, volume: pick(cols.volume) ?? new Array(close.length).fill(0), intraday, benchmark: pick(cols.benchmark) }, sdkParams(d, params) as never);
+  const fin = (x: number) => (Number.isFinite(x) ? x : null);
+  return Object.fromEntries(Object.entries(r).map(([k, v]) => {
+    const full: (number | null)[] = new Array(n).fill(null);
+    keep.forEach((i, j) => (full[i] = fin(v[j])));
+    return [k, full];
+  }));
 }
 
 // ------------------------------------------------------------------ shadow comparisons

@@ -49,6 +49,9 @@ for (const [name, s] of Object.entries(schemas).sort(([a], [b]) => a.localeCompa
   if (s.description) out.push(`/** ${s.description.split("\n")[0].replace(/\*\//g, "*\\/")} */`);
   out.push(`export type ${name} = ${s.properties ? objectType(s, "  ") : ts(s)};`, "");
 }
+const inputs = spec["x-indicator-inputs"] ?? {};
+out.push("/** Columns each engine indicator requires (bars missing one are dropped, then null on output). */");
+out.push(`export const INDICATOR_INPUTS: Record<string, readonly string[]> = ${JSON.stringify(inputs)};`, "");
 const text = out.join("\n");
 const file = `${ROOT}lib/quant/types.gen.ts`;
 if (process.argv.includes("--check")) {

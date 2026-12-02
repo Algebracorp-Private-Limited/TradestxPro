@@ -11,6 +11,7 @@ os.environ.setdefault("QUANT_ENGINE_ALLOW_NO_AUTH", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import Settings  # noqa: E402
+from app.indicators.registry import REGISTRY  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[3] / "docs" / "project" / "quant-engine-openapi.json"
@@ -18,7 +19,11 @@ OUT = Path(__file__).resolve().parents[3] / "docs" / "project" / "quant-engine-o
 
 def main() -> int:
     app = create_app(Settings(None, True, 1, 1, 1, 1, 1.0, 1, "openapi"))
-    spec = json.dumps(app.openapi(), indent=1, sort_keys=True) + "\n"
+    doc = app.openapi()
+    # Columns each indicator requires: bars missing any of them are dropped before calculating (the
+    # missing-data policy). Published so the app's TypeScript fallback applies the same policy.
+    doc["x-indicator-inputs"] = {k: [c for c in d.inputs if c != "benchmark"] for k, d in sorted(REGISTRY.items())}
+    spec = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     if "--check" in sys.argv:
         if not OUT.exists() or OUT.read_text() != spec:
             print(f"{OUT} is out of date: run `uv run python scripts/export_openapi.py`", file=sys.stderr)
