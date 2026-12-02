@@ -136,3 +136,11 @@ test("TypeScript fallback matches the engine's API: select indices and the missi
   assert.ok(Math.abs((open.at(-1) as number) - (c.at(-1)! - 0.5)) < 1e-9);
   assert.throws(() => localIndicator("vwap", { source: 99 }, s as never), /option index/);
 });
+
+test("TypeScript fallback works without closes: length comes from the supplied columns", () => {
+  const r = localIndicator("donchian", { length: 3 }, { high: [5, 6, 7, 6, 8, 7], low: [3, 4, 5, 4, 6, 5] } as never);
+  assert.deepEqual(r.upper, [null, null, 7, 7, 8, 8]);
+  assert.deepEqual(r.lower, [null, null, 3, 4, 4, 4]);
+  const v = Array.from({ length: 80 }, (_, i) => 1000 + i * 7);
+  assert.equal(localIndicator("pvo", {}, { volume: v } as never).pvo.length, 80);
+});
