@@ -51,7 +51,7 @@ function BrokerCard({ b, conn, platform, configured, onChange }: { b: BrokerInfo
   }
 
   // One-click when the TradestXPro platform app is configured; otherwise the user enters their own app keys.
-  const needsForm = b.fields.length > 0 && !platform;
+  const needsForm = b.fields.length > 0 && !(platform && b.mode === "redirect-user-app");
   const disabled = !configured;
 
   return (
