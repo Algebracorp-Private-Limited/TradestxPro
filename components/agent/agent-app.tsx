@@ -7,6 +7,7 @@ import type { Plan } from "@/lib/agent/engine";
 import { TradeMathCard, rupee } from "./trade-math";
 import { api, post, fmt, big, tone, isErr, minsAgo, Badge, Card, Lv, input, btn, primary, type LlmError, type SettingsView } from "./ui";
 import { UniversePicker, ScanControls, SelectionBuilder, AlertSettings, ScanResults, useUniverse } from "./scan-panels";
+import { Opportunities } from "./opportunities";
 import type { Universe } from "@/lib/agent/scanplan";
 
 type Tab = "analyse" | "positions" | "alerts";
@@ -468,6 +469,7 @@ function AlertsTab({ settings, onSaved, reload, universe, onAnalyse }: { setting
       {last && last.rows.length > 0 && (
         <Card>
           <h3 className="mb-3 font-semibold">Last scan <span className="text-xs font-normal text-muted">{new Date(last.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} · {last.total} checked · {last.scheduled ? "scheduled" : "manual"}</span></h3>
+          <Opportunities rows={last.rows} />
           <ScanResults rows={last.rows} onAnalyse={onAnalyse} />
         </Card>
       )}

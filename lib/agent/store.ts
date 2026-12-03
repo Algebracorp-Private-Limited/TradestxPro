@@ -179,6 +179,8 @@ export type AgentSettings = {
     lastScanAt?: number;
     lastSpots?: Record<string, number>;
     sent?: Record<string, { at: number; key: string }>;
+    /** Conviction-80 ideas already sent on Telegram (key → time), for the repeat window and quiet mode. */
+    ideasSent?: Record<string, number>;
     claudeCache?: Record<string, { at: number; ruleKey: string; review: unknown }>;
     lastLogged?: { id: number; at: number };
     lastCron?: { at: number; note: string };
