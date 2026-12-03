@@ -272,13 +272,27 @@ const angelHeaders = (jwt: string, apiKey: string) => ({
   "X-MACAddress": "00:00:00:00:00:00",
   "X-PrivateKey": apiKey,
 });
+const angelLoginHeaders = (apiKey: string) => {
+  const { Authorization: _drop, ...h } = angelHeaders("", apiKey);
+  void _drop;
+  return h;
+};
+// Personal SmartAPI ("Trading APIs") apps log in directly with client code, PIN and TOTP
+// (loginByPassword); the redirect "publisher login" only works for publisher-type apps.
 const angel: Adapter = {
-  loginUrl: ({ creds, state }) => `https://smartapi.angelone.in/publisher-login?${new URLSearchParams({ api_key: key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key"), state })}`,
-  async complete({ params, creds }) {
-    const jwt = need(params.auth_token, "auth_token");
-    const p = await httpJson<{ data?: { clientcode?: string; name?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(jwt, key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key")) });
-    if (!p.data) throw new BrokerAuthError("Angel One login failed.");
-    return { session: { jwt, feedToken: params.feed_token ?? "" }, label: p.data.name ? `${p.data.name} (${p.data.clientcode})` : String(p.data.clientcode), expiresAt: nextMorningIst() };
+  async formLogin(f) {
+    const apiKey = key(f, "apiKey", "ANGEL_API_KEY", "Angel One API key").trim();
+    const clientcode = need(f.clientCode?.trim().toUpperCase(), "Client ID");
+    const password = need(f.pin?.replace(/\D/g, ""), "PIN");
+    const totp = need(f.totp?.replace(/\D/g, ""), "TOTP");
+    const r = await httpJson<{ status?: boolean; message?: string; errorcode?: string; data?: { jwtToken?: string; refreshToken?: string; feedToken?: string } }>(
+      `${ANGEL}/rest/auth/angelbroking/user/v1/loginByPassword`,
+      { method: "POST", headers: angelLoginHeaders(apiKey), body: JSON.stringify({ clientcode, password, totp }) },
+    );
+    const jwt = r.data?.jwtToken?.replace(/^Bearer\s+/i, "");
+    if (!jwt) throw new BrokerAuthError(`Angel One login failed${r.message ? `: ${r.message}` : ""}${r.errorcode ? ` (${r.errorcode})` : ""}. Check the client ID, PIN, TOTP and API key.`);
+    const p = await httpJson<{ data?: { clientcode?: string; name?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(jwt, apiKey) }).catch(() => null);
+    return { session: { jwt, feedToken: r.data?.feedToken ?? "", refreshToken: r.data?.refreshToken ?? "" }, label: p?.data?.name ? `${p.data.name} (${clientcode})` : clientcode, expiresAt: nextMorningIst() };
   },
   async history({ session, creds, inst, tf, from, to }) {
     const token = inst.kind === "index" ? INDEX_IDS[inst.symbol]?.angel : inst.token;
