@@ -1,6 +1,6 @@
 # Infrastructure cost model: Python quant engine (4.1A.1.6, register PERF-001)
 
-**Status: a proposal only.** Nothing has been provisioned, no account was created and nothing was paid for. Hosting the engine is an owner decision with a possible recurring cost. Until the owner decides, the app runs on its validated TypeScript engines; engine-only analytics (patterns, second-order Greeks, GARCH, VaR, the surface) report that they are unavailable.
+**Status: option A chosen by the owner (2026-12-03).** Deployment is scripted and documented in `QUANT_ENGINE_DEPLOYMENT.md`; the Google Cloud project, billing and the first deploy are owner steps. Hosting the engine is an owner decision with a possible recurring cost. Until the owner decides, the app runs on its validated TypeScript engines; engine-only analytics (patterns, second-order Greeks, GARCH, VaR, the surface) report that they are unavailable.
 
 Prices were collected on 2026-12-02 from the providers' public pricing pages, listed at the end. Prices change; check them again before you decide.
 

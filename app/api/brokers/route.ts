@@ -5,6 +5,8 @@ import { json, userHandler } from "@/lib/api";
 
 export const GET = userHandler(async ({ user }) => {
   const connections = await listConnections(user.id);
-  const available = Object.fromEntries(BROKERS.map((b) => [b.id, !b.envKeys || b.envKeys.every((k) => Boolean(process.env[k]))]));
-  return json({ ok: true, configured: isVaultConfigured(), connections, available });
+  // Every broker can be connected with the user's own API app; `platform` marks one-click brokers
+  // whose TradestXPro platform app keys are configured (no own-app keys needed).
+  const platform = Object.fromEntries(BROKERS.map((b) => [b.id, Boolean(b.platformKeys?.length && b.platformKeys.every((k) => Boolean(process.env[k])))]));
+  return json({ ok: true, configured: isVaultConfigured(), connections, platform });
 });

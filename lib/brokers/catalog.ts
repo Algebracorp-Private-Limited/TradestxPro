@@ -9,13 +9,17 @@ export type BrokerInfo = {
   name: string;
   api: string;
   stage: "ready" | "beta";
-  /** platform = TradestXPro's own app (env keys); user-app = each user registers their own API app. */
-  mode: "redirect-platform" | "redirect-user-app" | "form";
+  /** user-app = each user registers their own API app (keys entered here); form = direct login form. */
+  mode: "redirect-user-app" | "form";
   fields: FieldDef[];
   features: { history: boolean; quotes: boolean };
   steps: string[];
   note?: string;
-  envKeys?: string[];
+  /**
+   * Optional TradestXPro platform app (server environment keys). When all are set, users connect
+   * with one click and the own-app fields are not needed; otherwise each user enters their own app's keys.
+   */
+  platformKeys?: string[];
 };
 
 export const CALLBACK_PATH = (id: BrokerId) => `/api/brokers/${id}/callback`;
@@ -84,45 +88,78 @@ export const BROKERS: BrokerInfo[] = [
     name: "Zerodha",
     api: "Kite Connect",
     stage: "beta",
-    mode: "redirect-platform",
-    fields: [],
-    features: { history: true, quotes: true },
-    steps: ["Click Connect and log in on Zerodha's page."],
-    note: "Historical data needs the Kite Connect historical add-on on the platform app.",
-    envKeys: ["KITE_API_KEY", "KITE_API_SECRET"],
+    mode: "redirect-user-app",
+    fields: [
+      { key: "apiKey", label: "API key", store: true, help: "developers.kite.trade → My apps → your app" },
+      { key: "apiSecret", label: "API secret", type: "password", store: true },
+    ],
+    features: { history: true, quotes: false },
+    steps: [
+      "Log in at developers.kite.trade and create a Connect app (Kite Connect is a paid Zerodha subscription).",
+      "Redirect URL: https://www.tradestxpro.com/api/brokers/zerodha/callback",
+      "Copy the API key and API secret here, then continue to Zerodha's login page.",
+    ],
+    note: "Charts use Zerodha history (needs the historical-data add-on). Live quotes and option chains on TradestXPro currently come from ICICI, Dhan or Kotak.",
+    platformKeys: ["KITE_API_KEY", "KITE_API_SECRET"],
   },
   {
     id: "upstox",
     name: "Upstox",
     api: "Upstox API v2",
     stage: "beta",
-    mode: "redirect-platform",
-    fields: [],
-    features: { history: true, quotes: true },
-    steps: ["Click Connect and log in on Upstox's page."],
-    envKeys: ["UPSTOX_CLIENT_ID", "UPSTOX_CLIENT_SECRET"],
+    mode: "redirect-user-app",
+    fields: [
+      { key: "clientId", label: "API key", store: true, help: "account.upstox.com/developer/apps → your app" },
+      { key: "clientSecret", label: "API secret", type: "password", store: true },
+    ],
+    features: { history: true, quotes: false },
+    steps: [
+      "Log in at account.upstox.com/developer/apps and create a new app.",
+      "Redirect URL: https://www.tradestxpro.com/api/brokers/upstox/callback",
+      "Copy the API key and API secret here, then continue to Upstox's login page.",
+    ],
+    note: "Charts use Upstox history. Live quotes and option chains on TradestXPro currently come from ICICI, Dhan or Kotak.",
+    platformKeys: ["UPSTOX_CLIENT_ID", "UPSTOX_CLIENT_SECRET"],
   },
   {
     id: "angel",
     name: "Angel One",
     api: "SmartAPI",
     stage: "beta",
-    mode: "redirect-platform",
-    fields: [],
+    mode: "form",
+    fields: [
+      { key: "apiKey", label: "SmartAPI API key", store: true, help: "smartapi.angelbroking.com → My Apps → your app" },
+      { key: "clientCode", label: "Client ID", store: true, help: "Your Angel One client ID (e.g. A123456)" },
+      { key: "pin", label: "PIN", type: "password", inputMode: "numeric", store: false, help: "Your Angel One login PIN — sent to Angel One only, never stored" },
+      { key: "totp", label: "TOTP (6 digits)", inputMode: "numeric", store: false, help: "From your authenticator app" },
+    ],
     features: { history: true, quotes: true },
-    steps: ["Click Connect and log in on Angel One's page."],
-    envKeys: ["ANGEL_API_KEY"],
+    steps: [
+      "Log in at smartapi.angelbroking.com and create an app (Redirect URL: https://www.tradestxpro.com/api/brokers/angel/callback; Primary static IP: your IPv4 from api.ipify.org).",
+      "Enable TOTP once at smartapi.angelbroking.com/enable-totp and scan the QR code with Google or Microsoft Authenticator.",
+      "Enter the API key, client ID, PIN and today's TOTP here. TradestXPro only reads data and never places orders.",
+    ],
+    note: "Supplies live quotes, option chains (with Angel One Greeks and IV), 5-level depth and chart history. OI change is computed against the previous session's NSE OI. Sessions end daily: log in again each morning.",
+    platformKeys: ["ANGEL_API_KEY"],
   },
   {
     id: "fyers",
     name: "Fyers",
     api: "Fyers API v3",
     stage: "beta",
-    mode: "redirect-platform",
-    fields: [],
-    features: { history: true, quotes: true },
-    steps: ["Click Connect and log in on Fyers' page."],
-    envKeys: ["FYERS_APP_ID", "FYERS_SECRET"],
+    mode: "redirect-user-app",
+    fields: [
+      { key: "appId", label: "App ID", store: true, help: "myapi.fyers.in → Dashboard → your app (looks like XXXX-100)" },
+      { key: "secretKey", label: "Secret ID", type: "password", store: true },
+    ],
+    features: { history: true, quotes: false },
+    steps: [
+      "Log in at myapi.fyers.in and create an app with data permissions.",
+      "Redirect URL: https://www.tradestxpro.com/api/brokers/fyers/callback",
+      "Copy the App ID and Secret ID here, then continue to Fyers' login page.",
+    ],
+    note: "Charts use Fyers history. Live quotes and option chains on TradestXPro currently come from ICICI, Dhan or Kotak.",
+    platformKeys: ["FYERS_APP_ID", "FYERS_SECRET"],
   },
 ];
 

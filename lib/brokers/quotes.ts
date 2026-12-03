@@ -5,6 +5,8 @@ import { open } from "./vault";
 import { BROKER_BY_ID, type BrokerId } from "./catalog";
 import { BrokerAuthError, INDEX_IDS, brokerMessage, getWithBody, httpJson, parseIstTime, type Creds, type Session } from "./common";
 import { recordError } from "./store";
+import { angelQuotes } from "./angel-market";
+import { angelTime, type AngelExchange } from "./angel-format.ts";
 
 export type QuoteReq = {
   key: string;
@@ -20,7 +22,8 @@ export type QuoteReq = {
 export type Quote = { ltp: number; prevClose: number | null; change: number | null; changePct: number | null; open: number | null; high: number | null; low: number | null; volume: number | null; time: string | null; oi?: number | null };
 export type QuoteResult = { broker: BrokerId | null; brokerName: string | null; quotes: Record<string, Quote>; error?: string };
 
-const QUOTE_PREFERENCE: BrokerId[] = ["dhan", "icici"];
+/** Brokers asked for live quotes, in order; later ones fill what earlier ones could not supply. */
+export const QUOTE_PREFERENCE: BrokerId[] = ["dhan", "angel", "icici"];
 const num = (v: unknown) => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : null;
@@ -160,22 +163,54 @@ async function dhanQuotes(session: Session, reqs: QuoteReq[]): Promise<Record<st
   return out;
 }
 
-async function quoteBroker(userId: number) {
+/** Angel One exchange + token for a quote request (index tokens from INDEX_IDS). */
+export function angelRef(r: QuoteReq): { exchange: AngelExchange; token: string } | null {
+  if (r.kind === "index") {
+    const ids = INDEX_IDS[r.symbol];
+    return ids?.angel ? { exchange: ids.breezeExch === "BSE" || r.symbol === "SENSEX" || r.symbol === "BANKEX" ? "BSE" : "NSE", token: ids.angel } : null;
+  }
+  if (!r.token) return null;
+  if (r.kind === "stock") return { exchange: "NSE", token: String(r.token) };
+  const ex = r.kind === "future" ? r.fut?.exchange : r.opt?.exchange;
+  return { exchange: ex === "BFO" ? "BFO" : "NFO", token: String(r.token) };
+}
+
+async function angelQuoteMap(session: Session, creds: Creds, reqs: QuoteReq[]): Promise<Record<string, Quote>> {
+  const refs = reqs.map((r) => [r, angelRef(r)] as const).filter((x): x is readonly [QuoteReq, { exchange: AngelExchange; token: string }] => x[1] !== null);
+  if (!refs.length) return {};
+  const by: Partial<Record<AngelExchange, string[]>> = {};
+  for (const [, ref] of refs) (by[ref.exchange] ??= []).push(ref.token);
+  const m = await angelQuotes(session, creds, by);
+  const out: Record<string, Quote> = {};
+  for (const [r, ref] of refs) {
+    const q = m.get(`${ref.exchange}:${ref.token}`);
+    if (!q?.ltp) continue;
+    out[r.key] = mk(q.ltp, q.close, { open: q.open, high: q.high, low: q.low, volume: q.tradeVolume, time: angelTime(q.exchFeedTime), oi: q.opnInterest });
+  }
+  return out;
+}
+
+type Conn = { broker: BrokerId; session: Session; creds: Creds };
+async function quoteBrokers(userId: number): Promise<Conn[]> {
   const sql = await db();
   const rows = await sql<{ broker: BrokerId; session_enc: string; credentials_enc: string | null }[]>`
     SELECT broker, session_enc, credentials_enc FROM broker_connections
      WHERE user_id = ${userId} AND status = 'connected' AND session_enc IS NOT NULL AND (expires_at IS NULL OR expires_at > now())`;
+  const out: Conn[] = [];
   for (const b of QUOTE_PREFERENCE) {
     const r = rows.find((x) => x.broker === b);
-    if (r) return { broker: b, session: open<Session>(r.session_enc), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} };
+    if (!r) continue;
+    try {
+      out.push({ broker: b, session: open<Session>(r.session_enc), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} });
+    } catch {
+      // undecryptable row (e.g. rotated key): skip this broker
+    }
   }
-  return null;
+  return out;
 }
 
-/** Live quotes from the user's connected broker. Missing keys mean "no live quote available". */
-export async function getQuotes(userId: number, reqs: QuoteReq[], opts: { maxCalls?: number; concurrency?: number } = {}): Promise<QuoteResult> {
-  const qb = await quoteBroker(userId).catch(() => null);
-  if (!qb) return { broker: null, brokerName: null, quotes: {} };
+/** Quotes from one broker. */
+async function quotesFrom(userId: number, qb: Conn, reqs: QuoteReq[], opts: { maxCalls?: number; concurrency?: number }): Promise<{ quotes: Record<string, Quote>; error?: string }> {
   const name = BROKER_BY_ID[qb.broker].name;
   const quotes: Record<string, Quote> = {};
   const todo: QuoteReq[] = [];
@@ -189,7 +224,8 @@ export async function getQuotes(userId: number, reqs: QuoteReq[], opts: { maxCal
   let failed = 0;
   try {
     if (qb.broker === "dhan") Object.assign(quotes, await dhanQuotes(qb.session, todo));
-    else {
+    else if (qb.broker === "angel") Object.assign(quotes, await angelQuoteMap(qb.session, qb.creds, todo));
+    else if (qb.broker === "icici") {
       // ICICI: one request per instrument; keep within its per-minute limit.
       const limit = opts.maxCalls ?? 25;
       const batch = todo.slice(0, limit);
@@ -216,9 +252,34 @@ export async function getQuotes(userId: number, reqs: QuoteReq[], opts: { maxCal
     }
   } catch (e) {
     error = (e as Error).message || brokerMessage(e) || "Quote request failed.";
-    if (e instanceof BrokerAuthError) await recordError(userId, qb.broker, error, true).catch(() => {});
+    // Expired sessions log the user out; other refusals are only recorded (the connection stays usable).
+    await recordError(userId, qb.broker, error, e instanceof BrokerAuthError).catch(() => {});
   }
   for (const r of todo) if (quotes[r.key]) cache.set(`${userId}:${qb.broker}:${ident(r)}`, { at: now, q: quotes[r.key] });
   if (cache.size > 5000) cache.clear();
-  return { broker: qb.broker, brokerName: name, quotes, error };
+  return { quotes, error };
+}
+
+/**
+ * Live quotes from the user's connected brokers, tried in QUOTE_PREFERENCE order: each broker is
+ * asked only for what the previous ones could not supply. Missing keys mean "no live quote".
+ * `broker` is the first broker that supplied a quote.
+ */
+export async function getQuotes(userId: number, reqs: QuoteReq[], opts: { maxCalls?: number; concurrency?: number } = {}): Promise<QuoteResult> {
+  const list = await quoteBrokers(userId).catch(() => [] as Conn[]);
+  if (!list.length) return { broker: null, brokerName: null, quotes: {} };
+  const quotes: Record<string, Quote> = {};
+  const errors: string[] = [];
+  let used: BrokerId | null = null;
+  for (const qb of list) {
+    const missing = reqs.filter((r) => !quotes[r.key]);
+    if (!missing.length) break;
+    const r = await quotesFrom(userId, qb, missing, opts);
+    if (!used && Object.keys(r.quotes).length) used = qb.broker;
+    Object.assign(quotes, r.quotes);
+    if (r.error) errors.push(r.error);
+  }
+  const b = used ?? list[0].broker;
+  const stillMissing = reqs.some((r) => !quotes[r.key]);
+  return { broker: b, brokerName: BROKER_BY_ID[b].name, quotes, error: stillMissing && errors.length ? errors.join(" ") : undefined };
 }

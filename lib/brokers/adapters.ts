@@ -7,12 +7,15 @@ import {
   BrokerAuthError, BrokerError, INDEX_IDS, bucketMinutes, getWithBody, httpJson, istDate, istDateTime, nextMorningIst,
   normaliseDaily, pad, parseIstTime, sortBars, toBar, type Adapter, type Tf,
 } from "./common";
+import { ANGEL, angelCall, angelHeaders } from "./angel-market";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const need = (v: string | undefined, what: string) => {
   if (!v) throw new BrokerError(`${what} is missing.`);
   return v;
 };
+/** The user's own app key when given, else the TradestXPro platform key from the environment. */
+const key = (creds: Record<string, string | undefined>, field: string, env: string, label: string) => need(creds[field] || process.env[env], label);
 const finish = (bars: Bar[], tf: Tf, native: Tf): Bar[] => {
   if (tf === native) return tf === "1D" ? normaliseDaily(bars) : bars;
   if (tf === "1W") return resample(normaliseDaily(bars), "W");
@@ -165,10 +168,10 @@ const kotak: Adapter = {
 // ======================= Zerodha — Kite Connect (beta) =======================
 const KITE = "https://api.kite.trade";
 const kite: Adapter = {
-  loginUrl: () => `https://kite.zerodha.com/connect/login?v=3&api_key=${encodeURIComponent(need(process.env.KITE_API_KEY, "KITE_API_KEY"))}`,
-  async complete({ params }) {
-    const apiKey = need(process.env.KITE_API_KEY, "KITE_API_KEY");
-    const secret = need(process.env.KITE_API_SECRET, "KITE_API_SECRET");
+  loginUrl: ({ creds }) => `https://kite.zerodha.com/connect/login?v=3&api_key=${encodeURIComponent(key(creds, "apiKey", "KITE_API_KEY", "Zerodha API key"))}`,
+  async complete({ params, creds }) {
+    const apiKey = key(creds, "apiKey", "KITE_API_KEY", "Zerodha API key");
+    const secret = key(creds, "apiSecret", "KITE_API_SECRET", "Zerodha API secret");
     const requestToken = need(params.request_token, "request_token");
     const r = await httpJson<{ data?: { access_token: string; user_id: string; user_name?: string } }>(`${KITE}/session/token`, {
       method: "POST",
@@ -178,8 +181,8 @@ const kite: Adapter = {
     if (!r.data?.access_token) throw new BrokerAuthError("Zerodha login failed.");
     return { session: { accessToken: r.data.access_token }, label: r.data.user_name ? `${r.data.user_name} (${r.data.user_id})` : r.data.user_id, expiresAt: nextMorningIst() };
   },
-  async history({ session, inst, tf, from, to }) {
-    const apiKey = need(process.env.KITE_API_KEY, "KITE_API_KEY");
+  async history({ session, creds, inst, tf, from, to }) {
+    const apiKey = key(creds, "apiKey", "KITE_API_KEY", "Zerodha API key");
     // NSE equity instrument_token = exchange_token × 256 + 1 (NSE segment id).
     const token = inst.kind === "index" ? INDEX_IDS[inst.symbol]?.kite : inst.token ? Number(inst.token) * 256 + 1 : undefined;
     if (!token) throw new BrokerError("This instrument is not available from Zerodha.");
@@ -196,16 +199,16 @@ const kite: Adapter = {
 // ======================= Upstox — API v2 (beta) =======================
 const UPSTOX = "https://api.upstox.com/v2";
 const upstox: Adapter = {
-  loginUrl: ({ state, redirectUri }) =>
-    `${UPSTOX}/login/authorization/dialog?${new URLSearchParams({ response_type: "code", client_id: need(process.env.UPSTOX_CLIENT_ID, "UPSTOX_CLIENT_ID"), redirect_uri: redirectUri, state })}`,
-  async complete({ params, redirectUri }) {
+  loginUrl: ({ creds, state, redirectUri }) =>
+    `${UPSTOX}/login/authorization/dialog?${new URLSearchParams({ response_type: "code", client_id: key(creds, "clientId", "UPSTOX_CLIENT_ID", "Upstox API key"), redirect_uri: redirectUri, state })}`,
+  async complete({ params, creds, redirectUri }) {
     const r = await httpJson<{ access_token?: string; user_id?: string; user_name?: string }>(`${UPSTOX}/login/authorization/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({
         code: need(params.code, "code"),
-        client_id: need(process.env.UPSTOX_CLIENT_ID, "UPSTOX_CLIENT_ID"),
-        client_secret: need(process.env.UPSTOX_CLIENT_SECRET, "UPSTOX_CLIENT_SECRET"),
+        client_id: key(creds, "clientId", "UPSTOX_CLIENT_ID", "Upstox API key"),
+        client_secret: key(creds, "clientSecret", "UPSTOX_CLIENT_SECRET", "Upstox API secret"),
         redirect_uri: redirectUri,
         grant_type: "authorization_code",
       }).toString(),
@@ -231,21 +234,21 @@ const upstox: Adapter = {
 // ======================= Fyers — API v3 (beta) =======================
 const FYERS = "https://api-t1.fyers.in";
 const fyers: Adapter = {
-  loginUrl: ({ state, redirectUri }) =>
-    `${FYERS}/api/v3/generate-authcode?${new URLSearchParams({ client_id: need(process.env.FYERS_APP_ID, "FYERS_APP_ID"), redirect_uri: redirectUri, response_type: "code", state })}`,
-  async complete({ params }) {
-    const appId = need(process.env.FYERS_APP_ID, "FYERS_APP_ID");
+  loginUrl: ({ creds, state, redirectUri }) =>
+    `${FYERS}/api/v3/generate-authcode?${new URLSearchParams({ client_id: key(creds, "appId", "FYERS_APP_ID", "Fyers App ID"), redirect_uri: redirectUri, response_type: "code", state })}`,
+  async complete({ params, creds }) {
+    const appId = key(creds, "appId", "FYERS_APP_ID", "Fyers App ID");
     const r = await httpJson<{ access_token?: string; s?: string; message?: string }>(`${FYERS}/api/v3/validate-authcode`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ grant_type: "authorization_code", appIdHash: sha256(`${appId}:${need(process.env.FYERS_SECRET, "FYERS_SECRET")}`), code: need(params.auth_code, "auth_code") }),
+      body: JSON.stringify({ grant_type: "authorization_code", appIdHash: sha256(`${appId}:${key(creds, "secretKey", "FYERS_SECRET", "Fyers Secret ID")}`), code: need(params.auth_code, "auth_code") }),
     });
     if (!r.access_token) throw new BrokerAuthError(`Fyers login failed${r.message ? `: ${r.message}` : "."}`);
     const p = await httpJson<{ data?: { fy_id?: string; name?: string } }>(`${FYERS}/api/v3/profile`, { headers: { Authorization: `${appId}:${r.access_token}` } }).catch(() => null);
     return { session: { accessToken: r.access_token }, label: p?.data?.name ? `${p.data.name} (${p.data.fy_id})` : "Fyers account", expiresAt: nextMorningIst() };
   },
-  async history({ session, inst, tf, from, to }) {
-    const appId = need(process.env.FYERS_APP_ID, "FYERS_APP_ID");
+  async history({ session, creds, inst, tf, from, to }) {
+    const appId = key(creds, "appId", "FYERS_APP_ID", "Fyers App ID");
     const symbol = inst.kind === "index" ? INDEX_IDS[inst.symbol]?.fyers : `NSE:${inst.symbol}-EQ`;
     if (!symbol) throw new BrokerError("This instrument is not available from Fyers.");
     const native: Tf = tf === "1W" ? "1D" : tf;
@@ -258,37 +261,37 @@ const fyers: Adapter = {
 };
 
 // ======================= Angel One — SmartAPI publisher login (beta) =======================
-const ANGEL = "https://apiconnect.angelone.in";
-const angelHeaders = (jwt: string) => ({
-  Authorization: `Bearer ${jwt}`,
-  "Content-Type": "application/json",
-  Accept: "application/json",
-  "X-UserType": "USER",
-  "X-SourceID": "WEB",
-  "X-ClientLocalIP": "127.0.0.1",
-  "X-ClientPublicIP": "127.0.0.1",
-  "X-MACAddress": "00:00:00:00:00:00",
-  "X-PrivateKey": need(process.env.ANGEL_API_KEY, "ANGEL_API_KEY"),
-});
+const angelLoginHeaders = (apiKey: string) => {
+  const { Authorization: _drop, ...h } = angelHeaders("", apiKey);
+  void _drop;
+  return h;
+};
+// Personal SmartAPI ("Trading APIs") apps log in directly with client code, PIN and TOTP
+// (loginByPassword); the redirect "publisher login" only works for publisher-type apps.
 const angel: Adapter = {
-  loginUrl: ({ state }) => `https://smartapi.angelone.in/publisher-login?${new URLSearchParams({ api_key: need(process.env.ANGEL_API_KEY, "ANGEL_API_KEY"), state })}`,
-  async complete({ params }) {
-    const jwt = need(params.auth_token, "auth_token");
-    const p = await httpJson<{ data?: { clientcode?: string; name?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(jwt) });
-    if (!p.data) throw new BrokerAuthError("Angel One login failed.");
-    return { session: { jwt, feedToken: params.feed_token ?? "" }, label: p.data.name ? `${p.data.name} (${p.data.clientcode})` : String(p.data.clientcode), expiresAt: nextMorningIst() };
+  async formLogin(f) {
+    const apiKey = key(f, "apiKey", "ANGEL_API_KEY", "Angel One API key").trim();
+    const clientcode = need(f.clientCode?.trim().toUpperCase(), "Client ID");
+    const password = need(f.pin?.replace(/\D/g, ""), "PIN");
+    const totp = need(f.totp?.replace(/\D/g, ""), "TOTP");
+    const r = await httpJson<{ status?: boolean; message?: string; errorcode?: string; data?: { jwtToken?: string; refreshToken?: string; feedToken?: string } }>(
+      `${ANGEL}/rest/auth/angelbroking/user/v1/loginByPassword`,
+      { method: "POST", headers: angelLoginHeaders(apiKey), body: JSON.stringify({ clientcode, password, totp }) },
+    );
+    const jwt = r.data?.jwtToken?.replace(/^Bearer\s+/i, "");
+    if (!jwt) throw new BrokerAuthError(`Angel One login failed${r.message ? `: ${r.message}` : ""}${r.errorcode ? ` (${r.errorcode})` : ""}. Check the client ID, PIN, TOTP and API key.`);
+    const p = await httpJson<{ data?: { clientcode?: string; name?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(jwt, apiKey) }).catch(() => null);
+    return { session: { jwt, feedToken: r.data?.feedToken ?? "", refreshToken: r.data?.refreshToken ?? "" }, label: p?.data?.name ? `${p.data.name} (${clientcode})` : clientcode, expiresAt: nextMorningIst() };
   },
-  async history({ session, inst, tf, from, to }) {
-    const token = inst.kind === "index" ? INDEX_IDS[inst.symbol]?.angel : inst.token;
+  async history({ session, creds, inst, tf, from, to }) {
+    const token = inst.contract ? inst.contract.token : inst.kind === "index" ? INDEX_IDS[inst.symbol]?.angel : inst.token;
     if (!token) throw new BrokerError("This instrument is not available from Angel One.");
+    const exchange = inst.contract ? inst.contract.exchange : inst.kind === "index" && (inst.symbol === "SENSEX" || inst.symbol === "BANKEX") ? "BSE" : "NSE";
     const native: Tf = tf === "1W" ? "1D" : tf;
     const interval = { "1m": "ONE_MINUTE", "5m": "FIVE_MINUTE", "15m": "FIFTEEN_MINUTE", "30m": "THIRTY_MINUTE", "1h": "ONE_HOUR", "1D": "ONE_DAY" }[native as "1m"];
     const fmt = (d: Date) => istDateTime(d).slice(0, 16);
-    const r = await httpJson<{ data?: [string, number, number, number, number, number][]; message?: string }>(`${ANGEL}/rest/secure/angelbroking/historical/v1/getCandleData`, {
-      method: "POST",
-      headers: angelHeaders(session.jwt),
-      body: JSON.stringify({ exchange: "NSE", symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) }),
-    });
+    const r = await angelCall<{ data?: [string, number, number, number, number, number][]; message?: string }>(session, key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key"), "historical candles",
+      "/rest/secure/angelbroking/historical/v1/getCandleData", { exchange, symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) });
     return finish(sortBars((r.data ?? []).map((c) => toBar(parseIstTime(c[0]), c[1], c[2], c[3], c[4], c[5]))), tf, native);
   },
 };
