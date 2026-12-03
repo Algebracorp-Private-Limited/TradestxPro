@@ -1,0 +1,83 @@
+# Builds the quant engine image and deploys it to Cloud Run (asia-southeast1, Singapore).
+# Manual only: Actions > "Quant engine deploy" > Run workflow (main branch).
+# One-time Google Cloud setup: scripts/quant/gcp-setup.sh; guide: docs/project/QUANT_ENGINE_DEPLOYMENT.md.
+# Authentication is keyless (Workload Identity Federation): GitHub's short-lived OIDC token is exchanged
+# for a Google token that only this repository's main branch can obtain.
+name: Quant engine deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # for the Workload Identity Federation token exchange
+
+concurrency:
+  group: quant-engine-deploy
+  cancel-in-progress: false
+
+env:
+  REGION: asia-southeast1
+  SERVICE: quant-engine
+  IMAGE: asia-southeast1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/quant-engine/quant-engine:${{ github.sha }}
+
+jobs:
+  deploy:
+    name: deploy to Cloud Run
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    steps:
+      - name: Check the repository variables are set
+        run: |
+          missing=0
+          for v in GCP_PROJECT_ID GCP_WIF_PROVIDER GCP_DEPLOY_SERVICE_ACCOUNT; do
+            eval "val=\${$v:-}"
+            if [ -z "$val" ]; then echo "::error::Repository variable $v is not set (see docs/project/QUANT_ENGINE_DEPLOYMENT.md)"; missing=1; fi
+          done
+          exit $missing
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (keyless)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image
+        working-directory: services/quant-engine
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" --image "$IMAGE" \
+            --service-account "quant-engine-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --set-secrets QUANT_ENGINE_TOKEN=quant-engine-token:latest \
+            --set-env-vars QUANT_ENGINE_ENV=production \
+            --port 8080 --cpu 1 --memory 512Mi \
+            --min-instances 0 --max-instances 2 --concurrency 40 --timeout 60 \
+            --cpu-throttling --allow-unauthenticated --quiet
+          # --allow-unauthenticated: Cloud Run's own IAM check is off; every calculation route requires the
+          # engine's bearer token (constant-time check, refuses to start without it in production).
+
+      - name: Smoke test (health is public; everything else must refuse a request without the token)
+        run: |
+          URL="$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" --format 'value(status.url)')"
+          echo "Service URL: $URL"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-delay 3 --retry-all-errors "$URL/v1/health")
+          [ "$code" = 200 ] || { echo "::error::/v1/health returned $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/v1/readiness")
+          [ "$code" = 401 ] || { echo "::error::/v1/readiness without the token returned $code, expected 401"; exit 1; }
+          echo "### Quant engine deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "URL (set as QUANT_ENGINE_URL in Vercel): $URL" >> "$GITHUB_STEP_SUMMARY"
