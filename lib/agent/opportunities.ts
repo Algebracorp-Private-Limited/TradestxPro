@@ -77,7 +77,15 @@ export type ContractIdea = {
   breakevenExpiry: number | null; maxLossPerLot: number | null; modelOdds: number | null;
   greekPnl: GreekPnl;
   analysis: string[]; greeksView: string[]; risks: string[]; invalidation: string | null; summary: string[];
+  /** Spot and IV (percent) the idea was priced at: inputs for the engine's advanced Greeks. */
+  spot?: number | null; ivPct?: number | null;
+  /** Second-order Greeks from the Python quant engine, when it is enabled (lib/agent/advanced-greeks.ts). */
+  advancedGreeks?: AdvancedGreeks | null;
 };
+
+/** Second-order Greeks for one lot (or one unit when the lot size is unknown), engine conventions:
+ *  vanna, volga, zomma per IV point; charm, color, veta per day passing; speed per point of the underlying. */
+export type AdvancedGreeks = { per: string; vanna: number; volga: number; charm: number; speed: number; zomma: number; color: number; veta: number; source: "python-quant-engine" };
 
 export function contractIdea(inp: {
   symbol: string; style: Style; right: Right; strike: number; expiry: string; lotSize: number | null; premium: number;
@@ -98,6 +106,7 @@ export function contractIdea(inp: {
     greekPnl: greekPnl({ delta: g.delta * lot, gamma: g.gamma * lot, theta: g.theta * lot, vega: g.vega * lot }, tm?.spot ?? 0, basis, hold),
     analysis: inp.claude?.rationale ?? [], greeksView: inp.claude?.greeks_view ?? (tm ? Object.values(tm.explain).map((e) => e.here) : []),
     risks: inp.claude?.risks ?? [], invalidation: inp.claude?.invalidation ?? null, summary: tm?.summary ?? [],
+    spot: tm?.spot ?? null, ivPct: tm?.iv ?? null,
   };
 }
 

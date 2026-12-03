@@ -10,6 +10,8 @@ import * as store from "./store";
 import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrategies, type ClaudeMonitor, type ClaudeReco, type ClaudeStrategyReview, type LlmError } from "./llm";
 import { chunkLines, contractIdea, digestIdeaKeys, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
+import { attachAdvancedGreeks } from "./advanced-greeks.ts";
+import { router as quantRouter } from "../quant/router.ts";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
 
@@ -467,6 +469,8 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
     };
   });
   await store.patchState(userId, { claudeCache });
+  // Second-order Greeks for the conviction-80 contract ideas, when the Python engine is enabled (bounded; never blocks).
+  await attachAdvancedGreeks(rows.flatMap((r) => (r.ideas?.contract ? [r.ideas.contract] : [])), quantRouter()).catch(() => 0);
   return { rows, claudeUsed };
 }
 

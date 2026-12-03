@@ -191,3 +191,57 @@ test("plain HTTP is allowed only for this machine's exact hostname", () => {
   for (const u of ["https://qe.example.com", "http://localhost:8765", "http://127.0.0.1:8080/", "http://[::1]:8765"]) assert.ok(ok(u), u);
   for (const u of ["http://localhost.example.com", "http://127.0.0.1.example.com", "http://localhost@evil.example", "http://qe.example.com", "ftp://localhost", "not a url"]) assert.ok(!ok(u), u);
 });
+
+test("futures analytics panel: nothing when off, a reason without prices, engine values when on, never slow", async () => {
+  const { futuresAnalytics, daysToExpiry } = await import("../lib/quant/futures.ts");
+  const now = new Date("2026-12-03T05:00:00Z");
+  const legs = [{ price: 24210, expiry: "2027-01-28", oi: 3e6 }, { price: 24080, expiry: "2026-12-29", oi: 1e7 }, { price: 1, expiry: "2026-11-27", oi: 1 }];
+  assert.ok(Math.abs(daysToExpiry("2026-12-29", now) - 26.2083) < 1e-3);
+  assert.equal(await futuresAnalytics(new CalcRouter(null, "off", silent), 24000, legs, now), null);
+  const engine = (json: unknown, delay = 0) => new CalcRouter(new QuantClient(cfg((async (url: string, init: RequestInit) => {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    sent.push(JSON.parse(String(init.body)));
+    return new Response(JSON.stringify(json), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as unknown as typeof fetch)), "shadow", silent);
+  const sent: { near: { price: number }; next: { price: number } | null; far: unknown }[] = [];
+  const r = await futuresAnalytics(engine({ result: { basis: 80, state: "contango" }, provenance: {} }), 24000, legs, now);
+  assert.ok(r && r.available && r.value.basis === 80 && r.contracts === 2);
+  // Expired contracts are skipped and the nearest live expiry is the near leg.
+  assert.equal(sent[0].near.price, 24080);
+  assert.equal(sent[0].next!.price, 24210);
+  assert.equal(sent[0].far, null);
+  const noPrices = await futuresAnalytics(engine({}), null, legs, now);
+  assert.ok(noPrices && !noPrices.available && /broker/.test(noPrices.reason));
+  const slow = await futuresAnalytics(engine({ result: {} }, 300), 24000, legs, now, 50);
+  assert.ok(slow && !slow.available && /starting up/.test(slow.reason));
+});
+
+test("advanced Greeks on contract ideas: engine-only, per lot, skipped when off or slow", async () => {
+  const { attachAdvancedGreeks } = await import("../lib/agent/advanced-greeks.ts");
+  const now = new Date("2026-12-03T05:00:00Z");
+  const idea = (o: Record<string, unknown> = {}) => ({ symbol: "NIFTY", right: "CE", strike: 24100, expiry: "2026-12-29", lotSize: 75, spot: 24000, ivPct: 14, ...o }) as never as import("../lib/agent/opportunities.ts").ContractIdea;
+  const g = { delta: 0.5, gamma: 0.0006, theta: -12, vega: 17, rho: 3.6, vanna: 0.002, volga: 0.007, charm: -0.004, speed: 4e-8, zomma: -4e-5, color: 2e-5, veta: -0.7 };
+  let body: { contracts: { sigma: number; underlying: number }[] } | null = null;
+  const engine = (delay = 0) => new CalcRouter(new QuantClient(cfg((async (_u: string, init: RequestInit) => {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    body = JSON.parse(String(init.body));
+    return new Response(JSON.stringify({ results: [{ input: {}, greeks: g }], conventions: "", provenance: {} }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as unknown as typeof fetch)), "shadow", silent);
+
+  const off = [idea()];
+  assert.equal(await attachAdvancedGreeks(off, new CalcRouter(null, "off", silent), now), 0);
+  assert.equal(off[0].advancedGreeks, undefined);
+
+  const on = [idea(), idea({ ivPct: null })]; // the second has no IV: not sent
+  assert.equal(await attachAdvancedGreeks(on, engine(), now), 1);
+  assert.equal(body!.contracts.length, 1);
+  assert.equal(body!.contracts[0].sigma, 0.14);
+  assert.equal(on[0].advancedGreeks!.per, "per lot of 75");
+  assert.ok(Math.abs(on[0].advancedGreeks!.vanna - 0.15) < 1e-12);
+  assert.ok(Math.abs(on[0].advancedGreeks!.veta - -52.5) < 1e-12);
+  assert.equal(on[1].advancedGreeks, undefined);
+
+  const slow = [idea()];
+  assert.equal(await attachAdvancedGreeks(slow, engine(300), now, 50), 0);
+  assert.equal(slow[0].advancedGreeks, undefined);
+});

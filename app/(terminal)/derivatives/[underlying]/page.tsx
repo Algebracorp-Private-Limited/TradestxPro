@@ -8,6 +8,9 @@ import { getQuotes, type Quote } from "@/lib/brokers/quotes";
 import { isVaultConfigured } from "@/lib/brokers/vault";
 import { UNDERLYING_INDEX } from "@/lib/options/chain";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { FuturesAnalyticsPanel } from "@/components/derivatives/futures-analytics";
+import { futuresAnalytics } from "@/lib/quant/futures";
+import { router } from "@/lib/quant/router";
 
 type Props = {
   params: Promise<{ underlying: string }>;
@@ -52,6 +55,8 @@ export default async function UnderlyingPage({ params, searchParams }: Props) {
   }
   const spot = quotes.spot?.ltp ?? null;
   const optionCount = d.chain.length;
+  // Engine-only futures analytics (null, so no panel at all, while the engine is off).
+  const analytics = await futuresAnalytics(router(), spot, d.futures.map((fu) => ({ price: quotes[fu.token]?.ltp ?? NaN, expiry: fu.expiry, oi: quotes[fu.token]?.oi ?? null })));
 
   return (
     <>
@@ -123,6 +128,8 @@ export default async function UnderlyingPage({ params, searchParams }: Props) {
           </div>
         )}
       </section>
+
+      {analytics && <FuturesAnalyticsPanel p={analytics} />}
 
       <section aria-labelledby="opt" className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

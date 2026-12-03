@@ -120,6 +120,19 @@ test("presentation gate removes trade-plan levels and personal sizing unless app
   assert.equal(on.restricted, undefined);
 });
 
+test("presentation gate withholds chart-pattern price levels but keeps the patterns", () => {
+  const x = { status: "WATCHLIST", evidence: [], patterns: { available: true, lookbackBars: 20, note: "", recent: [{ pattern: "double_bottom", direction: "bullish", status: "confirmed", date: "2026-12-01", confirmationLevel: 105, invalidationLevel: 98, target: 112 }] } };
+  const off = present(x, { actionable: false, personalized: false, research: true });
+  const p = off.patterns as typeof x.patterns;
+  assert.equal(p.recent[0].pattern, "double_bottom");
+  assert.equal(p.recent[0].direction, "bullish");
+  assert.deepEqual([p.recent[0].confirmationLevel, p.recent[0].invalidationLevel, p.recent[0].target], [null, null, null]);
+  assert.ok(off.restricted!.includes("patternLevels"));
+  assert.equal(off.notices!.length, 1);
+  const on = present(x, { actionable: true, personalized: true, research: true });
+  assert.equal((on.patterns as typeof x.patterns).recent[0].target, 112);
+});
+
 // ---------- fundamentals (hand-checked) ----------
 const DATASET = {
   format: "txp-fundamentals", version: 1, revision: "test.1",

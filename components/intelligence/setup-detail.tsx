@@ -15,7 +15,45 @@ export type SetupView = {
   evidenceQuality: string; evidence: { id: string; label: string; detail: string }[]; reasonsToAvoid: string[]; missing: string[];
   explanation?: { summary: string; reasoning: string[]; risks: string[]; avoidIf: string[]; source: string; model: string | null; fallbackReason: string | null } | null;
   notices?: string[];
+  /** Chart-pattern evidence from the Python quant engine (top candidates, when the engine is enabled). */
+  patterns?: PatternView | null;
 };
+
+type PatternView =
+  | { available: true; lookbackBars: number; recent: { pattern: string; direction: string; status: string; date: string; confirmationLevel: unknown; invalidationLevel: unknown; target: unknown }[]; note: string }
+  | { available: false; reason: string };
+
+const level = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? inr(v) : "—");
+const label = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Recent chart patterns from the engine, as supporting evidence. */
+function Patterns({ p }: { p: PatternView }) {
+  if (!p.available) return <p className="text-xs text-muted">Chart patterns (Python engine): not available, {p.reason}.</p>;
+  return (
+    <div className="rounded-xl border border-line p-3 text-xs">
+      <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Chart patterns · Python quant engine · last {p.lookbackBars} trading days</p>
+      {p.recent.length === 0 ? <p className="text-muted">No pattern forming or confirmed recently.</p> : (
+        <table className="w-full">
+          <thead className="text-left text-muted"><tr>{["Pattern", "Direction", "Status", "Date", "Confirms at", "Invalid below/above", "Target"].map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
+          <tbody className="divide-y divide-line">
+            {p.recent.map((d) => (
+              <tr key={d.pattern + d.date}>
+                <td className="py-1 pr-3 text-soft">{label(d.pattern)}</td>
+                <td className={`py-1 pr-3 ${d.direction === "bullish" ? "text-up" : d.direction === "bearish" ? "text-down" : "text-muted"}`}>{d.direction}</td>
+                <td className="py-1 pr-3">{d.status}</td>
+                <td className="py-1 pr-3 font-mono">{d.date}</td>
+                <td className="py-1 pr-3 font-mono">{level(d.confirmationLevel)}</td>
+                <td className="py-1 pr-3 font-mono">{level(d.invalidationLevel)}</td>
+                <td className="py-1 pr-3 font-mono">{level(d.target)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="mt-1 text-muted">{p.note}</p>
+    </div>
+  );
+}
 
 export function SetupDetail({ s, provenance }: { s: SetupView; provenance?: Prov }) {
   return (
@@ -66,6 +104,7 @@ export function SetupDetail({ s, provenance }: { s: SetupView; provenance?: Prov
           {s.explanation.risks.length > 0 && <p className="mt-1 text-muted"><span className="text-soft">Risks:</span> {s.explanation.risks.join(" · ")}</p>}
         </div>
       )}
+      {s.patterns && <Patterns p={s.patterns} />}
       <details className="text-xs">
         <summary className="cursor-pointer text-muted">Evidence ({s.evidence.length})</summary>
         <ul className="mt-1 space-y-0.5 text-muted">{s.evidence.map((e) => <li key={e.id + e.detail}><span className="text-soft">{e.label}:</span> {e.detail}</li>)}</ul>
