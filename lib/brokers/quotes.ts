@@ -252,7 +252,8 @@ async function quotesFrom(userId: number, qb: Conn, reqs: QuoteReq[], opts: { ma
     }
   } catch (e) {
     error = (e as Error).message || brokerMessage(e) || "Quote request failed.";
-    if (e instanceof BrokerAuthError) await recordError(userId, qb.broker, error, true).catch(() => {});
+    // Expired sessions log the user out; other refusals are only recorded (the connection stays usable).
+    await recordError(userId, qb.broker, error, e instanceof BrokerAuthError).catch(() => {});
   }
   for (const r of todo) if (quotes[r.key]) cache.set(`${userId}:${qb.broker}:${ident(r)}`, { at: now, q: quotes[r.key] });
   if (cache.size > 5000) cache.clear();

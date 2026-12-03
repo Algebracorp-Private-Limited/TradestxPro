@@ -7,7 +7,7 @@ import {
   BrokerAuthError, BrokerError, INDEX_IDS, bucketMinutes, getWithBody, httpJson, istDate, istDateTime, nextMorningIst,
   normaliseDaily, pad, parseIstTime, sortBars, toBar, type Adapter, type Tf,
 } from "./common";
-import { ANGEL, angelHeaders } from "./angel-market";
+import { ANGEL, angelCall, angelHeaders } from "./angel-market";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const need = (v: string | undefined, what: string) => {
@@ -290,11 +290,8 @@ const angel: Adapter = {
     const native: Tf = tf === "1W" ? "1D" : tf;
     const interval = { "1m": "ONE_MINUTE", "5m": "FIVE_MINUTE", "15m": "FIFTEEN_MINUTE", "30m": "THIRTY_MINUTE", "1h": "ONE_HOUR", "1D": "ONE_DAY" }[native as "1m"];
     const fmt = (d: Date) => istDateTime(d).slice(0, 16);
-    const r = await httpJson<{ data?: [string, number, number, number, number, number][]; message?: string }>(`${ANGEL}/rest/secure/angelbroking/historical/v1/getCandleData`, {
-      method: "POST",
-      headers: angelHeaders(session.jwt, key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key")),
-      body: JSON.stringify({ exchange, symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) }),
-    });
+    const r = await angelCall<{ data?: [string, number, number, number, number, number][]; message?: string }>(session, key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key"), "historical candles",
+      "/rest/secure/angelbroking/historical/v1/getCandleData", { exchange, symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) });
     return finish(sortBars((r.data ?? []).map((c) => toBar(parseIstTime(c[0]), c[1], c[2], c[3], c[4], c[5]))), tf, native);
   },
 };

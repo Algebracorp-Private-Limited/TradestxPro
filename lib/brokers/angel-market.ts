@@ -28,16 +28,30 @@ export function angelApiKey(creds: Creds): string {
   return k;
 }
 
+/**
+ * One SmartAPI data request. Angel One answers 401/403 both for an expired session and for an
+ * endpoint this API key may not use. Only the first should log the user out, so a refusal is
+ * checked against getProfile: if the session still works, the refusal is reported for this kind
+ * of data only (the connection stays usable for the rest).
+ */
+export async function angelCall<T>(session: Session, apiKey: string, what: string, path: string, body: unknown): Promise<T> {
+  try {
+    return await httpJson<T>(`${ANGEL}${path}`, { method: "POST", headers: angelHeaders(session.jwt, apiKey), body: JSON.stringify(body) });
+  } catch (e) {
+    if (!(e instanceof BrokerAuthError)) throw e;
+    const alive = await httpJson<{ data?: { clientcode?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(session.jwt, apiKey) })
+      .then((p) => Boolean(p.data?.clientcode)).catch(() => false);
+    if (!alive) throw new BrokerAuthError("Angel One session expired. Log in again on the Brokers page.");
+    throw new BrokerError(`Angel One refused ${what} although your session is valid (${e.message.replace(/^[^:]*rejected the login( or session)?\.?:?\s*/i, "") || "access denied"}). Check that this data is enabled for your SmartAPI app.`);
+  }
+}
+
 /** FULL-mode quotes for up to many tokens per exchange, keyed `${exchange}:${token}`. */
 export async function angelQuotes(session: Session, creds: Creds, byExchange: Partial<Record<AngelExchange, string[]>>): Promise<Map<string, AngelQuote>> {
   const apiKey = angelApiKey(creds);
   const out = new Map<string, AngelQuote>();
   for (const exchangeTokens of angelBatches(byExchange)) {
-    const r = await httpJson<{ status?: boolean; message?: string; errorcode?: string; data?: { fetched?: Record<string, unknown>[] } }>(`${ANGEL}/rest/secure/angelbroking/market/v1/quote/`, {
-      method: "POST",
-      headers: angelHeaders(session.jwt, apiKey),
-      body: JSON.stringify({ mode: "FULL", exchangeTokens }),
-    });
+    const r = await angelCall<{ status?: boolean; message?: string; errorcode?: string; data?: { fetched?: Record<string, unknown>[] } }>(session, apiKey, "market quotes", "/rest/secure/angelbroking/market/v1/quote/", { mode: "FULL", exchangeTokens });
     if (r.status === false && (/^AG800[123]$/.test(r.errorcode ?? "") || /invalid token|token expired/i.test(r.message ?? ""))) {
       throw new BrokerAuthError(`Angel One session expired (${r.errorcode ?? r.message}). Log in again on the Brokers page.`);
     }
@@ -49,10 +63,6 @@ export async function angelQuotes(session: Session, creds: Creds, byExchange: Pa
 
 /** Broker Greeks and IV for one underlying and expiry (IV as a decimal). Empty when Angel has none. */
 export async function angelOptionGreeks(session: Session, creds: Creds, name: string, expiryIso: string): Promise<AngelGreek[]> {
-  const r = await httpJson<{ status?: boolean; data?: Record<string, unknown>[] | null }>(`${ANGEL}/rest/secure/angelbroking/marketData/v1/optionGreek`, {
-    method: "POST",
-    headers: angelHeaders(session.jwt, angelApiKey(creds)),
-    body: JSON.stringify({ name, expirydate: angelExpiry(expiryIso) }),
-  });
+  const r = await angelCall<{ status?: boolean; data?: Record<string, unknown>[] | null }>(session, angelApiKey(creds), "option Greeks", "/rest/secure/angelbroking/marketData/v1/optionGreek", { name, expirydate: angelExpiry(expiryIso) });
   return parseAngelGreeks(r.data ?? []);
 }

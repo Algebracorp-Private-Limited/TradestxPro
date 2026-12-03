@@ -73,6 +73,7 @@ function BrokerCard({ b, conn, platform, configured, onChange }: { b: BrokerInfo
           <p className="text-xs text-muted">Session valid until {new Date(conn.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST</p>
         )}
         {conn?.lastError && !connected && <p className="text-xs text-rose-300">{conn.lastError}</p>}
+        {conn?.lastError && connected && <p className="text-xs text-gold">Last data warning (still connected): {conn.lastError}</p>}
         <p className="text-xs text-muted">
           {b.features.history ? "Live charts with intraday history" : "Live quotes"} from your account.
         </p>
