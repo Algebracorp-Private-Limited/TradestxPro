@@ -259,7 +259,7 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
           if (cache.size > 300) cache.clear();
         } catch (e) {
           errors.push(`${BROKER_BY_ID[cb.broker].name}: ${(e as Error).message}`);
-          if (e instanceof BrokerAuthError) await recordError(userId, cb.broker, (e as Error).message, true).catch(() => {});
+          await recordError(userId, cb.broker, (e as Error).message, e instanceof BrokerAuthError).catch(() => {});
         }
       }
       if (got.size) {

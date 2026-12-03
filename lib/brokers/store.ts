@@ -132,34 +132,54 @@ export async function disconnect(userId: number, broker: BrokerId, forget: boole
   else await sql`UPDATE broker_connections SET status = 'expired', session_enc = NULL, expires_at = NULL, updated_at = now() WHERE user_id = ${userId} AND broker = ${broker}`;
 }
 
-/** First connected broker (by preference) that can serve historical candles. */
-export async function historyBroker(userId: number): Promise<{ broker: BrokerId; session: Session; creds: Creds } | null> {
+/** Connected brokers (by preference) that can serve historical candles. */
+async function historyBrokers(userId: number): Promise<{ broker: BrokerId; session: Session; creds: Creds }[]> {
   const sql = await db();
   const rows = await sql<Row[]>`
     SELECT * FROM broker_connections WHERE user_id = ${userId} AND status = 'connected' AND session_enc IS NOT NULL
        AND (expires_at IS NULL OR expires_at > now())`;
+  const out: { broker: BrokerId; session: Session; creds: Creds }[] = [];
   for (const b of HISTORY_PREFERENCE) {
     const r = rows.find((x) => x.broker === b);
-    if (r && ADAPTERS[b].history) {
-      return { broker: b, session: open<Session>(r.session_enc!), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} };
+    if (!r || !ADAPTERS[b].history) continue;
+    try {
+      out.push({ broker: b, session: open<Session>(r.session_enc!), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} });
+    } catch {
+      // undecryptable row: skip
     }
   }
-  return null;
+  return out;
 }
 
+/** First connected broker (by preference) that can serve historical candles. */
+export async function historyBroker(userId: number): Promise<{ broker: BrokerId; session: Session; creds: Creds } | null> {
+  return (await historyBrokers(userId))[0] ?? null;
+}
+
+/** Brokers that can chart a single futures/options contract. */
+const CONTRACT_HISTORY: BrokerId[] = ["icici", "dhan", "angel"];
+
+/**
+ * Candles from the user's connected brokers in HISTORY_PREFERENCE order: when one fails, the next
+ * is tried. Expired sessions are marked; other refusals are only recorded.
+ */
 export async function brokerHistory(userId: number, inst: Instrument, tf: Tf): Promise<{ broker: BrokerId; bars: Bar[] } | null> {
-  const hb = await historyBroker(userId);
-  if (!hb) return null;
-  if (inst.contract && hb.broker !== "icici" && hb.broker !== "dhan") {
-    throw new BrokerError(`Contract charts currently need ICICI Direct or Dhan (connected: ${hb.broker}).`);
+  const list = (await historyBrokers(userId)).filter((hb) => !inst.contract || CONTRACT_HISTORY.includes(hb.broker));
+  if (!list.length) {
+    if (inst.contract && (await historyBrokers(userId)).length) throw new BrokerError("Contract charts need ICICI Direct, Dhan or Angel One.");
+    return null;
   }
   const to = new Date();
   const from = new Date(to.getTime() - lookbackDays(tf) * 86400_000);
-  try {
-    const bars = await ADAPTERS[hb.broker].history!({ session: hb.session, creds: hb.creds, inst, tf, from, to });
-    return { broker: hb.broker, bars };
-  } catch (e) {
-    await recordError(userId, hb.broker, (e as Error).message, e instanceof BrokerAuthError);
-    throw e;
+  let last: unknown = null;
+  for (const hb of list) {
+    try {
+      const bars = await ADAPTERS[hb.broker].history!({ session: hb.session, creds: hb.creds, inst, tf, from, to });
+      return { broker: hb.broker, bars };
+    } catch (e) {
+      last = e;
+      await recordError(userId, hb.broker, (e as Error).message, e instanceof BrokerAuthError).catch(() => {});
+    }
   }
+  throw last;
 }
