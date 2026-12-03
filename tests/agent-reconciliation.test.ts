@@ -55,3 +55,20 @@ test("cleanBars drops incomplete or inconsistent bars before any indicator sees 
   assert.equal(dropped, 4);
   assert.equal(bars[1].v, 0, "a missing volume becomes 0; the bar's prices are still valid");
 });
+
+test("weekly bars: cleaning the daily bars first keeps a week that has one incomplete session", async () => {
+  const { cleanBars } = await import("../lib/ta/clean.ts");
+  const { resample } = await import("../lib/ta/catalog.ts");
+  const mon = Date.UTC(2026, 10, 30) / 1000, day = 86_400;
+  const daily = [
+    { t: mon, o: 100, h: 105, l: 99, c: 104, v: 10 },
+    { t: mon + day, o: 104, h: 106, l: null as unknown as number, c: 103, v: 10 }, // missing low
+    { t: mon + 2 * day, o: 103, h: 108, l: 102, c: 107, v: 10 },
+  ];
+  // Aggregating first turns the missing low into 0 and the whole week is then dropped.
+  assert.equal(cleanBars(resample(daily, "W")).bars.length, 0);
+  // Cleaning first keeps the week, from its two valid sessions.
+  const week = resample(cleanBars(daily).bars, "W");
+  assert.equal(week.length, 1);
+  assert.deepEqual([week[0].o, week[0].h, week[0].l, week[0].c], [100, 108, 99, 107]);
+});

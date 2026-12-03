@@ -93,7 +93,16 @@ async function getBarsRaw(symbol: string, tf: string, userId?: number): Promise<
   const rows = await sql<{ d: Date; o: number; h: number; l: number; c: number; v: number }[]>`
     SELECT d, o, h, l, c, v FROM candles WHERE series = ${prefix + ":" + code.toUpperCase()} ORDER BY d DESC LIMIT 2500`;
   let bars: Bar[] = rows.reverse().map((r) => ({ t: Math.floor(r.d.getTime() / 1000), o: r.o, h: r.h, l: r.l, c: r.c, v: r.v }));
-  if (tf === "1W" || tf === "1M") bars = resample(bars, tf === "1W" ? "W" : "M");
+  if (tf === "1W" || tf === "1M") {
+    // Clean the daily bars before aggregating: one incomplete session must neither remove its whole
+    // week or month (a null low would aggregate to 0) nor contaminate the period's OHLC.
+    const daily = cleanBars(bars);
+    bars = resample(daily.bars, tf === "1W" ? "W" : "M");
+    if (daily.dropped) {
+      const note = `${daily.dropped} incomplete daily bar${daily.dropped === 1 ? "" : "s"} (missing or inconsistent prices) left out of the ${tf === "1W" ? "weekly" : "monthly"} bars.`;
+      notice = notice ? `${notice} ${note}` : note;
+    }
+  }
 
   const name = await displayName(sql, prefix, code);
   return { symbol: `${prefix}:${code.toUpperCase()}`, name, source: "NSE end-of-day files", delayed: "End of day", tf, tfs: [...EOD_TFS], bars, notice };
