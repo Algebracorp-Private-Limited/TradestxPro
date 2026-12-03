@@ -185,3 +185,9 @@ test("shadow mode compares implied-volatility values, not just their presence", 
   assert.equal(bad.shadow?.agreed, false);
   assert.equal(bad.shadow?.compared, 7, "six price/Greek values plus the implied volatility");
 });
+
+test("plain HTTP is allowed only for this machine's exact hostname", () => {
+  const ok = (url: string) => quantConfigFromEnv({ QUANT_ENGINE_URL: url, QUANT_ENGINE_TOKEN: "t" }) !== null;
+  for (const u of ["https://qe.example.com", "http://localhost:8765", "http://127.0.0.1:8080/", "http://[::1]:8765"]) assert.ok(ok(u), u);
+  for (const u of ["http://localhost.example.com", "http://127.0.0.1.example.com", "http://localhost@evil.example", "http://qe.example.com", "ftp://localhost", "not a url"]) assert.ok(!ok(u), u);
+});

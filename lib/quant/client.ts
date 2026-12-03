@@ -11,12 +11,26 @@ import type {
 
 export type QuantConfig = { baseUrl: string; token: string; timeoutMs: number; clientId: string; fetch?: typeof fetch };
 
+/** HTTPS, or plain HTTP only when the parsed hostname is exactly this machine (no prefix match:
+ *  http://localhost.example.com is a remote host and would receive the token without TLS). */
+function secureEnough(raw: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (u.username || u.password) return false;
+  if (u.protocol === "https:") return true;
+  return u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+}
+
 /** Reads QUANT_ENGINE_URL / QUANT_ENGINE_TOKEN / QUANT_ENGINE_TIMEOUT_MS. null when the engine is not configured. */
 export function quantConfigFromEnv(env: Record<string, string | undefined> = process.env): QuantConfig | null {
   const baseUrl = env.QUANT_ENGINE_URL?.trim();
   const token = env.QUANT_ENGINE_TOKEN?.trim();
   if (!baseUrl || !token) return null;
-  if (!/^https:\/\//.test(baseUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(baseUrl)) return null; // TLS except on localhost
+  if (!secureEnough(baseUrl)) return null; // TLS except on this machine
   const t = Number(env.QUANT_ENGINE_TIMEOUT_MS);
   return { baseUrl: baseUrl.replace(/\/+$/, ""), token, timeoutMs: Number.isFinite(t) && t > 0 ? Math.min(t, 30_000) : 8_000, clientId: "tradestxpro-web" };
 }
