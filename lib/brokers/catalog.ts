@@ -133,13 +133,13 @@ export const BROKERS: BrokerInfo[] = [
       { key: "pin", label: "PIN", type: "password", inputMode: "numeric", store: false, help: "Your Angel One login PIN — sent to Angel One only, never stored" },
       { key: "totp", label: "TOTP (6 digits)", inputMode: "numeric", store: false, help: "From your authenticator app" },
     ],
-    features: { history: true, quotes: false },
+    features: { history: true, quotes: true },
     steps: [
       "Log in at smartapi.angelbroking.com and create an app (Redirect URL: https://www.tradestxpro.com/api/brokers/angel/callback; Primary static IP: your IPv4 from api.ipify.org).",
       "Enable TOTP once at smartapi.angelbroking.com/enable-totp and scan the QR code with Google or Microsoft Authenticator.",
       "Enter the API key, client ID, PIN and today's TOTP here. TradestXPro only reads data and never places orders.",
     ],
-    note: "Angel One sessions end daily: log in again each morning. Charts use Angel One history; live quotes and option chains on TradestXPro currently come from ICICI, Dhan or Kotak.",
+    note: "Supplies live quotes, option chains (with Angel One Greeks and IV), 5-level depth and chart history. OI change is computed against the previous session's NSE OI. Sessions end daily: log in again each morning.",
     platformKeys: ["ANGEL_API_KEY"],
   },
   {

@@ -7,6 +7,7 @@ import {
   BrokerAuthError, BrokerError, INDEX_IDS, bucketMinutes, getWithBody, httpJson, istDate, istDateTime, nextMorningIst,
   normaliseDaily, pad, parseIstTime, sortBars, toBar, type Adapter, type Tf,
 } from "./common";
+import { ANGEL, angelHeaders } from "./angel-market";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const need = (v: string | undefined, what: string) => {
@@ -260,18 +261,6 @@ const fyers: Adapter = {
 };
 
 // ======================= Angel One — SmartAPI publisher login (beta) =======================
-const ANGEL = "https://apiconnect.angelone.in";
-const angelHeaders = (jwt: string, apiKey: string) => ({
-  Authorization: `Bearer ${jwt}`,
-  "Content-Type": "application/json",
-  Accept: "application/json",
-  "X-UserType": "USER",
-  "X-SourceID": "WEB",
-  "X-ClientLocalIP": "127.0.0.1",
-  "X-ClientPublicIP": "127.0.0.1",
-  "X-MACAddress": "00:00:00:00:00:00",
-  "X-PrivateKey": apiKey,
-});
 const angelLoginHeaders = (apiKey: string) => {
   const { Authorization: _drop, ...h } = angelHeaders("", apiKey);
   void _drop;
@@ -295,15 +284,16 @@ const angel: Adapter = {
     return { session: { jwt, feedToken: r.data?.feedToken ?? "", refreshToken: r.data?.refreshToken ?? "" }, label: p?.data?.name ? `${p.data.name} (${clientcode})` : clientcode, expiresAt: nextMorningIst() };
   },
   async history({ session, creds, inst, tf, from, to }) {
-    const token = inst.kind === "index" ? INDEX_IDS[inst.symbol]?.angel : inst.token;
+    const token = inst.contract ? inst.contract.token : inst.kind === "index" ? INDEX_IDS[inst.symbol]?.angel : inst.token;
     if (!token) throw new BrokerError("This instrument is not available from Angel One.");
+    const exchange = inst.contract ? inst.contract.exchange : inst.kind === "index" && (inst.symbol === "SENSEX" || inst.symbol === "BANKEX") ? "BSE" : "NSE";
     const native: Tf = tf === "1W" ? "1D" : tf;
     const interval = { "1m": "ONE_MINUTE", "5m": "FIVE_MINUTE", "15m": "FIFTEEN_MINUTE", "30m": "THIRTY_MINUTE", "1h": "ONE_HOUR", "1D": "ONE_DAY" }[native as "1m"];
     const fmt = (d: Date) => istDateTime(d).slice(0, 16);
     const r = await httpJson<{ data?: [string, number, number, number, number, number][]; message?: string }>(`${ANGEL}/rest/secure/angelbroking/historical/v1/getCandleData`, {
       method: "POST",
       headers: angelHeaders(session.jwt, key(creds, "apiKey", "ANGEL_API_KEY", "Angel One API key")),
-      body: JSON.stringify({ exchange: "NSE", symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) }),
+      body: JSON.stringify({ exchange, symboltoken: token, interval, fromdate: fmt(from), todate: fmt(to) }),
     });
     return finish(sortBars((r.data ?? []).map((c) => toBar(parseIstTime(c[0]), c[1], c[2], c[3], c[4], c[5]))), tf, native);
   },

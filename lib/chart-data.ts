@@ -154,7 +154,7 @@ export async function listIndices(): Promise<IndexRow[]> {
   return rows.map((r) => ({ key: r.key, name: r.name, category: indexCategory(r.key), lastDate: r.last_d?.toISOString().slice(0, 10) ?? null, close: r.close, changePct: r.change_pct, pe: r.pe, pb: r.pb, divYield: r.div_yield }));
 }
 
-/** Chart of a single futures/options contract, from the user's broker (ICICI or Dhan). */
+/** Chart of a single futures/options contract, from the user's broker (ICICI, Dhan or Angel One). */
 async function contractBars(exchange: "NFO" | "BFO", token: string, tf: string, userId?: number): Promise<BarsResponse | null> {
   const sql = await db();
   const [c] = await sql<{ instrument_type: string; underlying: string; breeze_code: string; expiry: Date; strike: string | null; option_type: "CE" | "PE" | null }[]>`
