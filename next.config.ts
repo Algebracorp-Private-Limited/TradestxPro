@@ -20,7 +20,9 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(dev ? [] : ["upgrade-insecure-requests"]),
+  // Omitted for CI's local production build only (served over http://localhost, which WebKit would
+  // upgrade to https and fail to load). Never honoured on Vercel.
+  ...(dev || (process.env.CSP_LOCAL_HTTP_TEST === "1" && !process.env.VERCEL) ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const securityHeaders = [

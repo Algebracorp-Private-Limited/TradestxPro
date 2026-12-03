@@ -1,0 +1,151 @@
+"""Quant engine benchmarks (4.1A.1.6, register PERF-001).
+
+    uv run python -m benchmarks.run [--quick] [--md path]
+
+Measures, on this machine:
+1. Indicator formulas (NumPy) at 1,000 / 10,000 / 100,000 bars.
+2. The HTTP API in-process (FastAPI TestClient: validation, calculation, JSON), same sizes: this is the
+   engine's own cost per request, without the network.
+3. A scan-sized workload: 50 and 500 instruments × 6 indicators × 250 daily bars through /v1/indicators/batch.
+4. Options: 5,000 contracts with implied-volatility solves; payoff; chart patterns; GARCH; VaR.
+Medians of repeated runs; wall-clock milliseconds. Not a CI gate (runner speeds vary); the numbers feed
+QUANT_ENGINE_BENCHMARKS.md and INFRASTRUCTURE_COST_MODEL.md.
+"""
+
+from __future__ import annotations
+
+import os
+import platform
+import statistics
+import sys
+import time
+from collections.abc import Callable
+from typing import Any
+
+import numpy as np
+
+os.environ.setdefault("QUANT_ENGINE_TOKEN", "bench-token")
+os.environ.setdefault("QUANT_ENGINE_ENV", "development")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core.config import load_settings  # noqa: E402
+from app.derivatives.volatility import garch11  # noqa: E402
+from app.indicators.registry import REGISTRY, resolve_params  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.patterns import chart  # noqa: E402
+
+AUTH = {"Authorization": "Bearer bench-token"}
+IND = ["sma", "ema", "rsi", "atr", "macd", "bb", "supertrend", "adx", "vwap", "ichimoku", "maxdd", "linreg"]
+SCAN_IND = ["ema", "rsi", "atr", "macd", "bb", "adx"]
+
+
+def series(n: int, seed: int = 1) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    c = 100 * np.exp(np.cumsum(rng.normal(0.0003, 0.012, n)))
+    o = np.concatenate([[c[0]], c[:-1]])
+    return {"open": o, "high": np.maximum(o, c) * 1.005, "low": np.minimum(o, c) * 0.995, "close": c, "volume": rng.uniform(1e5, 1e6, n), "time": 1_700_000_000 + np.arange(n) * 86_400.0, "benchmark": c[::-1].copy()}
+
+
+def median_ms(fn: Callable[[], Any], reps: int) -> float:
+    fn()  # warm-up
+    t: list[float] = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        fn()
+        t.append((time.perf_counter() - t0) * 1000)
+    return statistics.median(t)
+
+
+def main() -> None:
+    quick = "--quick" in sys.argv
+    reps = 3 if quick else 5
+    sizes = [1_000, 10_000] if quick else [1_000, 10_000, 100_000]
+    lines: list[str] = []
+    out = lines.append
+    out(f"Machine: {platform.processor() or platform.machine()}, {os.cpu_count()} logical CPUs, Python {platform.python_version()}, NumPy {np.__version__}")
+    out("")
+
+    out("## 1. Indicator formulas (NumPy), median ms")
+    out("")
+    out("| Indicator | " + " | ".join(f"{n:,} bars" for n in sizes) + " |")
+    out("|---|" + "---|" * len(sizes))
+    data = {n: series(n) for n in sizes}
+    for ind in IND:
+        d = REGISTRY[ind]
+        p = resolve_params(d, {})
+        out(f"| {ind} | " + " | ".join(f"{median_ms(lambda d=d, p=p, n=n: d.compute(data[n], p), reps):.1f}" for n in sizes) + " |")
+
+    settings = load_settings()
+    client = TestClient(create_app(settings.__class__(**{**settings.__dict__, "rate_per_minute": 1_000_000, "max_body_bytes": 50_000_000})))
+
+    def payload(n: int) -> dict[str, list[float]]:
+        s = data[n]
+        return {k: s[k].tolist() for k in ("time", "open", "high", "low", "close", "volume")}
+
+    out("")
+    out("## 2. HTTP API in-process (/v1/indicators/calculate: validation + calculation + JSON), median ms")
+    out("")
+    out("| Indicator | " + " | ".join(f"{n:,} bars" for n in sizes) + " |")
+    out("|---|" + "---|" * len(sizes))
+    bodies = {n: payload(n) for n in sizes}
+    for ind in ["ema", "rsi", "supertrend", "ichimoku"]:
+        cells = []
+        for n in sizes:
+            body = {"indicator": ind, "data": bodies[n]}
+
+            def call(body: dict[str, Any] = body) -> None:
+                r = client.post("/v1/indicators/calculate", json=body, headers=AUTH)
+                assert r.status_code == 200, r.text[:200]
+
+            cells.append(f"{median_ms(call, reps):.1f}")
+        out(f"| {ind} | " + " | ".join(cells) + " |")
+
+    out("")
+    out("## 3. Scan-sized workload (/v1/indicators/batch, 6 indicators × 250 daily bars per instrument)")
+    out("")
+    out("| Instruments | Requests | Total ms | ms per instrument |")
+    out("|---|---|---|---|")
+    bars250 = [payload_n(250, seed) for seed in range(500)]
+    for k in [50, 500]:
+        items = [{"key": f"S{i}|{ind}", "indicator": ind, "data": bars250[i]} for i in range(k) for ind in SCAN_IND]
+        chunks = [items[i : i + settings.max_batch] for i in range(0, len(items), settings.max_batch)]
+
+        def run_scan(chunks: list[list[dict[str, Any]]] = chunks) -> None:
+            for ch in chunks:
+                r = client.post("/v1/indicators/batch", json={"items": ch}, headers=AUTH)
+                assert r.status_code == 200 and r.json()["failed"] == 0, r.text[:200]
+
+        ms = median_ms(run_scan, 3)
+        out(f"| {k} | {len(chunks)} | {ms:.0f} | {ms / k:.1f} |")
+
+    out("")
+    out("## 4. Derivatives, patterns and risk, median ms")
+    out("")
+    out("| Workload | ms |")
+    out("|---|---|")
+    contracts = [{"underlying": 24000, "strike": 24000 * (0.8 + 0.4 * i / 4999), "days": 30, "right": "CE" if i % 2 else "PE", "premium": 150.0 + (i % 50)} for i in range(5000)]
+    out(f"| /v1/options/price, 5,000 contracts with implied-volatility solves | {median_ms(lambda: client.post('/v1/options/price', json={'contracts': contracts}, headers=AUTH), 3):.0f} |")
+    legs = [{"kind": "CE", "qty": 1, "entry": 300, "strike": 24000, "sigma": 0.15}, {"kind": "CE", "qty": -1, "entry": 120, "strike": 24500, "sigma": 0.15}]
+    out(f"| /v1/options/payoff, bull call spread with Greeks and probability of profit | {median_ms(lambda: client.post('/v1/options/payoff', json={'legs': legs, 'spot': 24000, 'days': 30}, headers=AUTH), reps):.0f} |")
+    for n in [1_000, 10_000]:
+        s = series(n)
+        out(f"| chart patterns, {n:,} bars (swings, all 19 patterns, status) | {median_ms(lambda s=s: chart.detect(s['high'], s['low'], s['close'], s['volume']), 3):.0f} |")
+    rets = np.diff(np.log(series(2_500)["close"]))
+    out(f"| GARCH(1,1) fit + forecast, 2,500 returns | {median_ms(lambda: garch11(rets), 3):.0f} |")
+    out(f"| /v1/risk/var, 2,500 returns | {median_ms(lambda: client.post('/v1/risk/var', json={'returns': rets.tolist()}, headers=AUTH), reps):.1f} |")
+
+    text = "\n".join(lines)
+    print(text)
+    if "--md" in sys.argv:
+        with open(sys.argv[sys.argv.index("--md") + 1], "w") as f:
+            f.write(text + "\n")
+
+
+def payload_n(n: int, seed: int) -> dict[str, list[float]]:
+    s = series(n, seed)
+    return {k: s[k].tolist() for k in ("time", "open", "high", "low", "close", "volume")}
+
+
+if __name__ == "__main__":
+    main()

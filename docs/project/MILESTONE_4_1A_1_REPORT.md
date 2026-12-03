@@ -8,8 +8,8 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 | 4.1A.1.2 | Python quant engine foundation and library evaluation | Merged | #28 |
 | 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Merged | #29 |
 | 4.1A.1.4 | Options, futures, volatility and risk analytics | Merged | #30 |
-| 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Ready for review | this PR |
-| 4.1A.1.6 | Readiness dashboard, benchmarks, cost model, security, acceptance | Not started | — |
+| 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Ready for review | #32 |
+| 4.1A.1.6 | Readiness dashboard, benchmarks, cost model, security, acceptance | Ready for review | this PR (after #32) |
 
 ## 4.1A.1.1: audit reconciliation
 
@@ -166,3 +166,56 @@ QuantLib and `arch` are test-only dependencies and are not in the runtime image.
 - Moving the app's call sites onto the router, which waits for deployment and a shadow period.
 - Result caching.
 - Rendering of the TradeVision quant elements.
+
+## 4.1A.1.6: readiness, performance, cost, security and acceptance
+
+**Readiness dashboard** (`/admin/readiness`) has a new **Analytics engines** group, measured rather than static (`lib/readiness-quant.ts`):
+- **Indicator validation and derivatives validation:** read from the CI-generated summaries that ship with the deployment. Any failure turns them degraded.
+- **Live probe of the quant engine**, when it is configured: version, readiness, round-trip latency and router mode.
+- **Live check that the engine refuses an unauthenticated request.**
+- **When the engine is not configured,** the dashboard says so and names the owner decision.
+
+**Benchmarks** (`QUANT_ENGINE_BENCHMARKS.md`), measured on the development container:
+- Single NumPy indicators take 6–175 ms on 100,000 bars.
+- A 500-instrument scan takes about 5.4 s through the engine's batch API, against about 35 ms in-process in TypeScript. **Scan indicators therefore stay in TypeScript**, and the engine serves engine-only analytics.
+- 5,000 option contracts with implied volatility: about 0.2 s.
+- About 91 MB of memory per worker.
+
+**Cost model** (`INFRASTRUCTURE_COST_MODEL.md`):
+- Prices for Cloud Run, Fly.io and Render, from their pricing pages on 2026-12-02.
+- Recommendation: Cloud Run, scaling to zero, in Singapore next to Vercel's sin1. **Expected cost at the planning load: $0 a month.** About $5–6 a month on Fly.io if cold starts matter.
+- **Nothing provisioned; owner decision.**
+
+**Security** (`SECURITY_ASSESSMENT.md`):
+- The app's dependencies had **a critical Next.js advisory, and high advisories in postcss and sharp**. The lockfile upgrade (Next 16.4.6) clears them; `npm audit` reports 0.
+- CI now runs `npm audit --audit-level=high`, alongside the engine's existing `pip-audit`.
+- Engine controls are documented with evidence. Two low findings are accepted with mitigations: calculation threads can't be killed, and rate limits are per process.
+
+**Browser tests:** the first app-level suite runs in CI in Chromium, Firefox and WebKit against the production build (`tests/app-browser.test.ts`). It checks:
+- public pages render with no script errors;
+- the XChart demo paints;
+- protected pages, including the admin-only Options Agent and the readiness dashboard, redirect signed-out visitors to `/login`.
+
+### Acceptance status: the milestone is **not complete**
+
+| Criterion | Status |
+|---|---|
+| Python engine built, tested, contract-tested in CI | Done (not deployed) |
+| Indicators validated across engines (121/121) and against TA-Lib | Done in CI |
+| Derivatives validated against QuantLib, the app's TypeScript and arch | Done in CI |
+| App integration behind a router that defaults to off | Done (#32), not deployed |
+| Readiness dashboard measures the engines | Done on this branch, not deployed |
+| Benchmarks and cost model | Done; host decision pending |
+| Security assessment, dependency fixes, audit in CI | Done on this branch; fixes reach production only on deploy |
+| App browser tests in three engines | Started (public and signed-out); signed-in journeys against a seeded database still missing (ACC-001) |
+| **Engine hosted and observed in production** | **Not done: owner decision** |
+| **Shadow period with no disagreements** | **Not started: needs the hosted engine** |
+| **Production verification of the merged work** | **Not done: needs merge and deploy, with owner approval** |
+| 200-indicator target | 121 distinct; 79 short, candidates listed |
+
+**Owner actions to close the milestone:**
+1. Review and merge #31, #32 and this PR.
+2. Deploy, then check the readiness dashboard.
+3. Choose a host and approve any cost.
+4. Run shadow mode for two weeks.
+5. Accept PY-002 and DATA-010.
