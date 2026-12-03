@@ -2,6 +2,7 @@
 // Pure functions (no I/O), unit tested in tests/agent.test.ts. The plan is a deterministic draft
 // that Claude reviews afterwards (lib/agent/llm.ts).
 
+import * as ta from "../ta/indicators.ts";
 import { tradeMath, type TradeMath } from "./payoff.ts";
 
 export type Style = "intraday" | "positional";
@@ -169,37 +170,30 @@ export function chainMetrics(ch: AgentChain, window = 8): ChainMetrics {
 }
 
 // ------------------------------------------------------------------ technicals
-export function ema(values: number[], n: number): number[] {
-  if (!values.length) return [];
-  const k = 2 / (n + 1);
-  const out = [values[0]];
-  for (let i = 1; i < values.length; i++) out.push(values[i] * k + out[i - 1] * (1 - k));
-  return out;
-}
+// Indicators come from the app's shared, cross-validated library (lib/ta; see
+// docs/project/FINANCIAL_VALIDATION_REPORT.md) so the agent agrees with the charts and the quant engine.
+// Reconciled in 4.1A.1.5: the agent used to seed its EMA with the first close (lib/ta seeds with the SMA
+// of the first n closes), average the last 14 true ranges for ATR (lib/ta uses Wilder smoothing), and
+// returned RSI 100 when prices did not move at all (now a neutral 50).
+const lastFinite = (s: number[]) => {
+  for (let i = s.length - 1; i >= 0; i--) if (Number.isFinite(s[i])) return s[i];
+  return null;
+};
 
+/** EMA series (lib/ta: seeded with the SMA of the first n values; NaN before that). */
+export const ema = (values: number[], n: number): number[] => ta.ema(values, n);
+
+/** Latest RSI (Wilder), rounded to 2 decimals; null with too little history. */
 export function rsi(values: number[], n = 14): number | null {
   if (values.length <= n) return null;
-  let g = 0;
-  let l = 0;
-  for (let i = 1; i <= n; i++) {
-    const d = values[i] - values[i - 1];
-    g += Math.max(d, 0);
-    l += Math.max(-d, 0);
-  }
-  let ag = g / n;
-  let al = l / n;
-  for (let i = n + 1; i < values.length; i++) {
-    const d = values[i] - values[i - 1];
-    ag = (ag * (n - 1) + Math.max(d, 0)) / n;
-    al = (al * (n - 1) + Math.max(-d, 0)) / n;
-  }
-  return al === 0 ? 100 : r2(100 - 100 / (1 + ag / al));
+  const v = lastFinite(ta.rsi(values, n));
+  return v === null ? null : r2(v);
 }
 
+/** Latest ATR (Wilder's smoothing of the true range). */
 export function atr(bars: Bar[], n = 14): number | null {
-  if (bars.length < 2) return null;
-  const tr = bars.slice(1).map((b, i) => Math.max(b.h - b.l, Math.abs(b.h - bars[i].c), Math.abs(b.l - bars[i].c))).slice(-n);
-  return tr.reduce((a, b) => a + b, 0) / tr.length;
+  if (bars.length <= n) return null;
+  return lastFinite(ta.atr(bars.map((b) => b.h), bars.map((b) => b.l), bars.map((b) => b.c), n));
 }
 
 const istDay = (tSec: number) => new Date(tSec * 1000 + 5.5 * 3600_000).toISOString().slice(0, 10);

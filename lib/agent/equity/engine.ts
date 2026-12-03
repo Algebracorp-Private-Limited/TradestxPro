@@ -2,6 +2,9 @@
 // confidence). Pure functions, unit tested in tests/equity-agent.test.ts. Claude adds fundamentals and
 // news on top (lib/agent/equity/research.ts).
 
+import { cdf } from "../../options/bs.ts";
+import * as ta from "../../ta/indicators.ts";
+
 export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
 export type Horizon = "3m" | "12m";
 
@@ -22,12 +25,10 @@ const stdev = (v: number[]) => {
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
 };
-const N = (x: number) => 0.5 * (1 + erf(x / Math.SQRT2));
-function erf(x: number) {
-  const t = 1 / (1 + 0.3275911 * Math.abs(x));
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-x * x);
-  return x >= 0 ? y : -y;
-}
+// Shared, validated maths (reconciled in 4.1A.1.5): the normal CDF from lib/options/bs.ts (double
+// precision; this file used an Abramowitz–Stegun approximation with error up to 1.5e-7) and RSI from lib/ta
+// (this file returned RSI 100 when prices did not move at all; lib/ta returns a neutral 50).
+const N = cdf;
 
 export type StockMetrics = {
   price: number;
@@ -63,21 +64,8 @@ export type StockMetrics = {
 
 function rsi(c: number[], n = 14) {
   if (c.length <= n) return null;
-  let g = 0;
-  let l = 0;
-  for (let i = 1; i <= n; i++) {
-    const d = c[i] - c[i - 1];
-    g += Math.max(d, 0);
-    l += Math.max(-d, 0);
-  }
-  let ag = g / n;
-  let al = l / n;
-  for (let i = n + 1; i < c.length; i++) {
-    const d = c[i] - c[i - 1];
-    ag = (ag * (n - 1) + Math.max(d, 0)) / n;
-    al = (al * (n - 1) + Math.max(-d, 0)) / n;
-  }
-  return al === 0 ? 100 : r1(100 - 100 / (1 + ag / al));
+  const v = ta.rsi(c, n)[c.length - 1];
+  return Number.isFinite(v) ? r1(v) : null;
 }
 
 const retN = (c: number[], n: number) => (c.length > n ? pct(c[c.length - 1], c[c.length - 1 - n]) : null);

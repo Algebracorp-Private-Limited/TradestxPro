@@ -7,8 +7,8 @@ The milestone is split into six packages, each delivered as its own PR. **This r
 | 4.1A.1.1 | Audit reconciliation and defect verification | Merged | #27 |
 | 4.1A.1.2 | Python quant engine foundation and library evaluation | Merged | #28 |
 | 4.1A.1.3 | Indicator registry, patterns, dual-engine validation | Merged | #29 |
-| 4.1A.1.4 | Options, futures, volatility and risk analytics | Ready for review | this PR |
-| 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Not started | — |
+| 4.1A.1.4 | Options, futures, volatility and risk analytics | Merged | #30 |
+| 4.1A.1.5 | Gateway, router, scanners, Options Agent reconciliation, provider evaluation | Ready for review | this PR |
 | 4.1A.1.6 | Readiness dashboard, benchmarks, cost model, security, acceptance | Not started | — |
 
 ## 4.1A.1.1: audit reconciliation
@@ -132,3 +132,37 @@ QuantLib and `arch` are test-only dependencies and are not in the runtime image.
 - App integration (calculation router, Options and Equity Agent reconciliation): 4.1A.1.5.
 - IV rank and percentile, which need historical option-chain data (DATA-005, blocked).
 - American options, which NSE doesn't list.
+
+## 4.1A.1.5: application integration
+
+**Typed client and calculation router** (`lib/quant`):
+- **Types** are generated from the engine's OpenAPI contract, and CI fails if they are stale.
+- **Client:** token auth, timeouts, correlation ids, and the engine's error envelope.
+- **Router modes:**
+  - **off** (default): TypeScript only.
+  - **shadow:** TypeScript answers; the engine is compared and disagreements are logged.
+  - **primary:** the engine answers, with fallback to TypeScript and a circuit breaker.
+- **Engine-only analytics** report unavailable instead of inventing values.
+- **CI contract test** runs the real client against the running engine: 636 option values within 1.4e-10, and 11,898 indicator values within 1.7e-13. `QUANT_ENGINE_INTEGRATION.md`.
+
+**Market scan:** when the engine is enabled, the top 10 equity candidates get recent chart patterns (no look-ahead) as supporting evidence. When it is off, nothing changes.
+
+**Agent reconciliation:** both agents now use the shared, validated `lib/ta` indicators and the double-precision normal CDF (`AGENT_RECONCILIATION.md`).
+- The Options Agent's private EMA, RSI and ATR are replaced. Its ATR moves from a simple mean to Wilder smoothing: stops shift by a median of 3%.
+- The Equity Agent's RSI and CDF are replaced.
+- RSI on a series with no price movement is now 50, not 100.
+
+**Input hygiene:** incomplete or inconsistent bars are dropped where bars enter the app (`getBars`, the scan loader), with a notice. This settles the 4.1A.1.3 missing-data finding.
+
+**Documents:**
+- `TRADEVISION_CHART_SPECIFICATION.md`: quant-engine elements on TradeVision charts. Specification only; rendering is planned.
+- `MARKET_DATA_PROVIDER_EVALUATION.md`: licensed multi-user data needs a vendor. That's an owner decision with recurring cost; nothing activated.
+- `TECHNICAL_ANALYSIS_API_EVALUATION.md`: no external TA API is needed.
+
+**Options Agent ideas** (separate PR #31): calls and puts to buy, and bullish or bearish defined-risk strategies, at conviction 80 or above, with Greeks in rupees and Claude's analysis.
+
+**Not in this package:**
+- Hosting the engine, which needs owner approval; the costs are in 4.1A.1.6.
+- Moving the app's call sites onto the router, which waits for deployment and a shadow period.
+- Result caching.
+- Rendering of the TradeVision quant elements.

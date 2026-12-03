@@ -2436,7 +2436,8 @@
     "lib/intelligence/market-data/capabilities.ts",
     "Production queries 2026-11-30",
     "4.1A.1.1 reconciliation: Unchanged: IV rank/percentile cannot be computed without stored history (see DATA-003).",
-    "4.1A.1.4: analytics for smile, skew, 25Δ RR/BF and term structure (with calendar/butterfly arbitrage checks) exist at POST /v1/options/surface; still blocked on historical option-chain data for IV rank/percentile and history"
+    "4.1A.1.4: analytics for smile, skew, 25Δ RR/BF and term structure (with calendar/butterfly arbitrage checks) exist at POST /v1/options/surface; still blocked on historical option-chain data for IV rank/percentile and history",
+    "4.1A.1.5: provider options for the needed history evaluated (MARKET_DATA_PROVIDER_EVALUATION.md); still blocked on a licensed source."
    ],
    "milestone": "4.1E",
    "blockingDependencies": [
@@ -3131,7 +3132,8 @@
    "acceptanceCriteria": "Agents compute prices, Greeks, payoffs, plans and risk through the same validated engines as the platform; differences recorded in FINANCIAL_VALIDATION_REPORT; flags enforced; conviction never shown as a probability",
    "evidence": [
     "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/18",
-    "4.1A.1.1 reconciliation: PR #18 merged 2026-12-01 (owner decision), extended by PR #21. Shares Black-Scholes and Greeks with the platform (lib/agent/engine.ts imports lib/options/bs.ts) but keeps its own trade-plan maths (lib/agent/payoff.ts), rules, monitoring, alerts and Telegram, separate from lib/intelligence. PR #22 added a second agent (Equity Agent) with its own scoring separate from lib/intelligence/equity/setup.ts. This branch makes both agents honour the ACTIONABLE_RECOMMENDATIONS flag (pages, APIs, cron, Telegram), which they previously bypassed."
+    "4.1A.1.1 reconciliation: PR #18 merged 2026-12-01 (owner decision), extended by PR #21. Shares Black-Scholes and Greeks with the platform (lib/agent/engine.ts imports lib/options/bs.ts) but keeps its own trade-plan maths (lib/agent/payoff.ts), rules, monitoring, alerts and Telegram, separate from lib/intelligence. PR #22 added a second agent (Equity Agent) with its own scoring separate from lib/intelligence/equity/setup.ts. This branch makes both agents honour the ACTIONABLE_RECOMMENDATIONS flag (pages, APIs, cron, Telegram), which they previously bypassed.",
+    "4.1A.1.5: Options Agent reconciled with the shared validated library (EMA, RSI, ATR from lib/ta); see AGENT_RECONCILIATION.md. Conviction-80 call/put and defined-risk strategy ideas with Greeks in rupees (PR #31)."
    ],
    "milestone": "4.1G",
    "blockingDependencies": [
@@ -3180,7 +3182,9 @@
    "priority": "P1",
    "correctiveAction": "Live-data acceptance; margin and history dependencies",
    "acceptanceCriteria": "Renders from real data with provenance on every annotation",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.5: TRADEVISION_CHART_SPECIFICATION.md specifies quant-engine elements (pattern overlays, candlestick markers, Greeks in rupees, provenance); rendering planned."
+   ],
    "milestone": "4.1I",
    "blockingDependencies": [],
    "finalStatus": "IN_PROGRESS"
@@ -4229,7 +4233,8 @@
    "correctiveAction": "",
    "acceptanceCriteria": "As EXT-018; scheduled scans observed in production",
    "evidence": [
-    "PR #21"
+    "PR #21",
+    "4.1A.1.5: Options Agent reconciled with the shared validated library (EMA, RSI, ATR from lib/ta); see AGENT_RECONCILIATION.md. Conviction-80 call/put and defined-risk strategy ideas with Greeks in rupees (PR #31)."
    ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
@@ -4330,7 +4335,8 @@
    "correctiveAction": "",
    "acceptanceCriteria": "Explanations validated against engine outputs; archive in production; app browser tests",
    "evidence": [
-    "PR #26"
+    "PR #26",
+    "4.1A.1.5: Equity Agent RSI and normal CDF reconciled with lib/ta and lib/options/bs.ts (AGENT_RECONCILIATION.md)."
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
@@ -4376,24 +4382,32 @@
    "phase": "Phase 4.1A.1",
    "module": "Quant engine",
    "requirement": "Python quantitative service (FastAPI + Pydantic): locked dependencies, auth, rate limits, timeouts, size limits, health/readiness, structured logs, container, versioned API",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
-   "existingTests": [],
+   "existingTests": [
+    "services/quant-engine/tests/",
+    "scripts/quant/contract-test.ts (CI)"
+   ],
    "missingTests": "All",
    "financialValidation": "NOT_VALIDATED",
    "productionVerification": "Not started",
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.2 (PR #28) delivered the service: FastAPI + Pydantic, uv-locked dependencies, constant-time token auth, rate limits, size/batch limits, timeouts, health/readiness, JSON logs with request ids, container built and probed in CI. 4.1A.1.5: contract-tested from the TypeScript client against the running engine in CI."
+   ],
    "milestone": "4.1A.1.2",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.5": "Done and tested; not deployed (hosting needs owner approval)."
    }
   },
   {
@@ -4401,8 +4415,10 @@
    "phase": "Phase 4.1A.1",
    "module": "Quant engine",
    "requirement": "Technical library evaluation (maintenance, accuracy, licence, security, deployment) with the smallest reliable selection documented",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "docs/project/TECHNICAL_LIBRARY_EVALUATION.md"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
@@ -4413,12 +4429,15 @@
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.2 (PR #28): TECHNICAL_LIBRARY_EVALUATION.md (NumPy, SciPy, TA-Lib selected; vectorbt rejected for the Commons Clause, Backtesting.py for AGPL); 4.1A.1.4 added QuantLib and arch as test-only references (BSD-3, NCSA)."
+   ],
    "milestone": "4.1A.1.2",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.5": "Evaluation complete. Pending the owner's acceptance of the evaluation (Definition of Done)."
    }
   },
   {
@@ -4632,24 +4651,35 @@
    "phase": "Phase 4.1A.1",
    "module": "Integration",
    "requirement": "Analytics gateway: typed TypeScript client, OpenAPI, service auth, caching, timeouts, retries, circuit breaker, correlation ids, provenance; calculation router",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/quant/client.ts",
+    "lib/quant/router.ts",
+    "lib/quant/types.gen.ts",
+    "scripts/quant/"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
-   "existingTests": [],
+   "existingTests": [
+    "tests/quant-router.test.ts",
+    "scripts/quant/contract-test.ts (CI)"
+   ],
    "missingTests": "All",
    "financialValidation": "NOT_VALIDATED",
    "productionVerification": "Not started",
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.5: typed client (types generated from OpenAPI, CI staleness check), service auth, timeouts, correlation ids, error envelope, calculation router (off/shadow/primary, fallback, circuit breaker); contract test against the running engine in CI: 636 option values within 1.4e-10, 11,898 indicator values within 1.7e-13."
+   ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.5": "Caching not implemented (stateless engine, inputs client-supplied). Call sites move to the router after deployment and a shadow period."
    }
   },
   {
@@ -4657,8 +4687,11 @@
    "phase": "Phase 4.1A.1",
    "module": "Market data",
    "requirement": "Technical-analysis API and Indian market-data provider evaluation with capability matrix and recommendation",
-   "status": "NOT_STARTED",
-   "sourceFiles": [],
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "docs/project/MARKET_DATA_PROVIDER_EVALUATION.md",
+    "docs/project/TECHNICAL_ANALYSIS_API_EVALUATION.md"
+   ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
@@ -4669,12 +4702,15 @@
    "priority": "P1",
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
-   "evidence": [],
+   "evidence": [
+    "4.1A.1.5: MARKET_DATA_PROVIDER_EVALUATION.md (options, licensing constraints, criteria, recommendation; no subscription) and TECHNICAL_ANALYSIS_API_EVALUATION.md (no external TA API needed)."
+   ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED",
+   "finalStatus": "IN_PROGRESS",
    "reconciliation": {
-    "previousFinalStatus": "(not in the original register)"
+    "previousFinalStatus": "(not in the original register)",
+    "4.1A.1.5": "Evaluations done; vendor choice is an owner decision with recurring cost. Pending the owner's acceptance of the evaluation (Definition of Done)."
    }
   },
   {

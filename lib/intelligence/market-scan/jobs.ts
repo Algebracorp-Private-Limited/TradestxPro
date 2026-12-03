@@ -19,6 +19,9 @@ import { sanitizeScanConfig, type ScanConfig } from "./config.ts";
 import { evaluateFoSymbol, loadFo } from "./fo.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
 import { UNDERLYING_INDEX } from "../../options/underlyings.ts";
+import { cleanBars } from "../../ta/clean.ts";
+import { router as defaultRouter, type CalcRouter } from "../../quant/router.ts";
+import { patternEvidence } from "./patterns.ts";
 
 type Sql = postgres.Sql;
 export type ScanMode = "comprehensive" | "accelerated";
@@ -159,7 +162,13 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
     const s = r.series;
     if (!bars.has(s)) bars.set(s, []);
     bars.get(s)!.push({ t: Date.parse(r.d.toISOString().slice(0, 10) + "T00:00:00Z") / 1000, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v });
-    last.set(s, r.d.toISOString().slice(0, 10));
+  }
+  // Same input hygiene as every chart and agent (lib/ta/clean.ts): incomplete or inconsistent bars are dropped.
+  // Freshness comes from the bars kept, so a dropped latest bar can't make older prices look current.
+  for (const [k, v] of bars) {
+    const kept = cleanBars(v).bars;
+    bars.set(k, kept);
+    if (kept.length) last.set(k, new Date(kept[kept.length - 1].t * 1000).toISOString().slice(0, 10));
   }
   return { bars, last };
 }
@@ -168,8 +177,20 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
  * Processes one chunk of a scan under a lease. Safe to call concurrently (only one caller gets the
  * lease). `userId` null = background trigger (any user's job); otherwise only the caller's job.
  */
-export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date } = {}): Promise<JobSummary | null> {
+/** Wall-clock budget for one advanceScan call: inside the 45 s lease and the routes' 60 s limit. */
+export const SCAN_CALL_BUDGET_MS = 38_000;
+
+/** Starts `start()` only if time is left, and resolves to `fallback` if it hasn't settled within `ms`
+ *  (the underlying call is bounded by its own timeout). An expired budget starts no work at all. */
+export function withDeadline<T>(start: () => Promise<T>, ms: number, fallback: T): Promise<T> {
+  if (ms <= 0) return Promise.resolve(fallback);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([start(), new Promise<T>((res) => (timer = setTimeout(() => res(fallback), ms)))]).finally(() => clearTimeout(timer));
+}
+
+export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date; quant?: CalcRouter | null; budgetMs?: number } = {}): Promise<JobSummary | null> {
   const now = opts.now ?? new Date();
+  const deadline = Date.now() + (opts.budgetMs ?? SCAN_CALL_BUDGET_MS);
   const [j] = await sql<JobRow[]>`
     UPDATE scan_jobs SET lease_until = now() + interval '45 seconds', status = CASE WHEN status = 'queued' THEN 'running' ELSE status END,
            started_at = COALESCE(started_at, now())
@@ -260,6 +281,24 @@ export async function advanceScan(sql: Sql, jobId: number, userId: number | null
             cov.aiCostUsd = Math.round((cov.aiCostUsd + (r.costUsd ?? 0)) * 1e6) / 1e6;
           }
           await sql`UPDATE scan_results SET payload = payload || ${sql.json({ explanation: { ...r.value, source: r.source, model: r.model, promptVersion: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null } } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
+        }
+      }
+      // Stage 8: chart-pattern evidence from the Python quant engine for the top candidates, when the engine
+      // is enabled (QUANT_ENGINE_MODE shadow or primary). Off: nothing is called and results are unchanged.
+      const quant = opts.quant === undefined ? defaultRouter() : opts.quant;
+      if (quant && quant.mode !== "off") {
+        const top = await sql<{ key: string; symbol: string }[]>`
+          SELECT key, symbol FROM scan_results WHERE job_id = ${jobId} AND kind = 'equity' AND status IN ('ENTER IF CONFIRMED', 'WAIT FOR CONFIRMATION') ORDER BY score DESC NULLS LAST LIMIT 10`;
+        if (top.length) {
+          // Bounded by this call's budget so the work stays inside the lease (renewed here) and the
+          // request limit: candidates left when the budget runs out say so instead of being retried.
+          await sql`UPDATE scan_jobs SET lease_until = now() + interval '45 seconds' WHERE id = ${jobId} AND status <> 'cancelled'`;
+          const { bars } = await loadBars(sql, top.map((t) => t.symbol));
+          const outOfTime = { available: false as const, reason: "time budget for pattern evidence ran out in this scan" };
+          for (const t of top) {
+            const ev = await withDeadline(() => patternEvidence(quant, bars.get(t.symbol) ?? []), deadline - Date.now(), outOfTime);
+            await sql`UPDATE scan_results SET payload = payload || ${sql.json({ patterns: ev } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
+          }
         }
       }
       cov.finishedAt = new Date().toISOString();

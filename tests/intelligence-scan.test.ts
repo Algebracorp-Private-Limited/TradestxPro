@@ -132,3 +132,15 @@ test("scan jobs: coverage, dedup, chunked leased processing, cancellation, isola
     await sql.end();
   }
 });
+
+test("scan work is bounded by its call budget: a slow call gives the fallback when time runs out", async () => {
+  const { withDeadline, SCAN_CALL_BUDGET_MS } = await import("../lib/intelligence/market-scan/jobs.ts");
+  assert.ok(SCAN_CALL_BUDGET_MS < 45_000, "inside the 45 s lease");
+  const slow = () => new Promise<string>((res) => setTimeout(() => res("late"), 200));
+  assert.equal(await withDeadline(slow, 20, "out of time"), "out of time");
+  assert.equal(await withDeadline(() => Promise.resolve("ok"), 20, "out of time"), "ok");
+  // An expired budget starts no request at all.
+  let started = 0;
+  assert.equal(await withDeadline(() => (started++, Promise.resolve("ran")), 0, "out of time"), "out of time");
+  assert.equal(started, 0);
+});

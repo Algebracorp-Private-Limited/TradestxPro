@@ -10,6 +10,7 @@ import { isVaultConfigured } from "./brokers/vault";
 import { BSE_INDICES, indexCategory } from "./index-catalog";
 import { getQuotes } from "./brokers/quotes";
 import { mergeLiveCandle } from "./live-candle.ts";
+import { cleanBars } from "./ta/clean.ts";
 
 export type ChartSymbol = { symbol: string; name: string; kind: "index" | "stock" | "crypto"; exchange: string };
 export type BarsResponse = { symbol: string; name: string; source: string; delayed: string | null; tf: string; tfs: string[]; bars: Bar[]; notice?: string };
@@ -17,7 +18,22 @@ export type BarsResponse = { symbol: string; name: string; source: string; delay
 export const EOD_TFS = ["1D", "1W", "1M"] as const;
 export const DELTA_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"] as const;
 
+/**
+ * Bars for a chart or an analysis, from the user's broker, end-of-day files or Delta Exchange. Every source
+ * goes through cleanBars: a bar with a missing or non-finite price, or a high below its low, is dropped (and
+ * the notice says how many), because the indicator engines treat a missing bar differently from a bad one
+ * (FINANCIAL_VALIDATION_REPORT.md §4). Reconciled in 4.1A.1.5.
+ */
 export async function getBars(symbol: string, tf: string, userId?: number): Promise<BarsResponse | null> {
+  const res = await getBarsRaw(symbol, tf, userId);
+  if (!res) return res;
+  const { bars, dropped } = cleanBars(res.bars);
+  if (!dropped) return { ...res, bars }; // cleaned bars even with nothing dropped (e.g. an invalid volume set to 0)
+  const note = `${dropped} incomplete bar${dropped === 1 ? "" : "s"} (missing or inconsistent prices) left out.`;
+  return { ...res, bars, notice: res.notice ? `${res.notice} ${note}` : note };
+}
+
+async function getBarsRaw(symbol: string, tf: string, userId?: number): Promise<BarsResponse | null> {
   const [prefix, ...rest] = symbol.split(":");
   const code = rest.join(":");
   if (!code) return null;
@@ -77,7 +93,16 @@ export async function getBars(symbol: string, tf: string, userId?: number): Prom
   const rows = await sql<{ d: Date; o: number; h: number; l: number; c: number; v: number }[]>`
     SELECT d, o, h, l, c, v FROM candles WHERE series = ${prefix + ":" + code.toUpperCase()} ORDER BY d DESC LIMIT 2500`;
   let bars: Bar[] = rows.reverse().map((r) => ({ t: Math.floor(r.d.getTime() / 1000), o: r.o, h: r.h, l: r.l, c: r.c, v: r.v }));
-  if (tf === "1W" || tf === "1M") bars = resample(bars, tf === "1W" ? "W" : "M");
+  if (tf === "1W" || tf === "1M") {
+    // Clean the daily bars before aggregating: one incomplete session must neither remove its whole
+    // week or month (a null low would aggregate to 0) nor contaminate the period's OHLC.
+    const daily = cleanBars(bars);
+    bars = resample(daily.bars, tf === "1W" ? "W" : "M");
+    if (daily.dropped) {
+      const note = `${daily.dropped} incomplete daily bar${daily.dropped === 1 ? "" : "s"} (missing or inconsistent prices) left out of the ${tf === "1W" ? "weekly" : "monthly"} bars.`;
+      notice = notice ? `${notice} ${note}` : note;
+    }
+  }
 
   const name = await displayName(sql, prefix, code);
   return { symbol: `${prefix}:${code.toUpperCase()}`, name, source: "NSE end-of-day files", delayed: "End of day", tf, tfs: [...EOD_TFS], bars, notice };

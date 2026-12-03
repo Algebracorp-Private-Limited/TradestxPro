@@ -1,0 +1,104 @@
+// Typed client for the Python quant engine (services/quant-engine). Request types are generated from the
+// engine's OpenAPI contract (lib/quant/types.gen.ts); response shapes the contract leaves open are typed
+// here from the engine's documented output (docs/project/ANALYTICS_API_REFERENCE.md).
+//
+// Server-side only: it carries the service token. Never import it into a client component.
+
+import type {
+  BatchRequest, BatchResponse, CalculateRequest, CalculateResponse, CandlestickRequest, ChartPatternRequest,
+  FuturesRequest, GarchRequest, OptionsRequest, PayoffRequest, SurfaceRequest, VarRequest,
+} from "./types.gen.ts";
+
+export type QuantConfig = { baseUrl: string; token: string; timeoutMs: number; clientId: string; fetch?: typeof fetch };
+
+/** HTTPS, or plain HTTP only when the parsed hostname is exactly this machine (no prefix match:
+ *  http://localhost.example.com is a remote host and would receive the token without TLS). */
+function secureEnough(raw: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (u.username || u.password) return false;
+  if (u.protocol === "https:") return true;
+  return u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+}
+
+/** Reads QUANT_ENGINE_URL / QUANT_ENGINE_TOKEN / QUANT_ENGINE_TIMEOUT_MS. null when the engine is not configured. */
+export function quantConfigFromEnv(env: Record<string, string | undefined> = process.env): QuantConfig | null {
+  const baseUrl = env.QUANT_ENGINE_URL?.trim();
+  const token = env.QUANT_ENGINE_TOKEN?.trim();
+  if (!baseUrl || !token) return null;
+  if (!secureEnough(baseUrl)) return null; // TLS except on this machine
+  const t = Number(env.QUANT_ENGINE_TIMEOUT_MS);
+  return { baseUrl: baseUrl.replace(/\/+$/, ""), token, timeoutMs: Number.isFinite(t) && t > 0 ? Math.min(t, 30_000) : 8_000, clientId: "tradestxpro-web" };
+}
+
+export class QuantError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string | null;
+  constructor(status: number, code: string, message: string, requestId: string | null) {
+    super(message);
+    this.name = "QuantError";
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+  /** Worth retrying elsewhere (fallback): timeouts, network errors, rate limits and server errors. */
+  get transient() {
+    return this.status === 0 || this.status === 408 || this.status === 429 || this.status >= 500;
+  }
+}
+
+export type Provenance = { engine: string; engineVersion: string; library?: Record<string, string>; requestId: string | null; [k: string]: unknown };
+export type GreeksOut = { delta: number; gamma: number; theta: number; vega: number; rho: number; vanna: number; volga: number; charm: number; speed: number; zomma: number; color: number; veta: number };
+export type OptionResult = { input: Record<string, unknown>; sigma?: number; impliedVol?: number | null; price?: number; greeks?: GreeksOut; bounds?: [number, number]; note?: string; error?: string };
+export type OptionsPriceResponse = { results: OptionResult[]; conventions: string; provenance: Provenance };
+export type Result<T> = { result: T; provenance: Provenance; disclaimer?: string };
+
+export class QuantClient {
+  private readonly cfg: QuantConfig;
+  constructor(cfg: QuantConfig) {
+    this.cfg = cfg;
+  }
+
+  async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    const requestId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const f = this.cfg.fetch ?? fetch;
+    let res: Response;
+    try {
+      res = await f(`${this.cfg.baseUrl}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${this.cfg.token}`, "Content-Type": "application/json", "X-Request-ID": requestId, "X-Client-Id": this.cfg.clientId },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(this.cfg.timeoutMs),
+        cache: "no-store",
+      });
+    } catch (e) {
+      const timeout = (e as Error).name === "TimeoutError" || (e as Error).name === "AbortError";
+      throw new QuantError(timeout ? 408 : 0, timeout ? "timeout" : "network", timeout ? `quant engine did not answer within ${this.cfg.timeoutMs} ms` : `quant engine unreachable: ${(e as Error).message}`, requestId);
+    }
+    const data = (await res.json().catch(() => null)) as (T & { error?: { code?: string; message?: string }; requestId?: string }) | null;
+    if (!res.ok) {
+      throw new QuantError(res.status, data?.error?.code ?? "http_error", data?.error?.message ?? `quant engine HTTP ${res.status}`, data?.requestId ?? requestId);
+    }
+    if (data === null) throw new QuantError(502, "bad_response", "quant engine returned no JSON", requestId);
+    return data;
+  }
+
+  health() { return this.request<{ status: string }>("GET", "/v1/health"); }
+  readiness() { return this.request<{ status: string; engine: string; engineVersion: string; libraries: Record<string, string>; indicators: number; limits: Record<string, number> }>("GET", "/v1/readiness"); }
+  indicators() { return this.request<{ count: number; byCategory: Record<string, number>; byValidation: Record<string, number>; indicators: Record<string, unknown>[] }>("GET", "/v1/indicators"); }
+  calculate(body: CalculateRequest) { return this.request<CalculateResponse>("POST", "/v1/indicators/calculate", body); }
+  batch(body: BatchRequest) { return this.request<BatchResponse>("POST", "/v1/indicators/batch", body); }
+  candlestick(body: CandlestickRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/patterns/candlestick", body); }
+  chartPatterns(body: ChartPatternRequest) { return this.request<Result<{ detections: Record<string, unknown>[]; counts: Record<string, number>; swings: unknown[]; method: Record<string, unknown> }>>("POST", "/v1/patterns/chart", body); }
+  optionsPrice(body: OptionsRequest) { return this.request<OptionsPriceResponse>("POST", "/v1/options/price", body); }
+  payoff(body: PayoffRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/options/payoff", body); }
+  surface(body: SurfaceRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/options/surface", body); }
+  futures(body: FuturesRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/futures/analytics", body); }
+  garch(body: GarchRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/volatility/garch", body); }
+  valueAtRisk(body: VarRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/risk/var", body); }
+}
