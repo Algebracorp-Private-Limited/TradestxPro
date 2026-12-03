@@ -10,7 +10,7 @@
 #   - a runtime service account (can read only that secret) and a deployer service account
 #   - Workload Identity Federation so ONLY GitHub Actions in Algebracorp-Private-Limited/TradestxPro,
 #     on the main branch, can act as the deployer: no service-account keys exist
-#   - optionally a $5/month budget alert when a billing account id is given
+#   - optionally a budget alert of about US$5/month, in the billing account's currency
 # At the end it prints the three GitHub repository variables to add. Nothing is deployed here;
 # the "Quant engine deploy" workflow does that.
 set -euo pipefail
@@ -86,12 +86,26 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" --role roles/iam.
   --member "principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository/$REPO" >/dev/null
 
 if [ -n "$BILLING" ]; then
-  say "Budget alert (\$5/month, emails the billing admins at 50%, 90%, 100%)"
-  gcloud services enable billingbudgets.googleapis.com
-  if ! gcloud billing budgets list --billing-account "$BILLING" --format='value(displayName)' | grep -qx "TradestXPro quant engine"; then
-    gcloud billing budgets create --billing-account "$BILLING" --display-name "TradestXPro quant engine" \
-      --budget-amount 5USD --filter-projects "projects/$NUMBER" \
-      --threshold-rule percent=0.5 --threshold-rule percent=0.9 --threshold-rule percent=1.0
+  # Optional and best-effort: a failure here never stops the setup. The amount must be in the billing
+  # account's own currency (about US$5: 5 USD or 450 INR; override with BUDGET_AMOUNT=<number>).
+  say "Budget alert (about US\$5/month; emails the billing admins at 50%, 90%, 100%)"
+  CURRENCY="$(gcloud billing accounts describe "$BILLING" --format='value(currencyCode)' 2>/dev/null || true)"
+  case "${BUDGET_AMOUNT:-}:$CURRENCY" in
+    :USD) AMOUNT="5" ;;
+    :INR) AMOUNT="450" ;;
+    :*) AMOUNT="" ;;
+    *) AMOUNT="$BUDGET_AMOUNT" ;;
+  esac
+  if [ -z "$AMOUNT" ] || [ -z "$CURRENCY" ]; then
+    echo "Skipped: billing currency '${CURRENCY:-unknown}'. Rerun with BUDGET_AMOUNT=<amount in that currency>, or create the budget in Console > Billing > Budgets."
+  elif gcloud billing budgets list --billing-account "$BILLING" --format='value(displayName)' 2>/dev/null | grep -qx "TradestXPro quant engine"; then
+    echo "Budget already exists."
+  else
+    { gcloud services enable billingbudgets.googleapis.com &&
+      gcloud billing budgets create --billing-account "$BILLING" --display-name "TradestXPro quant engine" \
+        --budget-amount "${AMOUNT}${CURRENCY}" --filter-projects "projects/$NUMBER" \
+        --threshold-rule percent=0.5 --threshold-rule percent=0.9 --threshold-rule percent=1.0; } ||
+      echo "Budget alert not created (see the message above). Create it in Console > Billing > Budgets; the rest of the setup is done."
   fi
 fi
 

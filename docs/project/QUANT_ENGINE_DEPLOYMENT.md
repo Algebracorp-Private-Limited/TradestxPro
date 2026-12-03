@@ -22,7 +22,7 @@ This follows the owner's choice of option A in `INFRASTRUCTURE_COST_MODEL.md`: C
    bash gcp-setup.sh YOUR_PROJECT_ID YOUR_BILLING_ACCOUNT_ID
    ```
    - The billing account id looks like `0X0X0X-0X0X0X-0X0X0X` (Console → Billing).
-   - Giving it also creates a **$5/month budget alert**.
+   - Giving it also creates a **budget alert of about US$5 a month**, in the billing account's currency (5 USD or 450 INR; any other currency: add `BUDGET_AMOUNT=<amount>` before `bash`). If that step fails, the rest of the setup still completes.
    - The script can safely be run again.
 5. Add the three values the script prints as GitHub **repository variables** (not secrets), at GitHub → repository → Settings → Secrets and variables → Actions → **Variables**:
 
@@ -75,11 +75,12 @@ Do not switch to `primary` until the shadow period shows no disagreements.
 
 - **Redeploy after engine changes:** run the workflow again. Each deploy is a new Cloud Run revision; roll back in Console → Cloud Run → quant-engine → Revisions.
 - **Rotate the token:**
-  1. `openssl rand -base64 48 | tr -d '\n=' | tr '+/' '-_' | gcloud secrets versions add quant-engine-token --data-file=-`
-  2. Run the deploy workflow, so the service picks up `:latest`.
-  3. Update `QUANT_ENGINE_TOKEN` in Vercel and redeploy the app.
+  1. If `QUANT_ENGINE_MODE` is `primary`, first set it to `shadow` in Vercel and redeploy the app. In primary mode a 401 from the engine is an error, not a fallback, so calculations would fail during the switch. In shadow or off mode the app keeps answering from TypeScript.
+  2. `openssl rand -base64 48 | tr -d '\n=' | tr '+/' '-_' | gcloud secrets versions add quant-engine-token --data-file=-`
+  3. Run the deploy workflow, so the service picks up `:latest`.
+  4. Update `QUANT_ENGINE_TOKEN` in Vercel and redeploy the app.
 
-  Between steps 2 and 3, engine calls fail with 401 and the app falls back to TypeScript.
+  Between steps 3 and 4, engine calls get 401 and only the shadow comparison is lost. Afterwards, restore the previous mode.
 - **Turn it off:** set `QUANT_ENGINE_MODE=off` in Vercel (no engine calls). To stop all charges, delete the Cloud Run service.
 - **Costs:** see `INFRASTRUCTURE_COST_MODEL.md`. The budget alert emails at 50%, 90% and 100% of $5.
 - **Cold starts:** with minimum instances 0, the first request after idle waits for a container start. The router's timeout and TypeScript fallback absorb it, and the readiness check marks round trips of 1.5 s or more as degraded.
