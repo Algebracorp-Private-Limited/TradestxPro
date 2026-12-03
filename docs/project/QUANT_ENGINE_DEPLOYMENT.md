@@ -73,7 +73,8 @@ Do not switch to `primary` until the shadow period shows no disagreements.
 
 ## Operations
 
-- **Redeploy after engine changes:** run the workflow again. Each deploy is a new Cloud Run revision; roll back in Console → Cloud Run → quant-engine → Revisions.
+- **Redeploy after engine changes:** run the workflow again. Each deploy is a new Cloud Run revision, and the workflow sends all traffic to it.
+- **Roll back:** Console → Cloud Run → quant-engine → Revisions → Manage traffic. The next workflow run moves traffic back to the newest revision.
 - **Rotate the token:**
   1. If `QUANT_ENGINE_MODE` is `primary`, first set it to `shadow` in Vercel and redeploy the app. In primary mode a 401 from the engine is an error, not a fallback, so calculations would fail during the switch. In shadow or off mode the app keeps answering from TypeScript.
   2. `openssl rand -base64 48 | tr -d '\n=' | tr '+/' '-_' | gcloud secrets versions add quant-engine-token --data-file=-`

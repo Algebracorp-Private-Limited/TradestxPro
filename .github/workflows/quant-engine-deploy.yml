@@ -71,6 +71,11 @@ jobs:
           # --allow-unauthenticated: Cloud Run's own IAM check is off; every calculation route requires the
           # engine's bearer token (constant-time check, refuses to start without it in production).
 
+      - name: Route all traffic to the new revision
+        # After a Console rollback Cloud Run keeps traffic pinned to the old revision for later deploys;
+        # this restores "latest" so the smoke test (and the app) reach the code just deployed.
+        run: gcloud run services update-traffic "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" --to-latest --quiet
+
       - name: Smoke test (health is public; everything else must refuse a request without the token)
         run: |
           URL="$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" --format 'value(status.url)')"
