@@ -28,7 +28,7 @@ The site-wide items (SEC-001 to SEC-004, SEC-007) stay scheduled for 4.1M. This 
 | **Token auth.** Every `/v1` calculation route needs `Authorization: Bearer`, compared in constant time (`hmac.compare_digest`). In production the engine **refuses to start** without a token. | `app/core/security.py`, `app/main.py`; engine tests; CI contract test |
 | **Live check that the engine refuses unauthenticated requests.** The readiness dashboard sends a request without the token and turns red if it succeeds. | `lib/readiness-quant.ts`; `tests/readiness-quant.test.ts` |
 | **The token never reaches the browser.** It is read only on the server (`quantConfigFromEnv`); there is no `NEXT_PUBLIC_` variable; no client component imports `lib/quant`. | Code search on this branch |
-| **HTTPS required** for the engine URL, except `localhost`. Client timeout capped at 30 s. | `lib/quant/client.ts`; `tests/quant-router.test.ts` |
+| **HTTPS required** for the engine URL. The URL is parsed; plain HTTP is allowed only when the hostname is exactly `localhost`, `127.0.0.1` or `[::1]`, and URLs with embedded credentials are refused. Client timeout capped at 30 s. | `lib/quant/client.ts`; `tests/quant-router.test.ts` |
 | **Per-client rate limit**: token bucket, 600 requests a minute by default. | `app/core/security.py` |
 | **Size limits.** Body 8 MB; series 100,000 bars; batch 500 items and 2,000,000 output points; rolling work done in chunks. | `app/core/config.py`; tests |
 | **Calculation timeout** of 10 s. **Uvicorn**: concurrency limit 64, keep-alive 5 s, no server header. **Container** runs as a non-root user and has a health check. | `app/core/runtime.py`, `Dockerfile` |
@@ -48,6 +48,7 @@ The site-wide items (SEC-001 to SEC-004, SEC-007) stay scheduled for 4.1M. This 
 | F4 | Medium | **There was no npm dependency scan in CI** (SEC-005). | **Fixed on this branch:** the `quality` job fails on high or critical advisories. |
 | F5 | Low | **A timed-out engine calculation keeps running** until it finishes, because Python threads can't be killed. Repeated slow requests could therefore hold a worker. | **Mitigated, not removed.** The size limits bound the worst case (largest measured calculations take under a second), and the rate limit and concurrency limit apply. On the host, also set a request timeout and a CPU and memory limit (`INFRASTRUCTURE_COST_MODEL.md`). |
 | F6 | Low | **Rate limits are per process.** With 2 workers and several instances, the effective limit multiplies. | **Accepted for service-to-service use:** the token is the main control. Revisit if the engine is ever exposed beyond the app. |
+| F8 | Medium | **The localhost exception matched a prefix**, so `http://localhost.example.com` (a remote host) passed, and the token would have been sent without TLS. Found in code review. | **Fixed** (hostname parsed and compared exactly; test added). The engine was never configured, so no token was exposed. |
 | F7 | Info | **The engine isn't deployed**, so none of these controls has been observed in production. | Owner decision (cost model). After deploy, the readiness dashboard checks authentication and latency on every view. |
 
 No secrets were added to the repository, logs or documents. The engine token is generated and stored by the owner on the host (Secret Manager or equivalent) and in Vercel's environment variables.
