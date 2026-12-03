@@ -28,7 +28,7 @@ export async function getBars(symbol: string, tf: string, userId?: number): Prom
   const res = await getBarsRaw(symbol, tf, userId);
   if (!res) return res;
   const { bars, dropped } = cleanBars(res.bars);
-  if (!dropped) return res;
+  if (!dropped) return { ...res, bars }; // cleaned bars even with nothing dropped (e.g. an invalid volume set to 0)
   const note = `${dropped} incomplete bar${dropped === 1 ? "" : "s"} (missing or inconsistent prices) left out.`;
   return { ...res, bars, notice: res.notice ? `${res.notice} ${note}` : note };
 }

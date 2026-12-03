@@ -180,11 +180,12 @@ async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; las
 /** Wall-clock budget for one advanceScan call: inside the 45 s lease and the routes' 60 s limit. */
 export const SCAN_CALL_BUDGET_MS = 38_000;
 
-/** Resolves to `fallback` if `p` hasn't settled within `ms` (the underlying call is bounded by its own timeout). */
-export function withDeadline<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+/** Starts `start()` only if time is left, and resolves to `fallback` if it hasn't settled within `ms`
+ *  (the underlying call is bounded by its own timeout). An expired budget starts no work at all. */
+export function withDeadline<T>(start: () => Promise<T>, ms: number, fallback: T): Promise<T> {
   if (ms <= 0) return Promise.resolve(fallback);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([p, new Promise<T>((res) => (timer = setTimeout(() => res(fallback), ms)))]).finally(() => clearTimeout(timer));
+  return Promise.race([start(), new Promise<T>((res) => (timer = setTimeout(() => res(fallback), ms)))]).finally(() => clearTimeout(timer));
 }
 
 export async function advanceScan(sql: Sql, jobId: number, userId: number | null, opts: { chunk?: number; ai?: AIClient | null; explainTop?: number; now?: Date; quant?: CalcRouter | null; budgetMs?: number } = {}): Promise<JobSummary | null> {
@@ -295,7 +296,7 @@ export async function advanceScan(sql: Sql, jobId: number, userId: number | null
           const { bars } = await loadBars(sql, top.map((t) => t.symbol));
           const outOfTime = { available: false as const, reason: "time budget for pattern evidence ran out in this scan" };
           for (const t of top) {
-            const ev = await withDeadline(patternEvidence(quant, bars.get(t.symbol) ?? []), deadline - Date.now(), outOfTime);
+            const ev = await withDeadline(() => patternEvidence(quant, bars.get(t.symbol) ?? []), deadline - Date.now(), outOfTime);
             await sql`UPDATE scan_results SET payload = payload || ${sql.json({ patterns: ev } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
           }
         }
