@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BROKERS, type BrokerId, type BrokerInfo } from "@/lib/brokers/catalog";
 
 type Conn = { broker: BrokerId; status: "pending" | "connected" | "expired" | "error"; label: string | null; connectedAt: string | null; expiresAt: string | null; lastError: string | null; hasSavedDetails: boolean };
-type State = { configured: boolean; connections: Conn[]; available: Record<string, boolean> };
+type State = { configured: boolean; connections: Conn[]; platform: Record<string, boolean> };
 
 const input = "mt-1 block w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm placeholder:text-muted/70 focus:border-accent focus:outline-none";
 const STATUS: Record<Conn["status"], { text: string; cls: string }> = {
@@ -15,7 +15,7 @@ const STATUS: Record<Conn["status"], { text: string; cls: string }> = {
   error: { text: "Error", cls: "bg-down/15 text-down" },
 };
 
-function BrokerCard({ b, conn, available, configured, onChange }: { b: BrokerInfo; conn?: Conn; available: boolean; configured: boolean; onChange: () => void }) {
+function BrokerCard({ b, conn, platform, configured, onChange }: { b: BrokerInfo; conn?: Conn; platform: boolean; configured: boolean; onChange: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -50,8 +50,9 @@ function BrokerCard({ b, conn, available, configured, onChange }: { b: BrokerInf
     onChange();
   }
 
-  const needsForm = b.fields.length > 0;
-  const disabled = !configured || !available;
+  // One-click when the TradestXPro platform app is configured; otherwise the user enters their own app keys.
+  const needsForm = b.fields.length > 0 && !platform;
+  const disabled = !configured;
 
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-panel">
@@ -76,13 +77,13 @@ function BrokerCard({ b, conn, available, configured, onChange }: { b: BrokerInf
           {b.features.history ? "Live charts with intraday history" : "Live quotes"} from your account.
         </p>
         {b.note && <p className="text-xs text-muted">{b.note}</p>}
-        {!available && <p className="text-xs text-gold">Not enabled yet: the site owner needs to register a {b.api} app.</p>}
+        {platform && <p className="text-xs text-soft">One-click login through the TradestXPro {b.api} app.</p>}
       </div>
 
       {open && (
         <div className="m-5 mb-0 space-y-3 rounded-xl border border-line bg-ink/50 p-4">
           <ol className="list-decimal space-y-1 pl-4 text-xs leading-5 text-soft">
-            {b.steps.map((s) => <li key={s} className="break-words">{s}</li>)}
+            {(platform ? [`Click continue and log in on ${b.name}'s page.`] : b.steps).map((s) => <li key={s} className="break-words">{s}</li>)}
           </ol>
           {needsForm ? (
             <form onSubmit={connect} className="space-y-2.5" autoComplete="off">
@@ -163,7 +164,7 @@ export function BrokerConnections() {
       {state && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {BROKERS.map((b) => (
-            <BrokerCard key={b.id} b={b} conn={state.connections.find((c) => c.broker === b.id)} available={state.available[b.id] !== false} configured={state.configured} onChange={load} />
+            <BrokerCard key={b.id} b={b} conn={state.connections.find((c) => c.broker === b.id)} platform={Boolean(state.platform?.[b.id])} configured={state.configured} onChange={load} />
           ))}
         </div>
       )}
