@@ -29,6 +29,13 @@ export function present<T extends Record<string, unknown>>(x: T, g: Gate): T & {
       restricted.push(k);
     }
     if (restricted.length) notices.push(RESTRICTED_NOTICE);
+    // Chart-pattern evidence keeps the pattern, direction and status; its price levels are plan levels too.
+    const pe = out.patterns as { available?: boolean; recent?: Record<string, unknown>[] } | undefined;
+    if (pe?.available && Array.isArray(pe.recent) && pe.recent.some((d) => d.confirmationLevel != null || d.invalidationLevel != null || d.target != null)) {
+      out.patterns = { ...pe, recent: pe.recent.map((d) => ({ ...d, confirmationLevel: null, invalidationLevel: null, target: null })) };
+      restricted.push("patternLevels");
+      if (!notices.includes(RESTRICTED_NOTICE)) notices.push(RESTRICTED_NOTICE);
+    }
     // Narrative text that restates levels is withheld too (it was generated from them).
     if (out.explanation) {
       delete out.explanation;

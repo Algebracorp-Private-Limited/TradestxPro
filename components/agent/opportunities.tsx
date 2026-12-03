@@ -47,6 +47,35 @@ function Notes({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+const sig = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(2));
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${sig(Math.abs(v))}`;
+
+/** Second-order Greeks from the Python engine: how the main Greeks themselves change. */
+function AdvancedGreeks({ g }: { g: NonNullable<ContractIdea["advancedGreeks"]> }) {
+  const rows: [string, string, string][] = [
+    ["Vanna", signed(g.vanna), `If IV rises 1 point, delta changes by ${signed(g.vanna)} (units of the underlying)`],
+    ["Charm", signed(g.charm), `Each day that passes, delta drifts by ${signed(g.charm)}, even if the price doesn't move`],
+    ["Volga", signed(g.volga), `If IV rises 1 point, vega changes by ₹${signed(g.volga)} per IV point`],
+    ["Veta", signed(g.veta), `Each day that passes, vega changes by ₹${signed(g.veta)} per IV point`],
+    ["Speed", signed(g.speed), "How fast gamma changes per 1-point move in the underlying"],
+    ["Zomma", signed(g.zomma), "How gamma changes when IV rises 1 point"],
+    ["Color", signed(g.color), "How gamma changes each day that passes"],
+  ];
+  return (
+    <div className="mt-3 rounded-lg border border-line p-2 text-xs">
+      <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Advanced Greeks · Python quant engine · {g.per}</p>
+      <table className="w-full">
+        <tbody className="divide-y divide-line">
+          {rows.map(([k, v, m]) => (
+            <tr key={k}><td className="py-1 pr-3 font-semibold text-soft">{k}</td><td className="py-1 pr-3 font-mono">{v}</td><td className="py-1 text-muted">{m}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-muted">These describe how delta, gamma and vega themselves shift with time and volatility, which matters most near expiry and around events.</p>
+    </div>
+  );
+}
+
 function ContractCard({ c }: { c: ContractIdea }) {
   return (
     <details className="rounded-xl border border-line bg-ink p-3">
@@ -67,6 +96,7 @@ function ContractCard({ c }: { c: ContractIdea }) {
         <Lv label="Conviction" value={c.conviction} />
       </div>
       <GreekTable g={c.greekPnl} />
+      {c.advancedGreeks && <AdvancedGreeks g={c.advancedGreeks} />}
       <Notes title="Analysis" items={c.analysis} />
       <Notes title="How the Greeks help or hurt" items={c.greeksView} />
       <Notes title="Profit and loss" items={c.summary} />

@@ -71,6 +71,19 @@ In `shadow` mode the app's own TypeScript answers every request. The engine is c
 
 Do not switch to `primary` until the shadow period shows no disagreements.
 
+## What the engine adds to the site (once it is connected)
+
+None of these appear while the engine is off, and the rest of each page is unchanged.
+
+| Where | What appears |
+|---|---|
+| `/admin/readiness` → Analytics engines | Engine status, version and round-trip time, and the check that requests without the token are refused |
+| **F&O underlying page** (`/derivatives/<symbol>`) | A **Futures analytics** panel under the futures table:<br>• contango/backwardation<br>• basis<br>• annualised cost of carry<br>• fair value and mispricing<br>• implied dividend yield<br>• roll spread and carry<br>• rollover %<br>It needs live prices from a connected broker. |
+| **Market scan** (`/ai-intelligence/market-scan`) → click a top equity candidate | **Chart patterns** from the last 20 trading days, each with direction, status, date, confirmation, invalidation and target levels. The levels are hidden while `ACTIONABLE_RECOMMENDATIONS` is off. |
+| **Options Agent** (`/agent`) → Conviction 80+ ideas → open a call/put card | **Advanced Greeks** per lot (vanna, charm, volga, veta, speed, zomma, colour), each with a plain-language meaning |
+
+The engine is called with a short time limit (3–4 s), so a cold start never slows these pages. It shows "starting up" or simply leaves the extra out.
+
 ## Operations
 
 - **Redeploy after engine changes:** run the workflow again. Each deploy is a new Cloud Run revision, and the workflow sends all traffic to it.
