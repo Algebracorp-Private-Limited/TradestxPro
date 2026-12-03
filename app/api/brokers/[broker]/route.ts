@@ -14,9 +14,6 @@ export const POST = userHandler<P>(async ({ user, body, params, req }) => {
   const raw = (body ?? {}) as Record<string, unknown>;
   const fields: Record<string, string> = {};
   for (const f of info.fields) if (typeof raw[f.key] === "string") fields[f.key] = (raw[f.key] as string).slice(0, 500);
-  if (info.envKeys && !info.envKeys.every((k) => process.env[k])) {
-    return fail(`${info.name} isn't enabled on TradestXPro yet. The site owner needs to register the ${info.api} app.`, 503);
-  }
   try {
     if (info.mode === "form") {
       const r = await formConnect(user.id, info.id, fields);
