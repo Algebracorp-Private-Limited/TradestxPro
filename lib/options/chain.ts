@@ -7,6 +7,7 @@ import { BROKER_BY_ID, type BrokerId } from "../brokers/catalog";
 import { BrokerAuthError, INDEX_IDS, getWithBody, httpJson, type Creds, type Session } from "../brokers/common";
 import { getQuotes } from "../brokers/quotes";
 import { recordError } from "../brokers/store";
+import { angelOptionGreeks, angelQuotes } from "../brokers/angel-market";
 import { atmStrike, bsGreeks, impliedVol, maxPain, pcr, yearsToExpiry } from "./bs";
 
 export const RISK_FREE = 0.065;
@@ -67,16 +68,52 @@ const emptyLeg = (token: string): Leg => ({
 const g = globalThis as unknown as { __chainCache?: Map<string, { at: number; v: Map<string, Partial<Leg>> }> };
 const cache = (g.__chainCache ??= new Map());
 
-async function chainBroker(userId: number): Promise<{ broker: BrokerId; session: Session; creds: Creds } | null> {
+/** Brokers asked for option chains, in order; the next one is tried when a broker fails or returns nothing. */
+export const CHAIN_PREFERENCE: BrokerId[] = ["dhan", "angel", "icici"];
+type ChainConn = { broker: BrokerId; session: Session; creds: Creds };
+async function chainBrokers(userId: number): Promise<ChainConn[]> {
   const sql = await db();
   const rows = await sql<{ broker: BrokerId; session_enc: string; credentials_enc: string | null }[]>`
     SELECT broker, session_enc, credentials_enc FROM broker_connections
      WHERE user_id = ${userId} AND status = 'connected' AND session_enc IS NOT NULL AND (expires_at IS NULL OR expires_at > now())`;
-  for (const b of ["dhan", "icici"] as BrokerId[]) {
+  const out: ChainConn[] = [];
+  for (const b of CHAIN_PREFERENCE) {
     const r = rows.find((x) => x.broker === b);
-    if (r) return { broker: b, session: open<Session>(r.session_enc), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} };
+    if (!r) continue;
+    try {
+      out.push({ broker: b, session: open<Session>(r.session_enc), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} });
+    } catch {
+      // undecryptable row: skip
+    }
   }
-  return null;
+  return out;
+}
+
+/** Angel One: FULL quotes for every listed contract of the expiry (50 per call) plus broker Greeks. */
+async function angelChain(session: Session, creds: Creds, underlying: string, exch: "NFO" | "BFO", expiry: string, chain: { strike: number; ce: { token: string } | null; pe: { token: string } | null }[]) {
+  const tokens = chain.flatMap((r) => [r.ce?.token, r.pe?.token]).filter((t): t is string => Boolean(t));
+  const [q, greeks] = await Promise.all([
+    angelQuotes(session, creds, { [exch]: tokens }),
+    angelOptionGreeks(session, creds, underlying, expiry).catch(() => []),
+  ]);
+  const gmap = new Map(greeks.map((g) => [`${g.strike}|${g.right}`, g]));
+  const out = new Map<string, Partial<Leg>>();
+  for (const r of chain) {
+    for (const [side, c] of [["CE", r.ce], ["PE", r.pe]] as const) {
+      if (!c) continue;
+      const x = q.get(`${exch}:${c.token}`);
+      if (!x) continue;
+      const g = gmap.get(`${r.strike}|${side}`);
+      out.set(`${r.strike}|${side}`, {
+        ltp: x.ltp, change: x.netChange, changePct: x.percentChange,
+        bid: x.depth.buy[0]?.price ?? null, bidQty: x.depth.buy[0]?.qty ?? null, ask: x.depth.sell[0]?.price ?? null, askQty: x.depth.sell[0]?.qty ?? null,
+        oi: x.opnInterest, oiChange: null, volume: x.tradeVolume,
+        ...(g && g.iv ? { iv: g.iv } : {}),
+        ...(g && g.delta !== null ? { delta: g.delta, gamma: g.gamma, theta: g.theta, vega: g.vega, greeksSource: "broker" as const } : {}),
+      });
+    }
+  }
+  return { legs: out };
 }
 
 /** Live legs keyed by `${strike}|CE` / `${strike}|PE`. */
@@ -182,12 +219,12 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
   let error: string | undefined;
   const expiryIso = meta.selectedExpiry;
   if (expiryIso) {
-    const cb = await chainBroker(userId).catch(() => null);
-    if (cb) {
-      broker = BROKER_BY_ID[cb.broker].name;
+    const errors: string[] = [];
+    for (const cb of await chainBrokers(userId).catch(() => [] as ChainConn[])) {
       const ck = `${userId}:${cb.broker}:${u}:${expiryIso}`;
       const hit = cache.get(ck);
-      if (hit && Date.now() - hit.at < 10_000) legs = hit.v;
+      let got = new Map<string, Partial<Leg>>();
+      if (hit && Date.now() - hit.at < 10_000) got = hit.v;
       else {
         try {
           if (cb.broker === "dhan") {
@@ -195,27 +232,43 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
             if (!scrip) throw new Error("Dhan option chain is not available for this underlying.");
             const seg = kind === "index" ? INDEX_IDS[idxKey]?.dhanSeg ?? "IDX_I" : "NSE_EQ";
             const r = await dhanChain(cb.session, scrip, seg, expiryIso);
-            legs = r.legs;
+            got = r.legs;
             if (r.spot && !spot) {
               spot = r.spot;
               spotSource = "Dhan live";
             }
-          } else {
+          } else if (cb.broker === "angel") {
+            got = (await angelChain(cb.session, cb.creds, u, meta.exchange, expiryIso, meta.chain)).legs;
+            // Angel quotes carry OI but not its change: use the previous session's NSE EOD OI (never today's own file).
+            const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+            const prev = await sql<{ strike: string; opt: string; oi_qty: string }[]>`
+              SELECT strike, opt, oi_qty FROM fo_contracts WHERE underlying = ${u} AND expiry = ${expiryIso} AND opt IN ('CE', 'PE') AND d < ${today}`.catch(() => []);
+            for (const p of prev) {
+              const leg = got.get(`${Number(p.strike)}|${p.opt}`);
+              if (leg && leg.oi !== null && leg.oi !== undefined && p.oi_qty !== null) leg.oiChange = leg.oi - Number(p.oi_qty);
+            }
+          } else if (cb.broker === "icici") {
             const r = await breezeChain(cb.session, cb.creds, meta.breezeCode, meta.exchange, expiryIso);
-            legs = r.legs;
+            got = r.legs;
             if (r.spot && !spot) {
               spot = r.spot;
               spotSource = "ICICI live";
             }
-          }
-          cache.set(ck, { at: Date.now(), v: legs });
+          } else continue;
+          if (got.size) cache.set(ck, { at: Date.now(), v: got });
           if (cache.size > 300) cache.clear();
         } catch (e) {
-          error = (e as Error).message;
-          if (e instanceof BrokerAuthError) await recordError(userId, cb.broker, error, true).catch(() => {});
+          errors.push(`${BROKER_BY_ID[cb.broker].name}: ${(e as Error).message}`);
+          if (e instanceof BrokerAuthError) await recordError(userId, cb.broker, (e as Error).message, true).catch(() => {});
         }
       }
+      if (got.size) {
+        legs = got;
+        broker = BROKER_BY_ID[cb.broker].name;
+        break;
+      }
     }
+    if (!broker && errors.length) error = errors.join(" ");
   }
   if (spot === null) {
     spot = await eodSpot(kind, kind === "index" ? idxKey : u);
@@ -270,8 +323,19 @@ export type Depth = { bids: { price: number; qty: number; orders?: number }[]; a
 
 /** Top-5 market depth for an option contract (Dhan supplies 5 levels; ICICI supplies best bid/offer). */
 export async function contractDepth(userId: number, token: string, exchange: "NFO" | "BFO"): Promise<Depth | null> {
-  const cb = await chainBroker(userId).catch(() => null);
-  if (!cb) return null;
+  for (const cb of await chainBrokers(userId).catch(() => [] as ChainConn[])) {
+    const d = await depthFrom(cb, token, exchange).catch(() => null);
+    if (d && (d.bids.length || d.asks.length)) return d;
+  }
+  return null;
+}
+
+async function depthFrom(cb: ChainConn, token: string, exchange: "NFO" | "BFO"): Promise<Depth | null> {
+  if (cb.broker === "angel") {
+    const q = (await angelQuotes(cb.session, cb.creds, { [exchange]: [token] })).get(`${exchange}:${token}`);
+    return q ? { bids: q.depth.buy, asks: q.depth.sell, source: "Angel One · 5 levels" } : null;
+  }
+  if (cb.broker !== "dhan" && cb.broker !== "icici") return null;
   const sql = await db();
   const [c] = await sql<{ breeze_code: string; expiry: Date; strike: string; option_type: string }[]>`
     SELECT breeze_code, expiry, strike, option_type FROM derivative_contracts WHERE exchange = ${exchange} AND token = ${token}`;
