@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { contractLevelsConsistent } from "./contract.ts";
 
 // Claude review layer for the Options Agent: the rule engine computes the numbers, Claude
 // sanity-checks the plan and explains it. Same call shape as lib/intelligence/ai-providers.
@@ -97,6 +98,52 @@ export type ClaudeReco = {
 };
 export type ClaudeMonitor = { action: "HOLD" | "TRAIL_SL" | "BOOK_PARTIAL" | "EXIT"; new_stop_loss: number | null; urgency: string; headline: string; rationale: string[]; model?: string; at?: string };
 export type LlmError = { error: string };
+
+const CONTRACT_SCHEMA = {
+  type: "object",
+  properties: {
+    verdict: { type: "string", enum: ["TAKE", "WAIT", "AVOID"] },
+    confidence: { type: "integer" },
+    headline: { type: "string" },
+    entry_low: NUM_OR_NULL, entry_high: NUM_OR_NULL, stop_loss: NUM_OR_NULL, target1: NUM_OR_NULL, target2: NUM_OR_NULL, underlying_stop: NUM_OR_NULL,
+    rationale: { type: "array", items: { type: "string" } },
+    greeks_view: { type: "array", items: { type: "string" } },
+    risks: { type: "array", items: { type: "string" } },
+    invalidation: { type: "string" },
+    better_alternative: { type: "string" },
+  },
+  required: ["verdict", "confidence", "headline", "entry_low", "entry_high", "stop_loss", "target1", "target2", "underlying_stop", "rationale", "greeks_view", "risks", "invalidation", "better_alternative"],
+  additionalProperties: false,
+};
+
+const CONTRACT_SYSTEM = `You are an experienced Indian F&O options trader reviewing ONE option position a retail trader has chosen on NSE/BSE: either BUYING (long) or SELLING (short, writing) a single call or put. You receive the contract, the side, the rule engine's levels (entry, stop loss, targets in premium rupees per unit; underlying stop in points), its direction verdict and bias score, option-chain analytics (OI walls, PCR, max pain, IV), spot technicals, and the trade maths for the chosen side (Greeks already signed for the side, breakevens, model probability of profit, P&L scenarios).
+
+Decide TAKE / WAIT / AVOID for THIS side of THIS contract:
+- For a BUY: prefer WAIT/AVOID when IV is high relative to the expected move, the premium is mostly time value near expiry, or spot sits right at an OI wall against the trade.
+- For a SELL: prefer WAIT/AVOID before events, when the strike is inside the expected move, when the trend runs toward the strike, or when the premium is too small for the risk. Remember a sold call has unlimited risk and selling needs margin.
+- If TAKE, you may adjust the levels. For a BUY keep stop_loss < entry_low <= entry_high < target1 <= target2. For a SELL the stop is ABOVE the entry and targets are BELOW it: target2 <= target1 < entry_low <= entry_high < stop_loss. Keep the entry close to the current premium.
+- greeks_view: 3-5 short sentences on how delta, gamma, theta and vega help or hurt this side, in rupees per lot where the input allows.
+- better_alternative: one sentence naming a better side or strike from the input if there is one, else "".
+- Be concrete and brief, one short sentence per item, with numbers. Never invent data that is not in the input.`;
+
+export type ClaudeContractReview = {
+  verdict: "TAKE" | "WAIT" | "AVOID"; confidence: number; headline: string;
+  entry_low: number | null; entry_high: number | null; stop_loss: number | null; target1: number | null; target2: number | null; underlying_stop: number | null;
+  rationale: string[]; greeks_view: string[]; risks: string[]; invalidation: string; better_alternative: string; model: string;
+};
+
+/** Claude's review of one contract and side (on request). Inconsistent levels downgrade a TAKE to WAIT. */
+export function reviewContract(context: { side: "BUY" | "SELL" } & Record<string, unknown>) {
+  return safe(async () => {
+    const out = await ask<ClaudeContractReview>(CONTRACT_SYSTEM, { task: `Review this ${context.side === "BUY" ? "option purchase" : "option sale (short)"}`, ...context }, CONTRACT_SCHEMA);
+    out.confidence = Math.max(0, Math.min(100, Math.round(out.confidence)));
+    if (out.verdict === "TAKE" && !contractLevelsConsistent(out, context.side)) {
+      out.verdict = "WAIT";
+      out.risks.unshift("Claude's levels were inconsistent for this side, so the agent downgraded this to WAIT. Use the rule-engine levels as the reference.");
+    }
+    return out;
+  });
+}
 
 export const claudeConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
 const model = () => process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5";

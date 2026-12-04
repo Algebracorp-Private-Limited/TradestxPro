@@ -11,6 +11,7 @@ import { claudeConfigured, isLlmError, reviewPlan, reviewPosition, reviewStrateg
 import { chunkLines, contractIdea, digestIdeaKeys, sendableIdeas, IDEA_MIN_CONVICTION, ideasDigest, strategyIdeas, withClaude, type ContractIdea, type StrategyIdea } from "./opportunities.ts";
 import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { attachAdvancedGreeks } from "./advanced-greeks.ts";
+import { analyseContractPure, buyPop, verdictFor, type ContractAnalysis, type Side } from "./contract.ts";
 import { router as quantRouter } from "../quant/router.ts";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
@@ -20,7 +21,13 @@ import { getUniverse } from "./universe";
 
 export type ClaudePick = ClaudeReco & { tradeMath?: TradeMath; entryNote?: string };
 export type ChainTableRow = { strike: number; atm: boolean; ce: CompactLeg | null; pe: CompactLeg | null };
-type CompactLeg = { ltp: number | null; oi: number | null; oiChg: number | null; vol: number | null; iv: number | null; delta: number | null; theta: number | null };
+type CompactLeg = {
+  ltp: number | null; oi: number | null; oiChg: number | null; vol: number | null; iv: number | null; delta: number | null; theta: number | null;
+  /** Model chance (%) a BUYER at the last price is in profit at expiry; a seller's is 100 − this. */
+  pop: number | null;
+  /** Rule-engine conviction (0–100) for buying / selling this contract, from the bias score. */
+  convBuy: number; convSell: number;
+};
 export type AnalyseResult = {
   plan: Plan;
   claude: ClaudePick | LlmError | null;
@@ -73,10 +80,16 @@ export async function loadBars(userId: number, symbol: string, style: Style): Pr
   return (r?.bars ?? []).slice(-300);
 }
 
-function tableRows(c: AgentChain, atm: number, step: number, window = 12): ChainTableRow[] {
-  const leg = (l: AgentChain["rows"][number]["ce"]): CompactLeg | null =>
-    l && { ltp: l.ltp, oi: l.oi, oiChg: l.oiChange, vol: l.volume, iv: l.iv !== null ? Math.round(l.iv * 1000) / 10 : null, delta: l.delta !== null ? Math.round(l.delta * 1000) / 1000 : null, theta: l.theta !== null ? Math.round(l.theta * 100) / 100 : null };
-  return c.rows.filter((r) => Math.abs(r.strike - atm) <= window * step).map((r) => ({ strike: r.strike, atm: r.strike === atm, ce: leg(r.ce), pe: leg(r.pe) }));
+function tableRows(c: AgentChain, plan: Plan, window = 12, now = new Date()): ChainTableRow[] {
+  const { atm, step } = plan.metrics;
+  const leg = (l: AgentChain["rows"][number]["ce"], strike: number, right: Right): CompactLeg | null =>
+    l && {
+      ltp: l.ltp, oi: l.oi, oiChg: l.oiChange, vol: l.volume, iv: l.iv !== null ? Math.round(l.iv * 1000) / 10 : null, delta: l.delta !== null ? Math.round(l.delta * 1000) / 1000 : null, theta: l.theta !== null ? Math.round(l.theta * 100) / 100 : null,
+      pop: l.ltp ? buyPop(c.spot, strike, right, l.ltp, l.iv, c.expiry, now) : null,
+      convBuy: verdictFor(plan.biasScore, right, "BUY", strike, plan.metrics, l).conviction,
+      convSell: verdictFor(plan.biasScore, right, "SELL", strike, plan.metrics, l).conviction,
+    };
+  return c.rows.filter((r) => Math.abs(r.strike - atm) <= window * step).map((r) => ({ strike: r.strike, atm: r.strike === atm, ce: leg(r.ce, r.strike, "CE"), pe: leg(r.pe, r.strike, "PE") }));
 }
 
 /** The plan without chart data, so Claude's input stays small and cheap. */
@@ -108,7 +121,7 @@ export async function analyse(userId: number, symbol: string, style: Style, opts
   const plan = buildPlan(chain, bars, style);
   const claude = opts.useLlm ? await claudeFor(plan, chain) : null;
   const res: AnalyseResult = {
-    plan, claude, chain: tableRows(chain, plan.metrics.atm, plan.metrics.step),
+    plan, claude, chain: tableRows(chain, plan),
     meta: { spotSource: raw.spotSource, broker: raw.broker, expiries: raw.expiries, lotSize: raw.lotSize, asOf: raw.asOf },
   };
   // "Send to Telegram" on a one-off analysis is an explicit request, so it isn't filtered by conviction.
@@ -117,6 +130,18 @@ export async function analyse(userId: number, symbol: string, style: Style, opts
     await sendTelegram(`<b>Conviction ${conviction(plan.biasScore, c ? { verdict: c.verdict, confidence: c.confidence } : null)}/100</b>\n` + recoMessage(plan, claude));
   }
   return res;
+}
+
+/** Any contract on the chain, bought or sold: levels, verdict, Greeks in rupees and P&L maths (no Claude). */
+export async function analyseContract(userId: number, symbol: string, style: Style, expiry: string | undefined, strike: number, right: Right, side: Side, opts: { withChain?: boolean } = {}): Promise<{ analysis: ContractAnalysis; meta: AnalyseResult["meta"]; biasReasons: string[]; chainNearAtm?: unknown }> {
+  const [{ raw, chain }, bars] = await Promise.all([loadChain(userId, symbol, style, expiry), loadBars(userId, symbol, style)]);
+  const plan = buildPlan(chain, bars, style);
+  const analysis = analyseContractPure(chain, bars, style, strike, right, side, new Date(), plan.biasScore);
+  return {
+    analysis, biasReasons: plan.reasons,
+    meta: { spotSource: raw.spotSource, broker: raw.broker, expiries: raw.expiries, lotSize: raw.lotSize, asOf: raw.asOf },
+    ...(opts.withChain ? { chainNearAtm: slimRows(chain, plan.metrics) } : {}),
+  };
 }
 
 export function actionable(plan: Plan, claude: ClaudePick | LlmError | null): boolean {

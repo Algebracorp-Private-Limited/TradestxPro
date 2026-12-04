@@ -134,14 +134,14 @@ export function TradeMathCard({ tm, title, extra }: { tm: TradeMath; title: stri
   );
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-panel p-5">
-      <h3 className="font-semibold">{title}: {tm.symbol} {tm.strike.toLocaleString("en-IN")} {tm.right} @ ₹{tm.premium}</h3>
+      <h3 className="font-semibold">{title}: {tm.side === "SELL" ? "SELL " : ""}{tm.symbol} {tm.strike.toLocaleString("en-IN")} {tm.right} @ ₹{tm.premium}</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {stat("Lot size", tm.lotSize ?? "unknown")}
-        {stat("Max loss", rupee(tm.maxLoss), "text-down")}
+        {stat("Max loss", tm.maxLossText ?? rupee(tm.maxLoss), "text-down")}
         {stat("Breakeven (expiry)", tm.breakevenExpiry.toLocaleString("en-IN"), "text-gold")}
         {stat("Breakeven (by exit)", tm.breakevenExit ? tm.breakevenExit.toLocaleString("en-IN") : "–", "text-gold")}
         {stat("IV", `${tm.iv}%`)}
-        {stat("Chance beyond BE*", tm.probProfitExpiry !== null ? `${tm.probProfitExpiry}%` : "–")}
+        {stat(tm.side === "SELL" ? "Chance of profit*" : "Chance beyond BE*", tm.probProfitExpiry !== null ? `${tm.probProfitExpiry}%` : "–")}
       </div>
       <PayoffChart tm={tm} />
       <ul className="list-disc space-y-1 pl-5 text-sm">{tm.summary.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -191,12 +191,12 @@ export function TradeMathCard({ tm, title, extra }: { tm: TradeMath; title: stri
         <div className="overflow-x-auto">
           <h4 className="mb-2 text-sm font-semibold">Implied volatility effect at exit</h4>
           <table className="w-full text-center font-mono text-xs">
-            <thead><tr className="text-muted"><th className="p-1.5 font-normal">IV change</th><th className="p-1.5 font-normal">IV</th><th className="p-1.5 font-normal">No price move</th><th className="p-1.5 font-normal">Price at T1 level</th></tr></thead>
+            <thead><tr className="text-muted"><th className="p-1.5 font-normal">IV change</th><th className="p-1.5 font-normal">IV</th><th className="p-1.5 font-normal">No price move</th>{tm.side !== "SELL" && <th className="p-1.5 font-normal">Price at T1 level</th>}</tr></thead>
             <tbody>
               {tm.ivSensitivity.map((r) => (
                 <tr key={r.ivChange} className="border-t border-line">
                   <td className="p-1.5">{r.ivChange > 0 ? "+" : ""}{r.ivChange} pts</td><td className="p-1.5">{r.iv}%</td>
-                  <td className={`p-1.5 ${tone(r.flat)}`}>{rupee(r.flat)}</td><td className={`p-1.5 ${tone(r.atT1)}`}>{rupee(r.atT1)}</td>
+                  <td className={`p-1.5 ${tone(r.flat)}`}>{rupee(r.flat)}</td>{tm.side !== "SELL" && <td className={`p-1.5 ${tone(r.atT1)}`}>{rupee(r.atT1)}</td>}
                 </tr>
               ))}
             </tbody>

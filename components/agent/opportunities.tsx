@@ -12,7 +12,7 @@ type Row = Omit<ScanRow, "msg" | "sigKey">;
 const rupee = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`);
 const pnlTone = (v: number) => (v > 0 ? "text-up" : v < 0 ? "text-down" : "");
 
-function GreekTable({ g }: { g: GreekPnl }) {
+export function GreekTable({ g }: { g: GreekPnl }) {
   return (
     <div className="mt-3">
       <p className="mb-1 text-xs text-muted">Greeks in rupees ({g.basis}; 1% of spot = {fmt(g.movePts)} points)</p>

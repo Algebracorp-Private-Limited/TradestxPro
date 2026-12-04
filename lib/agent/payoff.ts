@@ -96,6 +96,10 @@ export type TradeMath = {
   attribution: { toSpot: number; movePts: number; perLot: { delta: number; gamma: number; theta: number; vegaIfIvDown2: number }; modelTotalPerLot: number } | null;
   explain: Record<"delta" | "gamma" | "theta" | "vega", GreekNote>;
   summary: string[];
+  /** Absent = BUY (the original long-option maths). SELL views come from lib/agent/contract.ts sellView(). */
+  side?: "BUY" | "SELL";
+  /** Shown instead of maxLoss when the loss has no fixed cap (a sold call). */
+  maxLossText?: string;
 };
 
 export type TradeMathInput = {

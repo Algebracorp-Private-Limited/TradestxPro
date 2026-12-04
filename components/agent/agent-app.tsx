@@ -164,7 +164,7 @@ function AnalyseTab({ onBought, universe, universeError, pick: picked }: { onBou
             </div>
           )}
           <MetricsCard plan={plan} />
-          <ChainTable rows={res.chain} spot={plan.metrics.spot} />
+          <ChainTable rows={res.chain} spot={plan.metrics.spot} symbol={plan.symbol} style={plan.style} expiry={plan.expiry} />
         </>
       )}
     </div>
@@ -236,26 +236,46 @@ function MetricsCard({ plan }: { plan: Plan }) {
   );
 }
 
-function ChainTable({ rows, spot }: { rows: ChainTableRow[]; spot: number }) {
+/** Option chain. Click a call or put to pick it, then Buy or Sell for the full analysis of that position. */
+function ChainTable({ rows, spot, symbol, style, expiry }: { rows: ChainTableRow[]; spot: number; symbol: string; style: string; expiry: string }) {
+  const [sel, setSel] = useState<{ strike: number; right: "CE" | "PE" } | null>(null);
   const maxOi = Math.max(1, ...rows.flatMap((r) => [r.ce?.oi ?? 0, r.pe?.oi ?? 0]));
-  const side = (l: ChainTableRow["ce"], kind: "ce" | "pe", itm: boolean) => {
+  const href = (side: "BUY" | "SELL") => sel ? `/agent/contract?${new URLSearchParams({ symbol, style, expiry, strike: String(sel.strike), right: sel.right, side })}` : "#";
+  const conv = (v: number) => <span className={v >= 80 ? "text-up font-semibold" : v >= 50 ? "text-gold" : "text-muted"}>{v}</span>;
+  const side = (l: ChainTableRow["ce"], kind: "ce" | "pe", itm: boolean, strike: number) => {
+    const right = kind === "ce" ? "CE" : "PE";
+    const picked = sel?.strike === strike && sel.right === right;
     const cells = l
-      ? [<td key="iv">{fmt(l.iv, 1)}</td>, <td key="d">{fmt(l.delta)}</td>, <td key="v">{big(l.vol)}</td>, <td key="c" className={tone(l.oiChg)}>{big(l.oiChg)}</td>,
+      ? [<td key="iv">{fmt(l.iv, 1)}</td>, <td key="d">{fmt(l.delta)}</td>, <td key="c" className={tone(l.oiChg)}>{big(l.oiChg)}</td>,
          <td key="o" className="relative"><span className={`absolute inset-y-1 ${kind === "ce" ? "right-0 bg-down" : "left-0 bg-up"} rounded opacity-25`} style={{ width: `${((l.oi ?? 0) / maxOi) * 100}%` }} /><span className="relative">{big(l.oi)}</span></td>,
-         <td key="l" className={`font-semibold ${itm ? "bg-gold/5" : ""}`}>{fmt(l.ltp)}</td>]
-      : Array.from({ length: 6 }, (_, i) => <td key={i}>–</td>);
+         <td key="w" title="Model chance of profit at expiry: buyer / seller">{l.pop !== null ? <>{Math.round(l.pop)}<span className="text-muted">/</span>{Math.round(100 - l.pop)}</> : "–"}</td>,
+         <td key="k" title="Rule-engine conviction: buy / sell">{conv(l.convBuy)}<span className="text-muted">/</span>{conv(l.convSell)}</td>,
+         <td key="l" className={`p-0 ${itm ? "bg-gold/5" : ""}`}>
+           <button type="button" onClick={() => setSel(picked ? null : { strike, right })} aria-pressed={picked} className={`w-full rounded px-2 py-1 font-semibold underline decoration-dotted underline-offset-2 hover:bg-accent/20 ${picked ? "bg-accent text-ink" : ""}`}>{fmt(l.ltp)}</button>
+         </td>]
+      : Array.from({ length: 7 }, (_, i) => <td key={i}>–</td>);
     return kind === "ce" ? cells : cells.reverse();
   };
+  const heads = ["IV", "Δ", "ΔOI", "OI", "Win% B/S", "Conv B/S", "LTP"];
   return (
     <Card>
-      <h3 className="mb-3 font-semibold">Option chain <span className="text-xs font-normal text-muted">calls left · puts right · bars show OI</span></h3>
+      <h3 className="mb-1 font-semibold">Option chain <span className="text-xs font-normal text-muted">calls left · puts right · bars show OI</span></h3>
+      <p className="mb-3 text-xs text-muted">Click a premium (LTP) to pick a contract, then choose <b>Buy</b> or <b>Sell</b> for its levels, Greeks in rupees, P&amp;L chart and Claude review. <b>Win% B/S</b> = model chance of profit at expiry for a buyer / seller (from IV; a guide, not a track record). <b>Conv B/S</b> = rule-engine conviction for buying / selling.</p>
+      {sel && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-3 py-2 text-sm">
+          <b>{symbol} {fmt(sel.strike)} {sel.right}</b><span className="text-muted">· exp {expiry}</span>
+          <a href={href("BUY")} className="rounded-md bg-up px-3 py-1 text-xs font-semibold text-ink hover:opacity-90">Buy → analysis</a>
+          <a href={href("SELL")} className="rounded-md bg-down px-3 py-1 text-xs font-semibold text-ink hover:opacity-90">Sell → analysis</a>
+          <button type="button" onClick={() => setSel(null)} className="ml-auto text-xs text-muted hover:text-white">Clear</button>
+        </div>
+      )}
       <div className="max-h-[560px] overflow-auto">
         <table className="w-full text-right font-mono text-xs [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
-          <thead className="sticky top-0 bg-panel text-muted"><tr>{["IV", "Δ", "Vol", "ΔOI", "OI", "LTP"].map((h) => <th key={`c${h}`} className="font-normal">{h}</th>)}<th className="text-center font-normal">Strike</th>{["LTP", "OI", "ΔOI", "Vol", "Δ", "IV"].map((h) => <th key={`p${h}`} className="font-normal">{h}</th>)}</tr></thead>
+          <thead className="sticky top-0 bg-panel text-muted"><tr>{heads.map((h) => <th key={`c${h}`} className="font-normal">{h}</th>)}<th className="text-center font-normal">Strike</th>{[...heads].reverse().map((h) => <th key={`p${h}`} className="font-normal">{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.strike} className={`border-t border-line ${r.atm ? "bg-accent/10" : ""}`}>
-                {side(r.ce, "ce", r.strike < spot)}<td className="bg-ink text-center font-bold">{fmt(r.strike)}</td>{side(r.pe, "pe", r.strike > spot)}
+                {side(r.ce, "ce", r.strike < spot, r.strike)}<td className="bg-ink text-center font-bold">{fmt(r.strike)}</td>{side(r.pe, "pe", r.strike > spot, r.strike)}
               </tr>
             ))}
           </tbody>

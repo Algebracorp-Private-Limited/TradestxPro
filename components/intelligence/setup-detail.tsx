@@ -15,6 +15,8 @@ export type SetupView = {
   evidenceQuality: string; evidence: { id: string; label: string; detail: string }[]; reasonsToAvoid: string[]; missing: string[];
   explanation?: { summary: string; reasoning: string[]; risks: string[]; avoidIf: string[]; source: string; model: string | null; fallbackReason: string | null } | null;
   notices?: string[];
+  /** Fields withheld by the presentation gate (e.g. "entry" while ACTIONABLE_RECOMMENDATIONS is off). */
+  restricted?: string[];
   /** Chart-pattern evidence from the Python quant engine (top candidates, when the engine is enabled). */
   patterns?: PatternView | null;
 };
