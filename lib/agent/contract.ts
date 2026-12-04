@@ -69,14 +69,18 @@ export function contractLevels(ch: AgentChain, m: ChainMetrics, t: Technicals, s
     const risk = entry - sl;
     const t1 = entry + 1.5 * risk, t2 = entry + 2.5 * risk;
     const t1u = spot + ((t1 - entry) / Math.max(delta, 0.05)) * (right === "CE" ? 1 : -1);
-    return { entry: r2(entry), entryLow: r2(entry - delta * 0.25 * atrV), entryHigh: r2(entry * 1.01), stopLoss: r2(sl), target1: r2(t1), target2: r2(t2), underlyingStop: r2(uStop), underlyingTarget: r2(t1u), timeExit };
+    // The entry range never reaches the stop: at most halfway from the entry down to it.
+    const entryLow = Math.max(entry - delta * 0.25 * atrV, entry - 0.5 * risk);
+    return { entry: r2(entry), entryLow: r2(entryLow), entryHigh: r2(entry * 1.01), stopLoss: r2(sl), target1: r2(t1), target2: r2(t2), underlyingStop: r2(uStop), underlyingTarget: r2(t1u), timeExit };
   }
   // SELL: the adverse move raises the premium.
   let sl = premAt(stopDist);
   sl = Math.max(sl, entry * 1.3);
   sl = Math.min(sl, entry * 2);
+  // The sell range never reaches the buy-back stop: at most halfway from the entry up to it.
+  const entryHigh = Math.min(entry + delta * 0.25 * atrV, entry + 0.5 * (sl - entry));
   return {
-    entry: r2(entry), entryLow: r2(entry), entryHigh: r2(entry + delta * 0.25 * atrV),
+    entry: r2(entry), entryLow: r2(entry), entryHigh: r2(entryHigh),
     stopLoss: r2(sl), target1: r2(entry * 0.5), target2: r2(entry * 0.25),
     underlyingStop: r2(uStop), underlyingTarget: null, timeExit,
   };

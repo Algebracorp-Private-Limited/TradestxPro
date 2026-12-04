@@ -117,3 +117,21 @@ test("Claude's levels must be ordered correctly for the side", () => {
   assert.equal(contractLevelsConsistent(sell, "BUY"), false);
   assert.equal(contractLevelsConsistent({ ...sell, target2: null }, "SELL"), false);
 });
+
+test("entry ranges never reach the stop, even for cheap options near expiry", () => {
+  // A deep OTM call worth a few paise with a tiny delta and a large ATR (the reviewer's case).
+  const ch = chain();
+  // Volatile bars: ~80-point ranges, so the ATR is large (the reviewer had ATR 77.4).
+  const b = bars("down").map((x) => ({ ...x, h: x.c + 40, l: x.c - 40 }));
+  const row = ch.rows[ch.rows.length - 1]; // farthest OTM call
+  row.ce = { ...row.ce!, ltp: 0.25, bid: 0.24, ask: 0.26, delta: 0.025, gamma: 0.00001 };
+  const sell = analyseContractPure(ch, b, "positional", row.strike, "CE", "SELL", NOW, -40).levels;
+  assert.ok(sell.entryHigh < sell.stopLoss, `sell range ${sell.entryLow}-${sell.entryHigh} vs stop ${sell.stopLoss}`);
+  assert.ok(sell.entryLow <= sell.entryHigh);
+  for (const strike of [25700, 25800, 25900]) for (const right of ["CE", "PE"] as const) {
+    const buy = analyseContractPure(ch, b, "positional", strike, right, "BUY", NOW, 40).levels;
+    assert.ok(buy.entryLow > buy.stopLoss, `buy range low ${buy.entryLow} vs stop ${buy.stopLoss}`);
+    const s2 = analyseContractPure(ch, b, "positional", strike, right, "SELL", NOW, 40).levels;
+    assert.ok(s2.entryHigh < s2.stopLoss);
+  }
+});

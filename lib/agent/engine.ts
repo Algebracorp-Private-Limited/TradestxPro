@@ -393,7 +393,7 @@ export function buildPlan(ch: AgentChain, bars: Bar[], style: Style, now = new D
   Object.assign(plan, {
     action: "BUY",
     contract: { strike, right, ltp: leg.ltp ?? 0, bid: leg.bid, ask: leg.ask, iv: leg.iv ? r2(leg.iv * 100) : null, delta: Math.round((leg.delta ?? 0) * 1000) / 1000, thetaPerDay: r2(leg.theta ?? 0), oi: leg.oi, volume: leg.volume },
-    entryLow: r2(entry - delta * 0.25 * atrV),
+    entryLow: r2(Math.max(entry - delta * 0.25 * atrV, entry - 0.5 * risk)), // never at or below the stop
     entryHigh: r2(entry * 1.01),
     stopLoss: r2(sl),
     target1: r2(t1),
