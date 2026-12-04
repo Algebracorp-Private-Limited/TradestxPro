@@ -117,3 +117,37 @@ Vercel (Hobby), cron-job.org, Telegram and Breeze cost nothing extra. Claude is 
 | `app/api/agent/*`, `app/api/cron/agent` | APIs (admin-only), Telegram webhook, scheduler |
 
 Tests: `tests/agent.test.ts` (`npm test`).
+
+## Contract analyser: any call or put, bought or sold
+
+On **Analyse**, the option chain lists every strike with two extra columns per side:
+
+| Column | Meaning |
+|---|---|
+| **Win% B/S** | Model chance of profit at expiry for a buyer / seller at the last price (lognormal at the contract's IV). It is a guide, not a track record. |
+| **Conv B/S** | Rule-engine conviction (0–100) for buying / selling that contract, from the bias score (`lib/agent/contract.ts` `verdictFor`). |
+
+**Opening a contract:** click any premium (LTP) to pick the contract, then **Buy → analysis** or **Sell → analysis**. That opens `/agent/contract?symbol=…&expiry=…&strike=…&right=CE|PE&side=BUY|SELL&style=…`.
+
+### What the page shows
+
+**Recommendation (rule engine)**
+- A verdict: FAVOURABLE, NEUTRAL or UNFAVOURABLE.
+- The conviction score and the model chance of profit.
+- The reasons, the bias breakdown and the risks. For a sale, the risks include unlimited loss on a sold call and that margin is needed.
+
+**Entry, stop loss and targets**
+- **Buy:** the same method as the engine's own plan. For the engine's pick the levels are identical (tested).
+- **Sell:** you receive the premium; the targets are 50% and 75% of it kept; the stop is the premium after an adverse ATR- or OI-wall-sized move, clamped between 1.3× and 2× the premium received.
+- Both sides show the underlying level at which to exit.
+
+**Greeks in rupees** (per lot), signed for the side. A seller earns theta and is short gamma and vega.
+
+**P&L chart, scenarios and IV table**, from the seller's or buyer's side. A sold call's maximum loss shows as *Unlimited*; a sold put's is strike minus premium.
+
+**Ask Claude for a review** (on request; one Claude call)
+- Claude gives TAKE, WAIT or AVOID with a confidence, optional adjusted levels, how the Greeks help or hurt, risks, an invalidation and a better alternative.
+- The server recomputes everything before asking, so no numbers come from the browser.
+- Levels that are out of order for the side (for a sale: target 2 ≤ target 1 < entry < stop) downgrade a TAKE to WAIT.
+
+The page is admin-only and follows the `ACTIONABLE_RECOMMENDATIONS` flag, like the rest of the agent. It never places orders. Margin for a sale is set by the exchange and your broker, and is not computed here.

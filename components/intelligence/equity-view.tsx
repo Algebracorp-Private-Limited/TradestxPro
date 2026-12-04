@@ -212,6 +212,19 @@ export function EquityAI() {
   );
 }
 
+/** Why a row has no entry / stop / target, in one short line (shown instead of blank cells). */
+export function noLevelsReason(s: Pick<SetupView, "status" | "restricted" | "reasonsToAvoid" | "missing" | "setup">): string {
+  if (s.restricted?.includes("entry") || s.restricted?.includes("stop")) return "Levels hidden: ACTIONABLE_RECOMMENDATIONS is off";
+  const validation = s.reasonsToAvoid.find((r) => r.startsWith("validation:"));
+  if (s.status === "INSUFFICIENT DATA") {
+    if (validation && /stale|unknown/.test(validation)) return "No levels: price data is not current (end-of-day load missing)";
+    if (validation) return `No levels: ${validation.replace(/^validation:\s*/, "")}`;
+    return `No levels: ${s.missing[0] ?? s.reasonsToAvoid[0] ?? "not enough price history"}`;
+  }
+  if (s.status === "NO TRADE") return `No setup: ${s.reasonsToAvoid[0] ?? s.setup}`;
+  return `No levels: ${s.reasonsToAvoid[0] ?? s.setup}`;
+}
+
 function FragmentRow({ s, busy, open, onToggle, onFull }: { s: SetupView; busy: boolean; open: boolean; onToggle: () => void; onFull: () => void }) {
   return (
     <>
@@ -221,10 +234,16 @@ function FragmentRow({ s, busy, open, onToggle, onFull }: { s: SetupView; busy: 
         <td className="max-w-56 truncate text-xs" title={s.setup}>{s.setup}</td>
         <td className="text-right font-mono">{s.score ? fmt(s.score.total, 0) : "—"}</td>
         <td className="text-right font-mono">{inr(s.price)}</td>
-        <td className="text-right font-mono text-xs">{s.entry ? `${fmt(s.entry.low)}–${fmt(s.entry.high)}` : "—"}</td>
-        <td className="text-right font-mono text-xs">{s.stop ? fmt(s.stop) : "—"}</td>
-        <td className="text-right font-mono text-xs">{s.targets?.[0] ? fmt(s.targets[0].price) : "—"}</td>
-        <td className="text-right font-mono text-xs">{s.rewardRisk ? fmt(s.rewardRisk, 1) : "—"}</td>
+        {s.entry ? (
+          <>
+            <td className="text-right font-mono text-xs">{`${fmt(s.entry.low)}–${fmt(s.entry.high)}`}</td>
+            <td className="text-right font-mono text-xs">{s.stop ? fmt(s.stop) : "—"}</td>
+            <td className="text-right font-mono text-xs">{s.targets?.[0] ? fmt(s.targets[0].price) : "—"}</td>
+            <td className="text-right font-mono text-xs">{s.rewardRisk ? fmt(s.rewardRisk, 1) : "—"}</td>
+          </>
+        ) : (
+          <td colSpan={4} className="max-w-72 truncate text-right text-xs text-muted" title={noLevelsReason(s)}>{noLevelsReason(s)}</td>
+        )}
         <td className="text-right text-xs text-muted">{open ? "▲" : "▼"}</td>
       </tr>
       {open && (
