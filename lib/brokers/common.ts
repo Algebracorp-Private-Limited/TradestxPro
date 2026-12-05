@@ -27,7 +27,7 @@ export type LoginResult = { session: Session; label: string; expiresAt: Date | n
 
 export interface Adapter {
   /** URL to send the user to (redirect flows). */
-  loginUrl?(args: { creds: Creds; state: string; redirectUri: string }): string;
+  loginUrl?(args: { creds: Creds; state: string; redirectUri: string }): string | Promise<string>;
   /** Exchange the callback parameters for a session (redirect flows). */
   complete?(args: { params: Record<string, string>; creds: Creds; redirectUri: string }): Promise<LoginResult>;
   /** Direct login with form fields (token / TOTP flows). */
