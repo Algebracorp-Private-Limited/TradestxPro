@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { barConditions, marketPhase, recordObservation, resetRecorder, resetSampling, shadowContracts, shadowIndicators, shadowOptions, shouldSample, type Observation } from "../lib/quant/shadow.ts";
 import { evaluateShadow, SHADOW_COVERAGE, type ShadowStats } from "../lib/quant/shadow-report.ts";
-import { CalcRouter, localIndicator, localOption } from "../lib/quant/router.ts";
-import { QuantClient, QuantError } from "../lib/quant/client.ts";
+import { CalcRouter, compareOptions, localIndicator, localOption } from "../lib/quant/router.ts";
+import { QuantClient, QuantError, type OptionResult } from "../lib/quant/client.ts";
 import { engineDetail } from "../lib/readiness-quant.ts";
 import { syntheticSeries } from "../lib/quant/verify.ts";
 import { bsPrice } from "../lib/options/bs.ts";
@@ -100,6 +100,36 @@ test("shadow options: live premiums compared, with moneyness and expiry-day cond
   assert.equal(o?.outcome, "agreed");
   assert.equal(o?.conditions.expiryDay, true);
   assert.ok((o?.conditions.deepOtm as number) > 0 && (o?.conditions.deepItm as number) > 0);
+  // 16:00 IST on the day before expiry: under a day remains, but it is not the expiry session.
+  const eve = await shadowOptions(new CalcRouter(fakeClient("same"), "shadow", () => {}), chain(22000, 0.13, 0.75), new Date("2026-12-09T10:30:00Z"));
+  assert.ok((eve?.conditions.daysToExpiry as number) < 1);
+  assert.equal(eve?.conditions.expiryDay, false);
+  // Expiry date, but before the open.
+  const early = await shadowOptions(new CalcRouter(fakeClient("same"), "shadow", () => {}), chain(22000, 0.13, 0.3), new Date("2026-12-10T03:00:00Z"));
+  assert.equal(early?.conditions.expiryDay, false);
+});
+
+test("each comparison records the revision that answered it, even when responses interleave", async () => {
+  // Two engine revisions answer concurrently; A's body arrives only after B's headers have been seen.
+  let releaseA!: () => void;
+  const aBody = new Promise<void>((r) => (releaseA = r));
+  const f = (async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)) as { contracts: Parameters<typeof localOption>[0][] };
+    const rev = body.contracts[0].strike === 21000 ? "rev-A" : "rev-B";
+    const json = async () => {
+      if (rev === "rev-A") await aBody;
+      return { results: body.contracts.map(localOption) };
+    };
+    return { ok: true, status: 200, headers: new Headers({ "x-quant-revision": rev }), json } as unknown as Response;
+  }) as typeof fetch;
+  const router = new CalcRouter(new QuantClient({ baseUrl: "https://qe.example.test", token: "t", timeoutMs: 1000, clientId: "test", fetch: f }), "shadow", () => {});
+  const contract = (strike: number) => ({ underlying: 22000, strike, days: 3, r: 0.065, q: 0, right: "CE" as const, premium: 1000 });
+  const a = router.shadowCompare("options.price", () => [localOption(contract(21000))], async (c) => (await c.optionsPrice({ contracts: [contract(21000)] })).results as OptionResult[], compareOptions);
+  await new Promise((r) => setTimeout(r, 0));
+  const b = await router.shadowCompare("options.price", () => [localOption(contract(23000))], async (c) => (await c.optionsPrice({ contracts: [contract(23000)] })).results as OptionResult[], compareOptions);
+  releaseA();
+  assert.equal(b?.engineRevision, "rev-B");
+  assert.equal((await a)?.engineRevision, "rev-A");
 });
 
 test("recording: skipped without migration 008, inserted with it", async () => {

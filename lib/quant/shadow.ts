@@ -14,13 +14,13 @@
 
 import { TradingCalendar } from "../xchart-sdk/calendar/index.ts";
 import { compareOptions, compareSeries, localIndicator, localOption, router as sharedRouter, type CalcRouter, type ShadowResult } from "./router.ts";
-import { lastEngineRevision, type OptionResult, type QuantClient } from "./client.ts";
+import { type OptionResult, type QuantClient } from "./client.ts";
 import type { OptionContract, Series } from "./types.gen.ts";
 
 export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
 export type Observation = ShadowResult & {
   op: string; symbol: string | null; timeframe: string | null; at: Date; sessionD: string; marketPhase: MarketPhase;
-  missingBars: number; conditions: Record<string, unknown>; engineRevision: string | null;
+  missingBars: number; conditions: Record<string, unknown>;
 };
 export type MarketPhase = "pre-open" | "opening" | "session" | "closing" | "after-close" | "closed-day";
 
@@ -100,7 +100,7 @@ export const resetSampling = () => lastRun.clear();
 // ------------------------------------------------------------------ comparisons
 function observation(r: ShadowResult, op: string, symbol: string | null, timeframe: string | null, now: Date, missingBars: number, conditions: Record<string, unknown>): Observation {
   const { sessionD, phase } = marketPhase(now);
-  return { ...r, op, symbol, timeframe, at: now, sessionD, marketPhase: phase, missingBars, conditions, engineRevision: lastEngineRevision() };
+  return { ...r, op, symbol, timeframe, at: now, sessionD, marketPhase: phase, missingBars, conditions };
 }
 
 /** Core indicators on a bar series: TypeScript (the registry functions the app uses) vs the engine's batch. */
@@ -163,8 +163,12 @@ export async function shadowOptions(router: CalcRouter, ch: ChainLike, now = new
   const r = await router.shadowCompare("options.price", () => contracts.map(localOption), async (c) => (await c.optionsPrice({ contracts })).results as OptionResult[], compareOptions);
   if (!r) return null;
   const money = contracts.map((c) => (c.right === "CE" ? ch.spot / c.strike : c.strike / ch.spot) - 1);
+  // Expiry session: the NSE (IST) session date is the expiry date and the market is open, not merely
+  // "less than a day to go" (which is already true after the close on the day before).
+  const { sessionD, phase } = marketPhase(now);
+  const expiryDay = sessionD === ch.expiry && (phase === "opening" || phase === "session" || phase === "closing");
   const conditions = {
-    contracts: contracts.length, daysToExpiry: round(contracts[0].days, 2), expiryDay: contracts[0].days < 1,
+    contracts: contracts.length, daysToExpiry: round(contracts[0].days, 2), expiryDay,
     deepItm: money.filter((m) => m > 0.05).length, deepOtm: money.filter((m) => m < -0.05).length, nearAtm: money.filter((m) => Math.abs(m) <= 0.01).length,
   };
   return observation(r, "options.price", ch.underlying, ch.expiry, now, 0, conditions);

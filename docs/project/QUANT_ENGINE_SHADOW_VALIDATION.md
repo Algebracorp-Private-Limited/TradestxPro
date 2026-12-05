@@ -38,8 +38,8 @@ The TypeScript side is the indicator registry the app's charts and agents use (`
 | ts_ms, py_ms | TypeScript compute time; engine round trip from Vercel |
 | error_code | for failures |
 | missing_bars | bars with a missing OHLC value in the input |
-| conditions | JSON: bars, intraday, efficiencyRatio20, trend (trending/range), realizedVolAnn20; for options: contracts, daysToExpiry, expiryDay, deepItm, deepOtm, nearAtm |
-| engine_revision | Cloud Run revision that answered |
+| conditions | JSON: bars, intraday, efficiencyRatio20, trend (trending/range), realizedVolAnn20; for options: contracts, daysToExpiry, expiryDay (true only when the NSE/IST session date is the expiry date and the market is open), deepItm, deepOtm, nearAtm |
+| engine_revision | Cloud Run revision that answered this comparison (from that response's own `x-quant-revision` header, so concurrent requests during a rollout are attributed correctly) |
 
 Apply (owner, after review): `npm run db:migrate -- --database-url <production-url>` (dry run: lists pending migrations), then the same with `--apply`. The script never reads the URL from the environment, so production cannot be migrated by accident. Until it is applied, comparisons are only logged (`shadow_mismatch` events) and the dashboard says the register is missing.
 

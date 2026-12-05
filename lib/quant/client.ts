@@ -70,8 +70,20 @@ export const lastEngineRevision = () => lastRevision;
 
 export class QuantClient {
   private readonly cfg: QuantConfig;
+  private revisionSink?: (revision: string | null) => void;
   constructor(cfg: QuantConfig) {
     this.cfg = cfg;
+  }
+
+  /**
+   * A view of this client that reports, to `sink`, the revision of each engine response it receives
+   * (null when the response carried none). Concurrent calls each see their own response's revision,
+   * unlike the process-wide lastEngineRevision.
+   */
+  withRevisionSink(sink: (revision: string | null) => void): QuantClient {
+    const c = Object.create(this) as QuantClient;
+    c.revisionSink = sink;
+    return c;
   }
 
   async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
@@ -90,7 +102,9 @@ export class QuantClient {
       const timeout = (e as Error).name === "TimeoutError" || (e as Error).name === "AbortError";
       throw new QuantError(timeout ? 408 : 0, timeout ? "timeout" : "network", timeout ? `quant engine did not answer within ${this.cfg.timeoutMs} ms` : `quant engine unreachable: ${(e as Error).message}`, requestId);
     }
-    lastRevision = res.headers?.get?.("x-quant-revision") ?? lastRevision;
+    const revision = res.headers?.get?.("x-quant-revision") ?? null;
+    if (revision) lastRevision = revision;
+    this.revisionSink?.(revision);
     const data = (await res.json().catch(() => null)) as (T & { error?: { code?: string; message?: string }; requestId?: string }) | null;
     if (!res.ok) {
       throw new QuantError(res.status, data?.error?.code ?? "http_error", data?.error?.message ?? `quant engine HTTP ${res.status}`, data?.requestId ?? requestId);

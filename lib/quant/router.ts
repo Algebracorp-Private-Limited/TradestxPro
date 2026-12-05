@@ -26,7 +26,10 @@ export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
 export type Routed<T> = { value: T; source: Source; fallback?: string; shadow?: { compared: number; maxDiff: number; agreed: boolean } };
 export type Unavailable = { available: false; reason: string };
-export type ShadowResult = { outcome: "agreed" | "mismatch" | "engine-error" | "timeout"; compared: number; maxDiff: number; tolerance: number; tsMs: number; pyMs: number; errorCode: string | null };
+export type ShadowResult = { outcome: "agreed" | "mismatch" | "engine-error" | "timeout"; compared: number; maxDiff: number; tolerance: number; tsMs: number; pyMs: number; errorCode: string | null;
+  /** Revision of the engine that answered this comparison (from its own response), null if unknown. */
+  engineRevision: string | null;
+};
 
 export function quantMode(env: Record<string, string | undefined> = process.env): Mode {
   const m = env.QUANT_ENGINE_MODE?.trim().toLowerCase();
@@ -113,20 +116,24 @@ export class CalcRouter {
     const t0 = performance.now();
     const mine = local();
     const tsMs = performance.now() - t0;
+    let engineRevision: string | null = null;
+    const client = this.client.withRevisionSink((rev) => {
+      engineRevision = rev ?? engineRevision;
+    });
     const t1 = performance.now();
     try {
-      const theirs = await remote(this.client);
+      const theirs = await remote(client);
       const pyMs = performance.now() - t1;
       this.ok();
       const d = diff(mine, theirs);
       const agreed = d.maxDiff <= SHADOW_TOL;
       if (!agreed) this.log({ event: "shadow_mismatch", op, ...d, tolerance: SHADOW_TOL });
-      return { outcome: agreed ? "agreed" : "mismatch", ...d, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: null };
+      return { outcome: agreed ? "agreed" : "mismatch", ...d, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: null, engineRevision };
     } catch (e) {
       const pyMs = performance.now() - t1;
       this.failed(e, op);
       const q = e instanceof QuantError ? e : null;
-      return { outcome: q?.code === "timeout" ? "timeout" : "engine-error", compared: 0, maxDiff: Number.NaN, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: q ? `${q.code}${q.status ? ` ${q.status}` : ""}` : "error" };
+      return { outcome: q?.code === "timeout" ? "timeout" : "engine-error", compared: 0, maxDiff: Number.NaN, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: q ? `${q.code}${q.status ? ` ${q.status}` : ""}` : "error", engineRevision };
     }
   }
 
