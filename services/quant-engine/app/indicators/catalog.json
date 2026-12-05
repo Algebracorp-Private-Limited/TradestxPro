@@ -4591,7 +4591,7 @@
     "bp"
    ],
    "formula": "L = cos(2π/P); G = cos(BW·2π/P); S = 1/G − √(1/G² − 1); BP = 0.5(1 − S)(x − x[2]) + L(1 + S)·BP[1] − S·BP[2].",
-   "conventions": "BP = 0 on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "conventions": "BP = 0 on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value. The filter is stable only while G > 0, i.e. bandwidth < P/4; outside that range it has no value.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,

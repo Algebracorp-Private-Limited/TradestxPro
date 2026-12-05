@@ -274,3 +274,15 @@ def test_cross_parameter_limits() -> None:
     a = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 5, "max": 30})["dymoi"]
     b = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 30, "max": 5})["dymoi"]
     np.testing.assert_array_equal(a, b)
+
+
+def test_bandpass_rejects_unstable_parameters() -> None:
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    with pytest.raises(ValueError, match="bandpass.bandwidth must be smaller than bandpass.length / 4"):
+        resolve_params(REGISTRY["bandpass"], {"length": 2, "bandwidth": 0.75})
+    c = 100 + np.sin(np.arange(500) / 3)
+    assert np.isnan(FORMULAS["bandpass"][0]({"close": c}, {"length": 2, "bandwidth": 0.75})["bp"]).all()
+    ok = FORMULAS["bandpass"][0]({"close": c}, {"length": 20, "bandwidth": 0.3})["bp"]
+    assert np.isfinite(ok).all() and np.abs(ok).max() < 5

@@ -190,16 +190,30 @@ Register entries updated (evidence and reconciliation, statuses unchanged at IN_
 
 | Suite | Result |
 |---|---|
-| `npm test` (TypeScript, no database) | 403 pass, 0 fail, 19 skipped (database tests) |
-| `pytest` (quant engine) | 471 pass, 0 fail |
+| `npm test` (TypeScript, no database) | 404 pass, 0 fail, 19 skipped (database tests) |
+| `pytest` (quant engine) | 472 pass, 0 fail |
 | ruff, ruff format, mypy (strict) | clean |
 | `validation.compare --summary --check`, `export_openapi --check`, `gen-types --check` | pass |
 | Contract test and `verify-engine` against a local engine | pass; 22/22 |
 
-## 8. Performance note
+## 8. Parameter limits (review findings)
+
+The automated review found two parameter combinations that the published bounds allowed but the formulas cannot support. Both are now enforced in both engines:
+
+- **Variance Ratio:** `q` must be smaller than `length`. With `q` ≥ `length` the window holds no two q-bar returns.
+- **Band-pass filter:** `bandwidth` must be smaller than `length` ÷ 4. Outside that range the recursion is unstable and diverges.
+
+The Dynamic Momentum Index's `min` may not exceed `max`.
+
+How it is enforced:
+- The Python API rejects these combinations (`resolve_params`).
+- Both formulas return no value for an impossible horizon or an unstable filter, and treat a reversed DMI range as swapped, so the engines agree even when called directly.
+- Tests cover this in both engines.
+
+## 9. Performance note
 
 Most new Python formulas are vectorised or O(n·window). On 20,000 bars, all 81 together take about 7 s. The slowest is Tail Ratio, at about 1 s, because it sorts per window. Spearman was vectorised in this package (2.07 s → 0.04 s). Further work (per-window percentile sorts, Fibonacci levels in one pass) belongs to Package 5 (routing, caching and performance).
 
-## 9. Next
+## 10. Next
 
 Package 3 (4.1A.3B): statistics, econometrics, volatility models and regimes. Package 1 owner actions remain outstanding (Google Cloud project or alternative host, repository and Vercel variables, migration 008); deployment of everything above depends on them.

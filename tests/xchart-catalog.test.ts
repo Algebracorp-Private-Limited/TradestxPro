@@ -338,3 +338,12 @@ test("cross-parameter limits: variance ratio needs q < length; a reversed DMI ra
   const a = def("dymoi").calculate(x, { ...base, min: 5, max: 30 }).dymoi, b = def("dymoi").calculate(x, { ...base, min: 30, max: 5 }).dymoi;
   assert.deepEqual(b.map(String), a.map(String));
 });
+
+test("band-pass filter: unstable period/bandwidth combinations give no value instead of diverging", () => {
+  const n = 500, x: IndicatorInput = { time: [], open: [], high: [], low: [], close: [], volume: [], intraday: false };
+  for (let i = 0; i < n; i++) { const c = 100 + Math.sin(i / 3); x.time.push(1_767_225_600 + i * 86400); x.open.push(c); x.high.push(c + 0.5); x.low.push(c - 0.5); x.close.push(c); x.volume.push(1000); }
+  const bp = NATIVE_INDICATORS.find((d) => d.id === "bandpass")!;
+  assert.ok(bp.calculate(x, { length: 2, bandwidth: 0.75, source: "close" }).bp.every((v) => Number.isNaN(v)));
+  const ok = bp.calculate(x, { length: 20, bandwidth: 0.3, source: "close" }).bp;
+  assert.ok(ok.every((v) => Number.isFinite(v) && Math.abs(v) < 5), "bounded input, bounded output");
+});

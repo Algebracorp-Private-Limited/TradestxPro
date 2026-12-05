@@ -471,6 +471,8 @@ def f_cybercycle(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("bandpass", length=20, bandwidth=0.3)
 def f_bandpass(d: Data, p: dict[str, float]) -> dict[str, A]:
     per = p["length"]
+    if p["bandwidth"] >= per / 4:  # G ≤ 0: the recursion is unstable (resolve_params rejects this at the API)
+        return {"bp": nan_like(d["close"])}
     l1 = math.cos(2 * math.pi / per)
     g1 = math.cos(p["bandwidth"] * 2 * math.pi / per)
     s1 = 1 / g1 - math.sqrt(1 / (g1 * g1) - 1)

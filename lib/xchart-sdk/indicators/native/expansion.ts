@@ -357,10 +357,11 @@ export const MOMENTUM_2 = [
   defineNative({
     id: "bandpass", name: "Ehlers Bandpass Filter", category: "Momentum", pane: "separate", source: true, params: [len("length", 20, "Period", 2, 500), num("bandwidth", 0.3, "Bandwidth", 0.05, 1, 0.05)],
     description: "Two-pole band-pass filter centred on a chosen cycle period.", outputs: [line("bp", "Bandpass", "#a3e635")], levels: [0],
-    meta: { formula: "L = cos(2π/P); G = cos(BW·2π/P); S = 1/G − √(1/G² − 1); BP = 0.5(1 − S)(x − x[2]) + L(1 + S)·BP[1] − S·BP[2].", conventions: `BP = 0 on the first two bars. ${START}` },
+    meta: { formula: "L = cos(2π/P); G = cos(BW·2π/P); S = 1/G − √(1/G² − 1); BP = 0.5(1 − S)(x − x[2]) + L(1 + S)·BP[1] − S·BP[2].", conventions: `BP = 0 on the first two bars. ${START} The filter is stable only while G > 0, i.e. bandwidth < P/4; outside that range it has no value.` },
     build: (p, x) => {
       const P = Number(p.length), L = Math.cos((2 * Math.PI) / P), G = Math.cos((Number(p.bandwidth) * 2 * Math.PI) / P), S = 1 / G - Math.sqrt(1 / (G * G) - 1);
-      return [out("bp", hist(`bp:${P}:${p.bandwidth}`, [x], 2, (X, Y, j) => (j < 2 ? 0 : 0.5 * (1 - S) * (X(0, 0) - X(0, 2)) + L * (1 + S) * Y(1) - S * Y(2))))];
+      const stable = Number(p.bandwidth) < P / 4;
+      return [out("bp", hist(`bp:${P}:${p.bandwidth}`, [x], 2, (X, Y, j) => (!stable ? NaN : j < 2 ? 0 : 0.5 * (1 - S) * (X(0, 0) - X(0, 2)) + L * (1 + S) * Y(1) - S * Y(2))))];
     },
   }),
   defineNative({
