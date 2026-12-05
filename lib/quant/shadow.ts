@@ -172,22 +172,30 @@ export async function shadowOptions(router: CalcRouter, ch: ChainLike, now = new
 
 // ------------------------------------------------------------------ recording
 type Sql = Awaited<ReturnType<typeof import("../db.ts").db>>;
-let tableReady: boolean | null = null;
+// Only a found table is cached for good. A missing one is looked up again after TABLE_RECHECK_MS, so
+// applying migration 008 while shadow mode is already on takes effect without restarting the server.
+const TABLE_RECHECK_MS = 5 * 60_000;
+let tableReady = false;
+let tableCheckedAt = -Infinity;
 
-export async function recordObservation(o: Observation, getSql: () => Promise<Sql> = async () => (await import("../db.ts")).db()): Promise<boolean> {
+export async function recordObservation(o: Observation, getSql: () => Promise<Sql> = async () => (await import("../db.ts")).db(), nowMs: number = Date.now()): Promise<boolean> {
   const sql = await getSql();
-  if (tableReady === null) {
+  if (!tableReady && nowMs - tableCheckedAt >= TABLE_RECHECK_MS) {
     const [r] = await sql<{ t: string | null }[]>`SELECT to_regclass('public.quant_shadow_observations')::text AS t`;
     tableReady = Boolean(r?.t);
+    tableCheckedAt = nowMs;
   }
-  if (!tableReady) return false; // migration 008 not applied: comparisons still go to the logs
+  if (!tableReady) return false; // migration 008 not applied yet: comparisons still go to the logs
   const num = (x: number) => (Number.isFinite(x) ? x : null);
   await sql`
     INSERT INTO quant_shadow_observations (observed_at, session_d, market_phase, op, symbol, timeframe, outcome, compared, max_diff, tolerance, ts_ms, py_ms, error_code, missing_bars, conditions, engine_revision)
     VALUES (${o.at}, ${o.sessionD}, ${o.marketPhase}, ${o.op}, ${o.symbol}, ${o.timeframe}, ${o.outcome}, ${o.compared}, ${num(o.maxDiff)}, ${o.tolerance}, ${num(o.tsMs)}, ${num(o.pyMs)}, ${o.errorCode}, ${o.missingBars}, ${sql.json(o.conditions as never)}, ${o.engineRevision})`;
   return true;
 }
-export const resetRecorder = () => (tableReady = null);
+export const resetRecorder = () => {
+  tableReady = false;
+  tableCheckedAt = -Infinity;
+};
 
 /** Runs `task` after the response is sent (next/server `after`), or in the background outside a request. */
 export async function defer(task: () => Promise<unknown>): Promise<void> {

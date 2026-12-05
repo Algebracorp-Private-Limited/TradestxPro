@@ -115,10 +115,14 @@ test("recording: skipped without migration 008, inserted with it", async () => {
     return async () => f;
   };
   resetRecorder();
-  assert.equal(await recordObservation(obs, sql(false)), false);
-  resetRecorder();
-  assert.equal(await recordObservation(obs, sql(true)), true);
+  assert.equal(await recordObservation(obs, sql(false), 0), false);
+  // Migration 008 applied while the process runs: picked up after the re-check interval, no restart.
+  assert.equal(await recordObservation(obs, sql(true), 60_000), false, "not re-queried within 5 minutes");
+  assert.equal(await recordObservation(obs, sql(true), 5 * 60_000), true);
   assert.ok(calls.some((q) => q.includes("INSERT INTO quant_shadow_observations")));
+  const lookups = calls.filter((q) => q.includes("to_regclass")).length;
+  assert.equal(await recordObservation(obs, sql(true), 6 * 60_000), true);
+  assert.equal(calls.filter((q) => q.includes("to_regclass")).length, lookups, "a found table is not looked up again");
 });
 
 const stats = (over: Partial<ShadowStats> = {}): ShadowStats => ({
