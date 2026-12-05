@@ -3077,7 +3077,8 @@
    "correctiveAction": "Validate each distinct structure against an independent reference implementation",
    "acceptanceCriteria": "All distinct structures validated; margin shown or marked unvalidated",
    "evidence": [
-    "4.1A.1.4: Python payoff engine (exact breakevens, bounded/unbounded max profit/loss with the price floor at zero, net Greeks, risk-neutral probability of profit) at POST /v1/options/payoff; app integration in 4.1A.1.5"
+    "4.1A.1.4: Python payoff engine (exact breakevens, bounded/unbounded max profit/loss with the price floor at zero, net Greeks, risk-neutral probability of profit) at POST /v1/options/payoff; app integration in 4.1A.1.5",
+    "4.1A.3C: optimiser extended (Greek bounds, liquidity, capital; capital and Greek-target objectives); Python MILP at /v1/strategy/optimize"
    ],
    "milestone": "4.1J",
    "blockingDependencies": [
@@ -3707,7 +3708,8 @@
    "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
    "evidence": [
     "4.1A.1.4: derivatives validation layer added (validation/derivatives.py, CI): options vs QuantLib, app TypeScript pricing vs Python, GARCH vs arch, smile recovery; payoff, futures and VaR unit-tested against closed forms",
-    "4.1A.3B: statistics validation (validation/statistics.py, CI): 19 checks of statsmodels/arch results against independent references (arch unit-root tests, NumPy least squares and textbook formulas, Durbin-Levinson, exact AR(1) and GARCH-family likelihoods, Hamilton filter, brute-force change points); all pass. Found and fixed a look-ahead in the out-of-sample volatility comparison."
+    "4.1A.3B: statistics validation (validation/statistics.py, CI): 19 checks of statsmodels/arch results against independent references (arch unit-root tests, NumPy least squares and textbook formulas, Durbin-Levinson, exact AR(1) and GARCH-family likelihoods, Hamilton filter, brute-force change points); all pass. Found and fixed a look-ahead in the out-of-sample volatility comparison.",
+    "4.1A.3C: Greeks, optimisation and simulation validation (validation/quant.py, CI): 13 checks against QuantLib, finite differences, brute-force enumeration, closed forms, scikit-learn and analytic distributions; all pass. Found and fixed a reward-risk optimiser defect (long puts)."
    ],
    "milestone": "4.1J",
    "blockingDependencies": [],
@@ -4662,7 +4664,8 @@
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
    "evidence": [
-    "4.1A.1.4: BSM and Black-76 price, first- and second-order Greeks (vanna, volga, charm, speed, zomma, color, veta), IV (Brent) validated against QuantLib 1.44 on 1,920 cases (first order ≤1e-9 scaled, second order ≤1e-5 relative); smile, 25Δ RR/BF, skew slope, term structure and arbitrage checks; the app's TypeScript pricing agrees to ~1e-15 after its normal-CDF defect was fixed"
+    "4.1A.1.4: BSM and Black-76 price, first- and second-order Greeks (vanna, volga, charm, speed, zomma, color, veta), IV (Brent) validated against QuantLib 1.44 on 1,920 cases (first order ≤1e-9 scaled, second order ≤1e-5 relative); smile, 25Δ RR/BF, skew slope, term structure and arbitrage checks; the app's TypeScript pricing agrees to ~1e-15 after its normal-CDF defect was fixed",
+    "4.1A.3C: ultima and epsilon added; existing Greeks unchanged (validation.json identical); discrete dividends (escrowed) on /v1/options/price"
    ],
    "milestone": "4.1A.1.4",
    "blockingDependencies": [],
@@ -4986,6 +4989,167 @@
     "4.1A.3B: arch GARCH(1,1) agrees with the in-house estimator (log-likelihood 5e-11 relative, parameters 4e-6); GJR/EGARCH likelihoods re-evaluated in-house exactly; EWMA equals arch to 4e-16. Out-of-sample: fit on the training window, one-step forecasts with fixed parameters and a training-window start, QLIKE/MSE vs EWMA, rolling and constant baselines with a Diebold-Mariano test; a model is called better only if it beats every baseline significantly. On i.i.d. test data the engine correctly reports no superiority."
    ],
    "milestone": "4.1A.3B",
+   "blockingDependencies": [
+    "PY-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "GRK-001",
+   "phase": "Phase 4.1A.3C",
+   "module": "Derivatives",
+   "requirement": "Higher-order Greeks (ultima, dividend epsilon added to the validated set), discrete dividends, interest-rate and volatility sensitivity, near-expiry/deep ITM/OTM stability, scenario repricing, combined strategy sensitivities, Greeks per unit/lot/position/portfolio with explicit units",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/derivatives/options.py",
+    "services/quant-engine/app/derivatives/positions.py",
+    "services/quant-engine/app/api/quant.py",
+    "services/quant-engine/app/api/v1.py",
+    "lib/quant/client.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/options/positions",
+    "POST /v1/options/scenarios",
+    "POST /v1/options/price (dividends added)"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "QuantLib 1.44 (dev-only reference)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_quant.py",
+    "services/quant-engine/validation/quant.py (CI --check)"
+   ],
+   "missingTests": "Application callers (Package 6)",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.8, with recorded evidence; existing validated Greeks unchanged",
+   "evidence": [
+    "4.1A.3C: ultima validated against a second difference of QuantLib's analytic vega (480 cases, worst 7e-7 relative) and finite differences; epsilon against QuantLib dividendRho (8.9e-16); 180 near-expiry/deep ITM/OTM cases finite with put-call parity 3e-16; full revaluation vs Taylor for small moves 2.4e-5; app/derivatives/validation.json unchanged"
+   ],
+   "milestone": "4.1A.3C",
+   "blockingDependencies": [
+    "PY-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "SOPT-001",
+   "phase": "Phase 4.1A.3C",
+   "module": "Strategy optimisation",
+   "requirement": "Constrained option-strategy optimisation over listed strikes, expiries and whole lots: max loss/profit, debit/credit, breakevens, net Greeks, liquidity, spread, costs, capital, supplied margin, stress and scenario objectives; never marked executable without verified margin, liquidity and settlement",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/strategy/optimize.py",
+    "services/quant-engine/app/api/quant.py",
+    "lib/intelligence/strategy/optimize.ts",
+    "app/api/intelligence/strategy/optimize/route.ts",
+    "components/intelligence/optimizer.tsx",
+    "lib/quant/client.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/strategy/optimize",
+    "/api/intelligence/strategy/optimize (extended)"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "SciPy 1.18.1 milp/linprog (HiGHS)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_quant.py",
+    "services/quant-engine/validation/quant.py (CI --check)",
+    "tests/intelligence-paper.test.ts"
+   ],
+   "missingTests": "Verified exchange/broker margin (DATA-006); live chain acceptance",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.9; integer lots and listed contracts only; executable=false until margin, liquidity and settlement are verified",
+   "evidence": [
+    "4.1A.3C: MILP (HiGHS) equals brute-force enumeration on 6 cases (worst 1.1e-16); two defects found by validation and fixed (long puts' maximum profit at S=0 missing from the reward-risk candidates; validation-script ultima scaling)"
+   ],
+   "milestone": "4.1A.3C",
+   "blockingDependencies": [
+    "PY-003",
+    "DATA-006"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "POPT-001",
+   "phase": "Phase 4.1A.3C",
+   "module": "Portfolio optimisation",
+   "requirement": "Covariance (sample, Ledoit-Wolf), expected returns (supplied, historical, shrunk), minimum variance, mean-variance, maximum Sharpe, risk parity, minimum expected shortfall; allocation, sector, concentration, turnover and transaction-cost constraints; documented limitations; no guaranteed-optimal claims",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/portfolio/optimize.py",
+    "services/quant-engine/app/api/quant.py",
+    "lib/quant/client.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/portfolio/covariance",
+    "POST /v1/portfolio/optimize"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "SciPy 1.18.1 (SLSQP, L-BFGS-B, linprog)",
+    "scikit-learn 1.8.0 (dev-only Ledoit-Wolf reference)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_quant.py",
+    "services/quant-engine/validation/quant.py (CI --check)"
+   ],
+   "missingTests": "Application callers behind ACTIONABLE_RECOMMENDATIONS gates (Package 6)",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.10; personalised use stays behind existing feature gates",
+   "evidence": [
+    "4.1A.3C: closed-form minimum variance and maximum Sharpe (1.6e-7), constrained minimum variance vs trust-constr (1.2e-7), risk contributions equal budgets (1.8e-8), Ledoit-Wolf vs scikit-learn (5e-15), minimum ES LP vs grid (0); singular covariance and infeasible constraints tested"
+   ],
+   "milestone": "4.1A.3C",
+   "blockingDependencies": [
+    "PY-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "MC-001",
+   "phase": "Phase 4.1A.3C",
+   "module": "Monte Carlo",
+   "requirement": "Seeded Monte Carlo: GBM (correlated), bootstrap, block bootstrap; volatility, rate and gap scenarios; portfolio loss and option-strategy P&L distributions; VaR, ES and drawdown with sampling error; every result labelled simulated",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/simulation/montecarlo.py",
+    "services/quant-engine/app/api/quant.py",
+    "lib/quant/client.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/simulation/portfolio",
+    "POST /v1/simulation/strategy"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "NumPy 2.5.5 (PCG64)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_quant.py",
+    "services/quant-engine/validation/quant.py (CI --check)"
+   ],
+   "missingTests": "User-facing workspaces belong to QuantLab (future programme)",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.11; simulated data never substituted for historical data",
+   "evidence": [
+    "4.1A.3C: GBM mean/VaR/ES vs lognormal closed forms within 1.63 standard errors; risk-neutral option value vs Black-Scholes within 1.68; target correlation recovered within 0.73; same seed reproduces identical results"
+   ],
+   "milestone": "4.1A.3C",
    "blockingDependencies": [
     "PY-003"
    ],

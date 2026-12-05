@@ -39,10 +39,10 @@
 | pandas | 3.1.2 | BSD-3-Clause | Deferred | Not needed for array maths. Add only if statsmodels or arch require it, which they do. Their install size is measured in 4.1A.1.3/4. |
 | Polars | 2.2.0 | MIT | Deferred | Fast dataframes, but the service receives arrays, not tables. Reconsider for large-universe scans in 4.1A.1.5, using benchmarks. |
 | Numba | 0.68.1 | BSD-2-Clause | Deferred | Speeds up custom loops, but adds a large LLVM dependency. Add only if 4.1A.1.6 benchmarks show a bottleneck. |
-| scikit-learn | 1.9.1 | BSD-3-Clause | Deferred | Regime clustering is optional. Machine-learning models would need out-of-sample validation (4.1A.1.4/5). |
+| scikit-learn | 1.9.1 | BSD-3-Clause | Deferred (runtime) | Regime clustering is optional. Machine-learning models would need out-of-sample validation (4.1A.1.4/5). Since 4.1A.3C, version 1.8.0 is a dev-only validation reference (§5). |
 | hmmlearn | 0.3.3 | BSD-3-Clause | Deferred | Last release 2024-10-31 (maintenance risk). Hidden Markov models are only "where justified". |
 | py_vollib / py-vollib-vectorized | 1.0.12 / 1.0.0 | MIT | Deferred | QuantLib is the stronger independent reference. Reconsider as a second reference in 4.1A.1.4. |
-| CVXPY / PyPortfolioOpt / Riskfolio-Lib | 1.9.4 / 1.6.0 / 7.4.1 | Apache-2.0 / MIT / BSD-3 | Deferred | Portfolio optimisation isn't required for Phase 4.1 acceptance; it's documented as a future extension. |
+| CVXPY / PyPortfolioOpt / Riskfolio-Lib | 1.9.4 / 1.6.0 / 7.4.1 | Apache-2.0 / MIT / BSD-3 | Evaluated in 4.1A.3C; not added | See §5: SciPy (already installed) solves every 4.1A.3C problem, so none was needed. |
 | QuantStats | 0.0.86 | Apache-2.0 | Deferred | The performance statistics (Sharpe, Sortino, drawdown) are simple and will be implemented and tested directly. A 0.0.x version also signals an unstable API. |
 
 ## 3. Licensing obligations for the selected set
@@ -56,3 +56,20 @@
 - `pip-audit --strict` on the locked runtime set found no known vulnerabilities (2026-12-01).
 - CI repeats the audit on every change to the service.
 - Versions are pinned in `pyproject.toml` and resolved in `uv.lock`; CI installs with `--frozen`.
+
+## 5. Optimisation and simulation (4.1A.3C)
+
+Evaluated on 2026-12-05 for strategy optimisation (3.9), portfolio optimisation (3.10) and Monte Carlo (3.11). Rule (3.12): the smallest suitable combination; nothing installed without a need.
+
+| Library | Version | Licence | Decision | Reason |
+|---|---|---|---|---|
+| SciPy `optimize.milp` (HiGHS) | 1.18.1 (installed) | BSD-3; HiGHS MIT | **Used** | Exact mixed-integer programs: whole lots, listed contracts, leg counts, buy/sell direction. Time limit and gap reporting. |
+| SciPy `linprog` (HiGHS), `minimize` (SLSQP, L-BFGS-B) | 1.18.1 | BSD-3 | **Used** | Minimum expected shortfall (Rockafellar-Uryasev LP), minimum variance, mean-variance, maximum Sharpe, risk parity (Spinu's convex form). |
+| NumPy `random.PCG64` | 2.5.5 (installed) | BSD-3 | **Used** | Seeded, reproducible Monte Carlo. |
+| scikit-learn | 1.8.0 | BSD-3 | **Dev-only** | Independent Ledoit-Wolf reference in `validation/quant.py` and the tests (35 MB installed). Not in the production image. |
+| CVXPY | 1.9.4 | Apache-2.0 | Not added | A modelling layer over solvers. Integer lots still need a mixed-integer solver installed alongside it, and it brings its own compiled solver packages. SciPy already reaches HiGHS directly for the LP and MILP problems here. |
+| PyPortfolioOpt | 1.6.0 | MIT | Not added | Built on CVXPY. Its objectives (minimum variance, maximum Sharpe, efficient risk/return, Ledoit-Wolf) are a few hundred lines in SciPy, validated against closed forms and scikit-learn. |
+| Riskfolio-Lib | 7.4.1 | BSD-3 | Not added | Broad (CVXPY, pandas, many risk measures and solvers); much larger than this foundation. Reconsider for the QuantLab programme if its risk measures are needed. |
+
+**Result:** no runtime dependency added. Production install size and start-up are unchanged.
+

@@ -1,0 +1,366 @@
+"""Phase 4.1A.3C: higher-order Greeks and positions, scenario repricing, strategy and portfolio optimisation,
+Monte Carlo simulation. Independent checks: finite differences, closed forms, brute-force enumeration and the
+existing payoff engine."""
+
+from __future__ import annotations
+
+import itertools
+import math
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from app.derivatives import payoff as po
+from app.derivatives.options import OptionInput, greeks, price
+from app.derivatives.positions import Dividend, Position, aggregate, escrowed_spot, scenarios
+from app.portfolio.optimize import PortfolioSpec, covariance, ledoit_wolf
+from app.portfolio.optimize import optimize as popt
+from app.simulation.montecarlo import SimLeg, SimSpec, portfolio, simulate_log_returns, strategy
+from app.strategy.optimize import Contract, Scenario, Spec
+from app.strategy.optimize import optimize as sopt
+
+from .conftest import AUTH
+
+# --- 3.8 higher-order Greeks ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("model", ["bsm", "black76"])
+@pytest.mark.parametrize("right", ["CE", "PE"])
+@pytest.mark.parametrize("m,days,sig", [(0.8, 30, 0.2), (1.0, 7, 0.15), (1.2, 365, 0.4), (1.0, 1, 0.6)])
+def test_ultima_and_epsilon_match_finite_differences(model: str, right: str, m: float, days: int, sig: float) -> None:
+    s, k, t, r, q = 100.0, 100.0 * m, days / 365, 0.065, 0.012 if model == "bsm" else 0.0
+    g = greeks(OptionInput(model, s, k, t, r, sig, right, q))  # type: ignore[arg-type]
+    h = 1e-4
+
+    def volga(v: float) -> float:
+        return greeks(OptionInput(model, s, k, t, r, v, right, q)).volga  # type: ignore[arg-type]
+
+    fd_ultima = (volga(sig + h) - volga(sig - h)) / (2 * h) / 100
+    assert g.ultima == pytest.approx(fd_ultima, rel=1e-5, abs=s * 1e-12)
+    pq = lambda qq: price(OptionInput(model, s, k, t, r, sig, right, qq))  # type: ignore[arg-type]  # noqa: E731
+    assert g.epsilon == pytest.approx((pq(q + h) - pq(q - h)) / (2 * h) / 100, rel=1e-6, abs=1e-12)
+    if model == "black76":
+        assert g.epsilon == 0.0
+
+
+def test_epsilon_at_expiry_and_zero_vol() -> None:
+    g = greeks(OptionInput("bsm", 120, 100, 0.25, 0.05, 0.0, "CE", 0.02))
+    eq = math.exp(-0.02 * 0.25)
+    assert g.epsilon == pytest.approx(-0.25 * 120 * eq / 100)
+    assert greeks(OptionInput("bsm", 80, 100, 0.25, 0.05, 0.0, "CE", 0.02)).epsilon == 0.0
+    assert greeks(OptionInput("bsm", 120, 100, 0.0, 0.05, 0.2, "CE")).ultima == 0.0
+
+
+@pytest.mark.parametrize("m", [0.3, 0.5, 0.9, 1.0, 1.1, 2.0, 3.0])
+@pytest.mark.parametrize("minutes", [1, 30, 375])
+def test_near_expiry_and_deep_moneyness_stay_finite_and_arbitrage_free(m: float, minutes: int) -> None:
+    t = minutes / (60 * 24 * 365)
+    for sig in (0.05, 0.3, 2.0):
+        c = OptionInput("bsm", 24000, 24000 * m, t, 0.065, sig, "CE", 0.0)
+        p = OptionInput("bsm", 24000, 24000 * m, t, 0.065, sig, "PE", 0.0)
+        gc, gp = greeks(c), greeks(p)
+        assert all(math.isfinite(v) for v in (*gc.as_dict().values(), *gp.as_dict().values()))
+        assert price(c) - price(p) == pytest.approx(24000 - 24000 * m * math.exp(-0.065 * t), abs=1e-7 * 24000)
+        assert 0 <= gc.delta <= 1 and -1 <= gp.delta <= 0 and gc.gamma >= 0
+
+
+def test_escrowed_dividends() -> None:
+    adj, pv = escrowed_spot(1000, [Dividend(10, 20.0), Dividend(400, 50.0)], 90, 0.07)
+    assert pv == pytest.approx(20 * math.exp(-0.07 * 10 / 365)) and adj == pytest.approx(1000 - pv)
+    with pytest.raises(ValueError):
+        escrowed_spot(10, [Dividend(1, 20.0)], 30, 0.05)
+    p = Position("CE", "X", 1000, 1, 1, 1000, 90, 0.25, 0.07, 0.0, "bsm", (Dividend(10, 20.0),))
+    assert p.value_per_unit() == pytest.approx(price(OptionInput("bsm", adj, 1000, 90 / 365, 0.07, 0.25, "CE")))
+
+
+def test_greek_units_per_unit_lot_position_portfolio() -> None:
+    pos = [
+        Position("CE", "NIFTY", 24000, 2, 75, 24000, 30, 0.15),
+        Position("PE", "NIFTY", 24000, -1, 75, 23500, 30, 0.16),
+        Position("FUT", "NIFTY", 24100, -1, 75),
+        Position("CE", "TCS", 4000, 3, 175, 4100, 30, 0.22),
+    ]
+    out = aggregate(pos)
+    row = out["positions"][0]
+    unit = greeks(OptionInput("bsm", 24000, 24000, 30 / 365, 0.065, 0.15, "CE")).as_dict()
+    for k, v in unit.items():
+        assert row["perUnit"][k] == pytest.approx(v)
+        assert row["perLot"][k] == pytest.approx(v * 75)
+        assert row["perPosition"][k] == pytest.approx(v * 150)
+    assert row["cash"]["deltaCash1Pct"] == pytest.approx(unit["delta"] * 150 * 240)
+    assert row["cash"]["gammaCash1Pct"] == pytest.approx(0.5 * unit["gamma"] * 150 * 240**2)
+    assert out["positions"][2]["perPosition"]["delta"] == -75
+    nifty = out["byUnderlying"]["NIFTY"]
+    assert nifty["delta"] == pytest.approx(sum(r["perPosition"]["delta"] for r in out["positions"][:3]))
+    assert set(out["byUnderlying"]) == {"NIFTY", "TCS"}
+    for k in ("theta", "vega", "rho", "deltaCash1Pct"):
+        src = (lambda r: r["cash"][k]) if k == "deltaCash1Pct" else (lambda r: r["perPosition"][k])
+        assert out["portfolio"][k] == pytest.approx(sum(src(r) for r in out["positions"]))
+
+
+def test_scenario_repricing() -> None:
+    pos = [Position("CE", "N", 24000, 1, 75, 24000, 30, 0.15), Position("PE", "N", 24000, -1, 75, 23000, 30, 0.18)]
+    out = scenarios(pos, [-0.1, 0.0, 0.1, -10.0], [0.0, 0.01], [0.0, 40.0])
+    zero = next(x for x in out["scenarios"] if x["spotShockPct"] == 0 and x["volShock"] == 0 and x["daysForward"] == 0)
+    assert zero["pnl"] == pytest.approx(0.0, abs=1e-9)
+    small = next(x for x in out["scenarios"] if x["spotShockPct"] == 0.1 and x["volShock"] == 0 and x["daysForward"] == 0)
+    assert small["taylorPnl"] == pytest.approx(small["pnl"], rel=1e-3)
+    exp = next(x for x in out["scenarios"] if x["spotShockPct"] == -10 and x["volShock"] == 0 and x["daysForward"] == 40)
+    s1 = 21600
+    base = sum(p.value_per_unit() * p.units() for p in pos)
+    assert exp["pnl"] == pytest.approx(75 * (max(s1 - 24000, 0) - max(23000 - s1, 0)) - base)
+    assert out["worst"]["pnl"] <= exp["pnl"]
+
+
+# --- 3.9 strategy optimisation -------------------------------------------------------------------------------
+
+
+def _chain(spot: float = 24000, days: float = 7, iv: float = 0.15, strikes: range = range(23000, 25001, 250), spread: float = 0.02) -> list[Contract]:
+    out = []
+    for k in strikes:
+        for right in ("CE", "PE"):
+            p = price(OptionInput("bsm", spot, k, days / 365, 0.065, iv, right))  # type: ignore[arg-type]
+            h = max(0.05, p * spread / 2)
+            out.append(Contract(f"{right}{k}", right, float(k), days, round(max(p - h, 0.05), 2), round(p + h, 2), iv, 200000))  # type: ignore[arg-type]
+    return out
+
+
+def _brute(contracts: list[Contract], lot: float, max_lots: int, max_legs: int, score: object, ok: object) -> tuple[float, tuple[int, ...]]:
+    """Exhaustive search over net lots in [−max_lots, max_lots] per contract (single expiry, exact payoff)."""
+    best = (math.inf, ())
+    for q in itertools.product(range(-max_lots, max_lots + 1), repeat=len(contracts)):
+        legs_used = sum(1 for v in q if v)
+        if legs_used == 0 or legs_used > max_legs:
+            continue
+        legs = [po.Leg(c.right, v * lot, (c.ask if v > 0 else c.bid), c.strike) for c, v in zip(contracts, q, strict=True) if v]  # type: ignore[arg-type]
+        a = po.analyze(legs, 24000, 0.0, 0.065)
+        if not ok(a):  # type: ignore[operator]
+            continue
+        val = score(a)  # type: ignore[operator]
+        if val < best[0]:
+            best = (val, q)
+    return best
+
+
+def test_optimizer_matches_brute_force_on_small_universe() -> None:
+    cs = [c for c in _chain(strikes=range(23750, 24251, 250)) if c.right == "CE"]  # 3 calls
+    lot = 75.0
+    # Minimise maximum loss subject to a profit of at least ₹1 at 24,250 (defined risk).
+    spec = Spec(24000, lot, cs, "minMaxLoss", max_lots=2, max_legs=3, targets=[(24250.0, 1.0)])
+    res = sopt(spec)
+    assert res["status"] == "OPTIMAL"
+
+    def ok(a: dict) -> bool:  # type: ignore[type-arg]
+        if a["unlimitedLoss"]:
+            return False
+        grid = np.array(a["grid"])
+        return bool(np.interp(24250, grid, a["pnlAtExpiry"]) >= 1)
+
+    bf, q = _brute(cs, lot, 2, 3, lambda a: -a["maxLoss"], ok)
+    assert res["maxLoss"] == pytest.approx(bf, rel=1e-9, abs=1e-6)
+    # Reward-to-risk (defined profit): Dinkelbach equals enumeration.
+    res2 = sopt(Spec(24000, lot, cs, "maxRewardRisk", max_lots=2, max_legs=3))
+    bf2, _ = _brute(cs, lot, 2, 3, lambda a: -(a["maxProfit"] / -a["maxLoss"]) if a["maxLoss"] < 0 and a["maxProfit"] is not None else math.inf, lambda a: not a["unlimitedLoss"] and not a["unlimitedProfit"])
+    assert res2["rewardRisk"] == pytest.approx(-bf2, rel=1e-6)
+    # Puts: the maximum profit of a long put is at S = 0, which must be a candidate when inside the range.
+    ps = [c for c in _chain(strikes=range(23750, 24251, 250)) if c.right == "PE"]
+    res3 = sopt(Spec(24000, lot, ps, "maxRewardRisk", max_lots=2, max_legs=3, reward_range_pct=100))
+    bf3, _ = _brute(ps, lot, 2, 3, lambda a: -(a["maxProfit"] / -a["maxLoss"]) if a["maxLoss"] < 0 and a["maxProfit"] is not None else math.inf, lambda a: not a["unlimitedLoss"] and not a["unlimitedProfit"])
+    assert res3["rewardRisk"] == pytest.approx(-bf3, rel=1e-6)
+
+
+def test_optimizer_whole_lots_quotes_costs_and_independent_payoff() -> None:
+    cs = _chain()
+    res = sopt(Spec(24000, 75, cs, "minMaxLoss", max_lots=5, targets=[(24500.0, 1000.0)], cost_per_lot=20, cost_pct_premium=0.1))
+    assert res["status"] == "OPTIMAL" and res["legs"]
+    ids = {c.id: c for c in cs}
+    for leg in res["legs"]:
+        assert leg["id"] in ids and isinstance(leg["lots"], int) and leg["lots"] > 0
+        c = ids[leg["id"]]
+        assert leg["price"] == (c.ask if leg["side"] == "BUY" else c.bid)
+    # Independent check with the existing payoff engine (premium per unit at the traded prices).
+    legs = [po.Leg(lg["right"], (1 if lg["side"] == "BUY" else -1) * lg["lots"] * 75, lg["price"], lg["strike"]) for lg in res["legs"]]
+    a = po.analyze(legs, 24000, 0.0, 0.065)
+    assert -a["maxLoss"] + res["costs"] == pytest.approx(res["maxLoss"], rel=1e-9)
+    assert res["executable"] is False and res["capital"]["marginVerified"] is False
+
+
+def test_optimizer_constraints_exclusions_and_infeasible() -> None:
+    cs = _chain()
+    cs.append(Contract("NOQUOTE", "CE", 24100, 7, None, 12.0, 0.15, 1000))
+    cs.append(Contract("WIDE", "CE", 24150, 7, 1.0, 50.0, 0.15, 1000))
+    res = sopt(Spec(24000, 75, cs, "targetDelta", target=0.0, max_spread_pct=10, greek_bounds={"vega": (-100.0, 100.0)}))
+    reasons = {e["id"]: e["reason"] for e in res["excluded"]}
+    assert "NOQUOTE" in reasons and "WIDE" in reasons
+    assert abs(res["netGreeks"]["delta"]) < 5 and -100 <= res["netGreeks"]["vega"] <= 100
+    bad = sopt(Spec(24000, 75, cs, "minMaxLoss", max_loss=0.0, targets=[(24000.0, 1e9)]))
+    assert bad["status"] == "INFEASIBLE"
+    stress = sopt(Spec(24000, 75, cs, "minMaxLoss", targets=[(24500.0, 1.0)], stress=[Scenario(-8.0, 0.1, 0.0)], max_stress_loss=2000.0))
+    assert all(s["pnl"] >= -2000 - 1e-6 for s in stress["stress"])
+    with pytest.raises(ValueError):
+        sopt(Spec(24000, 75, cs, "targetVega"))
+
+
+# --- 3.10 portfolio optimisation -----------------------------------------------------------------------------
+
+
+def _returns(n: int = 5, t: int = 600, seed: int = 1) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    a = rng.normal(size=(n, n)) * 0.01
+    c = a @ a.T + np.eye(n) * 1e-4
+    mu = np.linspace(0.0003, 0.0008, n)
+    return rng.multivariate_normal(mu, c, size=t)
+
+
+def test_portfolio_closed_forms() -> None:
+    x = _returns()
+    sig = np.cov(x, rowvar=False) * 252
+    one = np.ones(5)
+    w_mv = np.linalg.solve(sig, one)
+    w_mv /= w_mv.sum()
+    r = popt(PortfolioSpec(x.tolist(), "minVariance", cov_method="sample", lower=-10, upper=10))
+    assert np.allclose(list(r["weights"].values()), w_mv, atol=1e-6)
+    mu = x.mean(0) * 252
+    w_ms = np.linalg.solve(sig, mu)
+    w_ms /= w_ms.sum()
+    r = popt(PortfolioSpec(x.tolist(), "maxSharpe", cov_method="sample", lower=-10, upper=10))
+    assert np.allclose(list(r["weights"].values()), w_ms, atol=1e-5)
+    lam = 3.0  # unconstrained mean-variance with a budget: w = (Σ⁻¹μ − γΣ⁻¹1)/(2λ), γ fixing the budget
+    a_, b_ = np.linalg.solve(sig, mu), np.linalg.solve(sig, one)
+    gamma = (one @ a_ - 2 * lam) / (one @ b_)
+    w_mvo = (a_ - gamma * b_) / (2 * lam)
+    r = popt(PortfolioSpec(x.tolist(), "meanVariance", cov_method="sample", risk_aversion=lam, lower=-10, upper=10))
+    assert np.allclose(list(r["weights"].values()), w_mvo, atol=1e-6)
+
+
+def test_risk_parity_and_constraints() -> None:
+    x = _returns()
+    r = popt(PortfolioSpec(x.tolist(), "riskParity"))
+    assert np.allclose(list(r["riskContributions"].values()), 0.2, atol=1e-6)
+    b = [0.4, 0.3, 0.1, 0.1, 0.1]
+    r = popt(PortfolioSpec(x.tolist(), "riskParity", risk_budget=b))
+    assert np.allclose(list(r["riskContributions"].values()), b, atol=1e-6)
+    r = popt(PortfolioSpec(x.tolist(), "minVariance", upper=0.3, sectors=list("aabbc"), sector_bounds={"a": (None, 0.2), "b": (0.4, None)}))
+    w = np.array(list(r["weights"].values()))
+    assert w.max() <= 0.3 + 1e-8 and w[:2].sum() <= 0.2 + 1e-8 and w[2:4].sum() >= 0.4 - 1e-8 and w.sum() == pytest.approx(1)
+    r = popt(PortfolioSpec(x.tolist(), "meanVariance", current=[0.2] * 5, max_turnover=0.1, cost_bps=25))
+    assert r["turnover"] <= 0.1 + 1e-8 and r["transactionCosts"] == pytest.approx(0.0025 * r["turnover"])
+    with pytest.raises(ValueError):
+        popt(PortfolioSpec(x.tolist(), "minVariance", upper=0.1))  # bounds cannot reach the budget
+    with pytest.raises(ValueError):
+        popt(PortfolioSpec(x.tolist(), "minVariance", return_method="supplied"))
+
+
+def test_min_expected_shortfall_against_enumeration() -> None:
+    x = _returns(2, 400, seed=5)
+    r = popt(PortfolioSpec(x.tolist(), "minExpectedShortfall", es_confidence=0.95))
+    best = min((_es_hist(x @ np.array([w, 1 - w]), 0.05), w) for w in np.linspace(0, 1, 2001))
+    assert r["historicalES"] <= best[0] + 1e-9
+    assert r["weights"]["asset1"] == pytest.approx(best[1], abs=2e-3)
+
+
+def _es_hist(p: np.ndarray, a: float) -> float:
+    q = np.quantile(p, a)
+    return float(-p[p <= q].mean())
+
+
+def test_covariance_shrinkage_and_singular_input() -> None:
+    x = _returns(4, 200)
+    lw, d = ledoit_wolf(x)
+    assert 0 <= d <= 1 and np.all(np.linalg.eigvalsh(lw) > 0)
+    dup = np.column_stack([x, x[:, 0]])  # a duplicated asset: the sample covariance is singular
+    c = covariance(dup.tolist(), "sample")
+    assert c["conditionNumber"] is None or c["conditionNumber"] > 1e10
+    assert covariance(dup.tolist(), "ledoitWolf")["conditionNumber"] < 1e6
+    r = popt(PortfolioSpec(dup.tolist(), "minVariance"))  # shrinkage keeps the problem well posed
+    assert sum(r["weights"].values()) == pytest.approx(1)
+    with pytest.raises(ValueError):
+        covariance(np.ones((50, 3)).tolist())
+
+
+def test_ledoit_wolf_matches_scikit_learn_when_available() -> None:
+    sk = pytest.importorskip("sklearn.covariance")
+    x = np.random.default_rng(3).normal(size=(80, 12))
+    a, d = ledoit_wolf(x)
+    b, e = sk.ledoit_wolf(x)
+    assert np.allclose(a, b, atol=1e-14) and d == pytest.approx(e, abs=1e-12)
+
+
+# --- 3.11 Monte Carlo ----------------------------------------------------------------------------------------
+
+
+def test_gbm_moments_and_reproducibility() -> None:
+    s = SimSpec("gbm", paths=100_000, steps=1, dt=1.0, mu=[0.1], sigma=[0.2], seed=1)
+    r = portfolio(s, [1.0], 100.0)
+    assert r["simulated"] is True and r["seed"] == 1
+    assert abs(r["pnl"]["mean"] - 100 * (math.exp(0.1) - 1)) < 4 * r["pnl"]["meanStdError"]
+    from scipy.stats import norm
+
+    var99 = 100 - 100 * math.exp(0.08 + 0.2 * norm.ppf(0.01))
+    assert abs(r["risk"]["0.99"]["var"] - var99) < 4 * r["risk"]["0.99"]["varStdError"]
+    assert portfolio(s, [1.0], 100.0) == r
+
+
+def test_risk_neutral_option_price_and_correlation() -> None:
+    s = SimSpec("gbm", paths=200_000, steps=1, dt=0.25, mu=[0.065], sigma=[0.2], seed=2)
+    res = strategy(s, 100, [SimLeg("CE", 1, 0.0, 100, 91.25, 0.2)], 91.25, r=0.065)
+    bs = price(OptionInput("bsm", 100, 100, 0.25, 0.065, 0.2, "CE"))
+    assert abs(res["pnl"]["mean"] * math.exp(-0.065 * 0.25) - bs) < 4 * res["pnl"]["meanStdError"]
+    lr = simulate_log_returns(SimSpec("gbm", paths=50_000, steps=4, mu=[0, 0], sigma=[0.2, 0.3], corr=[[1, 0.6], [0.6, 1]], seed=3))
+    assert np.corrcoef(lr.reshape(-1, 2).T)[0, 1] == pytest.approx(0.6, abs=0.01)
+    with pytest.raises(ValueError):
+        simulate_log_returns(SimSpec("gbm", sigma=[0.2, 0.2], corr=[[1, 2], [2, 1]]))
+
+
+def test_bootstrap_gaps_and_strategy_repricing() -> None:
+    h = np.random.default_rng(0).normal(0.0005, 0.01, size=(500, 1))
+    lr = simulate_log_returns(SimSpec("bootstrap", paths=100, steps=10, history=h.tolist(), seed=4))
+    assert np.all(np.isin(np.round(lr, 12), np.round(np.log1p(h[:, 0]), 12)))  # only observed returns
+    blk = simulate_log_returns(SimSpec("blockBootstrap", paths=20, steps=10, history=h.tolist(), block=5, seed=4))
+    lh = np.log1p(h[:, 0])
+    i0 = int(np.where(np.isclose(lh, blk[0, 0, 0]))[0][0])
+    assert np.allclose(blk[0, :5, 0], lh[[(i0 + j) % len(lh) for j in range(5)]])  # consecutive within a block
+    g = simulate_log_returns(SimSpec("gbm", paths=1000, steps=1, mu=[0], sigma=[0.0], gaps=[(-0.1, 1.0)], seed=5))
+    assert np.allclose(g[:, 0, 0], math.log(0.9))
+    # Short strangle under a 10% gap down: every path loses on the put.
+    r = strategy(SimSpec("gbm", paths=2000, steps=1, mu=[0], sigma=[0.0001], gaps=[(-0.1, 1.0)], seed=6), 100, [SimLeg("PE", -1, 1.0, 95, 7, 0.2), SimLeg("CE", -1, 1.0, 105, 7, 0.2)], 7)
+    assert r["pnl"]["p99"] < 0 and r["probabilityOfProfit"] == 0
+
+
+# --- API -----------------------------------------------------------------------------------------------------
+
+
+def test_quant_routes(client: TestClient) -> None:
+    pos = {"kind": "CE", "underlying": "NIFTY", "spot": 24000, "lots": 1, "lotSize": 75, "strike": 24000, "days": 30, "sigma": 0.15}
+    x = _returns(3, 120).tolist()
+    calls = [
+        ("/v1/options/positions", {"positions": [pos]}),
+        ("/v1/options/scenarios", {"positions": [pos]}),
+        (
+            "/v1/strategy/optimize",
+            {
+                "spot": 24000,
+                "lotSize": 75,
+                "contracts": [{"id": c.id, "right": c.right, "strike": c.strike, "days": c.days, "bid": c.bid, "ask": c.ask, "iv": c.iv, "oi": c.oi} for c in _chain()],
+                "targets": [{"price": 24500, "minPnl": 1}],
+            },
+        ),
+        ("/v1/portfolio/covariance", {"returns": x}),
+        ("/v1/portfolio/optimize", {"returns": x, "objective": "riskParity"}),
+        ("/v1/simulation/portfolio", {"weights": [1.0], "sigma": [0.2], "paths": 1000}),
+        ("/v1/simulation/strategy", {"spot": 100, "sigma": [0.2], "paths": 1000, "horizonDays": 7, "legs": [{"kind": "CE", "qty": 1, "entry": 2, "strike": 100, "days": 30, "sigma": 0.2}]}),
+    ]
+    for path, body in calls:
+        assert client.post(path, json=body).status_code == 401
+        res = client.post(path, json=body, headers=AUTH)
+        assert res.status_code == 200, (path, res.text)
+        assert res.json()["provenance"]["engine"] == "python-quant"
+    price_res = client.post(
+        "/v1/options/price", json={"contracts": [{"underlying": 1000, "strike": 1000, "days": 90, "right": "CE", "sigma": 0.25, "r": 0.07, "dividends": [{"days": 10, "amount": 20}]}]}, headers=AUTH
+    ).json()
+    item = price_res["results"][0]
+    assert item["dividends"]["presentValue"] > 0 and "ultima" in item["greeks"] and "epsilon" in item["greeks"]
+    assert client.post("/v1/strategy/optimize", json={"spot": 1, "lotSize": 1, "contracts": [{"id": "a", "right": "CE", "strike": 1, "days": 1}], "objective": "targetDelta"}, headers=AUTH).status_code == 400
+    assert client.post("/v1/portfolio/optimize", json={"returns": [[0.01, 0.02]]}, headers=AUTH).status_code == 400
+    assert client.post("/v1/simulation/portfolio", json={"weights": [1.0], "paths": 1000}, headers=AUTH).status_code == 400  # gbm without sigma

@@ -102,6 +102,32 @@ test("optimiser: exhaustive, validated, constraint-respecting, objective-sorted,
   assert.ok(cal.best.every((c) => c.evaluation.legs.some((l) => l.expiry !== c.expiry)), "calendar keeps a later-expiry leg");
 });
 
+test("optimiser: Greek, liquidity and capital constraints; Greek-target and capital objectives", () => {
+  const chains = [chain("2026-12-16"), chain("2026-12-30")];
+  const ctx = { direction: 0.2, regime: "Range", atr: 220 };
+  const lim = { maxRiskPerTrade: 50_000, capital: 1e6 };
+  const opts = { today: "2026-11-18" };
+  // Iron condor: near delta-neutral; the target-delta objective ranks by |delta − 0|, ties by smaller max loss.
+  const t = optimizeStrategy(getStrategy("iron-condor")!, chains, null, ctx, lim, { ...opts, objective: "targetDelta", target: 0 });
+  assert.ok(t.best.length > 1);
+  for (let i = 1; i < t.best.length; i++) assert.ok(Math.abs(t.best[i - 1].evaluation.netGreeks!.delta) <= Math.abs(t.best[i].evaluation.netGreeks!.delta) + 1e-9);
+  assert.throws(() => optimizeStrategy(getStrategy("iron-condor")!, chains, null, ctx, lim, { ...opts, objective: "targetVega" }), /target/);
+  // Bounds are respected by every kept candidate; impossible bounds keep none.
+  const b = optimizeStrategy(getStrategy("bull-call-spread")!, chains, null, ctx, lim, { ...opts, objective: "score", constraints: { netDelta: { min: 10, max: 40 }, maxSpreadPct: 5, minOi: 1000, maxCapitalPerLot: 20_000 } });
+  assert.ok(b.best.length > 0);
+  for (const c of b.best) {
+    const e = c.evaluation;
+    assert.ok(e.netGreeks!.delta >= 10 && e.netGreeks!.delta <= 40);
+    assert.ok(e.worstSpreadPct! <= 5 && e.minOi! >= 1000);
+    assert.ok(Math.max(e.netPremium! + (e.costs?.total ?? 0), -e.maxLoss!) <= 20_000);
+  }
+  assert.equal(optimizeStrategy(getStrategy("bull-call-spread")!, chains, null, ctx, lim, { ...opts, constraints: { minOi: 1e9 } }).best.length, 0);
+  // Least capital: sorted by capital ascending.
+  const lc = optimizeStrategy(getStrategy("bull-put-spread")!, chains, null, ctx, lim, { ...opts, objective: "lowestCapital" });
+  const caps = lc.best.map((c) => Math.max(c.evaluation.netPremium! + (c.evaluation.costs?.total ?? 0), -c.evaluation.maxLoss!));
+  for (let i = 1; i < caps.length; i++) assert.ok(caps[i - 1] <= caps[i] + 1e-9);
+});
+
 // ---------------- Paper trading on Postgres ----------------
 const day = (i: number) => new Date(Date.UTC(2026, 0, 5) + i * 86400e3).toISOString().slice(0, 10);
 

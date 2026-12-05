@@ -16,8 +16,20 @@ import { validateStrategyEvaluation } from "../validation/plans.ts";
 import { evaluateStrategy, type Evaluation } from "./evaluate.ts";
 import { riskOf, type LegSpec, type StrategyDef } from "./registry.ts";
 
-export type Objective = "score" | "rewardRisk" | "lowestMaxLoss" | "breakevenReach" | "credit";
-export type OptimizeConstraints = { maxLossPerLot?: number | null; minRewardRisk?: number | null; definedRiskOnly?: boolean; maxBreakevenVsMove?: number | null };
+export type Objective =
+  | "score" | "rewardRisk" | "lowestMaxLoss" | "breakevenReach" | "credit"
+  | "lowestCapital" | "targetDelta" | "targetVega" | "targetTheta" | "lowestVegaExposure";
+type Bound = { min?: number | null; max?: number | null };
+/**
+ * Net Greeks are per lot of the base ratio (delta in underlying units, theta ₹/day, vega ₹ per vol point), as
+ * Evaluation.netGreeks reports them. Capital per lot = the larger of (net debit + costs) and the maximum loss:
+ * exchange margin is not computed, so it is a floor, never a verified margin figure.
+ */
+export type OptimizeConstraints = {
+  maxLossPerLot?: number | null; minRewardRisk?: number | null; definedRiskOnly?: boolean; maxBreakevenVsMove?: number | null;
+  netDelta?: Bound; netGamma?: Bound; netTheta?: Bound; netVega?: Bound;
+  maxSpreadPct?: number | null; minOi?: number | null; maxCapitalPerLot?: number | null; maxDebitPerLot?: number | null; minCreditPerLot?: number | null;
+};
 export type Candidate = { anchor: number; scale: number; expiry: string; evaluation: Evaluation; objectiveValue: number };
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -34,8 +46,36 @@ export function variant(def: StrategyDef, anchor: number, scale: number): Strate
   };
 }
 
-function objectiveValue(e: Evaluation, o: Objective): number | null {
+/** Capital per lot: max(net debit + costs, maximum loss). Null when the loss is unlimited. */
+export function capitalPerLot(e: Evaluation): number | null {
+  if (e.maxLoss === null || e.unlimitedLoss || e.netPremium === null) return null;
+  return Math.max(e.netPremium + (e.costs?.total ?? 0), -e.maxLoss);
+}
+
+const outside = (v: number | null | undefined, b: Bound | undefined) =>
+  b !== undefined && (v === null || v === undefined || (b.min != null && v < b.min) || (b.max != null && v > b.max));
+
+/** True when the evaluation breaks one of the Greek, liquidity or capital constraints. */
+export function breaksConstraints(e: Evaluation, c: OptimizeConstraints): boolean {
+  const g = e.netGreeks;
+  if (outside(g?.delta, c.netDelta) || outside(g?.gamma, c.netGamma) || outside(g?.theta, c.netTheta) || outside(g?.vega, c.netVega)) return true;
+  if (c.maxSpreadPct != null && (e.worstSpreadPct === null || e.worstSpreadPct > c.maxSpreadPct)) return true;
+  if (c.minOi != null && (e.minOi === null || e.minOi < c.minOi)) return true;
+  const cap = capitalPerLot(e);
+  if (c.maxCapitalPerLot != null && (cap === null || cap > c.maxCapitalPerLot)) return true;
+  if (c.maxDebitPerLot != null && (e.netPremium === null || e.netPremium > c.maxDebitPerLot)) return true;
+  if (c.minCreditPerLot != null && (e.netPremium === null || -e.netPremium < c.minCreditPerLot)) return true;
+  return false;
+}
+
+function objectiveValue(e: Evaluation, o: Objective, target: number | null): number | null {
+  const g = e.netGreeks;
   switch (o) {
+    case "lowestCapital": { const c = capitalPerLot(e); return c === null ? null : -c; }
+    case "targetDelta": return g && target !== null ? -Math.abs(g.delta - target) : null;
+    case "targetVega": return g && target !== null ? -Math.abs(g.vega - target) : null;
+    case "targetTheta": return g && target !== null ? -Math.abs(g.theta - target) : null;
+    case "lowestVegaExposure": return g ? -Math.abs(g.vega) : null;
     case "score": return e.score;
     case "rewardRisk": return e.rewardRisk;
     case "lowestMaxLoss": return e.maxLoss === null ? null : e.maxLoss; // less negative is better
@@ -50,9 +90,11 @@ export function optimizeStrategy(
   futures: { price: number; expiry: string } | null,
   ctx: UnderlyingContext,
   limits: { maxRiskPerTrade: number; capital: number },
-  opts: { objective?: Objective; constraints?: OptimizeConstraints; maxShift?: number; maxScale?: number; expiries?: number; top?: number; today?: string } = {},
+  opts: { objective?: Objective; target?: number | null; constraints?: OptimizeConstraints; maxShift?: number; maxScale?: number; expiries?: number; top?: number; today?: string } = {},
 ) {
   const objective = opts.objective ?? "score";
+  const target = opts.target ?? null;
+  if (objective.startsWith("target") && target === null) throw new Error(`${objective} needs a target value`);
   const c = opts.constraints ?? {};
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
   const sorted = chains.filter((x) => x.expiry > today).sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
@@ -73,16 +115,17 @@ export function optimizeStrategy(
       if (e.status !== "OK") { rejected.insufficientData++; continue; }
       if (!validateStrategyEvaluation(e, inp, { definedRiskOnly: c.definedRiskOnly }).ok) { rejected.validation++; continue; }
       const ml = e.maxLoss === null ? Infinity : -e.maxLoss;
-      if ((c.definedRiskOnly && (e.risk === "undefined" || e.unlimitedLoss)) || (c.maxLossPerLot && ml > c.maxLossPerLot) || (c.minRewardRisk && (e.rewardRisk ?? 0) < c.minRewardRisk) || (c.maxBreakevenVsMove && e.breakevenVsExpectedMove !== null && e.breakevenVsExpectedMove > c.maxBreakevenVsMove)) {
+      if ((c.definedRiskOnly && (e.risk === "undefined" || e.unlimitedLoss)) || (c.maxLossPerLot && ml > c.maxLossPerLot) || (c.minRewardRisk && (e.rewardRisk ?? 0) < c.minRewardRisk) || (c.maxBreakevenVsMove && e.breakevenVsExpectedMove !== null && e.breakevenVsExpectedMove > c.maxBreakevenVsMove) || breaksConstraints(e, c)) {
         rejected.constraints++;
         continue;
       }
-      const ov = objectiveValue(e, objective);
+      const ov = objectiveValue(e, objective, target);
       if (ov === null) { rejected.constraints++; continue; }
       kept.push({ anchor: a, scale: k, expiry: near.expiry, evaluation: e, objectiveValue: ov });
     }
   }
-  kept.sort((x, y) => y.objectiveValue - x.objectiveValue || (y.evaluation.score ?? 0) - (x.evaluation.score ?? 0));
+  // Ties (common for Greek targets) go to the smaller maximum loss, then the higher score.
+  kept.sort((x, y) => y.objectiveValue - x.objectiveValue || (y.evaluation.maxLoss ?? -Infinity) - (x.evaluation.maxLoss ?? -Infinity) || (y.evaluation.score ?? 0) - (x.evaluation.score ?? 0));
   // Distinct leg sets only (different parameters can land on identical strikes at the ladder's edge).
   const seen = new Set<string>();
   const unique = kept.filter((k) => {
@@ -92,7 +135,7 @@ export function optimizeStrategy(
     return true;
   });
   return {
-    strategy: { id: def.id, name: def.name, family: def.family }, objective, evaluated, eligible: unique.length, rejected,
+    strategy: { id: def.id, name: def.name, family: def.family }, objective, target, evaluated, eligible: unique.length, rejected,
     searchSpace: { anchors: 2 * maxShift + 1, scales: maxScale, expiries: nearList.map((x) => x.expiry) },
     best: unique.slice(0, Math.min(25, opts.top ?? 10)),
     note: "Exhaustive search inside the stated bounds. Every candidate is priced from the chain, evaluated by the strategy engine and checked by the independent validator. Scores rank; they are not probabilities.",

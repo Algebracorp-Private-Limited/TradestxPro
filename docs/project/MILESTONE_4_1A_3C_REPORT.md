@@ -1,0 +1,145 @@
+# Milestone 4.1A.3C: higher-order Greeks, strategy and portfolio optimisation, Monte Carlo (Package 4)
+
+Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based on `main@b081176` (PR #45).
+
+**Verdict: IMPLEMENTED and VALIDATED in CI; NOT deployed, NOT operationally verified.**
+- Every new result is recomputed another way in CI: 13 checks, all pass (`validation/quant.py`).
+- The validated pricing models and Greeks (BSM, Black-76, IV, delta to veta) are unchanged. `app/derivatives/validation.json` is identical after re-running `validation.derivatives`.
+- The existing TypeScript strategy optimiser is extended, not replaced. The new Python optimiser reuses the engine's pricing, Greeks and VaR code.
+- No runtime dependency was added; SciPy (already installed) solves every optimisation. scikit-learn is a dev-only validation reference.
+- Deployment of the quant engine is still blocked by the Package 1 hosting decision, so nothing here is DEPLOYED or OPERATIONALLY VERIFIED.
+- No market data were used. Agreement with references shows the numbers are computed correctly. It does not show that any strategy, allocation or simulation has trading value.
+
+## 1. Scope
+
+| Brief | Delivered | Where |
+|---|---|---|
+| 3.8 Higher-order Greeks | Audit: delta, gamma, theta, vega, rho, vanna, volga, charm, speed, zomma, color and veta were already implemented and validated against QuantLib (4.1A.1.4); left unchanged. Added **ultima** (∂volga/∂σ, analytic) and **epsilon** (∂V/∂q, the dividend-yield sensitivity; zero for Black-76). | `app/derivatives/options.py` |
+| 3.8 Dividends, rates and volatility | Discrete dividends by the escrowed-dividend model (S* = S − Σ D·e^(−rt) for ex-dates before expiry) on `/v1/options/price` and positions; continuous yield `q` as before. Rate sensitivity: rho, plus rate shocks in scenarios. Volatility: vega, vanna, volga, ultima, plus volatility shocks. | `app/derivatives/positions.py`, `app/api/v1.py` |
+| 3.8 Stability | From 1 minute to 1 day before expiry at moneyness 0.3–3 (deep ITM and OTM): every Greek finite and put-call parity holds. At expiry or zero volatility the existing intrinsic branch returns exact zero Greeks (delta 0/±1). | validation and tests |
+| 3.8 Positions and portfolio | Greeks **per option unit, per lot, per position and per portfolio**. Rupee cash measures (delta for a 1% move, second-order gamma P&L of a 1% move). Per-₹1 Greeks add only within one underlying (`byUnderlying`); rupee measures add across the portfolio. Futures legs: delta 1 per unit. Every response states its units. | `/v1/options/positions` |
+| 3.8 Scenario repricing | Full revaluation over spot % × volatility shift × days forward × rate shift (up to 20,000 scenarios), with the delta-gamma-vega-theta-rho Taylor estimate beside it, worst and best. Combined strategy sensitivities: the position Greeks of all legs together. | `/v1/options/scenarios` |
+| 3.9 Strategy optimisation (extends the existing optimiser) | **TypeScript (existing, extended):** net delta/gamma/theta/vega bounds, maximum bid/ask spread, minimum OI, capital, debit and credit limits per lot. New objectives: lowest capital, target delta/vega/theta, lowest vega exposure. **Python (new route, same contract data):** mixed-integer program over the listed contracts. Whole lots and listed strikes and expiries only; ask to buy, bid to sell; flat and percentage costs. Constraints: legs, lots, defined risk, maximum loss, debit, credit, capital (premium + costs + caller-supplied margin), Greek bounds, spread, OI and OI participation, target prices, stress losses. Objectives: minimum maximum loss, minimum capital, maximum reward-to-risk (Dinkelbach, exact), target delta/vega/theta, minimum adverse volatility exposure, best weighted scenario P&L. | `lib/intelligence/strategy/optimize.ts`, `app/strategy/optimize.py`, `/v1/strategy/optimize` |
+| 3.9 Honesty rules | Every result has `executable: false` with `executionChecks`. Margin is `marginVerified: false` unless the exchange or broker figure is supplied, and even then it is not verified by the engine. Contracts without a two-sided quote, with a wide spread or low OI are excluded and listed with the reason. A solver stopped by its time limit is reported as `FEASIBLE`, not optimal. | same |
+| 3.10 Portfolio optimisation | Covariance: sample or Ledoit-Wolf shrinkage. Expected returns: supplied, historical or shrunk (James-Stein towards the grand mean), always stated. Objectives: minimum variance, mean-variance, maximum Sharpe (multi-start), risk parity (Spinu's convex form, long-only, optional risk budgets), minimum expected shortfall (Rockafellar-Uryasev LP). Constraints: budget, per-asset bounds (concentration, maximum position, shorting by lower bound), sector bounds, turnover from current weights, per-asset transaction costs. Output: weights, risk contributions, historical VaR/ES from the existing risk engine, assets at their bounds, limitations. | `app/portfolio/optimize.py`, `/v1/portfolio/{covariance,optimize}` |
+| 3.10 Gates | The routes are internal analytics. No caller presents an allocation to users in this package. Any personalised use stays behind `ACTIONABLE_RECOMMENDATIONS` and the existing regulatory gates (Package 6). Every response lists its limitations, including that it is not personalised advice or a guaranteed optimal future investment. | — |
+| 3.11 Monte Carlo | Seeded PCG64 generator; GBM with correlated assets (Cholesky), i.i.d. bootstrap and circular block bootstrap of supplied history; volatility multiplier, rate shift (option repricing) and price gaps with a probability. Portfolio loss distribution and option-strategy P&L distribution (legs repriced with BSM at the horizon, intrinsic after expiry). VaR and ES with Monte Carlo standard errors, probability of loss or profit with its standard error, maximum drawdown distribution. Every result is labelled `simulated: true` with the method, seed, path count, generator and NumPy version. | `app/simulation/montecarlo.py`, `/v1/simulation/{portfolio,strategy}` |
+
+**Out of scope here, as the brief says:** the strategy academy (Phase 4.1H) and user-facing simulation workspaces (QuantLab). No application page calls the new routes yet; that is Package 6 integration.
+
+## 2. Units
+
+| Measure | Unit |
+|---|---|
+| Delta | per ₹1 of underlying, per option unit (futures price for Black-76) |
+| Gamma | change in delta per ₹1 |
+| Theta | ₹ per calendar day |
+| Vega, rho, epsilon | ₹ per 1 percentage point (of volatility, rate, dividend yield) |
+| Vanna, volga, zomma, ultima | per 1 volatility point |
+| Charm, color, veta | per calendar day passing |
+| Per lot / per position | per unit × lot size / × lots (negative lots = short) |
+| Portfolio | rupee measures summed; per-₹1 Greeks summed only within one underlying |
+| Scenario shocks | spot in %, volatility and rate as absolute decimals (0.05 = +5 vol points) |
+| Strategy target | delta in underlying units, theta ₹/day, vega ₹ per vol point, for the whole position |
+| Portfolio | annualised by `periods` (default 252); VaR/ES are positive losses per period |
+| Simulation | ₹ (or the unit of `value`); VaR/ES positive losses over the horizon; drawdown as a fraction of the running peak |
+
+## 3. Library decision
+
+| Library | Version | Licence | Decision | Reason |
+|---|---|---|---|---|
+| SciPy `milp` (HiGHS) | 1.18.1 (installed) | BSD-3 / MIT (HiGHS) | **Selected** | Exact mixed-integer programs for whole lots and listed contracts; time limits and gap reporting. No new dependency. |
+| SciPy `linprog`, `minimize` (SLSQP, L-BFGS-B) | 1.18.1 | BSD-3 | **Selected** | The minimum-ES LP, smooth portfolio objectives, risk parity. |
+| scikit-learn | 1.8.0 | BSD-3 | **Dev-only** | Independent Ledoit-Wolf reference in validation. 35 MB installed; not shipped. |
+| QuantLib | 1.44 | BSD-3 | Dev-only (unchanged) | Reference for epsilon (dividendRho) and vega, from which ultima is checked. QuantLib has no ultima. |
+| CVXPY | 1.9.4 | Apache-2.0 | Not added | Integer lots need a mixed-integer solver installed alongside it, and it brings its own compiled solver packages (size not measured, since it was not installed). Every problem here is an LP, MILP or small smooth program that SciPy solves directly. |
+| PyPortfolioOpt | 1.6.0 | MIT | Not added | Depends on CVXPY; its objectives are reproduced in about 300 lines that are validated against closed forms. |
+| Riskfolio-Lib | 7.4.1 | BSD-3 | Not added | Large (CVXPY, pandas, many solvers); far beyond this foundation. Reconsider for QuantLab. |
+
+**Cost.** The production environment is unchanged in size, since no runtime package was added. Start-up is unchanged: the new modules import only NumPy and SciPy, which load already.
+
+## 4. Validation evidence
+
+`validation/quant.py` runs in CI (`--summary --check`); the committed summary is `app/strategy/validation.json`. Full table in `FINANCIAL_VALIDATION_REPORT.md` §9.
+
+| What | Independent reference | Worst |
+|---|---|---|
+| Epsilon | QuantLib `dividendRho` (480 cases) | 8.9e-16 |
+| Ultima | second difference of QuantLib's analytic vega (480 cases) | 7.1e-7 relative |
+| Near expiry, deep ITM/OTM | finiteness and put-call parity (180 cases) | 3.0e-16 |
+| Scenario repricing | Taylor expansion for small moves | 2.4e-5 relative |
+| Strategy MILP | brute-force enumeration of every lot combination (6 problems) | 1.1e-16 |
+| Minimum variance, maximum Sharpe | closed forms Σ⁻¹1, Σ⁻¹μ (8 cases) | 1.6e-7 |
+| Constrained minimum variance | SciPy `trust-constr`, a different algorithm (5 cases) | 1.2e-7 |
+| Risk parity | risk contributions equal the budgets (5 cases) | 1.8e-8 |
+| Ledoit-Wolf | scikit-learn `LedoitWolf` (5 cases) | 5e-15 |
+| Minimum ES | grid search over weights (5 cases) | 0 |
+| GBM mean, VaR, ES | lognormal closed forms | 1.63 standard errors |
+| Risk-neutral option value | Black-Scholes | 1.68 standard errors |
+| Correlated simulation | target correlation | 0.73 standard errors |
+
+**Defects found by validation and fixed.**
+- **Reward-to-risk missed long puts.** The Dinkelbach candidates (prices where a defined maximum profit can occur) did not include S = 0, where a long put's profit peaks. The optimiser returned a worse strategy than enumeration. Candidates now include 0 whenever it is inside the reward range, and a regression test covers puts.
+- **Validation script scaling for ultima.** The reference divided QuantLib's vega (already per vol point) by 1e6 instead of 1e4, giving a 100× mismatch. The engine's formula was right and already agreed with finite differences; the script was corrected.
+- **During development** (caught by tests before any validation run): a contract could be bought and sold at once; `minLegs` was not enforced; minimum capital could sell deep in-the-money puts for "negative capital"; minimum volatility exposure could buy volga at a large loss. Each was fixed by an explicit constraint (direction binaries, a lots-to-usage link, capital ≥ maximum loss, a non-negative exposure bound).
+
+**Tests.** `tests/test_quant.py`: 53 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
+
+## 5. Edge cases (brief 3.14)
+
+| Case | Behaviour |
+|---|---|
+| Singular or near-singular covariance (e.g. a duplicated asset) | `/v1/portfolio/covariance` reports the condition number (`null` when singular). Ledoit-Wolf, the default, is positive definite and keeps the optimisation well posed (tested with a duplicated asset). |
+| Infeasible constraints | Strategy: `status: INFEASIBLE` with a note, no legs. Portfolio: `status: INFEASIBLE` with the solver message, no weights. |
+| Non-convergence | Strategy: `FEASIBLE (time limit reached; may not be optimal)` when a solution exists, `TIME LIMIT` or `NOT SOLVED` otherwise. Portfolio: `NOT CONVERGED`, `CONVERGENCE WARNING` or `NOT SOLVED` with the solver message. |
+| Asset with no variation | 400 ("an asset has no return variation") |
+| No contract passes the liquidity filters | `status: NO ELIGIBLE CONTRACTS` with each exclusion and its reason |
+| Option at expiry or zero volatility | exact intrinsic values, zero Greeks |
+| Dividends exceeding spot | 400 |
+| Too many scenarios, paths or cells | 400 before computing (20,000 scenarios; 5,000,000 path cells) |
+| Simulation with too little history | 400 (at least 30 complete periods) |
+
+## 6. Performance (measured, development container)
+
+From `uv run python -m benchmarks.run` (`QUANT_ENGINE_BENCHMARKS.md` §5), through the API in-process:
+- Position Greeks for 100 positions: 12 ms. 84 scenarios over 20 positions: 15 ms.
+- Strategy MILP on 18 contracts (one expiry, ≤ 4 legs, ≤ 5 lots): 41 ms (minimum maximum loss) to 1.4 s (target delta). On 36 contracts over two expiries: 121 ms. All `OPTIMAL`.
+- Larger universes can reach the time limit (default 8 s, capped at the calculation timeout minus 1 s). A 68-contract, multi-expiry trial did. The result is then labelled `FEASIBLE`, never optimal.
+- Portfolio optimisation, 1,000 periods × 20 assets: 25–58 ms.
+- Monte Carlo, 10,000 paths: 22–37 ms.
+
+## 7. Distinct counts (brief 3.15, no inflation)
+
+One entry per mathematically distinct method that the engines expose. Parameter variants, applications of the same estimator, scaling (per lot, per position) and diagnostics printed inside a result are not counted.
+
+| Category | Count | Change in this package | What is counted |
+|---|---|---|---|
+| Technical indicators (both engines) | 202 | — | 4.1A.3A catalogue |
+| Candlestick patterns | 61 | — | 4.1A.1.3 |
+| Chart patterns | 24 | — | 4.1A.3A |
+| Statistical functions | 24 | +2 | ADF, KPSS, Engle-Granger, Johansen, OLS, WLS, Huber robust regression, ACF, PACF, Ljung-Box, ARIMA/SARIMA, ETS, STL, Markov switching, binary-segmentation change points, Diebold-Mariano, ARCH-LM, EWMA variance, GARCH(1,1), GJR-GARCH, EGARCH, realised volatility; **new:** Ledoit-Wolf covariance shrinkage, James-Stein expected-return shrinkage. Not counted: half-life, rolling OLS, market and factor models (OLS applications), the volatility regime (a percentile rule). |
+| Derivatives analytics | 22 | +4 | BSM and Black-76 prices, implied volatility, 14 Greeks (delta, gamma, theta, vega, rho, vanna, volga, charm, speed, zomma, color, veta; **new:** ultima, epsilon), volatility smile/surface, futures analytics, strategy payoff analysis; **new:** escrowed discrete dividends, full-revaluation scenario repricing. Not counted: per-lot/position/portfolio aggregation, the Taylor comparison. |
+| Risk functions | 6 | +3 | Historical, parametric normal and Cornish-Fisher VaR/ES; **new:** Monte Carlo VaR/ES with standard errors, simulated maximum-drawdown distribution, Euler risk contributions. Simulation methods (GBM, bootstrap, block bootstrap) are listed separately: **3, new**. |
+| Optimisation functions | 11 | +11 | Strategy: minimum maximum loss, minimum capital, maximum reward-to-risk, Greek target, minimum adverse volatility exposure, best scenario P&L. Portfolio: minimum variance, mean-variance, maximum Sharpe, risk parity, minimum expected shortfall. The TypeScript optimiser's new objectives implement the same definitions and are not counted twice. |
+
+## 8. Status by requirement
+
+| Register item | Status |
+|---|---|
+| GRK-001 (new) higher-order Greeks, dividends, positions, scenarios | VALIDATED (CI) → BLOCKED for deployment |
+| SOPT-001 (new) constrained strategy optimisation | VALIDATED (CI) → BLOCKED for deployment; margin unverified (DATA-006) |
+| POPT-001 (new) portfolio optimisation | VALIDATED (CI) → BLOCKED for deployment; user-facing use behind gates (Package 6) |
+| MC-001 (new) Monte Carlo | VALIDATED (CI) → BLOCKED for deployment; workspaces are QuantLab |
+| OPT-001, 4E-004, FV-001 | evidence added |
+
+## 9. Tests run (this branch)
+
+- `uv run pytest`: 584 passed.
+- `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
+- `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
+- `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.
+- `npm test`: 419 passed. `npx tsc --noEmit` and eslint: clean.
+
+## 10. Next
+
+Package 5 (4.1A.4A: routing, caching, performance) on request. Deployment and operational verification remain blocked by Package 1.

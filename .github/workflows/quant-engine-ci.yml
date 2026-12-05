@@ -58,6 +58,8 @@ jobs:
           uv run --frozen python -m validation.derivatives --summary --check
       - name: Statistics validation (statsmodels and arch vs independent reference implementations)
         run: uv run --frozen python -m validation.statistics --summary --check
+      - name: Greeks, optimisation and simulation validation (4.1A.3C; QuantLib, closed forms, scikit-learn, enumeration)
+        run: uv run --frozen python -m validation.quant --summary --check
       - name: TypeScript client types are generated from the current OpenAPI contract
         run: node ../../scripts/quant/gen-types.mjs --check
       - name: Contract test (typed TypeScript client and calculation router against the running engine)
@@ -70,7 +72,7 @@ jobs:
           QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/contract-test.ts || { cat /tmp/qe.log; exit 1; }
           QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/verify-engine.ts || { cat /tmp/qe.log; exit 1; }
       - name: Shared specification and validation summaries are committed and current
-        run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json app/derivatives/validation.json app/stats/validation.json
+        run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json app/derivatives/validation.json app/stats/validation.json app/strategy/validation.json
 
   container:
     name: quant-engine container

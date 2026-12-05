@@ -9,7 +9,7 @@ type Result = {
   searchSpace: { anchors: number; scales: number; expiries: string[] }; note: string;
   best: { anchor: number; scale: number; expiry: string; objectiveValue: number; evaluation: StrategyView }[];
 };
-const OBJECTIVES: [string, string][] = [["score", "Highest score"], ["rewardRisk", "Best reward : risk"], ["lowestMaxLoss", "Smallest maximum loss"], ["breakevenReach", "Breakevens best placed vs expected move"], ["credit", "Largest net credit"]];
+const OBJECTIVES: [string, string][] = [["score", "Highest score"], ["rewardRisk", "Best reward : risk"], ["lowestMaxLoss", "Smallest maximum loss"], ["breakevenReach", "Breakevens best placed vs expected move"], ["credit", "Largest net credit"], ["lowestCapital", "Least capital (debit or max loss)"], ["targetDelta", "Closest to a target delta"], ["targetVega", "Closest to a target vega (₹/vol pt)"], ["targetTheta", "Closest to a target theta (₹/day)"], ["lowestVegaExposure", "Least volatility exposure"]];
 const field = "mt-1 block rounded-md border border-line bg-ink px-2 py-1.5 text-sm text-white";
 
 /** Bounded search over strike shift, width and expiry for one strategy (every candidate validated). */
@@ -19,6 +19,10 @@ export function Optimizer({ u, strategies }: { u: string; strategies: { id: stri
   const [maxLoss, setMaxLoss] = useState("");
   const [minRR, setMinRR] = useState("");
   const [defined, setDefined] = useState(true);
+  const [target, setTarget] = useState("0");
+  const [maxSpread, setMaxSpread] = useState("");
+  const [minOi, setMinOi] = useState("");
+  const [maxCapital, setMaxCapital] = useState("");
   const [d, setD] = useState<Result | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +30,7 @@ export function Optimizer({ u, strategies }: { u: string; strategies: { id: stri
   const run = (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const q = new URLSearchParams({ u, strategy, objective, ...(maxLoss ? { maxLossPerLot: maxLoss } : {}), ...(minRR ? { minRR } : {}), ...(defined ? { definedRiskOnly: "1" } : {}) });
+    const q = new URLSearchParams({ u, strategy, objective, ...(maxLoss ? { maxLossPerLot: maxLoss } : {}), ...(minRR ? { minRR } : {}), ...(defined ? { definedRiskOnly: "1" } : {}), ...(objective.startsWith("target") ? { target } : {}), ...(maxSpread ? { maxSpreadPct: maxSpread } : {}), ...(minOi ? { minOi } : {}), ...(maxCapital ? { maxCapital } : {}) });
     fetch(`/api/intelligence/strategy/optimize?${q}`).then(async (r) => {
       const j = await r.json();
       if (!r.ok) { setErr(j.error ?? "Optimisation failed"); setD(null); } else { setErr(null); setD(j); setOpen(null); }
@@ -40,6 +44,10 @@ export function Optimizer({ u, strategies }: { u: string; strategies: { id: stri
         <label>Objective<select value={objective} onChange={(e) => setObjective(e.target.value)} className={field}>{OBJECTIVES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label>Max loss per lot (₹)<input type="number" min={0} value={maxLoss} onChange={(e) => setMaxLoss(e.target.value)} placeholder="any" className={`${field} w-28`} /></label>
         <label>Min reward : risk<input type="number" min={0} step="0.1" value={minRR} onChange={(e) => setMinRR(e.target.value)} placeholder="any" className={`${field} w-24`} /></label>
+        {objective.startsWith("target") && <label>Target (per lot)<input type="number" step="any" value={target} onChange={(e) => setTarget(e.target.value)} className={`${field} w-24`} /></label>}
+        <label>Max bid-ask spread %<input type="number" min={0} step="0.1" value={maxSpread} onChange={(e) => setMaxSpread(e.target.value)} placeholder="any" className={`${field} w-24`} /></label>
+        <label>Min open interest<input type="number" min={0} value={minOi} onChange={(e) => setMinOi(e.target.value)} placeholder="any" className={`${field} w-24`} /></label>
+        <label>Max capital per lot (₹)<input type="number" min={0} value={maxCapital} onChange={(e) => setMaxCapital(e.target.value)} placeholder="any" title="Larger of debit + costs and maximum loss; exchange margin is not computed" className={`${field} w-28`} /></label>
         <label className="flex items-center gap-1 pb-2"><input type="checkbox" checked={defined} onChange={(e) => setDefined(e.target.checked)} />Defined risk only</label>
         <button disabled={busy} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50">{busy ? "Searching…" : "Optimise"}</button>
       </form>

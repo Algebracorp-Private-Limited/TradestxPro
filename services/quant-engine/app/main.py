@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
+from .api.quant import router as quant_router
 from .api.stats import router as stats_router
 from .api.v1 import router
 from .core.config import Settings, load_settings
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(stats_router)
+    app.include_router(quant_router)
     return app
 
 
