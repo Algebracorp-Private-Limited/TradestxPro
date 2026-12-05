@@ -394,3 +394,20 @@ def test_cumulative_return_interval_compounds() -> None:
     f = volatility._forecast(res, 2, 0.05, 252)
     assert f["cumulativeReturnUpperPct"] == pytest.approx([10.0, 21.0])
     assert f["cumulativeReturnLowerPct"] == pytest.approx([10.0, 21.0])
+
+
+def test_johansen_rejects_underdetermined_lag_design() -> None:
+    rng = np.random.default_rng(7)
+    walks = {f"s{i}": rng.normal(0, 1, 60).cumsum().tolist() for i in range(6)}
+    with pytest.raises(ValueError, match="degrees of freedom"):
+        stationarity.johansen(walks, 0, 12)
+
+
+def test_const_is_reserved_for_the_intercept(client: TestClient) -> None:
+    rng = np.random.default_rng(8)
+    x = rng.normal(0, 0.01, 300)
+    y = 0.001 + 2 * x + rng.normal(0, 0.001, 300)
+    with pytest.raises(ValueError, match="reserved"):
+        regression.factor_model(y.tolist(), {"const": x.tolist()})
+    r = client.post("/v1/stats/factor-model", json={"asset": y.tolist(), "factors": {"const": x.tolist()}}, headers=AUTH)
+    assert r.status_code == 422

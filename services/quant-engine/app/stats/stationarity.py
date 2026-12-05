@@ -175,8 +175,16 @@ def johansen(values: dict[str, list[float | None]], det_order: int = 0, k_ar_dif
     if len(lengths) != 1:
         raise ValueError("all series must have the same length")
     data = np.column_stack(list(cols.values()))
-    r, warns = run_with_warnings(lambda: coint_johansen(data, det_order, k_ar_diff))
     m = data.shape[1]
+    effective = data.shape[0] - k_ar_diff - 1
+    dof = effective - m * k_ar_diff - (det_order + 1)
+    if dof < 3 * m:
+        raise ValueError(
+            f"too few observations for {m} series with {k_ar_diff} lagged differences: {effective} effective observations leave "
+            f"{dof} residual degrees of freedom, and at least {3 * m} are needed to estimate the residual covariances. "
+            "Use fewer lagged differences or fewer series, or a longer sample."
+        )
+    r, warns = run_with_warnings(lambda: coint_johansen(data, det_order, k_ar_diff))
     eig, evec = np.real(r.eig), np.real(r.evec)  # real for a valid VECM; LAPACK may return a zero imaginary part
     trace_rank = next((i for i in range(m) if r.lr1[i] < r.cvt[i, 1]), m)
     maxeig_rank = next((i for i in range(m) if r.lr2[i] < r.cvm[i, 1]), m)

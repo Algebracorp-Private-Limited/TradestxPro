@@ -42,6 +42,8 @@ def _aligned(y: list[float | None], x: dict[str, list[float | None]], weights: l
 
 
 def _design(xv: np.ndarray, names: list[str], constant: bool) -> tuple[np.ndarray, list[str]]:
+    if "const" in names:
+        raise ValueError("'const' is reserved for the intercept; rename that regressor")
     if constant:
         return np.column_stack([np.ones(len(xv)), xv]), ["const", *names]
     return xv, names

@@ -23,6 +23,8 @@ def _named(v: dict[str, Values], lo: int, hi: int, what: str) -> dict[str, Value
     for k, s in v.items():
         if not k or len(k) > 40:
             raise ValueError("series names must be 1–40 characters")
+        if k == "const":
+            raise ValueError("'const' is reserved for the intercept; rename that series")
         if len(s) > MAX_POINTS:
             raise ValueError(f"series '{k}' exceeds {MAX_POINTS} points")
     return v
