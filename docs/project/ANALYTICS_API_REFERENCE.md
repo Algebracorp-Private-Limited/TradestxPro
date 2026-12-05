@@ -84,7 +84,7 @@ Built on statsmodels 0.15 and arch 9.0 (see `MILESTONE_4_1A_3B_REPORT.md`). Prov
 | `POST /v1/volatility/realized` | Rolling close-to-close realised volatility (sample standard deviation, the `hv` indicator's estimator) for up to 6 windows. |
 | `POST /v1/volatility/regime` | Deterministic volatility regime: level (low / normal / high / extreme, from the current 20-period realised volatility's percentile in its trailing `lookback`) and direction (expansion / contraction / stable, from the 10/60 ratio), with thresholds and evidence. |
 | `POST /v1/regime/statistical` | Statistical evidence for the regime engine. It combines four things. First, a 2- or 3-state Markov-switching model of the latest 2,000 returns: states ordered by volatility, filtered probabilities only, transition matrix and expected durations. Second, change points. Third, the GARCH next-period volatility relative to its long-run level. Fourth, the volatility regime. Records `modelVersion`, `asOf`, `inputDataVersion` and `missingInputs`. No future observations are used for the latest state. |
-| `POST /v1/regime/change-points` | Binary segmentation for changes in the mean and variance of returns, penalty 3·ln(n). Reports the start of each segment and the index from which the change was detectable. |
+| `POST /v1/regime/change-points` | Binary segmentation for changes in the mean and variance of returns, penalty 3·ln(n). Reports the start of each segment and `detectableFrom`: the first observation at which the same detector, run on the data up to that observation only, finds the change (conservatively the last observation if that search exceeds its budget, with `detectionConfirmed: false`). |
 
 ## 3. Examples
 

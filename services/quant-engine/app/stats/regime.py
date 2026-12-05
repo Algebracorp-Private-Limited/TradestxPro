@@ -24,6 +24,7 @@ SEED = 20261205
 MS_MAX = 2000  # the most recent returns used by Markov switching (3 states on 2000 returns: ~5 s)
 CP_MIN_SEGMENT = 20
 CP_MAX = 5
+CP_PREFIX_BUDGET = 25_000_000  # observations re-scanned (summed over prefix runs) to find when each change became detectable; about 1.5 s
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -124,25 +125,25 @@ def _segment_cost(cs: np.ndarray, cs2: np.ndarray, a: int, b: int) -> float:
 
 def best_split(x: np.ndarray, a: int, b: int, min_seg: int = CP_MIN_SEGMENT) -> tuple[int | None, float]:
     """The single split of x[a:b] that most reduces the Gaussian mean-and-variance cost."""
-    cs = np.concatenate([[0.0], np.cumsum(x)])
-    cs2 = np.concatenate([[0.0], np.cumsum(x * x)])
-    whole = _segment_cost(cs, cs2, a, b)
-    best_k, best_gain = None, 0.0
-    for k in range(a + min_seg, b - min_seg + 1):
-        gain = whole - _segment_cost(cs, cs2, a, k) - _segment_cost(cs, cs2, k, b)
-        if gain > best_gain:
-            best_k, best_gain = k, gain
-    return best_k, best_gain
+    if b - a < 2 * min_seg:
+        return None, 0.0
+    cs = np.concatenate([[0.0], np.cumsum(x[a:b])])
+    cs2 = np.concatenate([[0.0], np.cumsum(x[a:b] * x[a:b])])
+    m = b - a
+    whole = _segment_cost(cs, cs2, 0, m)
+    k = np.arange(min_seg, m - min_seg + 1)
+    left_var = np.maximum(cs2[k] / k - (cs[k] / k) ** 2, 1e-12)
+    rn = m - k
+    right_var = np.maximum((cs2[m] - cs2[k]) / rn - ((cs[m] - cs[k]) / rn) ** 2, 1e-12)
+    gain = whole - k * np.log(left_var) - rn * np.log(right_var)
+    i = int(np.argmax(gain))  # first maximum, as a left-to-right scan with a strict comparison would give
+    if not gain[i] > 0:
+        return None, 0.0
+    return a + int(k[i]), float(gain[i])
 
 
-def change_points(values: list[float | None], max_points: int = CP_MAX, min_segment: int = CP_MIN_SEGMENT, periods_per_year: float = 252.0) -> dict[str, Any]:
-    """Binary segmentation for changes in the mean and variance of returns, with a BIC-style penalty of
-    3·ln(n) per change (location plus two parameters). Each change is reported with the observation index where
-    the new segment starts and the index from which it was detectable."""
-    r = returns_series(values, 2 * min_segment)
-    if not 1 <= max_points <= 10 or not 10 <= min_segment <= 250:
-        raise ValueError("maxPoints must be 1–10 and minSegment 10–250")
-    x = r * 100
+def _segment(x: np.ndarray, max_points: int, min_segment: int) -> list[int]:
+    """Binary segmentation of x with penalty 3·ln(len(x)); the change points in the order they were found."""
     n = len(x)
     penalty = 3 * math.log(n)
     segments = [(0, n)]
@@ -157,6 +158,37 @@ def change_points(values: list[float | None], max_points: int = CP_MAX, min_segm
         points.append(k)
         segments.remove((a, b))
         segments += [(a, k), (k, b)]
+    return points
+
+
+def _first_detection(x: np.ndarray, k: int, max_points: int, min_segment: int, budget: list[int]) -> int | None:
+    """The first observation t at which the detector, run on x[0..t] only, reports a change within
+    minSegment/2 of k. None when the search budget runs out first."""
+    tol = max(1, min_segment // 2)
+    for t in range(k + min_segment - 1, len(x)):
+        if budget[0] < t + 1:
+            return None
+        budget[0] -= t + 1
+        if any(abs(j - k) <= tol for j in _segment(x[: t + 1], max_points, min_segment)):
+            return t
+    return None
+
+
+def change_points(values: list[float | None], max_points: int = CP_MAX, min_segment: int = CP_MIN_SEGMENT, periods_per_year: float = 252.0) -> dict[str, Any]:
+    """Binary segmentation for changes in the mean and variance of returns, with a BIC-style penalty of
+    3·ln(n) per change (location plus two parameters). Each change is reported with the observation index where
+    the new segment starts and the first observation at which the same detector, run on the data up to that
+    observation only, finds it."""
+    r = returns_series(values, 2 * min_segment)
+    if not 1 <= max_points <= 10 or not 10 <= min_segment <= 250:
+        raise ValueError("maxPoints must be 1–10 and minSegment 10–250")
+    x = r * 100
+    n = len(x)
+    penalty = 3 * math.log(n)
+    found = _segment(x, max_points, min_segment)
+    budget = [CP_PREFIX_BUDGET]
+    detection: dict[int, int | None] = {k: _first_detection(x, k, max_points, min_segment, budget) for k in sorted(found)}
+    points = list(found)
     points.sort()
     bounds = [0, *points, n]
     ann = math.sqrt(periods_per_year)
@@ -176,12 +208,21 @@ def change_points(values: list[float | None], max_points: int = CP_MAX, min_segm
         "observations": n,
         "penalty": fnum(penalty),
         "minSegment": min_segment,
-        "changePoints": [{"index": k, "detectableFrom": min(n - 1, k + min_segment - 1)} for k in points],
+        "changePoints": [
+            {
+                "index": k,
+                "detectableFrom": detection[k] if detection[k] is not None else n - 1,
+                "detectionConfirmed": detection[k] is not None,
+            }
+            for k in points
+        ],
         "segments": segs,
         "periodsSinceLastChange": (n - last) if last is not None else None,
         "currentSegment": segs[-1],
         "lookAhead": (
-            "A change at index k needs at least minSegment observations after it to be found, so it is only knowable from detectableFrom; segment boundaries use the whole sample and are not real-time signals."
+            "detectableFrom is the first observation at which the same detector, run on the data up to and including that observation only, reports a change within minSegment/2 of the index. "
+            "When that search exceeds its budget the last observation is reported instead (detectionConfirmed false), which is conservative. "
+            "Segment boundaries use the whole sample and are not real-time signals."
         ),
         "limitations": "Assumes independent Gaussian segments; volatility clustering inside a segment can produce spurious changes.",
     }

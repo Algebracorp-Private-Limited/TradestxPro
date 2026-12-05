@@ -63,7 +63,12 @@ Not added:
 
 **Defect found and fixed during validation.** The first out-of-sample volatility comparison used `arch`'s `fix()`. That rebuilds the starting value of the variance recursion from residuals around the whole-sample mean, holdout included, so forecasts moved (by up to 3e-3) when later data changed. This is a look-ahead. The engine now runs the fitted recursion itself, with a training-window starting value and no sample-wide clipping bounds; the check above proves the forecasts no longer change. Two other differences were conventions, not defects: statsmodels scales robust regression by the MAD about zero, and arch starts GARCH recursions from residuals at the sample mean. Both are documented in the report.
 
-**Tests with known answers.** `tests/test_stats.py` has 29 tests, including the API routes, authentication, 400/422 responses and the cost guards. `tests/intelligence-core.test.ts` has three regime tests: the existing behaviour, the new fields and a no-look-ahead test. The contract test calls six statistics endpoints through the typed client against a running engine, and the engine verification adds three checks (25/25 pass locally).
+**Defects found in code review and fixed.**
+- ARIMA drift: with one difference, the engine passed SARIMAX `trend="t"`, which SARIMAX applies to the differenced equation, so the "drift" became a quadratic trend in the levels (a (0,1,0) fit to a line rising 0.5 per step forecast 207.2 instead of 204.5 ten steps ahead). It now uses a constant in the differenced equation, reported as the `drift` parameter; a test checks the forecast is linear with the right slope.
+- PACF band: it was fixed at 95% whatever `alpha` was requested. It now follows `alpha`, and a test checks z(1−α/2)/√n at 5% and 1%.
+- Change-point detection date: `detectableFrom` was `index + minSegment − 1`, a lower bound that could predate any real detection (look-ahead for historical users). It is now the first observation at which the same detector, run on data up to that observation only, finds the change. If that search exceeds its budget (about 1.5 s of work), the last observation is reported with `detectionConfirmed: false`. A test checks the change is found on the prefix ending at `detectableFrom` and not one observation earlier.
+
+**Tests with known answers.** `tests/test_stats.py` has 32 tests, including the API routes, authentication, 400/422 responses and the cost guards. `tests/intelligence-core.test.ts` has three regime tests: the existing behaviour, the new fields and a no-look-ahead test. The contract test calls six statistics endpoints through the typed client against a running engine, and the engine verification adds three checks (25/25 pass locally).
 
 **Honest outcomes on test data.** On i.i.d. returns, every model's holdout comparison concludes that "no model is significantly better than the simple baselines". On GARCH data, GARCH beat every baseline on QLIKE, but not significantly against EWMA (Diebold-Mariano p ≥ 0.05), and the result says exactly that. The engine never calls a complex model superior without a significant measured loss improvement.
 
@@ -117,7 +122,7 @@ Not added:
 
 ## 7. Tests run (this branch)
 
-- `uv run pytest`: 521 passed.
+- `uv run pytest`: 524 passed.
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict): clean.
 - `python -m validation.statistics --summary --check`: 19/19.
 - `python -m validation.report`: regenerated.

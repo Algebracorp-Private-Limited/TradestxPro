@@ -150,6 +150,26 @@ def test_arima_selects_on_training_data_and_beats_naive_on_ar1() -> None:
     assert r["outOfSample"]["model"]["rmse"] <= r["outOfSample"]["baselines"]["naive"]["rmse"] * 1.05
 
 
+def test_arima_drift_is_linear_in_levels() -> None:
+    y = 100 + 0.5 * np.arange(200) + np.random.default_rng(3).normal(0, 0.01, 200).cumsum()
+    r = timeseries.arima(y.tolist(), order=(0, 1, 0), horizon=10)
+    assert r["specification"]["trend"] == "drift"
+    assert [p["name"] for p in r["parameters"]] == ["drift", "sigma2"]
+    assert abs(r["parameters"][0]["estimate"] - 0.5) < 0.01
+    fc = np.array(r["forecast"]["mean"])
+    assert np.allclose(np.diff(fc), fc[1] - fc[0], atol=1e-9)  # linear, not quadratic
+    assert abs(fc[-1] - (y[-1] + 10 * 0.5)) < 0.1
+
+
+def test_pacf_band_follows_alpha() -> None:
+    x = np.random.default_rng(4).normal(0, 1, 400)
+    from scipy.stats import norm
+
+    for a in (0.05, 0.01):
+        band = timeseries.autocorrelation(x.tolist(), 10, a)["pacfBand"]
+        assert abs(band - norm.ppf(1 - a / 2) / np.sqrt(400)) < 1e-9
+
+
 def test_arima_on_random_walk_differences_and_does_not_claim_an_edge() -> None:
     rw = np.cumsum(np.random.default_rng(23).normal(size=500)) + 100
     r = timeseries.arima(rw.tolist(), holdout=50)
@@ -249,6 +269,20 @@ def test_change_points_found_where_they_are_and_not_in_noise() -> None:
     idx = [c["index"] for c in cp["changePoints"]]
     assert any(abs(k - 400) <= 15 for k in idx) and any(abs(k - 550) <= 15 for k in idx)
     assert regime.change_points(rng.normal(0, 0.01, 600).tolist())["changePoints"] == []
+
+
+def test_change_point_detection_date_comes_from_prefix_runs() -> None:
+    rng = np.random.default_rng(0)
+    r = np.concatenate([rng.normal(0, 0.01, 200), rng.normal(0.006, 0.01, 200)])
+    cp = regime.change_points(r.tolist())
+    assert cp["changePoints"], "the shift should be found on the full sample"
+    for c in cp["changePoints"]:
+        t = c["detectableFrom"]
+        assert c["detectionConfirmed"]
+        assert t >= c["index"] + cp["minSegment"] - 1
+        near = lambda pts, k=c["index"]: any(abs(j - k) <= cp["minSegment"] // 2 for j in pts)  # noqa: E731
+        assert near(regime._segment(r[: t + 1] * 100, 5, cp["minSegment"]))
+        assert not near(regime._segment(r[:t] * 100, 5, cp["minSegment"]))
 
 
 def test_best_split_matches_brute_force() -> None:

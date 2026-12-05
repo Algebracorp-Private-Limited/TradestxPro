@@ -57,6 +57,7 @@ def autocorrelation(values: list[float | None], nlags: int = 20, alpha: float = 
         raise ValueError("too few observations for any lag")
     a, aci = acf(x, nlags=nlags, alpha=alpha, fft=True, result_object=False)
     p, pci = pacf(x, nlags=nlags, alpha=alpha, method="ywadjusted")
+    pacf_band = float(np.abs(pci[1:, 1] - p[1:]).max())  # z(1 − α/2)/√n at the requested level
     band = float(np.abs(aci[1:, 1] - a[1:]).max()) if nlags else math.nan
     significant = [k for k in range(1, nlags + 1) if aci[k, 0] > 0 or aci[k, 1] < 0]
     return {
@@ -66,10 +67,10 @@ def autocorrelation(values: list[float | None], nlags: int = 20, alpha: float = 
         "acfConfidence": [[fnum(lo - v), fnum(hi - v)] for v, (lo, hi) in zip(a, aci, strict=True)],
         "acfBandNote": "Bartlett bands: the half-width grows with lag because earlier autocorrelations add variance.",
         "pacf": flist(p),
-        "pacfBand": fnum(1.96 / math.sqrt(len(x))),
+        "pacfBand": fnum(pacf_band),
         "significantAcfLags": significant,
         "ljungBox": ljung_box(x - x.mean(), sorted({5, 10, 20, nlags})),
-        "multipleTesting": f"{nlags} lags are shown; at 5% about {max(1, round(0.05 * nlags))} may fall outside the band by chance. Rely on the Ljung-Box joint test.",
+        "multipleTesting": f"{nlags} lags are shown; at {alpha:.0%} about {max(1, round(alpha * nlags))} may fall outside the band by chance. Rely on the Ljung-Box joint test.",
         "maxBandHalfWidth": fnum(band),
     }
 
@@ -133,14 +134,18 @@ def _choose_d(x: np.ndarray) -> tuple[int, list[str]]:
 def _sarimax(x: np.ndarray, order: tuple[int, int, int], seasonal: tuple[int, int, int, int] | None, trend: str) -> Any:
     from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-    return SARIMAX(x, order=order, seasonal_order=seasonal or (0, 0, 0, 0), trend=trend).fit(disp=False)
+    # SARIMAX applies the trend polynomial to the differenced equation, so a constant there is a linear drift in the
+    # levels after one difference ("t" would be a quadratic one).
+    return SARIMAX(x, order=order, seasonal_order=seasonal or (0, 0, 0, 0), trend="n" if trend == "none" else "c").fit(disp=False)
 
 
 def _trend_for(d: int, seasonal: tuple[int, int, int, int] | None, drift: bool) -> str:
+    """'constant' (no differencing), 'drift' (one difference in total: a constant in the differenced equation,
+    i.e. a linear trend in the levels) or 'none'."""
     total = d + (seasonal[1] if seasonal else 0)
     if total == 0:
-        return "c"
-    return "t" if drift and total == 1 else "n"
+        return "constant"
+    return "drift" if drift and total == 1 else "none"
 
 
 def _select(x: np.ndarray, d: int | None, max_order: int, seasonal: tuple[int, int, int, int] | None, drift: bool) -> dict[str, Any]:
@@ -215,7 +220,7 @@ def arima(
         "specification": {
             "order": list(spec),
             "seasonalOrder": list(seasonal) if seasonal else None,
-            "trend": {"c": "constant", "t": "drift", "n": "none"}[trend],
+            "trend": trend,
         },
         "selection": selection,
     }
@@ -229,7 +234,7 @@ def arima(
     ci = np.asarray(pred.conf_int(alpha=alpha))
     resid = np.asarray(res.resid, dtype=float)[max(spec[1], 1) + (seasonal[1] * seasonal[3] if seasonal else 0) :]
     dof = spec[0] + spec[2] + ((seasonal[0] + seasonal[2]) if seasonal else 0)
-    names = list(res.model.param_names)
+    names = ["drift" if n == "intercept" and trend == "drift" else n for n in res.model.param_names]
     out.update(
         {
             "parameters": [{"name": n, "estimate": fnum(v), "stdError": fnum(se), "pValue": fnum(p)} for n, v, se, p in zip(names, res.params, res.bse, res.pvalues, strict=True)],
