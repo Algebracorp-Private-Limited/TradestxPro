@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
+from scipy import sparse
 from scipy.optimize import Bounds, LinearConstraint, linprog, minimize
 
 from ..derivatives.risk import var_es
@@ -240,10 +241,12 @@ def optimize(spec: PortfolioSpec) -> dict[str, Any]:
         c[nz] = 1.0
         c[nz + 1 :] = 1.0 / (a * t)
         c[:nz] += np.concatenate([np.zeros(n), cost, cost]) / spec.periods if use_split else 0.0  # costs as a periodic drag
-        a_ub = np.zeros((t, nv))
-        a_ub[:, :n] = -x
-        a_ub[:, nz] = -1.0
-        a_ub[np.arange(t), nz + 1 + np.arange(t)] = -1.0
+        # Sparse: one slack per period, so a dense matrix would be T × T (3.2 GB at T = 20,000).
+        blocks = [sparse.csr_matrix(-x)]
+        if nz > n:
+            blocks.append(sparse.csr_matrix((t, nz - n)))
+        blocks += [sparse.csr_matrix(-np.ones((t, 1))), -sparse.identity(t, format="csr")]
+        a_ub = sparse.hstack(blocks, format="csr")
         b_ub = np.zeros(t)
         a_eq_rows, b_eq, a_lin_ub, b_lin_ub = [], [], [], []
         for row, a_, b_ in zip(rows, rlo, rhi, strict=True):
@@ -259,7 +262,8 @@ def optimize(spec: PortfolioSpec) -> dict[str, Any]:
                     a_lin_ub.append(-full)
                     b_lin_ub.append(-a_)
         bounds = list(zip(blo, bhi, strict=True)) + [(None, None)] + [(0, None)] * t
-        lp = linprog(c, A_ub=np.vstack([a_ub, *a_lin_ub]) if a_lin_ub else a_ub, b_ub=np.concatenate([b_ub, b_lin_ub]), A_eq=np.vstack(a_eq_rows), b_eq=np.array(b_eq), bounds=bounds, method="highs")
+        a_ub_all = sparse.vstack([a_ub, sparse.csr_matrix(np.vstack(a_lin_ub))], format="csr") if a_lin_ub else a_ub
+        lp = linprog(c, A_ub=a_ub_all, b_ub=np.concatenate([b_ub, b_lin_ub]), A_eq=sparse.csr_matrix(np.vstack(a_eq_rows)), b_eq=np.array(b_eq), bounds=bounds, method="highs")
         if lp.status != 0:
             return {"status": "INFEASIBLE" if lp.status == 2 else "NOT SOLVED", "message": lp.message}
         z = lp.x[:nz]

@@ -202,6 +202,20 @@ def test_optimizer_constraints_exclusions_and_infeasible() -> None:
         sopt(Spec(24000, 75, cs, "targetVega"))
 
 
+def test_optimizer_never_hides_unlimited_upside_loss() -> None:
+    """Review finding: with definedRisk off, a naked short call passed maxLoss 0 using the finite grid's worst P&L."""
+    call = [Contract("C100", "CE", 100.0, 7, 4.0, 5.0, 0.2, 1e6)]
+    bear = [Scenario(-10.0)]
+    r = sopt(Spec(100, 1, call, "maxScenario", defined_risk=False, max_loss=0.0, scenarios=bear))
+    assert not any(leg["side"] == "SELL" for leg in r.get("legs", []))  # a loss limit excludes unlimited-loss positions
+    r = sopt(Spec(100, 1, call, "minCapital", defined_risk=False, min_legs=1))
+    assert not any(leg["side"] == "SELL" for leg in r.get("legs", []))
+    # Without loss or capital limits it is allowed, and reported as unlimited loss (no maxLoss, capital or ratio).
+    r = sopt(Spec(100, 1, call, "maxScenario", defined_risk=False, scenarios=bear))
+    assert r["legs"][0]["side"] == "SELL"
+    assert r["unlimitedLoss"] is True and r["maxLoss"] is None and r["capital"]["total"] is None and r["rewardRisk"] is None
+
+
 # --- 3.10 portfolio optimisation -----------------------------------------------------------------------------
 
 
@@ -328,6 +342,29 @@ def test_bootstrap_gaps_and_strategy_repricing() -> None:
     assert r["pnl"]["p99"] < 0 and r["probabilityOfProfit"] == 0
 
 
+def test_strategy_simulation_spans_the_horizon_and_settles_at_expiry() -> None:
+    """Review findings: the path must span horizonDays, and legs expiring earlier settle at their own expiry."""
+    r = strategy(SimSpec("gbm", paths=20000, steps=21, mu=[0.0], sigma=[0.2], seed=8), 100, [SimLeg("FUT", 1, 100.0)], 7)
+    assert r["dt"] == pytest.approx(7 / 365 / 21)
+    sd = r["underlyingAtHorizon"]["sd"]
+    assert sd == pytest.approx(100 * 0.2 * math.sqrt(7 / 365), rel=0.05)  # one week of variation, not 21 trading days
+    # Deterministic 10% growth: a one-day ATM call settles at S(1 day) − K ≈ 0.0274, not at the one-year price.
+    r = strategy(SimSpec("gbm", paths=100, steps=365, mu=[0.1], sigma=[0.0], seed=1), 100, [SimLeg("CE", 1, 0.0, 100, 1, 0.2)], 365)
+    assert r["pnl"]["mean"] == pytest.approx(100 * math.expm1(0.1 / 365), rel=1e-9)
+    h = np.random.default_rng(0).normal(0, 0.01, size=(300, 1)).tolist()
+    with pytest.raises(ValueError, match="steps"):
+        strategy(SimSpec("bootstrap", paths=100, steps=21, history=h), 100, [SimLeg("FUT", 1, 100.0)], 7)
+    ok = strategy(SimSpec("bootstrap", paths=100, steps=5, history=h), 100, [SimLeg("FUT", 1, 100.0)], 7)
+    assert ok["horizonDays"] == 7
+
+
+def test_min_expected_shortfall_handles_long_histories() -> None:
+    """Review finding: the LP had one dense T × T block; at the 20,000-row limit it must stay sparse."""
+    x = np.random.default_rng(3).normal(0.0004, 0.01, size=(20000, 3))
+    r = popt(PortfolioSpec(x.tolist(), "minExpectedShortfall"))
+    assert r["status"] == "OPTIMAL" and sum(r["weights"].values()) == pytest.approx(1)
+
+
 # --- API -----------------------------------------------------------------------------------------------------
 
 
@@ -364,3 +401,12 @@ def test_quant_routes(client: TestClient) -> None:
     assert client.post("/v1/strategy/optimize", json={"spot": 1, "lotSize": 1, "contracts": [{"id": "a", "right": "CE", "strike": 1, "days": 1}], "objective": "targetDelta"}, headers=AUTH).status_code == 400
     assert client.post("/v1/portfolio/optimize", json={"returns": [[0.01, 0.02]]}, headers=AUTH).status_code == 400
     assert client.post("/v1/simulation/portfolio", json={"weights": [1.0], "paths": 1000}, headers=AUTH).status_code == 400  # gbm without sigma
+
+
+def test_simulation_strategy_route_aligns_the_horizon(client: TestClient) -> None:
+    leg = [{"kind": "FUT", "qty": 1, "entry": 100}]
+    bad = client.post("/v1/simulation/strategy", json={"spot": 100, "sigma": [0.2], "paths": 1000, "horizonDays": 7, "dt": 1 / 252, "legs": leg}, headers=AUTH)
+    assert bad.status_code == 400 and "dt" in bad.json()["error"]["message"]
+    hist = [[v] for v in np.random.default_rng(1).normal(0, 0.01, 200).tolist()]
+    ok = client.post("/v1/simulation/strategy", json={"method": "bootstrap", "history": hist, "spot": 100, "paths": 1000, "horizonDays": 7, "legs": leg}, headers=AUTH)
+    assert ok.status_code == 200 and ok.json()["result"]["steps"] == 5  # derived: 7 calendar days ≈ 5 trading periods

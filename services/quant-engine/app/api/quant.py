@@ -171,8 +171,13 @@ async def simulation_portfolio(body: s.SimulatePortfolioRequest, request: Reques
 @router.post("/simulation/strategy", tags=["simulation"], dependencies=AUTH)
 async def simulation_strategy(body: s.SimulateStrategyRequest, request: Request) -> dict[str, Any]:
     """SIMULATED P&L distribution of an option strategy at a horizon, with IV and rate scenarios."""
-    from ..simulation.montecarlo import SimLeg, strategy
+    from ..simulation.montecarlo import SimLeg, horizon_steps, strategy
 
+    if body.method == "gbm":
+        if "dt" in body.model_fields_set and abs(body.dt * body.steps * 365 - body.horizonDays) > 1e-6 * max(1.0, body.horizonDays):
+            raise BadRequest("dt × steps must span horizonDays (dt = horizonDays / 365 / steps); omit dt to derive it")
+    elif "steps" not in body.model_fields_set:
+        body = body.model_copy(update={"steps": horizon_steps(body.horizonDays)})
     legs = [SimLeg(lg.kind, lg.qty, lg.entry, lg.strike, lg.days, lg.sigma) for lg in body.legs]
     for lg in legs:
         if lg.kind != "FUT" and lg.strike <= 0:

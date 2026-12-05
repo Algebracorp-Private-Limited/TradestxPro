@@ -23,7 +23,7 @@ standard error of the tail mean), and maximum drawdown along each path.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -199,6 +199,11 @@ class SimLeg:
     sigma: float = 0.0  # implied volatility used to reprice the leg at the horizon
 
 
+def horizon_steps(horizon_days: float) -> int:
+    """Trading periods in a calendar-day horizon (≈ calendar days × 252/365), at least 1."""
+    return max(1, round(horizon_days * 252 / 365))
+
+
 def strategy(
     spec: SimSpec, spot: float, legs: list[SimLeg], horizon_days: float, r: float = 0.065, q: float = 0.0, rate_shift: float = 0.0, iv_shift: float = 0.0, confidence: list[float] | None = None
 ) -> dict[str, Any]:
@@ -208,10 +213,22 @@ def strategy(
         raise ValueError("a positive spot and at least one leg are required")
     if horizon_days <= 0:
         raise ValueError("horizon days must be positive")
+    # The simulated path must span exactly the valuation horizon.
+    if spec.method == "gbm":
+        spec = replace(spec, dt=horizon_days / 365.0 / spec.steps)  # calendar time, as the BSM repricing uses
+    elif spec.steps != horizon_steps(horizon_days):
+        raise ValueError(f"bootstrap steps are historical trading periods: a {horizon_days:g}-day horizon needs steps = {horizon_steps(horizon_days)} (calendar days × 252/365)")
     lr = simulate_log_returns(spec)
     if lr.shape[2] != 1:
         raise ValueError("strategy simulation takes one underlying")
-    st = spot * np.exp(lr[:, :, 0].sum(axis=1))
+    cum = np.cumsum(lr[:, :, 0], axis=1)
+    st = spot * np.exp(cum[:, -1])
+
+    def price_at_day(day: float) -> np.ndarray:
+        """Simulated underlying on the step nearest the given calendar day (0 = today)."""
+        k = min(max(round(day / horizon_days * spec.steps), 0), spec.steps)
+        return np.full(len(st), spot) if k == 0 else spot * np.exp(cum[:, k - 1])
+
     rr = r + rate_shift
     pnl = np.zeros(len(st))
     for lg in legs:
@@ -220,7 +237,9 @@ def strategy(
             continue
         rem = (lg.days - horizon_days) / 365.0
         if rem <= 0:
-            v = np.maximum(st - lg.strike, 0.0) if lg.kind == "CE" else np.maximum(lg.strike - st, 0.0)
+            # Settled at its own expiry on each path; the proceeds are carried to the horizon without interest.
+            se = price_at_day(lg.days)
+            v = np.maximum(se - lg.strike, 0.0) if lg.kind == "CE" else np.maximum(lg.strike - se, 0.0)
         else:
             sig = max(lg.sigma + iv_shift, 0.0)
             # Price on a sorted grid and interpolate (BSM is smooth in S): exact at the grid points.
@@ -232,6 +251,7 @@ def strategy(
     return {
         **_meta(spec),
         "horizonDays": horizon_days,
+        "dt": spec.dt if spec.method == "gbm" else None,
         "underlyingAtHorizon": _summary(st),
         "pnl": _summary(pnl),
         "probabilityOfProfit": float(np.mean(pnl > 0)),
@@ -240,6 +260,9 @@ def strategy(
         "scenario": {"ivShift": iv_shift, "rateShift": rate_shift},
         "units": "₹ for the stated quantities (units of the underlying); VaR/ES losses positive",
         "assumptions": (
-            "Legs not expired by the horizon are repriced with Black-Scholes-Merton at their implied volatility (+ shift); the simulated drift is the caller's (real-world) assumption, not the risk-neutral rate."
+            "Legs not expired by the horizon are repriced with Black-Scholes-Merton at their implied volatility (+ shift); "
+            "legs expiring earlier settle at intrinsic value on the simulated step nearest their expiry, carried to the horizon without interest. "
+            "The path spans the horizon: gbm steps of horizonDays/365/steps years (calendar time); bootstrap steps are trading periods (calendar days × 252/365). "
+            "The simulated drift is the caller's (real-world) assumption, not the risk-neutral rate."
         ),
     }

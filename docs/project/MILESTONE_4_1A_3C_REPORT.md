@@ -83,7 +83,13 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Validation script scaling for ultima.** The reference divided QuantLib's vega (already per vol point) by 1e6 instead of 1e4, giving a 100× mismatch. The engine's formula was right and already agreed with finite differences; the script was corrected.
 - **During development** (caught by tests before any validation run): a contract could be bought and sold at once; `minLegs` was not enforced; minimum capital could sell deep in-the-money puts for "negative capital"; minimum volatility exposure could buy volga at a large loss. Each was fixed by an explicit constraint (direction binaries, a lots-to-usage link, capital ≥ maximum loss, a non-negative exposure bound).
 
-**Tests.** `tests/test_quant.py`: 53 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
+**Defects found in code review (Codex, PR #46) and fixed, each with a regression test that fails on the earlier code.**
+- **Unlimited upside loss could pass a loss limit.** With `definedRisk: false`, the model took the worst P&L on its finite price grid as the maximum loss. A naked short call passed `maxLoss: 0` with a reported maximum loss of −4. Now, whenever a loss or capital limit applies or the objective is minimum loss or capital, positions with a negative upside slope are excluded. Otherwise they are allowed and reported as `unlimitedLoss: true`, with `maxLoss`, capital and reward-to-risk set to null.
+- **Strategy simulation duration.** The path ran for `steps × dt` years while options aged by `horizonDays`; with the defaults, a 7-day horizon got about a month of price variation. For GBM, `dt` is now derived as horizonDays/365/steps (an explicit inconsistent `dt` is a 400). For bootstrap methods, `steps` defaults to the trading periods in the horizon (calendar days × 252/365), and any other value is refused.
+- **Expired legs settled at the horizon price.** A leg expiring before the horizon now settles at intrinsic value on the simulated step nearest its own expiry, carried forward without interest. Example: with 10% deterministic growth, a one-day ATM call is now worth 0.0274 rather than about 10.5 at a one-year horizon.
+- **Minimum-ES memory.** The Rockafellar-Uryasev LP built a dense T × T block. At the 20,000-row limit, peak memory was 9.3 GB and the solve took 7.3 s; with sparse matrices it is 148 MB and 1.4 s (measured).
+
+**Tests.** `tests/test_quant.py`: 57 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
 ## 5. Edge cases (brief 3.14)
 
@@ -134,7 +140,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 584 passed.
+- `uv run pytest`: 588 passed (after the review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

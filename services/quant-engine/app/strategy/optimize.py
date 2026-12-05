@@ -235,9 +235,13 @@ def optimize(spec: Spec) -> dict[str, Any]:
         row = m.net(lot * vals[:, j]) - pc
         row[L] = 1.0
         m.add(row, lo=0.0)
+    # The grid only sees finite prices, so its worst P&L is the maximum loss only when the upside slope is ≥ 0.
+    # Whenever the maximum loss or capital matters (a limit or the objective), unlimited-loss positions are
+    # excluded even with definedRisk = false; otherwise they are allowed and reported as unlimited loss.
+    loss_used = spec.max_loss is not None or spec.max_capital is not None or spec.objective in ("minMaxLoss", "minCapital")
     if spec.objective == "maxRewardRisk":
         m.add(m.net(slope), lo=-1e-9, hi=1e-9)  # a defined maximum profit as well as a defined loss
-    elif spec.defined_risk:
+    elif spec.defined_risk or loss_used:
         m.add(m.net(slope), lo=-1e-9)
     if spec.max_loss is not None:
         row = np.zeros(m.nv)
@@ -417,17 +421,23 @@ def optimize(spec: Spec) -> dict[str, Any]:
     costs = float(cost @ (b + s))
     pnl = lot * (vals.T @ netq) - premium - costs
     up_slope = float(slope @ netq)
-    max_loss = float(-pnl.min())
+    unlimited_loss = up_slope < -1e-9
+    max_loss: float | None = None if unlimited_loss else float(-pnl.min())
     max_profit = None if up_slope > 1e-9 else float(pnl.max())
+    if unlimited_loss:
+        notes.append(
+            "Unlimited loss: the position loses without bound as the underlying rises (allowed because definedRisk is false "
+            "and no loss or capital limit applies). maxLoss, capital and reward-to-risk are therefore not defined."
+        )
     shorts_without_margin = [c.id for i, c in enumerate(contracts) if s[i] > 0 and c.margin_per_lot is None]
     margin_total = float(margin @ s)
     net_g = {k: float(sum(lot * unit_g[i][k] * netq[i] for i in range(n))) for k in GREEKS}
     breakevens = _breakevens(grid, pnl)
     stress_out = [{"name": sc.name, "spotPct": sc.spot_pct, "volShift": sc.vol_shift, "daysForward": sc.days_forward, "pnl": float(scen_coef(sc) @ netq - premium - costs)} for sc in spec.stress]
-    rr_val = (max_profit / max_loss) if (max_profit is not None and max_loss > 0) else None
+    rr_val = (max_profit / max_loss) if (max_profit is not None and max_loss is not None and max_loss > 0) else None
     lo_r, hi_r = spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)
     in_range = (grid >= lo_r) & (grid <= hi_r)
-    rr_range = float(pnl[in_range].max()) / max_loss if max_loss > 0 and in_range.any() else None
+    rr_range = float(pnl[in_range].max()) / max_loss if max_loss is not None and max_loss > 0 and in_range.any() else None
     if ratio is not None:
         notes.append(f"Reward-to-risk maximised by Dinkelbach's method (ratio {ratio:.6g} at the solved price).")
     status = "OPTIMAL" if res.status == 0 and spec.__dict__.get("_ratio_complete", True) else "FEASIBLE (time limit reached; may not be optimal)"
@@ -443,6 +453,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "premiumType": "debit" if premium > 0 else "credit" if premium < 0 else "none",
         "costs": costs,
         "maxLoss": max_loss,
+        "unlimitedLoss": unlimited_loss,
         "maxProfit": max_profit,
         "unlimitedProfit": max_profit is None,
         "rewardRisk": rr_val,
@@ -453,7 +464,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "capital": {
             "premiumAndCosts": premium + costs,
             "suppliedMargin": margin_total,
-            "total": max(premium + costs + margin_total, max_loss),
+            "total": None if max_loss is None else max(premium + costs + margin_total, max_loss),
             "method": "the larger of (debit + costs + supplied margin) and the maximum loss",
             "marginVerified": False,
             "shortsWithoutMargin": shorts_without_margin,
