@@ -2251,13 +2251,20 @@
    "requirement": "Market regime engine (trend, range, breakout, volatility regimes, illiquid, uncertain) using multiple inputs",
    "status": "DEPLOYED",
    "sourceFiles": [
-    "lib/intelligence/technical/regime.ts"
+    "lib/intelligence/technical/regime.ts",
+    "services/quant-engine/app/stats/regime.py"
    ],
-   "apiEndpoints": [],
+   "apiEndpoints": [
+    "POST /v1/regime/statistical",
+    "POST /v1/regime/change-points",
+    "POST /v1/volatility/regime"
+   ],
    "databaseDependencies": [],
    "externalDependencies": [],
    "existingTests": [
-    "tests/intelligence-core.test.ts"
+    "tests/intelligence-core.test.ts",
+    "services/quant-engine/tests/test_stats.py",
+    "services/quant-engine/validation/statistics.py (CI --check)"
    ],
    "missingTests": "Validation on historical NSE data; breadth/IV/sector inputs where available",
    "financialValidation": "PARTIAL",
@@ -2265,10 +2272,15 @@
    "priority": "P2",
    "correctiveAction": "Backtest regime labels against realised outcomes on stored history",
    "acceptanceCriteria": "Documented accuracy evaluation on real history",
-   "evidence": [],
+   "evidence": [
+    "4.1A.3B: deterministic engine extended (regime-2.0.0). New labels: low- and high-volatility consolidation, event-driven uncertainty. New evidence: regression slope with t and R². New optional inputs: sector participation, dispersion, and statistical evidence (Markov-switching probability, GARCH ratio, change points). Each result records classifiedAt, modelVersion, inputDataVersion, stability (re-classified with the last 1–5 bars removed), missingInputs and limitations. A no-look-ahead test checks that the indicators behind the label equal full-history values at that bar. Python /v1/regime/statistical gives Markov-switching filtered probabilities (never smoothed), change points with their detectable-from index, and the GARCH ratio, validated against an in-house Hamilton filter and a brute-force split search. Labels are not yet evaluated against realised outcomes on stored history."
+   ],
    "milestone": "4.1F",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IN_PROGRESS",
+   "reconciliation": {
+    "4.1A.3B": "Brief 3.7 inputs implemented or wired as optional context; accuracy evaluation on real history (the acceptance criterion) remains open; breadth/sector/dispersion feeds are wired by callers in Package 6."
+   }
   },
   {
    "id": "DATA-001",
@@ -3694,7 +3706,8 @@
    "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
    "acceptanceCriteria": "Every financial output type has an independent reference test; schedules reviewed within 6 months",
    "evidence": [
-    "4.1A.1.4: derivatives validation layer added (validation/derivatives.py, CI): options vs QuantLib, app TypeScript pricing vs Python, GARCH vs arch, smile recovery; payoff, futures and VaR unit-tested against closed forms"
+    "4.1A.1.4: derivatives validation layer added (validation/derivatives.py, CI): options vs QuantLib, app TypeScript pricing vs Python, GARCH vs arch, smile recovery; payoff, futures and VaR unit-tested against closed forms",
+    "4.1A.3B: statistics validation (validation/statistics.py, CI): 19 checks of statsmodels/arch results against independent references (arch unit-root tests, NumPy least squares and textbook formulas, Durbin-Levinson, exact AR(1) and GARCH-family likelihoods, Hamilton filter, brute-force change points); all pass. Found and fixed a look-ahead in the out-of-sample volatility comparison."
    ],
    "milestone": "4.1J",
    "blockingDependencies": [],
@@ -4883,6 +4896,100 @@
     "Owner: migration 008"
    ],
    "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "STAT-001",
+   "phase": "Phase 4.1A.3B",
+   "module": "Statistics and econometrics",
+   "requirement": "Stationarity (ADF, KPSS), cointegration (Engle-Granger, Johansen, hedge ratio, spread, half-life), regression (OLS, WLS, robust, rolling, multivariate, alpha/beta/factor exposure, diagnostics), time series (ACF/PACF, ARIMA/SARIMA, exponential smoothing, decomposition, forecast intervals, residual diagnostics) with sample-size, multiple-testing, missing-data, numerical-stability, out-of-sample and no-leakage controls",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/stats/stationarity.py",
+    "services/quant-engine/app/stats/regression.py",
+    "services/quant-engine/app/stats/timeseries.py",
+    "services/quant-engine/app/stats/common.py",
+    "services/quant-engine/app/api/stats.py",
+    "lib/quant/client.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/stats/stationarity",
+    "POST /v1/stats/cointegration/engle-granger",
+    "POST /v1/stats/cointegration/johansen",
+    "POST /v1/stats/half-life",
+    "POST /v1/stats/regression",
+    "POST /v1/stats/regression/rolling",
+    "POST /v1/stats/market-model",
+    "POST /v1/stats/factor-model",
+    "POST /v1/stats/autocorrelation",
+    "POST /v1/stats/arima",
+    "POST /v1/stats/ets",
+    "POST /v1/stats/decompose"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "statsmodels 0.15.0 (BSD-3)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_stats.py",
+    "services/quant-engine/validation/statistics.py (CI --check)",
+    "scripts/quant/contract-test.ts"
+   ],
+   "missingTests": "Application callers (Package 6); behaviour on stored NSE history",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.5, with recorded evidence; statistical significance never presented as profitability",
+   "evidence": [
+    "4.1A.3B: implemented on statsmodels; every result validated against an independent reference in CI (FINANCIAL_VALIDATION_REPORT.md §8). Model selection uses the training window only; holdout forecasts are compared with naive and seasonal-naive baselines and the verdict reports whether they were beaten. Seasonal fits that would exceed the time limit are refused up front."
+   ],
+   "milestone": "4.1A.3B",
+   "blockingDependencies": [
+    "PY-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "id": "VOL-001",
+   "phase": "Phase 4.1A.3B",
+   "module": "Volatility",
+   "requirement": "GARCH, EGARCH, GJR-GARCH, EWMA; conditional volatility, clustering, persistence, forecasting with intervals, realised volatility, regime classification, VRP where IV observations exist; parameter constraints, convergence, residual diagnostics, out-of-sample comparison against simple baselines; existing GARCH preserved",
+   "status": "TESTED",
+   "sourceFiles": [
+    "services/quant-engine/app/stats/volatility.py",
+    "services/quant-engine/app/derivatives/volatility.py (unchanged)"
+   ],
+   "apiEndpoints": [
+    "POST /v1/volatility/models",
+    "POST /v1/volatility/model",
+    "POST /v1/volatility/ewma",
+    "POST /v1/volatility/clustering",
+    "POST /v1/volatility/realized",
+    "POST /v1/volatility/regime",
+    "POST /v1/volatility/garch (unchanged)"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "arch 9.0.0 (NCSA)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_stats.py",
+    "services/quant-engine/validation/statistics.py (CI --check)"
+   ],
+   "missingTests": "Out-of-sample comparison on stored NSE history; IV rank/percentile and surfaces (Phase 4.1E)",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 3.6; no model claimed superior without measured evidence",
+   "evidence": [
+    "4.1A.3B: arch GARCH(1,1) agrees with the in-house estimator (log-likelihood 5e-11 relative, parameters 4e-6); GJR/EGARCH likelihoods re-evaluated in-house exactly; EWMA equals arch to 4e-16. Out-of-sample: fit on the training window, one-step forecasts with fixed parameters and a training-window start, QLIKE/MSE vs EWMA, rolling and constant baselines with a Diebold-Mariano test; a model is called better only if it beats every baseline significantly. On i.i.d. test data the engine correctly reports no superiority."
+   ],
+   "milestone": "4.1A.3B",
+   "blockingDependencies": [
+    "PY-003"
+   ],
+   "finalStatus": "IN_PROGRESS"
   }
  ],
  "historicalBaseline": {

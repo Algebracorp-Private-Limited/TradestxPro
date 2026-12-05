@@ -1,6 +1,159 @@
 {
  "components": {
   "schemas": {
+   "ArimaRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 0.5,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+     },
+     "drift": {
+      "default": true,
+      "title": "Drift",
+      "type": "boolean"
+     },
+     "holdout": {
+      "default": 0,
+      "description": "Final observations held out for out-of-sample evaluation against naive baselines",
+      "maximum": 1500.0,
+      "minimum": 0.0,
+      "title": "Holdout",
+      "type": "integer"
+     },
+     "horizon": {
+      "default": 10,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "maxOrder": {
+      "default": 2,
+      "maximum": 3.0,
+      "minimum": 0.0,
+      "title": "Maxorder",
+      "type": "integer"
+     },
+     "order": {
+      "anyOf": [
+       {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "(p, d, q); omitted = chosen on the training window (d by ADF/KPSS, p and q by AIC)",
+      "title": "Order"
+     },
+     "seasonal": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "(P, D, Q, s), only with an explicit order",
+      "title": "Seasonal"
+     },
+     "values": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "ArimaRequest",
+    "type": "object"
+   },
+   "AutocorrelationRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 0.5,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+     },
+     "nlags": {
+      "default": 20,
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Nlags",
+      "type": "integer"
+     },
+     "values": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "AutocorrelationRequest",
+    "type": "object"
+   },
    "BatchItem": {
     "additionalProperties": false,
     "properties": {
@@ -295,6 +448,53 @@
     "title": "ChainRow",
     "type": "object"
    },
+   "ChangePointRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "maxPoints": {
+      "default": 5,
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Maxpoints",
+      "type": "integer"
+     },
+     "minSegment": {
+      "default": 20,
+      "maximum": 250.0,
+      "minimum": 10.0,
+      "title": "Minsegment",
+      "type": "integer"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "ChangePointRequest",
+    "type": "object"
+   },
    "ChartPatternRequest": {
     "additionalProperties": false,
     "properties": {
@@ -337,6 +537,235 @@
     "title": "ChartPatternRequest",
     "type": "object"
    },
+   "DecomposeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "period": {
+      "maximum": 366.0,
+      "minimum": 2.0,
+      "title": "Period",
+      "type": "integer"
+     },
+     "robust": {
+      "default": true,
+      "title": "Robust",
+      "type": "boolean"
+     },
+     "values": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values",
+     "period"
+    ],
+    "title": "DecomposeRequest",
+    "type": "object"
+   },
+   "EngleGrangerRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "trend": {
+      "default": "c",
+      "enum": [
+       "c",
+       "ct"
+      ],
+      "title": "Trend",
+      "type": "string"
+     },
+     "x": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "description": "One or more other series, same length and alignment as y",
+      "title": "X",
+      "type": "object"
+     },
+     "y": {
+      "description": "Dependent series (e.g. log price of the first leg)",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Y",
+      "type": "array"
+     }
+    },
+    "required": [
+     "y",
+     "x"
+    ],
+    "title": "EngleGrangerRequest",
+    "type": "object"
+   },
+   "EtsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 0.5,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+     },
+     "damped": {
+      "default": false,
+      "title": "Damped",
+      "type": "boolean"
+     },
+     "holdout": {
+      "default": 0,
+      "maximum": 1500.0,
+      "minimum": 0.0,
+      "title": "Holdout",
+      "type": "integer"
+     },
+     "horizon": {
+      "default": 10,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "maximum": 366.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period"
+     },
+     "seasonal": {
+      "anyOf": [
+       {
+        "enum": [
+         "add",
+         "mul"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seasonal"
+     },
+     "trend": {
+      "anyOf": [
+       {
+        "enum": [
+         "add",
+         "mul"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend"
+     },
+     "values": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "EtsRequest",
+    "type": "object"
+   },
+   "EwmaRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "lam": {
+      "default": 0.94,
+      "description": "Decay factor \u03bb (RiskMetrics daily: 0.94)",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Lam",
+      "type": "number"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "EwmaRequest",
+    "type": "object"
+   },
    "Expiry": {
     "additionalProperties": false,
     "properties": {
@@ -373,6 +802,69 @@
      "rows"
     ],
     "title": "Expiry",
+    "type": "object"
+   },
+   "FactorModelRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "asset": {
+      "description": "Asset excess returns (decimals)",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Asset",
+      "type": "array"
+     },
+     "covariance": {
+      "default": "HAC",
+      "enum": [
+       "nonrobust",
+       "HC3",
+       "HAC"
+      ],
+      "title": "Covariance",
+      "type": "string"
+     },
+     "factors": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "description": "Factor returns, aligned with asset",
+      "title": "Factors",
+      "type": "object"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     }
+    },
+    "required": [
+     "asset",
+     "factors"
+    ],
+    "title": "FactorModelRequest",
     "type": "object"
    },
    "FuturesLeg": {
@@ -514,6 +1006,150 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HalfLifeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "values": {
+      "description": "A spread or other mean-reverting series",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "HalfLifeRequest",
+    "type": "object"
+   },
+   "JohansenRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "detOrder": {
+      "default": 0,
+      "description": "-1 no deterministic terms, 0 constant, 1 linear trend",
+      "enum": [
+       -1,
+       0,
+       1
+      ],
+      "title": "Detorder",
+      "type": "integer"
+     },
+     "kArDiff": {
+      "default": 1,
+      "description": "Lagged differences in the VECM",
+      "maximum": 12.0,
+      "minimum": 0.0,
+      "title": "Kardiff",
+      "type": "integer"
+     },
+     "series": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "description": "2\u20136 aligned series (typically log prices)",
+      "title": "Series",
+      "type": "object"
+     }
+    },
+    "required": [
+     "series"
+    ],
+    "title": "JohansenRequest",
+    "type": "object"
+   },
+   "MarketModelRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "asset": {
+      "description": "Asset returns (decimals)",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Asset",
+      "type": "array"
+     },
+     "benchmark": {
+      "description": "Benchmark returns, aligned with asset",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Benchmark",
+      "type": "array"
+     },
+     "covariance": {
+      "default": "HAC",
+      "enum": [
+       "nonrobust",
+       "HC3",
+       "HAC"
+      ],
+      "title": "Covariance",
+      "type": "string"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "riskFree": {
+      "default": 0.0,
+      "description": "Risk-free rate per period (decimal)",
+      "maximum": 0.01,
+      "minimum": -0.01,
+      "title": "Riskfree",
+      "type": "number"
+     }
+    },
+    "required": [
+     "asset",
+     "benchmark"
+    ],
+    "title": "MarketModelRequest",
     "type": "object"
    },
    "OptionContract": {
@@ -777,6 +1413,247 @@
     "title": "Provenance",
     "type": "object"
    },
+   "RealizedRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     },
+     "windows": {
+      "default": [
+       10,
+       20,
+       60
+      ],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Windows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "RealizedRequest",
+    "type": "object"
+   },
+   "RegressionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "constant": {
+      "default": true,
+      "title": "Constant",
+      "type": "boolean"
+     },
+     "covariance": {
+      "default": "nonrobust",
+      "enum": [
+       "nonrobust",
+       "HC3",
+       "HAC"
+      ],
+      "title": "Covariance",
+      "type": "string"
+     },
+     "hacLags": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Haclags"
+     },
+     "method": {
+      "default": "ols",
+      "enum": [
+       "ols",
+       "wls",
+       "robust"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "weights": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "maxItems": 20000,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "WLS weights (positive), aligned with y",
+      "title": "Weights"
+     },
+     "x": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "X",
+      "type": "object"
+     },
+     "y": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Y",
+      "type": "array"
+     }
+    },
+    "required": [
+     "y",
+     "x"
+    ],
+    "title": "RegressionRequest",
+    "type": "object"
+   },
+   "ReturnsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "ReturnsRequest",
+    "type": "object"
+   },
+   "RollingRegressionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "constant": {
+      "default": true,
+      "title": "Constant",
+      "type": "boolean"
+     },
+     "window": {
+      "maximum": 2000.0,
+      "minimum": 10.0,
+      "title": "Window",
+      "type": "integer"
+     },
+     "x": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "X",
+      "type": "object"
+     },
+     "y": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Y",
+      "type": "array"
+     }
+    },
+    "required": [
+     "y",
+     "x",
+     "window"
+    ],
+    "title": "RollingRegressionRequest",
+    "type": "object"
+   },
    "Series": {
     "additionalProperties": false,
     "description": "OHLCV columns of equal length, oldest first. `null` marks a missing value.",
@@ -927,6 +1804,147 @@
     "title": "Series",
     "type": "object"
    },
+   "StationarityRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "maxLag": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Largest lag; the ADF lag is then chosen by AIC up to it",
+      "title": "Maxlag"
+     },
+     "name": {
+      "default": "series",
+      "maxLength": 40,
+      "title": "Name",
+      "type": "string"
+     },
+     "regression": {
+      "default": "c",
+      "description": "c: level stationarity / constant; ct: trend stationarity",
+      "enum": [
+       "c",
+       "ct"
+      ],
+      "title": "Regression",
+      "type": "string"
+     },
+     "tests": {
+      "default": [
+       "adf",
+       "kpss"
+      ],
+      "items": {
+       "enum": [
+        "adf",
+        "kpss"
+       ],
+       "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Tests",
+      "type": "array"
+     },
+     "values": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "StationarityRequest",
+    "type": "object"
+   },
+   "StatisticalRegimeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "asOf": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Timestamp of the last return, recorded in the result",
+      "title": "Asof"
+     },
+     "dataVersion": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Identifier of the input data, recorded in the result",
+      "title": "Dataversion"
+     },
+     "kRegimes": {
+      "default": 2,
+      "enum": [
+       2,
+       3
+      ],
+      "title": "Kregimes",
+      "type": "integer"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "StatisticalRegimeRequest",
+    "type": "object"
+   },
    "SurfaceRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1030,6 +2048,217 @@
      "returns"
     ],
     "title": "VarRequest",
+    "type": "object"
+   },
+   "VolRegimeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "lookback": {
+      "default": 252,
+      "maximum": 2520.0,
+      "minimum": 60.0,
+      "title": "Lookback",
+      "type": "integer"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "VolRegimeRequest",
+    "type": "object"
+   },
+   "VolatilityModelRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 0.5,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+     },
+     "distribution": {
+      "default": "normal",
+      "enum": [
+       "normal",
+       "t"
+      ],
+      "title": "Distribution",
+      "type": "string"
+     },
+     "holdout": {
+      "default": 0,
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Holdout",
+      "type": "integer"
+     },
+     "horizon": {
+      "default": 10,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "model": {
+      "default": "garch",
+      "enum": [
+       "garch",
+       "gjr",
+       "egarch"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "VolatilityModelRequest",
+    "type": "object"
+   },
+   "VolatilityModelsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "alpha": {
+      "default": 0.05,
+      "exclusiveMaximum": 0.5,
+      "exclusiveMinimum": 0.0,
+      "title": "Alpha",
+      "type": "number"
+     },
+     "distribution": {
+      "default": "normal",
+      "enum": [
+       "normal",
+       "t"
+      ],
+      "title": "Distribution",
+      "type": "string"
+     },
+     "holdout": {
+      "default": 0,
+      "description": "Final returns held out: fit on the rest, score one-step forecasts against EWMA, rolling and constant baselines",
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Holdout",
+      "type": "integer"
+     },
+     "horizon": {
+      "default": 10,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "type": "integer"
+     },
+     "impliedVol": {
+      "anyOf": [
+       {
+        "exclusiveMaximum": 5.0,
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annualised implied volatility (decimal) for the same horizon; enables the volatility risk premium",
+      "title": "Impliedvol"
+     },
+     "models": {
+      "default": [
+       "garch",
+       "gjr",
+       "egarch"
+      ],
+      "items": {
+       "enum": [
+        "garch",
+        "gjr",
+        "egarch"
+       ],
+       "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Models",
+      "type": "array"
+     },
+     "periodsPerYear": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periodsperyear",
+      "type": "number"
+     },
+     "returns": {
+      "description": "Periodic returns as decimals, oldest first",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 20000,
+      "minItems": 1,
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "VolatilityModelsRequest",
     "type": "object"
    }
   }
@@ -1477,6 +2706,93 @@
     ]
    }
   },
+  "/v1/regime/change-points": {
+   "post": {
+    "operationId": "regime_change_points_v1_regime_change_points_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePointRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Regime Change Points V1 Regime Change Points Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Regime Change Points",
+    "tags": [
+     "regime"
+    ]
+   }
+  },
+  "/v1/regime/statistical": {
+   "post": {
+    "description": "Statistical regime evidence (Markov switching with filtered probabilities, change points, GARCH and\nvolatility regime) for the deterministic regime engine. No future observations are used for the latest state.",
+    "operationId": "regime_statistical_v1_regime_statistical_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatisticalRegimeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Regime Statistical V1 Regime Statistical Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Regime Statistical",
+    "tags": [
+     "regime"
+    ]
+   }
+  },
   "/v1/risk/var": {
    "post": {
     "operationId": "risk_var_v1_risk_var_post",
@@ -1520,6 +2836,620 @@
     ]
    }
   },
+  "/v1/stats/arima": {
+   "post": {
+    "description": "ARIMA / SARIMA with forecast intervals, residual diagnostics and optional out-of-sample evaluation.",
+    "operationId": "stats_arima_v1_stats_arima_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ArimaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Arima V1 Stats Arima Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Arima",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/autocorrelation": {
+   "post": {
+    "description": "ACF and PACF with confidence bands and Ljung-Box tests.",
+    "operationId": "stats_autocorrelation_v1_stats_autocorrelation_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AutocorrelationRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Autocorrelation V1 Stats Autocorrelation Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Autocorrelation",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/cointegration/engle-granger": {
+   "post": {
+    "description": "Engle-Granger cointegration: hedge ratios, spread, z-score and half-life of mean reversion.",
+    "operationId": "stats_engle_granger_v1_stats_cointegration_engle_granger_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EngleGrangerRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Engle Granger V1 Stats Cointegration Engle Granger Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Engle Granger",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/cointegration/johansen": {
+   "post": {
+    "description": "Johansen trace and maximum-eigenvalue tests with the cointegrating vectors.",
+    "operationId": "stats_johansen_v1_stats_cointegration_johansen_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JohansenRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Johansen V1 Stats Cointegration Johansen Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Johansen",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/decompose": {
+   "post": {
+    "description": "STL decomposition into trend, seasonal and remainder.",
+    "operationId": "stats_decompose_v1_stats_decompose_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecomposeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Decompose V1 Stats Decompose Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Decompose",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/ets": {
+   "post": {
+    "description": "Exponential smoothing (ETS) with prediction intervals and optional out-of-sample evaluation.",
+    "operationId": "stats_ets_v1_stats_ets_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EtsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Ets V1 Stats Ets Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Ets",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/factor-model": {
+   "post": {
+    "description": "Multi-factor exposures and alpha.",
+    "operationId": "stats_factor_model_v1_stats_factor_model_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactorModelRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Factor Model V1 Stats Factor Model Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Factor Model",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/half-life": {
+   "post": {
+    "operationId": "stats_half_life_v1_stats_half_life_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HalfLifeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Half Life V1 Stats Half Life Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Half Life",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/market-model": {
+   "post": {
+    "description": "Beta and Jensen's alpha against a benchmark (excess returns).",
+    "operationId": "stats_market_model_v1_stats_market_model_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MarketModelRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Market Model V1 Stats Market Model Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Market Model",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/regression": {
+   "post": {
+    "description": "OLS, WLS or robust (Huber) regression with diagnostics, robust covariances and collinearity checks.",
+    "operationId": "stats_regression_v1_stats_regression_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegressionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Regression V1 Stats Regression Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Regression",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/regression/rolling": {
+   "post": {
+    "description": "Rolling OLS: each estimate uses only the trailing window.",
+    "operationId": "stats_rolling_v1_stats_regression_rolling_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RollingRegressionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Rolling V1 Stats Regression Rolling Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Rolling",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/stats/stationarity": {
+   "post": {
+    "description": "ADF and KPSS with lag selection, critical values and a joint conclusion.",
+    "operationId": "stats_stationarity_v1_stats_stationarity_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StationarityRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Stats Stationarity V1 Stats Stationarity Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stats Stationarity",
+    "tags": [
+     "statistics"
+    ]
+   }
+  },
+  "/v1/volatility/clustering": {
+   "post": {
+    "description": "ARCH-LM and Ljung-Box tests for volatility clustering.",
+    "operationId": "volatility_clustering_v1_volatility_clustering_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReturnsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Clustering V1 Volatility Clustering Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Clustering",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
+  "/v1/volatility/ewma": {
+   "post": {
+    "operationId": "volatility_ewma_v1_volatility_ewma_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EwmaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Ewma V1 Volatility Ewma Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Ewma",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
   "/v1/volatility/garch": {
    "post": {
     "operationId": "volatility_garch_v1_volatility_garch_post",
@@ -1558,6 +3488,181 @@
      }
     },
     "summary": "Volatility Garch",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
+  "/v1/volatility/model": {
+   "post": {
+    "description": "One conditional-variance model with its conditional-volatility series.",
+    "operationId": "volatility_model_v1_volatility_model_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VolatilityModelRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Model V1 Volatility Model Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Model",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
+  "/v1/volatility/models": {
+   "post": {
+    "description": "GARCH, GJR-GARCH and EGARCH side by side with EWMA, clustering tests, realised volatility, the\nvolatility regime, out-of-sample comparison against simple baselines and (with impliedVol) the VRP.",
+    "operationId": "volatility_models_v1_volatility_models_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VolatilityModelsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Models V1 Volatility Models Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Models",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
+  "/v1/volatility/realized": {
+   "post": {
+    "operationId": "volatility_realized_v1_volatility_realized_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RealizedRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Realized V1 Volatility Realized Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Realized",
+    "tags": [
+     "volatility"
+    ]
+   }
+  },
+  "/v1/volatility/regime": {
+   "post": {
+    "description": "Deterministic volatility regime (level and direction) from trailing realised volatility.",
+    "operationId": "volatility_regime_v1_volatility_regime_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VolRegimeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Volatility Regime V1 Volatility Regime Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Volatility Regime",
     "tags": [
      "volatility"
     ]

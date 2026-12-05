@@ -9,6 +9,7 @@ import { ProviderError, type UsageRecord } from "../lib/intelligence/ai-provider
 import { promptHash, untrusted, type PromptTemplate } from "../lib/intelligence/ai-providers/prompts.ts";
 import { buildProviders, providerStatus } from "../lib/intelligence/ai-providers/config.ts";
 import { detectRegime, type Regime } from "../lib/intelligence/technical/regime.ts";
+import * as ta from "../lib/ta/indicators.ts";
 import { isInsufficient } from "../lib/intelligence/core/types.ts";
 import { contractInstrument, dedupeUniverse, parseInstrumentId } from "../lib/intelligence/instruments/master.ts";
 import { CAPABILITIES, missingKinds } from "../lib/intelligence/market-data/capabilities.ts";
@@ -203,7 +204,7 @@ test("regime engine: trends, sideways, breakout, insufficient data, flags", () =
   const down = asRegime(detectRegime(series(260, (i) => 300 * Math.exp(-i * 0.004) * (1 + 0.01 * Math.sin(i / 3)))));
   assert.match(down.primary, /bearish trend/);
   const flat = asRegime(detectRegime(series(260, (i) => 100 + 3 * Math.sin(i / 2.5))));
-  assert.ok(["Sideways market", "Mean-reversion regime"].includes(flat.primary), flat.primary);
+  assert.ok(["Sideways market", "Mean-reversion regime", "Low-volatility consolidation", "High-volatility consolidation"].includes(flat.primary), flat.primary);
   const brk = series(260, (i) => (i < 259 ? 100 + 1.5 * Math.sin(i / 4) : 106), 0.004, (i) => (i === 259 ? 5e6 : 1e6));
   assert.equal(asRegime(detectRegime(brk)).primary, "Breakout");
   const r = detectRegime(series(40, (i) => 100 + i));
@@ -213,6 +214,50 @@ test("regime engine: trends, sideways, breakout, insufficient data, flags", () =
   const ev = asRegime(detectRegime({ ...series(260, (i) => 100 + i * 0.1), context: { event: "Quarterly results on 2026-12-03", ivPercentile: 92 } }));
   assert.ok(ev.flags.includes("Event-driven market") && ev.flags.includes("High-volatility market"));
   assert.ok(up.evidence.length >= 5, "several independent pieces of evidence");
+});
+
+test("regime engine: provenance, stability, missing inputs, consolidation, statistical context", () => {
+  const input = { ...series(260, (i) => 100 * Math.exp(i * 0.004) * (1 + 0.01 * Math.sin(i / 3))), asOf: "2026-12-04T10:00:00Z", dataVersion: "eod-2026-12-04" };
+  const r = asRegime(detectRegime(input));
+  assert.equal(r.classifiedAt, "2026-12-04T10:00:00Z");
+  assert.equal(r.inputDataVersion, "eod-2026-12-04");
+  assert.match(r.modelVersion, /^regime-\d+\.\d+\.\d+$/);
+  assert.equal(r.stability.checks, 5);
+  assert.ok(r.stability.agreeing >= 4, JSON.stringify(r.stability));
+  assert.ok(r.missingInputs.includes("breadth") && r.missingInputs.includes("Markov-switching probability"));
+  assert.ok(!r.missingInputs.includes("volume"));
+  assert.ok(r.limitations.length > 0);
+  assert.ok(r.evidence.some((e) => e.id === "regression-slope"));
+  assert.ok((r.metrics.slopeAnnualPct ?? 0) > 0 && (r.metrics.slopeR2 ?? 0) > 0.9);
+  // A quiet range becomes a low-volatility consolidation; turbulent statistical evidence makes it high-volatility.
+  const quiet = series(300, (i) => (i < 200 ? 100 + 4 * Math.sin(i / 9) : 100 + 0.3 * Math.sin(i / 2.5)), 0.0005);
+  assert.equal(asRegime(detectRegime(quiet)).primary, "Low-volatility consolidation");
+  const hot = asRegime(detectRegime({ ...quiet, context: { statistical: { turbulentProbability: 0.95, periodsSinceChangePoint: 5 } } }));
+  assert.equal(hot.primary, "High-volatility consolidation");
+  assert.ok(hot.flags.includes("High-volatility market"));
+  assert.ok(hot.evidence.some((e) => e.id === "markov") && hot.evidence.some((e) => e.id === "change-point"));
+  assert.notEqual(hot.confidence, "high", "a recent change point lowers confidence");
+  // Conflicting evidence around a scheduled event is event-driven uncertainty.
+  const choppy = series(260, (i) => 100 + 0.08 * i + 6 * Math.sin(i / 7));
+  const base = asRegime(detectRegime(choppy));
+  if (base.primary === "Uncertain market") assert.equal(asRegime(detectRegime({ ...choppy, context: { event: "RBI policy" } })).primary, "Event-driven uncertainty");
+});
+
+test("regime engine: no look-ahead (future bars never change a past classification)", () => {
+  const full = series(320, (i) => 100 * Math.exp(i * 0.002) * (1 + 0.03 * Math.sin(i / 11)));
+  for (const k of [120, 200, 280]) {
+    const cut = { high: full.high.slice(0, k), low: full.low.slice(0, k), close: full.close.slice(0, k), volume: full.volume!.slice(0, k) };
+    const before = asRegime(detectRegime(cut));
+    // Replace everything after bar k with a crash: the classification at k must be identical.
+    const alt = { high: [...cut.high, ...full.high.slice(k).map((v) => v * 0.5)], low: [...cut.low, ...full.low.slice(k).map((v) => v * 0.4)], close: [...cut.close, ...full.close.slice(k).map((v) => v * 0.45)], volume: full.volume };
+    const again = asRegime(detectRegime({ high: alt.high.slice(0, k), low: alt.low.slice(0, k), close: alt.close.slice(0, k), volume: alt.volume!.slice(0, k) }));
+    assert.deepEqual(again, before);
+    // The indicators behind the label are causal: at bar k they equal the full-history indicators at bar k.
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    assert.equal(before.metrics.ema20, r2(ta.ema(full.close, 20)[k - 1]));
+    assert.equal(before.metrics.adx, Math.round(ta.adx(full.high, full.low, full.close, 14).adx[k - 1] * 10) / 10);
+    assert.equal(before.metrics.atrPct, r2((ta.atr(full.high, full.low, full.close, 14)[k - 1] / full.close[k - 1]) * 100));
+  }
 });
 
 // ---------- instruments ----------

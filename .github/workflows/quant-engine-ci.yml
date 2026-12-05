@@ -5,10 +5,10 @@ name: Quant engine CI
 on:
   pull_request:
     branches: [main]
-    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/ta/**", "lib/xchart-sdk/indicators/**", "lib/options/**", "lib/intelligence/options/**", "lib/quant/**", "scripts/validation/**", "scripts/quant/**"]
+    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/intelligence/technical/**", "lib/ta/**", "lib/xchart-sdk/indicators/**", "lib/options/**", "lib/intelligence/options/**", "lib/quant/**", "scripts/validation/**", "scripts/quant/**"]
   push:
     branches: [main]
-    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/ta/**", "lib/xchart-sdk/indicators/**", "lib/options/**", "lib/intelligence/options/**", "lib/quant/**", "scripts/validation/**", "scripts/quant/**"]
+    paths: ["services/quant-engine/**", ".github/workflows/quant-engine-ci.yml", "lib/intelligence/technical/**", "lib/ta/**", "lib/xchart-sdk/indicators/**", "lib/options/**", "lib/intelligence/options/**", "lib/quant/**", "scripts/validation/**", "scripts/quant/**"]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +56,8 @@ jobs:
         run: |
           node --experimental-strip-types --no-warnings ../../scripts/validation/run-ts-options.ts
           uv run --frozen python -m validation.derivatives --summary --check
+      - name: Statistics validation (statsmodels and arch vs independent reference implementations)
+        run: uv run --frozen python -m validation.statistics --summary --check
       - name: TypeScript client types are generated from the current OpenAPI contract
         run: node ../../scripts/quant/gen-types.mjs --check
       - name: Contract test (typed TypeScript client and calculation router against the running engine)
@@ -68,7 +70,7 @@ jobs:
           QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/contract-test.ts || { cat /tmp/qe.log; exit 1; }
           QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/verify-engine.ts || { cat /tmp/qe.log; exit 1; }
       - name: Shared specification and validation summaries are committed and current
-        run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json app/derivatives/validation.json
+        run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json app/derivatives/validation.json app/stats/validation.json
 
   container:
     name: quant-engine container

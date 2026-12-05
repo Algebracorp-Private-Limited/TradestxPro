@@ -16,6 +16,7 @@ Status: package 4.1A.1.2 delivers the foundation. Later packages extend it, as m
 services/quant-engine/
   app/main.py           FastAPI app factory: request-id envelope, body-size limit, error classification
   app/api/v1.py         versioned routes (/v1/...)
+  app/api/stats.py      statistics, volatility-model and regime routes (/v1/stats, /v1/volatility, /v1/regime; 4.1A.3B)
   app/api/deps.py       authentication + rate limit dependency
   app/core/config.py    environment configuration (limits, token)
   app/core/security.py  constant-time bearer check, per-client token bucket
@@ -23,6 +24,8 @@ services/quant-engine/
   app/core/errors.py    classified errors (400/401/404/413/422/429/504/500)
   app/core/logging.py   JSON log lines with the request id
   app/indicators/       registry (metadata) + calculation service
+  app/stats/            statistics and econometrics on statsmodels, volatility models on arch, regime evidence (4.1A.3B);
+                        the libraries are imported inside functions so start-up is unchanged
   app/schemas/          Pydantic request/response models (the versioned contract)
   tests/                pytest: service behaviour and independent NumPy references
   scripts/export_openapi.py   writes or checks docs/project/quant-engine-openapi.json

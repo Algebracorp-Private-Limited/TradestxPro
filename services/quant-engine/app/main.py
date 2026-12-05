@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
+from .api.stats import router as stats_router
 from .api.v1 import router
 from .core.config import Settings, load_settings
 from .core.errors import EngineError
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _error(500, "internal_error", "internal error", rid)
 
     app.include_router(router)
+    app.include_router(stats_router)
     return app
 
 

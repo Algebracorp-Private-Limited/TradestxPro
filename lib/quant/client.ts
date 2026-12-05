@@ -5,8 +5,11 @@
 // Server-side only: it carries the service token. Never import it into a client component.
 
 import type {
-  BatchRequest, BatchResponse, CalculateRequest, CalculateResponse, CandlestickRequest, ChartPatternRequest,
-  FuturesRequest, GarchRequest, OptionsRequest, PayoffRequest, SurfaceRequest, VarRequest,
+  ArimaRequest, AutocorrelationRequest, BatchRequest, BatchResponse, CalculateRequest, CalculateResponse, CandlestickRequest,
+  ChangePointRequest, ChartPatternRequest, DecomposeRequest, EngleGrangerRequest, EtsRequest, EwmaRequest, FactorModelRequest,
+  FuturesRequest, GarchRequest, HalfLifeRequest, JohansenRequest, MarketModelRequest, OptionsRequest, PayoffRequest,
+  RealizedRequest, RegressionRequest, ReturnsRequest, RollingRegressionRequest, StationarityRequest, StatisticalRegimeRequest,
+  SurfaceRequest, VarRequest, VolatilityModelRequest, VolatilityModelsRequest, VolRegimeRequest,
 } from "./types.gen.ts";
 
 export type QuantConfig = { baseUrl: string; token: string; timeoutMs: number; clientId: string; fetch?: typeof fetch };
@@ -126,4 +129,28 @@ export class QuantClient {
   futures(body: FuturesRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/futures/analytics", body); }
   garch(body: GarchRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/volatility/garch", body); }
   valueAtRisk(body: VarRequest) { return this.request<Result<Record<string, unknown>>>("POST", "/v1/risk/var", body); }
+
+  // Statistics, econometrics, volatility models and regime evidence (Phase 4.1A.3B). Results are open
+  // records documented in ANALYTICS_API_REFERENCE.md; every one carries its sample size and limitations.
+  private stat<T extends object>(path: string, body: T) { return this.request<Result<Record<string, unknown>>>("POST", path, body); }
+  stationarity(body: StationarityRequest) { return this.stat("/v1/stats/stationarity", body); }
+  engleGranger(body: EngleGrangerRequest) { return this.stat("/v1/stats/cointegration/engle-granger", body); }
+  johansen(body: JohansenRequest) { return this.stat("/v1/stats/cointegration/johansen", body); }
+  halfLife(body: HalfLifeRequest) { return this.stat("/v1/stats/half-life", body); }
+  regression(body: RegressionRequest) { return this.stat("/v1/stats/regression", body); }
+  rollingRegression(body: RollingRegressionRequest) { return this.stat("/v1/stats/regression/rolling", body); }
+  marketModel(body: MarketModelRequest) { return this.stat("/v1/stats/market-model", body); }
+  factorModel(body: FactorModelRequest) { return this.stat("/v1/stats/factor-model", body); }
+  autocorrelation(body: AutocorrelationRequest) { return this.stat("/v1/stats/autocorrelation", body); }
+  arima(body: ArimaRequest) { return this.stat("/v1/stats/arima", body); }
+  ets(body: EtsRequest) { return this.stat("/v1/stats/ets", body); }
+  decompose(body: DecomposeRequest) { return this.stat("/v1/stats/decompose", body); }
+  volatilityModels(body: VolatilityModelsRequest) { return this.stat("/v1/volatility/models", body); }
+  volatilityModel(body: VolatilityModelRequest) { return this.stat("/v1/volatility/model", body); }
+  ewma(body: EwmaRequest) { return this.stat("/v1/volatility/ewma", body); }
+  volatilityClustering(body: ReturnsRequest) { return this.stat("/v1/volatility/clustering", body); }
+  realizedVolatility(body: RealizedRequest) { return this.stat("/v1/volatility/realized", body); }
+  volatilityRegime(body: VolRegimeRequest) { return this.stat("/v1/volatility/regime", body); }
+  statisticalRegime(body: StatisticalRegimeRequest) { return this.stat("/v1/regime/statistical", body); }
+  changePoints(body: ChangePointRequest) { return this.stat("/v1/regime/change-points", body); }
 }

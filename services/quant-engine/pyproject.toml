@@ -11,6 +11,8 @@ dependencies = [
   "numpy==2.5.5",
   "scipy==1.18.1",
   "TA-Lib==0.8.3.post1",
+  "statsmodels==0.15.0",
+  "arch==9.0.0",
 ]
 
 [dependency-groups]
@@ -21,7 +23,6 @@ dev = [
   "mypy==2.4.1",
   "pip-audit==2.10.1",
   "quantlib==1.44",
-  "arch==9.0.0",
 ]
 
 [tool.uv]

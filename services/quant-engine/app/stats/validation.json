@@ -1,0 +1,145 @@
+{
+ "checks": [
+  {
+   "name": "ADF statistic",
+   "reference": "arch.unitroot.ADF, same lags and deterministic terms",
+   "tolerance": 1e-08,
+   "cases": 18,
+   "pass": true
+  },
+  {
+   "name": "KPSS statistic",
+   "reference": "arch.unitroot.KPSS, same bandwidth",
+   "tolerance": 1e-08,
+   "cases": 16,
+   "pass": true
+  },
+  {
+   "name": "Engle-Granger statistic and hedge ratio",
+   "reference": "arch.unitroot.engle_granger; NumPy least squares",
+   "tolerance": 1e-08,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "Johansen eigenvalues",
+   "reference": "in-house reduced-rank regression (NumPy)",
+   "tolerance": 1e-08,
+   "cases": 12,
+   "pass": true
+  },
+  {
+   "name": "Half-life regression",
+   "reference": "statsmodels OLS on \u0394s = a + b\u00b7s\u208b\u2081",
+   "tolerance": 1e-10,
+   "cases": 4,
+   "pass": true
+  },
+  {
+   "name": "OLS and WLS coefficients and standard errors",
+   "reference": "NumPy least squares and the textbook covariance \u03c3\u00b2(X'X)\u207b\u00b9",
+   "tolerance": 1e-09,
+   "cases": 16,
+   "pass": true
+  },
+  {
+   "name": "Robust (Huber) regression coefficients",
+   "reference": "in-house IRLS, Huber t = 1.345, MAD scale about zero",
+   "tolerance": 1e-07,
+   "cases": 2,
+   "pass": true
+  },
+  {
+   "name": "Rolling OLS slope (trailing windows only)",
+   "reference": "NumPy least squares per window",
+   "tolerance": 1e-10,
+   "cases": 261,
+   "pass": true
+  },
+  {
+   "name": "ACF, PACF and Ljung-Box",
+   "reference": "direct sample autocorrelations, Durbin-Levinson, the Ljung-Box formula",
+   "tolerance": 1e-09,
+   "cases": 25,
+   "pass": true
+  },
+  {
+   "name": "ARIMA(1,0,0) exact likelihood",
+   "reference": "in-house exact Gaussian AR(1) likelihood and its maximum (Nelder-Mead)",
+   "tolerance": 1e-06,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "Simple exponential smoothing forecast",
+   "reference": "in-house level recursion at the reported parameters",
+   "tolerance": 1e-09,
+   "cases": 2,
+   "pass": true
+  },
+  {
+   "name": "STL components add up to the series",
+   "reference": "identity trend + seasonal + residual = series",
+   "tolerance": 1e-09,
+   "cases": 240,
+   "pass": true
+  },
+  {
+   "name": "EWMA variance (\u03bb = 0.94)",
+   "reference": "arch EWMAVariance",
+   "tolerance": 1e-10,
+   "cases": 1000,
+   "pass": true
+  },
+  {
+   "name": "GARCH(1,1) log-likelihood: arch vs the in-house estimator",
+   "reference": "app.derivatives.volatility.garch11 (the estimator behind /volatility/garch)",
+   "tolerance": 1e-06,
+   "cases": 2,
+   "pass": true
+  },
+  {
+   "name": "GARCH(1,1) parameters: arch vs the in-house estimator",
+   "reference": "app.derivatives.volatility.garch11 (the estimator behind /volatility/garch); same tolerance as the derivatives validation",
+   "tolerance": 0.002,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "GJR-GARCH and EGARCH likelihood at the reported estimates",
+   "reference": "in-house variance recursions (arch's backcast initialisation)",
+   "tolerance": 1e-09,
+   "cases": 2,
+   "pass": true
+  },
+  {
+   "name": "Out-of-sample volatility forecasts have no look-ahead",
+   "reference": "forecasts unchanged when later returns change; equal to arch's in-sample variance on the training window",
+   "tolerance": 1e-10,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "Markov switching log-likelihood",
+   "reference": "in-house Hamilton filter (ergodic start) at the reported parameters",
+   "tolerance": 1e-08,
+   "cases": 1,
+   "pass": true
+  },
+  {
+   "name": "Markov switching filtered probabilities",
+   "reference": "in-house Hamilton filter (ergodic start) at the reported parameters; the API rounds them to 6 decimals",
+   "tolerance": 1e-06,
+   "cases": 2,
+   "pass": true
+  },
+  {
+   "name": "Change-point split location",
+   "reference": "brute-force search over every split",
+   "tolerance": 0.0,
+   "cases": 6,
+   "pass": true
+  }
+ ],
+ "allPass": true
+}

@@ -120,8 +120,9 @@ export function analyzeEquity(i: EquityInput): EquitySetup {
     plan = { setup: "Mean reversion to the 20-day mean", entryLow: bb.lower[n - 1] - 0.2 * atr, entryHigh: bb.lower[n - 1] + 0.3 * atr, confirmation: "Daily close back inside the lower Bollinger Band with RSI turning up", stop: Math.min(...l.slice(n - 5)) - 0.5 * atr, invalidation: "Two consecutive closes below the lower band", mean: bb.mid[n - 1] };
   }
   if (!plan) {
-    const why = reg.primary === "Sideways market" ? "range-bound market without a qualifying entry" : reg.primary === "Uncertain market" ? "evidence conflicts (uncertain regime)" : `no long setup for a ${reg.primary.toLowerCase()} at the current price`;
-    return { ...empty(i, reg.primary === "Uncertain market" ? "WATCHLIST" : "NO TRADE", [why], [], reg), setup: "No qualifying setup" };
+    const uncertain = reg.primary === "Uncertain market" || reg.primary === "Event-driven uncertainty";
+    const why = reg.primary === "Sideways market" || reg.primary.endsWith("consolidation") ? "range-bound market without a qualifying entry" : uncertain ? `evidence conflicts (${reg.primary.toLowerCase()})` : `no long setup for a ${reg.primary.toLowerCase()} at the current price`;
+    return { ...empty(i, uncertain ? "WATCHLIST" : "NO TRADE", [why], [], reg), setup: "No qualifying setup" };
   }
 
   const entry = (plan.entryLow + plan.entryHigh) / 2;

@@ -1,4 +1,4 @@
-# Financial validation report: technical indicators and derivatives (Phases 4.1A.1.3–4.1A.1.4)
+# Financial validation report: technical indicators, derivatives and statistics (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B)
 
 Generated 2026-12-05 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
 
@@ -370,9 +370,49 @@ Implied volatility was solved for 1688 cases. In the other 232, the option has n
 - Normal VaR and ES against their closed forms.
 - Calendar and butterfly arbitrage detection.
 
-## 8. Not yet validated (later packages)
+## 8. Statistics, econometrics, volatility models and regimes (4.1A.3B)
+
+statsmodels 0.15 and arch 9.0 estimate; every result below is recomputed another way — a second library, a textbook formula in NumPy, or an in-house likelihood evaluated at the reported parameters — on deterministic synthetic data (`validation/statistics.py`, run in CI). No market data are used, and agreement here says the numbers are computed correctly, not that any model has predictive value.
+
+**Result: 20 of 20 checks pass.**
+
+| Check | Reference | Cases | Worst error | Tolerance | Pass |
+|---|---|---|---|---|---|
+| ADF statistic | arch.unitroot.ADF, same lags and deterministic terms | 18 | 2.7e-16 | 1e-08 | yes |
+| KPSS statistic | arch.unitroot.KPSS, same bandwidth | 16 | 1.1e-14 | 1e-08 | yes |
+| Engle-Granger statistic and hedge ratio | arch.unitroot.engle_granger; NumPy least squares | 6 | 0 | 1e-08 | yes |
+| Johansen eigenvalues | in-house reduced-rank regression (NumPy) | 12 | 2.6e-15 | 1e-08 | yes |
+| Half-life regression | statsmodels OLS on Δs = a + b·s₋₁ | 4 | 8.3e-17 | 1e-10 | yes |
+| OLS and WLS coefficients and standard errors | NumPy least squares and the textbook covariance σ²(X'X)⁻¹ | 16 | 1e-15 | 1e-09 | yes |
+| Robust (Huber) regression coefficients | in-house IRLS, Huber t = 1.345, MAD scale about zero | 2 | 4.1e-12 | 1e-07 | yes |
+| Rolling OLS slope (trailing windows only) | NumPy least squares per window | 261 | 2.9e-15 | 1e-10 | yes |
+| ACF, PACF and Ljung-Box | direct sample autocorrelations, Durbin-Levinson, the Ljung-Box formula | 25 | 1.7e-16 | 1e-09 | yes |
+| ARIMA(1,0,0) exact likelihood | in-house exact Gaussian AR(1) likelihood and its maximum (Nelder-Mead) | 6 | 1.5e-08 | 1e-06 | yes |
+| Simple exponential smoothing forecast | in-house level recursion at the reported parameters | 2 | 0 | 1e-09 | yes |
+| STL components add up to the series | identity trend + seasonal + residual = series | 240 | 3.6e-15 | 1e-09 | yes |
+| EWMA variance (λ = 0.94) | arch EWMAVariance | 1000 | 4.4e-16 | 1e-10 | yes |
+| GARCH(1,1) log-likelihood: arch vs the in-house estimator | app.derivatives.volatility.garch11 (the estimator behind /volatility/garch) | 2 | 5e-11 | 1e-06 | yes |
+| GARCH(1,1) parameters: arch vs the in-house estimator | app.derivatives.volatility.garch11 (the estimator behind /volatility/garch); same tolerance as the derivatives validation | 6 | 4.1e-06 | 0.002 | yes |
+| GJR-GARCH and EGARCH likelihood at the reported estimates | in-house variance recursions (arch's backcast initialisation) | 2 | 0 | 1e-09 | yes |
+| Out-of-sample volatility forecasts have no look-ahead | forecasts unchanged when later returns change; equal to arch's in-sample variance on the training window | 6 | 2.2e-16 | 1e-10 | yes |
+| Markov switching log-likelihood | in-house Hamilton filter (ergodic start) at the reported parameters | 1 | 1.9e-16 | 1e-08 | yes |
+| Markov switching filtered probabilities | in-house Hamilton filter (ergodic start) at the reported parameters; the API rounds them to 6 decimals | 2 | 5e-07 | 1e-06 | yes |
+| Change-point split location | brute-force search over every split | 6 | 0 | 0 | yes |
+
+Errors are relative (to max(1, |reference|)) for statistics and likelihoods, absolute for coefficients, probabilities and the change-point location (0 = same split).
+
+**Defects and convention differences found while building this suite**
+
+- *Look-ahead in the out-of-sample volatility comparison (fixed before release).* The first version scored one-step forecasts from `arch`'s `fix()`, which rebuilds the variance recursion's starting value from residuals around the whole-sample mean, holdout included. Forecasts changed (by up to 3e-3 in variance) when holdout returns changed. The engine now runs the fitted recursion itself with a training-window starting value; the check above confirms forecasts are identical (to 1e-16) when every later return changes.
+- *Robust regression scale.* statsmodels' Huber regression scales residuals by the MAD about zero, not about the median. The reference follows that convention, and the engine now iterates to coefficient convergence (1e-10) rather than the default deviance criterion, which stopped about 1e-3 from the fixed point.
+- *GARCH-family starting value.* `arch` initialises the variance from residuals at the sample mean (its starting value), not at the fitted mean. The in-house likelihoods follow that convention and then agree exactly.
+
+**Unit tests with known answers** (`tests/test_stats.py`): random walk vs AR(1) classification, hedge ratio and half-life recovery, Johansen rank and vector, beta recovery, outlier resistance, rolling windows that only use past data, AR(1) autocorrelations, ARIMA order selection on training data, seasonal ETS and STL, GARCH/GJR/EGARCH convergence, constraint checks and forecast intervals, reproducible simulations, clustering detected only when present, no over-claiming against baselines on i.i.d. data, change points found where they are and not in noise, Markov-switching state identification, and the API's validation and provenance.
+
+## 9. Not yet validated (later packages)
 
 - The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.
 - Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.
 - American-style options are not modelled: NSE index and stock options are European.
-- Stationarity and cointegration tests (statsmodels) come in a later tranche.
+- Implied-volatility rank, percentile and surfaces from historical option data (Phase 4.1E); the volatility risk premium is computed only from an implied volatility the caller supplies.
+- The statistical models' value for trading decisions: the suite validates computation, and the out-of-sample comparisons report measured forecast losses on the data they are given, nothing more.

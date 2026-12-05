@@ -81,6 +81,26 @@ console.log(`indicators: ${ids.length} indicators with defaults plus ${cases.len
 // Engine-only analytics answer through the router.
 const garch = await router.engineOnly("garch", (c) => c.garch({ returns: bars.slice(1).map((b, i) => b.close / bars[i].close - 1) }));
 if (!garch.available) problems.push(`garch: ${garch.reason}`);
+// Statistics endpoints: every typed request is accepted and answers with provenance.
+const rets = bars.slice(1).map((b, i) => Math.log(b.close / bars[i].close));
+const closes = bars.map((b) => b.close);
+const statCalls: [string, () => Promise<{ provenance: Record<string, unknown> }>][] = [
+  ["stationarity", () => client.stationarity({ values: closes })],
+  ["autocorrelation", () => client.autocorrelation({ values: rets, nlags: 10 })],
+  ["arima", () => client.arima({ values: rets, holdout: 30, horizon: 5 })],
+  ["regression", () => client.regression({ y: rets.slice(1), x: { lag: rets.slice(0, -1) }, covariance: "HAC" })],
+  ["volatility models", () => client.volatilityModels({ returns: rets, models: ["garch"], holdout: 50 })],
+  ["statistical regime", () => client.statisticalRegime({ returns: rets })],
+];
+for (const [name, call] of statCalls) {
+  try {
+    const r = await call();
+    if (r.provenance?.engine !== "python-statistics") problems.push(`${name}: missing statistics provenance`);
+  } catch (e) {
+    problems.push(`${name}: ${(e as Error).message}`);
+  }
+}
+console.log(`statistics: ${statCalls.length} endpoints answered through the typed client`);
 
 if (problems.length) {
   console.error(`contract test FAILED:\n${problems.join("\n")}`);
