@@ -362,3 +362,27 @@ test("TII: unchanged closes read as neutral (50), not as residue of the running-
   assert.deepEqual(at(3).slice(8), [50, 50, 50, 50, 100, 100, 50, 50]);
   assert.deepEqual(at(4).slice(10), [50, 50, 100, 100, 100, 100]);
 });
+
+test("unchanged prices give each indicator's documented degenerate value, not amplified rounding residue", () => {
+  // 100.1 is not exactly representable, so running sums leave ~1e-14 behind; a spread below 1e-9 of the price is treated as zero.
+  const N = 600, c = Array<number>(N).fill(100.1);
+  const x: IndicatorInput = { time: c.map((_, i) => 1_767_225_600 + i * 86400), open: c, high: c, low: c, close: c, volume: c.map(() => 1000), intraday: false };
+  const expect: [string, string, number][] = [
+    ["bbpb", "pb", NaN], ["zscore", "z", NaN], ["skew", "skew", NaN], ["kurtosis", "kurt", NaN], ["r2", "r2", NaN], ["kratio", "k", NaN], ["hilo", "dir", NaN],
+    ["cci", "cci", 0], ["reflex", "reflex", 0], ["trendflex", "trendflex", 0], ["tii", "tii", 50], ["dymoi", "dymoi", 50], ["vprofile", "poc", 100.1],
+  ];
+  for (const [id, key, want] of expect) {
+    const d = ALL_BUILTIN_INDICATORS.find((q) => q.id === id)!;
+    const p = Object.fromEntries(d.params.map((q) => [q.key, q.default]));
+    const tail = (d.calculate(x, p as IndicatorParams)[key] as number[]).slice(-50);
+    assert.ok(tail.every((v) => (Number.isNaN(want) ? Number.isNaN(v) : Math.abs(v - want) < 1e-9)), `${id}.${key}: want ${want}, got ${tail.slice(-3).join(", ")}`);
+  }
+});
+
+test("volume profile: a bar whose rounded typical price falls below the window low still counts", () => {
+  // (h + l + c)/3 of 100.1 × 3 rounds to 100.09999999999998, a hair below the low; its volume must land in the bottom bin.
+  const c = [...Array<number>(10).fill(100.1), 101, 102, 103, 104, 105];
+  const x: IndicatorInput = { time: c.map((_, i) => 1_767_225_600 + i * 86400), open: c, high: c, low: c, close: c, volume: c.map((_, i) => (i < 10 ? 1000 : 1)), intraday: false };
+  const vp = NATIVE_INDICATORS.find((d) => d.id === "vprofile")!.calculate(x, { length: 15, bins: 4, area: 70 });
+  assert.ok(Math.abs(vp.poc.at(-1)! - (100.1 + 4.9 / 8)) < 1e-9, `POC in the bottom bin, got ${vp.poc.at(-1)}`);
+});

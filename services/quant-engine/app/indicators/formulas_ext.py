@@ -30,6 +30,7 @@ from .formulas import (
     hlc3,
     linfit,
     nan_like,
+    negligible,
     returns,
     rmax,
     rmin,
@@ -325,7 +326,7 @@ def f_tii(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
     avg = sma(d["close"], n)
     dev = d["close"] - avg
-    dev = np.where(np.abs(dev) <= 1e-9 * np.abs(avg), 0.0, dev)  # rounding residue on unchanged closes, not a move
+    dev = np.where(negligible(dev, avg), 0.0, dev)  # rounding residue on unchanged closes, not a move
 
     def f(w: A) -> float:
         up, dn = w[w > 0].sum(), -w[w < 0].sum()
@@ -345,9 +346,9 @@ def f_hilo(d: Data, p: dict[str, float]) -> dict[str, A]:
     for i in range(len(c)):
         if math.isnan(c[i]) or math.isnan(ph[i]) or math.isnan(pl[i]):
             continue
-        if c[i] > ph[i]:
+        if c[i] > ph[i] and not negligible(c[i] - ph[i], ph[i]):
             state = 1
-        elif c[i] < pl[i]:
+        elif c[i] < pl[i] and not negligible(pl[i] - c[i], pl[i]):
             state = -1
         if state:
             direction[i] = state
@@ -400,7 +401,7 @@ def f_dymoi(d: Data, p: dict[str, float]) -> dict[str, A]:
     lo_, hi_ = sorted((_n(p, "min"), _n(p, "max")))  # a reversed range is treated as swapped
     base = _n(p, "base")
     sd = rstd(c, _n(p, "std"))
-    ratio = _nanmap(lambda s, a: np.where(a == 0, 0.0, s / a), sd, sma(sd, _n(p, "avg")))
+    ratio = _nanmap(lambda s, a, x: np.where(negligible(a, x), 0.0, s / a), sd, sma(sd, _n(p, "avg")), c)
     with np.errstate(all="ignore"):
         length = np.where(ratio <= 0, hi_, np.clip(np.floor(base / ratio), lo_, hi_))
     length = np.where(np.isnan(ratio), NAN, length)
@@ -496,8 +497,10 @@ def _flex(x: A, n: int, reflex: bool) -> A:
         k = np.arange(1, n + 1, dtype=float)
         if reflex:
             slope = (w[0] - cur) / n
-            return float((cur + k * slope - past).sum() / n)
-        return float((cur - past).sum() / n)
+            v = float((cur + k * slope - past).sum() / n)
+        else:
+            v = float((cur - past).sum() / n)
+        return 0.0 if negligible(v, cur) else v
 
     s = _roll([f], n + 1, window)
 
@@ -979,10 +982,12 @@ def f_mad(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("kratio", length=252)
 def f_kratio(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
-    _, b, ssr = linfit(np.log(d["close"]), n)
+    lx = np.log(d["close"])
+    _, b, ssr = linfit(lx, n)
     t = np.arange(n, dtype=float)
     se = np.sqrt(ssr / (n - 2) / ((t - t.mean()) ** 2).sum())
-    return {"k": safe_div(b, se * math.sqrt(n))}
+    flat = negligible(rstd(lx, n, ddof=1), 1.0)  # unchanged prices: the fit is rounding residue
+    return {"k": np.where(flat, NAN, safe_div(b, se * math.sqrt(n)))}
 
 
 @formula("ddduration")
@@ -1081,7 +1086,7 @@ def f_vprofile(d: Data, p: dict[str, float]) -> dict[str, A]:
             if hh == ll:
                 return float(hh)
             width = (hh - ll) / bins
-            idx = np.minimum(np.floor((tw - ll) / (hh - ll) * bins), bins - 1).astype(int)
+            idx = np.clip(np.floor((tw - ll) / (hh - ll) * bins), 0, bins - 1).astype(int)  # rounded TP can fall a hair outside
             vol = np.bincount(idx, weights=vw, minlength=bins)
             poc = int(np.argmax(vol))  # first (lowest) bin on a tie
             if which == "poc":

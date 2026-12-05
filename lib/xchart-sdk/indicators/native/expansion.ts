@@ -234,20 +234,19 @@ export const TREND_2 = [
     meta: { formula: "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).", conventions: "TII = 50 when every deviation is zero. A deviation smaller than 1e-9 of the SMA counts as zero (rounding residue on unchanged closes)." },
     build: (p, x) => {
       const n = Number(p.length), m = Math.max(1, Math.floor(n / 2));
-      // A deviation below 1e-9 of the average is rounding residue of the moving average (flat closes), not a move.
-      const dev = map("tiidev", [x, sma(x, n)], ([a, b]) => (Math.abs(a - b) <= 1e-9 * Math.abs(b) ? 0 : a - b));
+      const dev = map("tiidev", [x, sma(x, n)], ([a, b]) => (K.negligible(a - b, b) ? 0 : a - b));
       return [out("tii", rolling("tii", [dev], m, (g) => { let u = 0, d = 0; for (let k = 0; k < m; k++) { const v = g(0, k); if (v > 0) u += v; else d -= v; } return u + d === 0 ? 50 : (100 * u) / (u + d); }))];
     },
   }),
   defineNative({
     id: "hilo", name: "Gann HiLo Activator", category: "Trend", pane: "overlay", params: [len("length", 3)],
     description: "Trailing line at the SMA of lows in an up-trend and the SMA of highs in a down-trend.", outputs: [line("hilo", "HiLo", "#22c55e"), line("dir", "Direction", "#64748b")],
-    meta: { formula: "Up when close > SMA(H, n)[1]; down when close < SMA(L, n)[1]; otherwise unchanged. HiLo = SMA(L, n) when up, SMA(H, n) when down.", conventions: "No value until the first change of state." },
+    meta: { formula: "Up when close > SMA(H, n)[1]; down when close < SMA(L, n)[1]; otherwise unchanged. HiLo = SMA(L, n) when up, SMA(H, n) when down.", conventions: "No value until the first change of state. A close within 1e-9 of the line does not count as crossing it." },
     build: (p) => {
       const n = Number(p.length), sh = sma(hi, n), sl = sma(lo, n);
       const dir = reducer<{ d: number }>(`hilo:${n}`, [cl, lag(sh, 1), lag(sl, 1)], () => ({ d: 0 }), (s, _i, _r, [c, h1, l1]) => {
         if (Number.isNaN(c) || Number.isNaN(h1) || Number.isNaN(l1)) return NaN;
-        if (c > h1) s.d = 1; else if (c < l1) s.d = -1;
+        if (c > h1 && !K.negligible(c - h1, h1)) s.d = 1; else if (c < l1 && !K.negligible(l1 - c, l1)) s.d = -1;
         return s.d === 0 ? NaN : s.d;
       }, (s) => ({ ...s }));
       return [out("hilo", map("hilo", [dir, sh, sl], ([d, h, l]) => (d > 0 ? l : d < 0 ? h : NaN))), out("dir", dir)];
@@ -299,10 +298,10 @@ export const MOMENTUM_2 = [
   defineNative({
     id: "dymoi", name: "Dynamic Momentum Index", category: "Momentum", pane: "separate", params: [len("base", 14, "Base length", 2, 100), len("std", 5, "Std dev length", 2, 100), len("avg", 10, "Average length", 2, 100), len("min", 5, "Minimum length", 2, 100), len("max", 30, "Maximum length", 2, 100)],
     description: "Chande: an RSI whose length shortens when volatility rises.", outputs: [line("dymoi", "DMI", "#fb923c")], levels: [30, 70], range: [0, 100],
-    meta: { formula: "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.", conventions: "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped." },
+    meta: { formula: "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.", conventions: "length = max when V = 0 (an average σ below 1e-9 of the close counts as zero: unchanged prices); DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped." },
     build: (p) => {
       const mx = Math.max(Number(p.max), Number(p.min)), mn = Math.min(Number(p.max), Number(p.min)), base = Number(p.base), sd = stdev(cl, Number(p.std));
-      const td = map(`dytd:${base}:${mn}:${mx}`, [sd, sma(sd, Number(p.avg))], ([s, a]) => { const v = a === 0 ? 0 : s / a; return v <= 0 ? mx : Math.min(mx, Math.max(mn, Math.floor(base / v))); });
+      const td = map(`dytd:${base}:${mn}:${mx}`, [sd, sma(sd, Number(p.avg)), cl], ([s, a, c]) => { const v = K.negligible(a, c) ? 0 : s / a; return v <= 0 ? mx : Math.min(mx, Math.max(mn, Math.floor(base / v))); });
       return [out("dymoi", rolling("dymoi", [cl, td], mx + 1, (g) => { const L = g(1, 0); let u = 0, d = 0; for (let k = 0; k < L; k++) { const v = g(0, k) - g(0, k + 1); if (v > 0) u += v; else d -= v; } return u + d === 0 ? 50 : (100 * u) / (u + d); }))];
     },
   }),
@@ -368,13 +367,13 @@ export const MOMENTUM_2 = [
   defineNative({
     id: "reflex", name: "Ehlers Reflex", category: "Momentum", pane: "separate", source: true, params: [len("length", 20, "Length", 2, 500)],
     description: "Ehlers (2020): cycle component measured against the straight line between two filtered points.", outputs: [line("reflex", "Reflex", "#60a5fa")], levels: [0],
-    meta: { formula: "F = SuperSmoother(x, n/2); slope = (F[n] − F)/n; Sum = Σ_{k=1}^{n}(F + k·slope − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Reflex = Sum/√MS.", conventions: `MS starts at 0; Reflex = 0 when MS = 0. ${START}` },
+    meta: { formula: "F = SuperSmoother(x, n/2); slope = (F[n] − F)/n; Sum = Σ_{k=1}^{n}(F + k·slope − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Reflex = Sum/√MS.", conventions: `MS starts at 0; Reflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). ${START}` },
     build: (p, x) => [out("reflex", flexNode(x, Number(p.length), true))],
   }),
   defineNative({
     id: "trendflex", name: "Ehlers Trendflex", category: "Momentum", pane: "separate", source: true, params: [len("length", 20, "Length", 2, 500)],
     description: "Ehlers (2020): trend component of the filtered price, normalised by its own power.", outputs: [line("trendflex", "Trendflex", "#f472b6")], levels: [0],
-    meta: { formula: "F = SuperSmoother(x, n/2); Sum = Σ_{k=1}^{n}(F − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Trendflex = Sum/√MS.", conventions: `MS starts at 0; Trendflex = 0 when MS = 0. ${START}` },
+    meta: { formula: "F = SuperSmoother(x, n/2); Sum = Σ_{k=1}^{n}(F − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Trendflex = Sum/√MS.", conventions: `MS starts at 0; Trendflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). ${START}` },
     build: (p, x) => [out("trendflex", flexNode(x, Number(p.length), false))],
   }),
   defineNative({
@@ -791,10 +790,10 @@ export const STATISTICS_2 = [
   defineNative({
     id: "kratio", name: "K-Ratio", category: "Statistics", pane: "separate", source: true, params: [len("length", 252, "Length", 5, 5000)],
     description: "Kestner (2003): slope of the log-price regression over its standard error, scaled by √n.", outputs: [line("k", "K-ratio", "#2dd4bf")], levels: [0],
-    meta: { formula: "OLS of ln x on t = 0 … n−1: slope b, SE(b) = √(SSR/(n − 2)/Σ(t − t̄)²); K = b/(SE(b)·√n).", conventions: "No value when SE(b) = 0." },
+    meta: { formula: "OLS of ln x on t = 0 … n−1: slope b, SE(b) = √(SSR/(n − 2)/Σ(t − t̄)²); K = b/(SE(b)·√n).", conventions: "No value when SE(b) = 0 or when the window is flat (σ of ln x below 1e-9: the fit would be rounding residue)." },
     build: (p, x) => {
       const n = Number(p.length);
-      return [out("k", rolling("kratio", [map("lnx", [x], ([v]) => Math.log(v))], n, (g) => { const f = fit((k) => g(0, k), n), se = Math.sqrt(f.ssr / (n - 2) / f.sxx); return se === 0 ? NaN : f.b / (se * Math.sqrt(n)); }))];
+      return [out("k", rolling("kratio", [map("lnx", [x], ([v]) => Math.log(v))], n, (g) => { if (K.negligible(Math.sqrt(sampleVar(arr(g, n))), 1)) return NaN; const f = fit((k) => g(0, k), n), se = Math.sqrt(f.ssr / (n - 2) / f.sxx); return se === 0 ? NaN : f.b / (se * Math.sqrt(n)); }))];
     },
   }),
   defineNative({
@@ -863,7 +862,7 @@ export const STRUCTURE_2 = [
     id: "vprofile", name: "Rolling Volume Profile", category: "Structure", pane: "overlay", params: [len("length", 50, "Look-back", 5, 2000), len("bins", 24, "Price bins", 4, 200), num("area", 70, "Value area %", 10, 99, 1)],
     description: "Point of control and value area of the volume traded over the last n bars.", outputs: [line("poc", "POC", "#fbbf24"), line("vah", "VAH", "#22c55e"), line("val", "VAL", "#ef4444")],
     meta: {
-      formula: "Bins of equal width between the window's LL and HH; each bar's volume goes to the bin of its typical price (H + L + C)/3 (bin = min(⌊(TP − LL)/(HH − LL)·B⌋, B − 1)). POC = centre of the bin with most volume (lowest such bin on a tie). Value area: from the POC bin, repeatedly add the neighbouring bin with more volume (the upper one on a tie) until it holds area% of the total; VAH/VAL = its upper/lower edges.",
+      formula: "Bins of equal width between the window's LL and HH; each bar's volume goes to the bin of its typical price (H + L + C)/3 (bin = ⌊(TP − LL)/(HH − LL)·B⌋ clamped to 0 … B − 1, since the rounded TP of a bar can fall a hair outside its own range). POC = centre of the bin with most volume (lowest such bin on a tie). Value area: from the POC bin, repeatedly add the neighbouring bin with more volume (the upper one on a tie) until it holds area% of the total; VAH/VAL = its upper/lower edges.",
       conventions: "Volume is assigned by typical price, not distributed across each bar's range (a common approximation when only OHLCV bars are available). A flat window puts everything at that price. No value when the window's volume is zero.",
     },
     build: (p) => {
@@ -874,7 +873,7 @@ export const STRUCTURE_2 = [
         if (tot === 0) return NaN;
         if (H === L) return H;
         const w = (H - L) / B, v = new Array<number>(B).fill(0);
-        for (let k = 0; k < n; k++) v[Math.min(Math.floor(((g(2, k) - L) / (H - L)) * B), B - 1)] += g(3, k);
+        for (let k = 0; k < n; k++) v[Math.max(0, Math.min(Math.floor(((g(2, k) - L) / (H - L)) * B), B - 1))] += g(3, k);
         let poc = 0;
         for (let b = 1; b < B; b++) if (v[b] > v[poc]) poc = b;
         if (which === "poc") return L + (poc + 0.5) * w;
@@ -914,7 +913,7 @@ function flexNode(x: K.NodeDef, n: number, reflex: boolean): K.NodeDef {
     const slope = (g(0, n) - g(0, 0)) / n;
     let v = 0;
     for (let k = 1; k <= n; k++) v += reflex ? g(0, 0) + k * slope - g(0, k) : g(0, 0) - g(0, k);
-    return v / n;
+    return K.negligible(v / n, g(0, 0)) ? 0 : v / n;
   });
   return reducer<{ ms: number }>(`flexms:${reflex}`, [s], () => ({ ms: 0 }), (st, _i, _r, [v]) => {
     if (Number.isNaN(v)) return NaN;

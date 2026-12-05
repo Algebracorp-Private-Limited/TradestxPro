@@ -25,7 +25,7 @@ function regress(g: (d: number, k: number) => number, n: number) {
     ssr += (y - f) ** 2;
     sst += (y - mean) ** 2;
   }
-  return { slope, intercept, end: intercept + slope * (n - 1), ssr, sst };
+  return { slope, intercept, end: intercept + slope * (n - 1), ssr, sst, mean };
 }
 const moments = (g: (d: number, k: number) => number, n: number, d = 0) => {
   let m = 0;
@@ -89,7 +89,7 @@ export const STATISTICS = [
     id: "r2", name: "Coefficient of Determination", category: "Statistics", pane: "separate", source: true, params: [len("length", 20, "Length", 3)], range: [0, 1],
     description: "R² of the linear fit over the window.", outputs: [line("r2", "R²", "#22c55e")],
     meta: { formula: "R² = 1 − SSres/SStot (NaN when SStot = 0)." },
-    build: (p, x) => [out("r2", rolling("r2", [x], Number(p.length), (g, n) => { const r = regress(g, n); return r.sst === 0 ? NaN : 1 - r.ssr / r.sst; }))],
+    build: (p, x) => [out("r2", rolling("r2", [x], Number(p.length), (g, n) => { const r = regress(g, n); return K.negligible(Math.sqrt(r.sst / n), r.mean) ? NaN : 1 - r.ssr / r.sst; }))],
   }),
   defineNative({
     id: "stderr", name: "Standard Error of Regression", category: "Statistics", pane: "separate", source: true, params: [len("length", 20, "Length", 3)],
@@ -107,7 +107,7 @@ export const STATISTICS = [
     id: "zscore", name: "Rolling Z-Score", category: "Statistics", pane: "separate", source: true, params: [len("length", 20, "Length", 2)], levels: [2, 0, -2],
     description: "Distance from the rolling mean in standard deviations.", outputs: [line("z", "Z", "#38bdf8")],
     meta: { formula: "Z = (x − mean)/σ, population σ over n bars (NaN when σ = 0)." },
-    build: (p, x) => [out("z", rolling("z", [x], Number(p.length), (g, n) => { const m = moments(g, n); return m.m2 === 0 ? NaN : (g(0, 0) - m.mean) / Math.sqrt(m.m2); }))],
+    build: (p, x) => [out("z", rolling("z", [x], Number(p.length), (g, n) => { const m = moments(g, n); return K.negligible(Math.sqrt(m.m2), m.mean) ? NaN : (g(0, 0) - m.mean) / Math.sqrt(m.m2); }))],
   }),
   defineNative({
     id: "median", name: "Rolling Median", category: "Statistics", pane: "overlay", source: true, params: [len("length", 20)],
@@ -125,13 +125,13 @@ export const STATISTICS = [
     id: "skew", name: "Rolling Skewness", category: "Statistics", pane: "separate", source: true, params: [len("length", 30, "Length", 3)], levels: [0],
     description: "Moment-based skewness of the window.", outputs: [line("skew", "Skew", "#a78bfa")],
     meta: { formula: "g1 = m3/m2^1.5 (population moments; NaN when m2 = 0)." },
-    build: (p, x) => [out("skew", rolling("skew", [x], Number(p.length), (g, n) => { const m = moments(g, n); return m.m2 === 0 ? NaN : m.m3 / m.m2 ** 1.5; }))],
+    build: (p, x) => [out("skew", rolling("skew", [x], Number(p.length), (g, n) => { const m = moments(g, n); return K.negligible(Math.sqrt(m.m2), m.mean) ? NaN : m.m3 / m.m2 ** 1.5; }))],
   }),
   defineNative({
     id: "kurtosis", name: "Rolling Kurtosis", category: "Statistics", pane: "separate", source: true, params: [len("length", 30, "Length", 4)], levels: [0],
     description: "Excess kurtosis of the window.", outputs: [line("kurt", "Kurtosis", "#a78bfa")],
     meta: { formula: "g2 = m4/m2² − 3 (population moments; NaN when m2 = 0)." },
-    build: (p, x) => [out("kurt", rolling("kurt", [x], Number(p.length), (g, n) => { const m = moments(g, n); return m.m2 === 0 ? NaN : m.m4 / m.m2 ** 2 - 3; }))],
+    build: (p, x) => [out("kurt", rolling("kurt", [x], Number(p.length), (g, n) => { const m = moments(g, n); return K.negligible(Math.sqrt(m.m2), m.mean) ? NaN : m.m4 / m.m2 ** 2 - 3; }))],
   }),
   defineNative({
     id: "correl", name: "Rolling Correlation", category: "Statistics", pane: "separate", source: true, requires: ["benchmark"], params: [len("length", 20, "Length", 3), mode], range: [-1, 1], levels: [0],

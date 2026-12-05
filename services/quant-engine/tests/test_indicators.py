@@ -286,6 +286,47 @@ def test_tii_flat_closes_are_neutral() -> None:
     assert at(4)[10:] == [50, 50, 100, 100, 100, 100]
 
 
+@pytest.mark.parametrize(
+    ("ind", "key", "want"),
+    [
+        ("bbpb", "pb", math.nan),
+        ("zscore", "z", math.nan),
+        ("skew", "skew", math.nan),
+        ("kurtosis", "kurt", math.nan),
+        ("r2", "r2", math.nan),
+        ("kratio", "k", math.nan),
+        ("hilo", "dir", math.nan),
+        ("cci", "cci", 0.0),
+        ("reflex", "reflex", 0.0),
+        ("trendflex", "trendflex", 0.0),
+        ("tii", "tii", 50.0),
+        ("dymoi", "dymoi", 50.0),
+        ("vprofile", "poc", 100.1),
+    ],
+)
+def test_unchanged_prices_give_the_documented_degenerate_value(ind: str, key: str, want: float) -> None:
+    """100.1 is not exactly representable: rounding residue below 1e-9 of the price must not become a reading."""
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    c = np.full(600, 100.1)
+    d = {"open": c, "high": c, "low": c, "close": c, "volume": np.full(600, 1000.0)}
+    tail = np.asarray(FORMULAS[ind][0](d, resolve_params(REGISTRY[ind], {}))[key], float)[-50:]
+    if math.isnan(want):
+        assert np.isnan(tail).all(), tail[-3:]
+    else:
+        assert np.allclose(tail, want, rtol=0, atol=1e-9), tail[-3:]
+
+
+def test_volume_profile_counts_a_bar_whose_rounded_typical_price_is_below_the_low() -> None:
+    from app.indicators.formulas import FORMULAS
+
+    c = np.array([100.1] * 10 + [101, 102, 103, 104, 105], float)
+    d = {"open": c, "high": c, "low": c, "close": c, "volume": np.array([1000.0] * 10 + [1.0] * 5)}
+    poc = FORMULAS["vprofile"][0](d, {"length": 15, "bins": 4, "area": 70})["poc"]
+    assert poc[-1] == pytest.approx(100.1 + 4.9 / 8)
+
+
 def test_bandpass_rejects_unstable_parameters() -> None:
     from app.indicators.formulas import FORMULAS
     from app.indicators.registry import resolve_params

@@ -4201,7 +4201,7 @@
     "dir"
    ],
    "formula": "Up when close > SMA(H, n)[1]; down when close < SMA(L, n)[1]; otherwise unchanged. HiLo = SMA(L, n) when up, SMA(H, n) when down.",
-   "conventions": "No value until the first change of state.",
+   "conventions": "No value until the first change of state. A close within 1e-9 of the line does not count as crossing it.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -4400,7 +4400,7 @@
     "dymoi"
    ],
    "formula": "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.",
-   "conventions": "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped.",
+   "conventions": "length = max when V = 0 (an average σ below 1e-9 of the close counts as zero: unchanged prices); DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -4617,7 +4617,7 @@
     "reflex"
    ],
    "formula": "F = SuperSmoother(x, n/2); slope = (F[n] − F)/n; Sum = Σ_{k=1}^{n}(F + k·slope − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Reflex = Sum/√MS.",
-   "conventions": "MS starts at 0; Reflex = 0 when MS = 0. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "conventions": "MS starts at 0; Reflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). The recursion starts at the first bar where every input exists; earlier bars have no value.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -4643,7 +4643,7 @@
     "trendflex"
    ],
    "formula": "F = SuperSmoother(x, n/2); Sum = Σ_{k=1}^{n}(F − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Trendflex = Sum/√MS.",
-   "conventions": "MS starts at 0; Trendflex = 0 when MS = 0. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "conventions": "MS starts at 0; Trendflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). The recursion starts at the first bar where every input exists; earlier bars have no value.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -5933,7 +5933,7 @@
     "k"
    ],
    "formula": "OLS of ln x on t = 0 … n−1: slope b, SE(b) = √(SSR/(n − 2)/Σ(t − t̄)²); K = b/(SE(b)·√n).",
-   "conventions": "No value when SE(b) = 0.",
+   "conventions": "No value when SE(b) = 0 or when the window is flat (σ of ln x below 1e-9: the fit would be rounding residue).",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -6090,7 +6090,7 @@
     "vah",
     "val"
    ],
-   "formula": "Bins of equal width between the window's LL and HH; each bar's volume goes to the bin of its typical price (H + L + C)/3 (bin = min(⌊(TP − LL)/(HH − LL)·B⌋, B − 1)). POC = centre of the bin with most volume (lowest such bin on a tie). Value area: from the POC bin, repeatedly add the neighbouring bin with more volume (the upper one on a tie) until it holds area% of the total; VAH/VAL = its upper/lower edges.",
+   "formula": "Bins of equal width between the window's LL and HH; each bar's volume goes to the bin of its typical price (H + L + C)/3 (bin = ⌊(TP − LL)/(HH − LL)·B⌋ clamped to 0 … B − 1, since the rounded TP of a bar can fall a hair outside its own range). POC = centre of the bin with most volume (lowest such bin on a tie). Value area: from the POC bin, repeatedly add the neighbouring bin with more volume (the upper one on a tie) until it holds area% of the total; VAH/VAL = its upper/lower edges.",
    "conventions": "Volume is assigned by typical price, not distributed across each bar's range (a common approximation when only OHLCV bars are available). A flat window puts everything at that price. No value when the window's volume is zero.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,

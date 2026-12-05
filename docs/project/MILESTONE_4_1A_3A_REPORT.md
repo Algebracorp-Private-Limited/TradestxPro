@@ -216,7 +216,26 @@ Five indicators need two bars by definition, but published a minimum length of 1
 
 After that change, all 162 combinations agree. Calmar and Martin at 1,000,000 periods per year agree value by value to within 6e-16, although their values reach 1e305.
 
-The same noise appeared in TII at lengths of 2 or more whenever closes stayed unchanged. The deviation should be exactly 0, but the TypeScript running-sum average left about 1e-14 behind, so TII read 0 or 100 instead of 50. Both engines now treat a deviation smaller than 1e-9 of the average as zero. Both engines have a test on a series with flat runs.
+### Unchanged prices (review findings 4–6, and a sweep)
+
+The same noise appeared at lengths of 2 or more whenever closes stayed unchanged. A price such as 100.1 has no exact binary form, so running sums leave residue of about 1e-14 where the exact spread is 0. Several indicators then divided that residue by itself and reported a full-strength reading. For example, TII read 0 or 100 instead of 50, and Reflex and Trendflex swung between −1 and +1.
+
+Codex reported TII, K-ratio, and Reflex/Trendflex. We then ran every indicator, in both engines, on constant prices at 100.1 and 37.7, and compared the results with 128. Sums of 128 are exact, so that level shows each indicator's true degenerate value. The sweep found the same defect in indicators that existed before this package: Bollinger %B, CCI, z-score, skewness, kurtosis and R². It also found it in HiLo.
+
+A second sweep used decimal prices with flat runs between moves. It found two more defects:
+- **Volume profile:** the rounded typical price of a flat bar falls a hair below the window low. Its bin index was −1, so Python raised an error and TypeScript silently dropped that bar's volume. The index is now clamped.
+- **DYMOI:** the engines chose different RSI lengths on flat runs.
+
+The fix is one rule, shared by both engines: a spread smaller than 1e-9 of its price scale counts as zero (`FLAT_TOL` and `negligible()` in `lib/ta/indicators.ts` and in `formulas.py`). Real price moves are at least six orders of magnitude larger, so results on the validation datasets are unchanged (202 of 202 still match). With this rule each indicator's documented degenerate value now holds:
+
+| Value on unchanged prices | Indicators |
+|---|---|
+| No value | %B, z-score, skewness, kurtosis, R², K-ratio, HiLo |
+| 0 | CCI, Reflex, Trendflex |
+| 50 | TII, DYMOI |
+| The price itself | Volume profile POC |
+
+Tests in both engines pin these values, and the volume-profile test fails without the clamp.
 
 ## 9. Performance note
 
