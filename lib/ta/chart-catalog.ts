@@ -62,7 +62,8 @@ function input(bars: Bar[], ctx: ComputeContext): IndicatorInput {
 }
 
 export function adaptNative(def: IndicatorDefinition): IndicatorDef {
-  const needsVolume = def.inputs.includes("volume") || (def.requires ?? []).includes("volume");
+  // `requires` names real volume dependencies; `inputs` lists every price field for all native definitions.
+  const needsVolume = (def.requires ?? []).includes("volume");
   return {
     id: def.id,
     name: def.name,

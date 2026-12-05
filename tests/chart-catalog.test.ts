@@ -45,9 +45,16 @@ test("adapted native indicators return exactly the XChart definition's own value
   }
 });
 
-test("volume indicators draw nothing on index data without volume", () => {
+test("on index data without volume, volume indicators draw nothing and price indicators still draw", () => {
   const b = bars(200, false);
-  const obvLike = CHART_INDICATORS.filter((d) => NATIVE_INDICATORS.some((n) => n.id === d.id && n.inputs.includes("volume")));
-  assert.ok(obvLike.length > 0);
-  for (const d of obvLike) for (const o of d.compute(b, defaultParams(d), { intraday: false })) assert.ok(o.values.every((v) => !Number.isFinite(v)), d.id);
+  const needsVolume = new Set(NATIVE_INDICATORS.filter((n) => (n.requires ?? []).includes("volume")).map((n) => n.id));
+  assert.ok(needsVolume.size > 0);
+  for (const d of CHART_INDICATORS.filter((x) => NATIVE_INDICATORS.some((n) => n.id === x.id))) {
+    const outs = d.compute(b, defaultParams(d), { intraday: false });
+    if (needsVolume.has(d.id)) for (const o of outs) assert.ok(o.values.every((v) => !Number.isFinite(v)), d.id);
+  }
+  for (const id of ["frama", "ultsmoother", "laguerrersi"]) {
+    const d = CHART_INDICATOR_BY_ID[id];
+    assert.ok(d.compute(b, defaultParams(d), { intraday: false }).some((o) => o.values.some(Number.isFinite)), `${id} draws on index data`);
+  }
 });
