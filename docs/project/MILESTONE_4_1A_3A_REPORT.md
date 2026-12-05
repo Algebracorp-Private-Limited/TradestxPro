@@ -190,7 +190,7 @@ Register entries updated (evidence and reconciliation, statuses unchanged at IN_
 
 | Suite | Result |
 |---|---|
-| `npm test` (TypeScript, no database) | 404 pass, 0 fail, 19 skipped (database tests) |
+| `npm test` (TypeScript, no database) | 405 pass, 0 fail, 19 skipped (database tests) |
 | `pytest` (quant engine) | 472 pass, 0 fail |
 | ruff, ruff format, mypy (strict) | clean |
 | `validation.compare --summary --check`, `export_openapi --check`, `gen-types --check` | pass |
@@ -209,6 +209,12 @@ How it is enforced:
 - The Python API rejects these combinations (`resolve_params`).
 - Both formulas return no value for an impossible horizon or an unstable filter, and treat a reversed DMI range as swapped, so the engines agree even when called directly.
 - Tests cover this in both engines.
+
+After the review, every new indicator was also run in both engines at its minimum and at its maximum parameters: 162 combinations on the `volatile` dataset.
+
+Five indicators need two bars by definition, but published a minimum length of 1. At length 1 a deviation from a 1-bar average is zero, so only rounding noise is left. Their minimum is now 2: TII, Disparity, PGO, Squeeze (a one-bar regression is undefined), and VPCI (both lengths).
+
+After that change, all 162 combinations agree. Calmar and Martin at 1,000,000 periods per year agree value by value to within 6e-16, although their values reach 1e305.
 
 ## 9. Performance note
 

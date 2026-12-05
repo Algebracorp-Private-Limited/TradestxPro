@@ -229,7 +229,7 @@ export const TREND_2 = [
     build: (p, x) => [out("ravi", map("ravi", [sma(x, Number(p.fast)), sma(x, Number(p.slow))], ([a, b]) => (b === 0 ? NaN : (100 * Math.abs(a - b)) / b)))],
   }),
   defineNative({
-    id: "tii", name: "Trend Intensity Index", category: "Trend", pane: "separate", source: true, params: [len("length", 60)],
+    id: "tii", name: "Trend Intensity Index", category: "Trend", pane: "separate", source: true, params: [len("length", 60, "Length", 2)],
     description: "M. H. Pee: share of the last n/2 deviations from the SMA that are positive.", outputs: [line("tii", "TII", "#34d399")], levels: [20, 80], range: [0, 100],
     meta: { formula: "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).", conventions: "TII = 50 when every deviation is zero." },
     build: (p, x) => {
@@ -322,13 +322,13 @@ export const MOMENTUM_2 = [
     },
   }),
   defineNative({
-    id: "disparity", name: "Disparity Index", category: "Momentum", pane: "separate", source: true, params: [len("length", 14)],
+    id: "disparity", name: "Disparity Index", category: "Momentum", pane: "separate", source: true, params: [len("length", 14, "Length", 2)],
     description: "Distance of price from its SMA, in %.", outputs: [histo("disparity", "Disparity", "#22c55e")], levels: [0],
     meta: { formula: "Disparity = 100·(x − SMA(x, n))/SMA(x, n).", conventions: "No value when the SMA is zero." },
     build: (p, x) => [out("disparity", map("disp", [x, sma(x, Number(p.length))], ([a, b]) => (b === 0 ? NaN : (100 * (a - b)) / b)))],
   }),
   defineNative({
-    id: "pgo", name: "Pretty Good Oscillator", category: "Momentum", pane: "separate", source: true, params: [len("length", 14)],
+    id: "pgo", name: "Pretty Good Oscillator", category: "Momentum", pane: "separate", source: true, params: [len("length", 14, "Length", 2)],
     description: "Mark Johnson: distance from the SMA in units of average true range.", outputs: [line("pgo", "PGO", "#c084fc")], levels: [-3, 3],
     meta: { formula: "PGO = (x − SMA(x, n)) / EMA(TR, n); TR of the first bar = H − L.", conventions: "No value when the EMA of TR is zero." },
     build: (p, x) => { const n = Number(p.length); return [out("pgo", map("pgo", [x, sma(x, n), ema(trueRange(false), n)], ([a, b, c]) => (c === 0 ? NaN : (a - b) / c)))]; },
@@ -481,7 +481,7 @@ export const VOLATILITY_2 = [
     },
   }),
   defineNative({
-    id: "squeeze", name: "Squeeze Momentum", category: "Volatility", pane: "separate", params: [len("length", 20), num("bbMult", 2, "Bollinger multiplier", 0.1, 10), num("kcMult", 1.5, "Keltner multiplier", 0.1, 10)],
+    id: "squeeze", name: "Squeeze Momentum", category: "Volatility", pane: "separate", params: [len("length", 20, "Length", 2), num("bbMult", 2, "Bollinger multiplier", 0.1, 10), num("kcMult", 1.5, "Keltner multiplier", 0.1, 10)],
     description: "Carter's TTM Squeeze: Bollinger Bands inside Keltner Channels (squeeze on) with a regression momentum.", outputs: [histo("mom", "Momentum", "#22c55e"), line("on", "Squeeze on", "#ef4444")], levels: [0],
     meta: { formula: "BB = SMA(C, n) ± bb·σ(C, n) (population σ); KC = SMA(C, n) ± kc·SMA(TR, n); On = 1 when BB lies inside KC, else 0; Momentum = linear-regression value at the current bar, over n bars, of C − ((HH + LL)/2 + SMA(C, n))/2.", conventions: "TR of the first bar = H − L." },
     build: (p) => {
@@ -552,7 +552,7 @@ export const VOLUME_2 = [
     build: () => [out("mfi", map("bwmfi", [hi, lo, vol], ([h, l, v]) => (v === 0 ? NaN : (h - l) / v)))],
   }),
   defineNative({
-    id: "vpci", name: "Volume Price Confirmation Indicator", category: "Volume", pane: "separate", params: [len("short", 5, "Short"), len("long", 20, "Long")],
+    id: "vpci", name: "Volume Price Confirmation Indicator", category: "Volume", pane: "separate", params: [len("short", 5, "Short", 2), len("long", 20, "Long", 2)],
     description: "Dormeier: whether volume confirms the price trend.", outputs: [line("vpci", "VPCI", "#60a5fa")], levels: [0],
     meta: { formula: "VWMA(n) = Σ(C·V)/ΣV; VPC = VWMA(long) − SMA(C, long); VPR = VWMA(short)/SMA(C, short); VM = SMA(V, short)/SMA(V, long); VPCI = VPC·VPR·VM.", conventions: "No value when a volume sum or average is zero." },
     build: (p) => {

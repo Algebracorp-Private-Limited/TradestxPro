@@ -4164,7 +4164,7 @@
      "key": "length",
      "type": "integer",
      "default": 60,
-     "min": 1,
+     "min": 2,
      "max": 500
     }
    ],
@@ -4469,7 +4469,7 @@
      "key": "length",
      "type": "integer",
      "default": 14,
-     "min": 1,
+     "min": 2,
      "max": 500
     }
    ],
@@ -4495,7 +4495,7 @@
      "key": "length",
      "type": "integer",
      "default": 14,
-     "min": 1,
+     "min": 2,
      "max": 500
     }
    ],
@@ -4971,7 +4971,7 @@
      "key": "length",
      "type": "integer",
      "default": 20,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
@@ -5151,14 +5151,14 @@
      "key": "short",
      "type": "integer",
      "default": 5,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
      "key": "long",
      "type": "integer",
      "default": 20,
-     "min": 1,
+     "min": 2,
      "max": 500
     }
    ],
