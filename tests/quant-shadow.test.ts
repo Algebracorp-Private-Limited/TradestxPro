@@ -126,7 +126,7 @@ test("recording: skipped without migration 008, inserted with it", async () => {
 });
 
 const stats = (over: Partial<ShadowStats> = {}): ShadowStats => ({
-  total: 500, agreed: 500, mismatch: 0, engineError: 0, timeout: 0, firstAt: new Date("2026-11-01T04:00:00Z"), lastAt: new Date("2026-11-20T09:00:00Z"), sessions: 14, byOp: {},
+  total: 500, agreed: 500, mismatch: 0, engineError: 0, timeout: 0, firstAt: new Date("2026-11-01T04:00:00Z"), lastAt: new Date("2026-11-20T09:00:00Z"), firstCompletedAt: new Date("2026-11-01T04:00:00Z"), sessions: 14, byOp: {},
   pyMs: { p50: 40, p95: 90, p99: 150 }, tsMsP50: 3, coverage: Object.fromEntries(SHADOW_COVERAGE.map((c) => [c.id, 5])), ...over,
 });
 
@@ -135,11 +135,23 @@ test("acceptance: 14 days, 10 sessions, every condition covered, no mismatches",
   assert.equal(evaluateShadow(stats({ total: 0, firstAt: null }), now).status, "not-started");
   assert.equal(evaluateShadow(stats(), now).status, "criteria-met");
   assert.equal(evaluateShadow(stats({ sessions: 9 }), now).status, "in-progress");
-  assert.equal(evaluateShadow(stats({ firstAt: new Date("2026-11-10T04:00:00Z") }), now).status, "in-progress");
+  assert.equal(evaluateShadow(stats({ firstCompletedAt: new Date("2026-11-10T04:00:00Z") }), now).status, "in-progress");
   const gap = evaluateShadow(stats({ coverage: { ...stats().coverage, expiryDay: 0 } }), now);
   assert.equal(gap.status, "in-progress");
   assert.match(gap.summary, /Not yet covered: Expiry session/);
   assert.equal(evaluateShadow(stats({ mismatch: 1, agreed: 499 }), now).status, "discrepancies");
+});
+
+test("failed engine calls never satisfy the criteria", () => {
+  const now = new Date("2026-11-21T00:00:00Z");
+  // Every call failed: no completed comparison, so the period has not started however long it has run.
+  const allFailed = evaluateShadow(stats({ agreed: 0, engineError: 500, firstCompletedAt: null }), now);
+  assert.equal(allFailed.status, "in-progress");
+  assert.equal(allFailed.days, 0);
+  assert.match(allFailed.summary, /none completed/);
+  // Completed comparisons cover everything, but too many calls failed.
+  assert.equal(evaluateShadow(stats({ total: 1000, agreed: 500, engineError: 400, timeout: 100 }), now).status, "in-progress");
+  assert.equal(evaluateShadow(stats({ total: 526, agreed: 500, engineError: 26 }), now).status, "criteria-met"); // 4.9%
 });
 
 test("readiness detail reports revision, commit, versions and the worker's counters", () => {
@@ -169,9 +181,10 @@ test("register on Postgres: migration 008, recorded observations, aggregates and
     assert.ok(s);
     assert.equal(s!.total, 4);
     assert.deepEqual([s!.agreed, s!.mismatch, s!.engineError], [2, 1, 1]);
-    assert.equal(s!.sessions, 4); // 2026-11-02, 11-03, 11-20, 12-10 during market hours
+    assert.equal(s!.sessions, 3); // 2026-11-02, 11-20, 12-10; the failed call on 11-03 does not count
     assert.equal(s!.coverage.intraday, 1);
-    assert.equal(s!.coverage.daily, 2);
+    assert.equal(s!.coverage.daily, 1); // the failed daily attempt does not count toward coverage
+    assert.equal(s!.firstCompletedAt?.toISOString(), base.at.toISOString());
     assert.equal(s!.coverage.closing, 1);
     assert.equal(s!.coverage.expiryDay, 1);
     assert.ok(s!.pyMs.p50 !== null);

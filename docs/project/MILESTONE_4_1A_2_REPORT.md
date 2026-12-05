@@ -91,8 +91,8 @@ Automated checks on this branch (local, 2026-12-05):
 | Check | Result |
 |---|---|
 | `npm run typecheck`, `npm run lint` | pass |
-| `npm test` without a database | 418 tests: 400 pass, 0 fail, 18 skipped (13 need `TEST_DATABASE_URL`, 3 need a running app, 2 opt-in benchmarks) |
-| `npm test` with a scratch PostgreSQL 16 (`TEST_DATABASE_URL`) | 419 tests: 414 pass, 0 fail, 5 skipped (3 need a running app, 2 opt-in benchmarks); includes migration 008 and the register aggregates on a real database |
+| `npm test` without a database | 420 tests: 401 pass, 0 fail, 19 skipped (14 need `TEST_DATABASE_URL`, 3 need a running app, 2 opt-in benchmarks) |
+| `npm test` with a scratch PostgreSQL 16 (`TEST_DATABASE_URL`) | 420 tests: 415 pass, 0 fail, 5 skipped (3 need a running app, 2 opt-in benchmarks); includes migration 008 and the register aggregates on a real database |
 | `npm run build` | pass |
 | Python: ruff, ruff format, mypy (strict), OpenAPI contract check, generated-types check | pass |
 | Python: pytest | 304 pass |

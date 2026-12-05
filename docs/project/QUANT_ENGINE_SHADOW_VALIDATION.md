@@ -45,10 +45,13 @@ Apply (owner, after review): `npm run db:migrate -- --database-url <production-u
 
 ## Acceptance criteria (evaluated live on `/admin/readiness`, `lib/quant/shadow-report.ts`)
 
-1. At least **14 calendar days** from the first observation and at least **10 NSE trading sessions** with observations during market hours.
-2. Each condition covered at least once: trending; range-bound; high volatility (top third of observed realised volatility); low volatility (bottom third); daily; intraday; market opening; market closing; expiry session; deep ITM; deep OTM; bars with missing values.
+Only **completed comparisons** (outcome `agreed` or `mismatch`) count toward the period, the sessions and coverage. Engine errors and timeouts are kept and reported separately; an engine that fails every call never starts the period.
+
+1. At least **14 calendar days** from the first completed comparison and at least **10 NSE trading sessions** with a completed comparison during market hours.
+2. Each condition covered at least once by a completed comparison: trending; range-bound; high volatility (top third of observed realised volatility); low volatility (bottom third); daily; intraday; market opening; market closing; expiry session; deep ITM; deep OTM; bars with missing values.
 3. **Zero unresolved mismatches.** Any mismatch turns the check *degraded*; it must be investigated and the cause fixed (or the tolerance justified in FINANCIAL_VALIDATION_REPORT.md) before approval.
-4. Failure rate, engine latency (p50/p95/p99) and cost reviewed and accepted by the owner.
+4. Engine errors and timeouts at most **5%** of all attempts (`SHADOW_MAX_FAILURE_RATE`; a proposed limit the owner may change). Above it the verdict stays in progress.
+5. Failure rate, engine latency (p50/p95/p99) and cost reviewed and accepted by the owner.
 
 If the period ends without full coverage (for example, no expiry session with live chains), it is extended; observations are never synthesised.
 
