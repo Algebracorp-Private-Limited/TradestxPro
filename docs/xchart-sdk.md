@@ -13,7 +13,7 @@ structured so it can later be published as `@tradestxpro/xchart`.
   with shared nodes and checkpoints; live ticks at 100k candles × 20 indicators went from 264 ms
   to 3.6 ms median ([incremental-indicators.md](xchart/incremental-indicators.md),
   [performance.md](xchart/performance.md)).
-* **122 built-in indicators** with formula metadata, search and compatibility checks
+* **203 built-in indicators** with formula metadata, search and compatibility checks
   ([indicator-catalog.md](xchart/indicator-catalog.md)).
 * **Indicator Web Worker** with versioned, validated protocol, coalescing, stale-result rejection
   and cancellation ([worker-architecture.md](xchart/worker-architecture.md)).

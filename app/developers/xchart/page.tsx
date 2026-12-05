@@ -23,7 +23,7 @@ Your app → XChart SDK (createChart, series, indicators, drawings, layouts, plu
         ]} />
       </Section>
       <Section title="Indicators">
-        <p className="text-sm text-muted">122 built-ins in six categories (trend, momentum, volatility, volume, statistics, structure), each with formula metadata, evaluated incrementally and exactly. Search with <code>chart.searchIndicators()</code>; check data requirements with <code>chart.indicatorCompatibility(id)</code>.</p>
+        <p className="text-sm text-muted">203 built-ins in six categories (trend, momentum, volatility, volume, statistics, structure), each with formula metadata, evaluated incrementally and exactly. Search with <code>chart.searchIndicators()</code>; check data requirements with <code>chart.indicatorCompatibility(id)</code>.</p>
         <Code>{`
 chart.addIndicator("supertrend", { length: 10, mult: 3 });
 chart.searchIndicators({ category: "Volatility" });

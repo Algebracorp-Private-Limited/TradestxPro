@@ -8,8 +8,8 @@
 
 | Capability | Where | Validation |
 |---|---|---|
-| 121 distinct indicators | XChart SDK (TypeScript, charts) and the Python quant engine, sharing ids | TypeScript versus an independent Python implementation on 11 datasets, at default and non-default parameters; TA-Lib as a third reference for 37 indicators. CI fails on any mismatch. |
-| 61 candlestick and 19 chart patterns | Python quant engine | Rule tests, plus no-look-ahead truncation tests |
+| 202 distinct indicators | XChart SDK (TypeScript, charts) and the Python quant engine, sharing ids | TypeScript versus an independent Python implementation on 11 datasets, at default and non-default parameters; TA-Lib as a third reference for 37 indicators. CI fails on any mismatch. |
+| 61 candlestick and 24 chart patterns | Python quant engine | Rule tests, plus no-look-ahead truncation tests |
 | Option pricing, Greeks (including second order), IV, surface | TypeScript and Python | QuantLib 1.44 on 1,920 cases; the app's TypeScript on 2,400 |
 | GARCH, VaR and ES | Python | `arch`; closed forms |
 

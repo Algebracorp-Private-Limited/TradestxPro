@@ -19,6 +19,13 @@ from numpy.lib.stride_tricks import sliding_window_view
 
 A = np.ndarray
 NAN = math.nan
+FLAT_TOL = 1e-9  # a spread below this fraction of its scale is floating-point residue, not data
+
+
+def negligible(spread: A | float, scale: A | float) -> A:
+    """True where `spread` is too small, relative to `scale`, to be anything but rounding residue."""
+    with np.errstate(invalid="ignore"):
+        return np.asarray(np.abs(spread) <= FLAT_TOL * np.abs(scale))
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -529,7 +536,7 @@ def f_cci(d: Data, p: dict[str, float]) -> dict[str, A]:
     n, tp = _n(p, "length"), hlc3(d)
     m = sma(tp, n)
     md = rolling(tp, n, lambda w: np.abs(w - w.mean(axis=1, keepdims=True)).mean(axis=1))
-    return {"cci": np.where(md == 0, 0.0, safe_div(tp - m, 0.015 * md))}  # no deviation → 0 (documented convention)
+    return {"cci": np.where(negligible(md, m), 0.0, safe_div(tp - m, 0.015 * md))}  # no deviation → 0 (documented convention)
 
 
 @formula("mfi", length=14)
@@ -760,7 +767,8 @@ def f_bbw(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("bbpb", length=20, mult=2)
 def f_bbpb(d: Data, p: dict[str, float]) -> dict[str, A]:
     b = f_bb(d, p)
-    return {"pb": safe_div(d["close"] - b["lower"], b["upper"] - b["lower"])}
+    up, lo = b["upper"], b["lower"]
+    return {"pb": np.where(negligible(up - lo, (up + lo) / 2), NAN, safe_div(d["close"] - lo, up - lo))}
 
 
 def _annual(var: A, periods: float) -> A:
@@ -1002,7 +1010,7 @@ def f_r2(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
     _, _, ss = linfit(d["close"], n)
     tot = rolling(d["close"], n, lambda w: ((w - w.mean(axis=1, keepdims=True)) ** 2).sum(axis=1))
-    return {"r2": 1 - safe_div(ss, tot)}
+    return {"r2": np.where(negligible(np.sqrt(tot / n), sma(d["close"], n)), NAN, 1 - safe_div(ss, tot))}
 
 
 @formula("stderr", length=20)
@@ -1019,7 +1027,8 @@ def f_variance(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("zscore", length=20)
 def f_zscore(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
-    return {"z": safe_div(d["close"] - sma(d["close"], n), rstd(d["close"], n))}
+    m, sd = sma(d["close"], n), rstd(d["close"], n)
+    return {"z": np.where(negligible(sd, m), NAN, safe_div(d["close"] - m, sd))}
 
 
 @formula("median", length=20)
@@ -1041,7 +1050,7 @@ def _moments(w: A) -> tuple[A, A, A]:
 def f_skew(d: Data, p: dict[str, float]) -> dict[str, A]:
     def f(w: A) -> A:
         m2, m3, _ = _moments(w)
-        return safe_div(m3, m2**1.5)
+        return np.where(negligible(np.sqrt(m2), w.mean(axis=1)), NAN, safe_div(m3, m2**1.5))
 
     return {"skew": rolling(d["close"], _n(p, "length"), f)}
 
@@ -1050,7 +1059,7 @@ def f_skew(d: Data, p: dict[str, float]) -> dict[str, A]:
 def f_kurt(d: Data, p: dict[str, float]) -> dict[str, A]:
     def f(w: A) -> A:
         m2, _, m4 = _moments(w)
-        return safe_div(m4, m2**2) - 3
+        return np.where(negligible(np.sqrt(m2), w.mean(axis=1)), NAN, safe_div(m4, m2**2) - 3)
 
     return {"kurt": rolling(d["close"], _n(p, "length"), f)}
 
@@ -1377,3 +1386,7 @@ def f_zigzag(d: Data, p: dict[str, float]) -> dict[str, A]:
             conf, direction, ext = ext, 1, h[i]
         conf_out[i], ext_out[i] = conf, ext
     return {"confirmed": conf_out, "provisional": ext_out}
+
+
+# Phase 4.1A.3A expansion (registers its formulas in FORMULAS on import).
+from . import formulas_ext  # noqa: E402,F401

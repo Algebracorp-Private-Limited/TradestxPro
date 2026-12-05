@@ -64,8 +64,8 @@ Columns: request status, response shape, numerical check, latency, authenticatio
 | Check | Endpoint | Numerical reference | Local engine (2026-12-05, revision `local-dev`, commit aaa1c60) | Production |
 |---|---|---|---|---|
 | health | GET /v1/health | — | 200, pass | pending |
-| readiness | GET /v1/readiness | reference SMA in the engine | 200, ready; Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, TA-Lib 0.8.3; 121 indicators | pending |
-| registry | GET /v1/indicators | count consistency | 121, all cross-validated | pending |
+| readiness | GET /v1/readiness | reference SMA in the engine | 200, ready; Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, TA-Lib 0.8.3; 202 indicators | pending |
+| registry | GET /v1/indicators | count consistency | 202, all cross-validated | pending |
 | indicator-single | POST /v1/indicators/calculate (RSI) | app TypeScript | 386 values, max scaled diff 0 | pending |
 | indicator-multi | POST /v1/indicators/calculate (MACD, 3 outputs) | app TypeScript | max scaled diff 0 | pending |
 | indicator-batch | POST /v1/indicators/batch (SMA, EMA, ATR, ADX, BB, Supertrend) | app TypeScript | 6/6, max 1.1e-15 | pending |
@@ -107,7 +107,7 @@ Primary mode is global per deployment (`QUANT_ENGINE_MODE`), and the router only
 | Calculation | Router op | Numerical validation | Shadow observations | Discrepancies | Reliability / latency / cost | Fallback tested | Owner approval |
 |---|---|---|---|---|---|---|---|
 | Option price, IV, first-order Greeks | `options.price` | CI: QuantLib + TypeScript | none yet | — | — | local only | **No** |
-| Indicators (registry) | `indicator.<id>` | CI: 121/121 cross-engine | none yet | — | — | local only | **No** |
+| Indicators (registry) | `indicator.<id>` | CI: 202/202 cross-engine | none yet | — | — | local only | **No** |
 | Second-order Greeks, patterns, futures analytics, GARCH, VaR, surface | engine-only | CI | n/a (no TypeScript twin) | — | — | unavailable state shown | Shown when the engine is configured (any mode) |
 
 Until every row of a calculation is filled with production evidence, keep `QUANT_ENGINE_MODE=shadow`.

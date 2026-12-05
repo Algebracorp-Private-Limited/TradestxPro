@@ -1569,6 +1569,11 @@
    "high",
    "low"
   ],
+  "accbands": [
+   "high",
+   "low",
+   "close"
+  ],
   "adl": [
    "high",
    "low",
@@ -1599,6 +1604,12 @@
    "high",
    "low"
   ],
+  "asi": [
+   "open",
+   "high",
+   "low",
+   "close"
+  ],
   "atr": [
    "high",
    "low",
@@ -1613,6 +1624,9 @@
    "low",
    "close",
    "volume"
+  ],
+  "bandpass": [
+   "close"
   ],
   "bb": [
    "close"
@@ -1633,6 +1647,17 @@
    "low",
    "close"
   ],
+  "butterworth": [
+   "close"
+  ],
+  "bwmfi": [
+   "high",
+   "low",
+   "volume"
+  ],
+  "calmar": [
+   "close"
+  ],
   "camarilla": [
    "time",
    "open",
@@ -1640,9 +1665,16 @@
    "low",
    "close"
   ],
+  "capture": [
+   "close",
+   "benchmark"
+  ],
   "cci": [
    "high",
    "low",
+   "close"
+  ],
+  "cfo": [
    "close"
   ],
   "chaikinosc": [
@@ -1679,6 +1711,9 @@
   "cmo": [
    "close"
   ],
+  "cog": [
+   "close"
+  ],
   "coppock": [
    "close"
   ],
@@ -1700,6 +1735,18 @@
   "crsi": [
    "close"
   ],
+  "cv": [
+   "close"
+  ],
+  "cybercycle": [
+   "close"
+  ],
+  "ddduration": [
+   "close"
+  ],
+  "decycler": [
+   "close"
+  ],
   "dema": [
    "close"
   ],
@@ -1714,11 +1761,29 @@
    "high",
    "low"
   ],
+  "disparity": [
+   "close"
+  ],
   "donchian": [
    "high",
    "low"
   ],
   "dpo": [
+   "close"
+  ],
+  "dss": [
+   "high",
+   "low",
+   "close"
+  ],
+  "dti": [
+   "high",
+   "low"
+  ],
+  "dymoi": [
+   "close"
+  ],
+  "ebsw": [
    "close"
   ],
   "elderray": [
@@ -1727,6 +1792,9 @@
    "close"
   ],
   "ema": [
+   "close"
+  ],
+  "entropy": [
    "close"
   ],
   "envelopes": [
@@ -1740,6 +1808,13 @@
   "er": [
    "close"
   ],
+  "evwma": [
+   "close",
+   "volume"
+  ],
+  "fdi": [
+   "close"
+  ],
   "fi": [
    "close",
    "volume"
@@ -1751,6 +1826,10 @@
    "low",
    "close"
   ],
+  "fibretrace": [
+   "high",
+   "low"
+  ],
   "fisher": [
    "high",
    "low"
@@ -1759,14 +1838,51 @@
    "high",
    "low"
   ],
+  "frama": [
+   "high",
+   "low",
+   "close"
+  ],
+  "gainpain": [
+   "close"
+  ],
+  "gapo": [
+   "high",
+   "low"
+  ],
+  "gaps": [
+   "high",
+   "low",
+   "close"
+  ],
   "garmanklass": [
    "open",
    "high",
    "low",
    "close"
   ],
+  "gaussian": [
+   "close"
+  ],
+  "halflife": [
+   "close"
+  ],
+  "heikinashi": [
+   "open",
+   "high",
+   "low",
+   "close"
+  ],
+  "hes": [
+   "close"
+  ],
   "highesthigh": [
    "high"
+  ],
+  "hilo": [
+   "high",
+   "low",
+   "close"
   ],
   "hma": [
    "close"
@@ -1777,9 +1893,23 @@
   "hv": [
    "close"
   ],
+  "hvar": [
+   "close"
+  ],
   "ichimoku": [
    "high",
    "low"
+  ],
+  "imi": [
+   "open",
+   "close"
+  ],
+  "inforatio": [
+   "close",
+   "benchmark"
+  ],
+  "itrend": [
+   "close"
   ],
   "kama": [
    "close"
@@ -1787,6 +1917,9 @@
   "keltner": [
    "high",
    "low",
+   "close"
+  ],
+  "kratio": [
    "close"
   ],
   "kst": [
@@ -1800,6 +1933,12 @@
    "low",
    "close",
    "volume"
+  ],
+  "laguerre": [
+   "close"
+  ],
+  "laguerrersi": [
+   "close"
   ],
   "linreg": [
    "close"
@@ -1817,6 +1956,12 @@
    "close"
   ],
   "macd": [
+   "close"
+  ],
+  "mad": [
+   "close"
+  ],
+  "martin": [
    "close"
   ],
   "massindex": [
@@ -1857,10 +2002,16 @@
    "close",
    "volume"
   ],
+  "omega": [
+   "close"
+  ],
   "openingrange": [
    "time",
    "high",
    "low"
+  ],
+  "painindex": [
+   "close"
   ],
   "parkinson": [
    "high",
@@ -1869,11 +2020,22 @@
   "percentile": [
    "close"
   ],
+  "pfe": [
+   "close"
+  ],
+  "pgo": [
+   "high",
+   "low",
+   "close"
+  ],
   "pivots": [
    "time",
    "open",
    "high",
    "low",
+   "close"
+  ],
+  "pmo": [
    "close"
   ],
   "ppo": [
@@ -1890,9 +2052,16 @@
    "high",
    "low"
   ],
+  "projbands": [
+   "high",
+   "low"
+  ],
   "psar": [
    "high",
    "low"
+  ],
+  "psy": [
+   "close"
   ],
   "pvi": [
    "close",
@@ -1905,8 +2074,25 @@
    "close",
    "volume"
   ],
+  "pzo": [
+   "close"
+  ],
+  "qstick": [
+   "open",
+   "close"
+  ],
   "r2": [
    "close"
+  ],
+  "ravi": [
+   "close"
+  ],
+  "reflex": [
+   "close"
+  ],
+  "relstrength": [
+   "close",
+   "benchmark"
   ],
   "roc": [
    "close"
@@ -1915,6 +2101,9 @@
    "open",
    "high",
    "low",
+   "close"
+  ],
+  "roofing": [
    "close"
   ],
   "rsi": [
@@ -1929,6 +2118,15 @@
   "rvol": [
    "close"
   ],
+  "rwi": [
+   "high",
+   "low",
+   "close"
+  ],
+  "safezone": [
+   "high",
+   "low"
+  ],
   "sharpe": [
    "close"
   ],
@@ -1938,10 +2136,23 @@
   "sma": [
    "close"
   ],
+  "smi": [
+   "high",
+   "low",
+   "close"
+  ],
   "smma": [
    "close"
   ],
   "sortino": [
+   "close"
+  ],
+  "spearman": [
+   "close"
+  ],
+  "squeeze": [
+   "high",
+   "low",
    "close"
   ],
   "stc": [
@@ -1961,6 +2172,9 @@
   "stochrsi": [
    "close"
   ],
+  "supersmoother": [
+   "close"
+  ],
   "supertrend": [
    "high",
    "low",
@@ -1970,11 +2184,40 @@
    "high",
    "low"
   ],
+  "swma": [
+   "close"
+  ],
   "t3": [
+   "close"
+  ],
+  "tailratio": [
+   "close"
+  ],
+  "tdi": [
+   "close"
+  ],
+  "tdsetup": [
    "close"
   ],
   "tema": [
    "close"
+  ],
+  "thermometer": [
+   "high",
+   "low"
+  ],
+  "tii": [
+   "close"
+  ],
+  "trendflex": [
+   "close"
+  ],
+  "trendscore": [
+   "close"
+  ],
+  "treynor": [
+   "close",
+   "benchmark"
   ],
   "trima": [
    "close"
@@ -1985,7 +2228,24 @@
   "tsi": [
    "close"
   ],
+  "ttf": [
+   "high",
+   "low"
+  ],
+  "twiggs": [
+   "high",
+   "low",
+   "close",
+   "volume"
+  ],
+  "udvr": [
+   "close",
+   "volume"
+  ],
   "ulcer": [
+   "close"
+  ],
+  "ultsmoother": [
    "close"
   ],
   "uo": [
@@ -1996,16 +2256,48 @@
   "variance": [
    "close"
   ],
+  "varratio": [
+   "close"
+  ],
+  "vfi": [
+   "high",
+   "low",
+   "close",
+   "volume"
+  ],
+  "vhf": [
+   "close"
+  ],
   "vidya": [
    "close"
   ],
   "volosc": [
    "volume"
   ],
+  "volratio": [
+   "high",
+   "low",
+   "close"
+  ],
+  "volstop": [
+   "high",
+   "low",
+   "close"
+  ],
   "vortex": [
    "high",
    "low",
    "close"
+  ],
+  "vpci": [
+   "close",
+   "volume"
+  ],
+  "vprofile": [
+   "high",
+   "low",
+   "close",
+   "volume"
   ],
   "vroc": [
    "volume"
@@ -2020,6 +2312,15 @@
   "vwma": [
    "close",
    "volume"
+  ],
+  "vzo": [
+   "close",
+   "volume"
+  ],
+  "williamsad": [
+   "high",
+   "low",
+   "close"
   ],
   "willr": [
    "high",

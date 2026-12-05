@@ -3713,6 +3713,2389 @@
    "limitations": null,
    "repaint": "Values during the first N minutes are provisional (the range is still forming); they never change once the window has passed.",
    "native": true
+  },
+  {
+   "id": "frama",
+   "name": "Fractal Adaptive Moving Average",
+   "category": "Trend",
+   "description": "Ehlers' FRAMA: an EMA whose speed follows the fractal dimension of the high/low path.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 16,
+     "min": 4,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "frama"
+   ],
+   "formula": "h = ⌊n/2⌋; N1 = (HH − LL)/h over the latest h bars, N2 the same over the h bars before, N3 = (HH − LL)/(2h) over all 2h; D = (ln(N1+N2) − ln N3)/ln 2; α = clamp(exp(−4.6·(D − 1)), 0.01, 1); FRAMA = α·x + (1 − α)·FRAMA[1].",
+   "conventions": "D = 1 (α = 1) when N1 + N2 or N3 is zero. Seeded with x on the first bar with a dimension. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "supersmoother",
+   "name": "Ehlers Super Smoother",
+   "category": "Trend",
+   "description": "Two-pole Butterworth-style low-pass filter with minimal lag.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 10,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "ss"
+   ],
+   "formula": "a = exp(−√2·π/n); c2 = 2a·cos(√2·π/n); c3 = −a²; c1 = 1 − c2 − c3; SS = c1·(x + x[1])/2 + c2·SS[1] + c3·SS[2].",
+   "conventions": "The first two bars pass the input through. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "roofing",
+   "name": "Ehlers Roofing Filter",
+   "category": "Trend",
+   "description": "High-pass filter (removes trend) followed by a Super Smoother (removes noise).",
+   "params": [
+    {
+     "key": "hp",
+     "type": "integer",
+     "default": 48,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "ss",
+     "type": "integer",
+     "default": 10,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "roof"
+   ],
+   "formula": "HP = (1 − α/2)²·(x − 2x[1] + x[2]) + 2(1 − α)·HP[1] − (1 − α)²·HP[2], α = (cos(√2π/hp) + sin(√2π/hp) − 1)/cos(√2π/hp); Roof = SuperSmoother(HP, ss).",
+   "conventions": "HP = 0 on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "decycler",
+   "name": "Ehlers Decycler",
+   "category": "Trend",
+   "description": "Price minus its two-pole high-pass component: the trend with cycles removed.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "decycler"
+   ],
+   "formula": "Decycler = x − HP(x, n), HP the two-pole high-pass filter (see Roofing Filter).",
+   "conventions": "HP = 0 on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "laguerre",
+   "name": "Ehlers Laguerre Filter",
+   "category": "Trend",
+   "description": "Four-element Laguerre filter: heavy smoothing with little data.",
+   "params": [
+    {
+     "key": "gamma",
+     "type": "number",
+     "default": 0.8,
+     "min": 0,
+     "max": 0.99
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "laguerre"
+   ],
+   "formula": "L0 = (1−γ)x + γL0[1]; L1 = −γL0 + L0[1] + γL1[1]; L2 = −γL1 + L1[1] + γL2[1]; L3 = −γL2 + L2[1] + γL3[1]; Filter = (L0 + 2L1 + 2L2 + L3)/6.",
+   "conventions": "L0…L3 start at x on the first bar. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "swma",
+   "name": "Sine-Weighted Moving Average",
+   "category": "Trend",
+   "description": "Moving average with sine-shaped weights (largest in the middle of the window).",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 21,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "swma"
+   ],
+   "formula": "w_k = sin(π(k + 1)/(n + 1)), k = 0 … n−1; SWMA = Σ w_k·x_k / Σ w_k.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "vhf",
+   "name": "Vertical Horizontal Filter",
+   "category": "Trend",
+   "description": "White's trending-versus-congestion measure.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 28,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "vhf"
+   ],
+   "formula": "VHF = (highest(x, n) − lowest(x, n)) / Σ|x − x[1]| over n bars.",
+   "conventions": "No value when the sum of changes is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "rwi",
+   "name": "Random Walk Index",
+   "category": "Trend",
+   "description": "Poulos: how far price moved compared with a random walk of the same volatility.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "high",
+    "low"
+   ],
+   "formula": "RWI High = (H − L[n]) / (ATR(n)·√n); RWI Low = (H[n] − L) / (ATR(n)·√n); ATR = Wilder.",
+   "conventions": "No value when ATR is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "pfe",
+   "name": "Polarized Fractal Efficiency",
+   "category": "Trend",
+   "description": "Hannula: efficiency of the price path (straight-line distance over path length), signed by direction.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "smooth",
+     "type": "integer",
+     "default": 5,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "pfe"
+   ],
+   "formula": "raw = 100·sign(x − x[n])·√((x − x[n])² + n²) / Σ_{k=0}^{n−1} √((x[k] − x[k+1])² + 1); PFE = EMA(raw, smooth).",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "evwma",
+   "name": "Elastic Volume Weighted Moving Average",
+   "category": "Trend",
+   "description": "Fries: a moving average that advances by each bar's share of recent volume.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "evwma"
+   ],
+   "formula": "V = Σ volume over n bars; EVWMA = ((V − v)·EVWMA[1] + v·x) / V.",
+   "conventions": "Seeded with x on the first bar with V; unchanged when V = 0. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "itrend",
+   "name": "Ehlers Instantaneous Trendline",
+   "category": "Trend",
+   "description": "Ehlers' two-pole trendline from Cybernetic Analysis, with its trigger line.",
+   "params": [
+    {
+     "key": "alpha",
+     "type": "number",
+     "default": 0.07,
+     "min": 0.01,
+     "max": 1
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "it",
+    "trigger"
+   ],
+   "formula": "IT = (α − α²/4)x + 0.5α²·x[1] − (α − 0.75α²)·x[2] + 2(1 − α)·IT[1] − (1 − α)²·IT[2]; Trigger = 2·IT − IT[2].",
+   "conventions": "IT = x on the first two bars and (x + 2x[1] + x[2])/4 on bars 2–6. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "ultsmoother",
+   "name": "Ehlers Ultimate Smoother",
+   "category": "Trend",
+   "description": "Ehlers (2024): a smoother with zero lag in the pass band.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "us"
+   ],
+   "formula": "a = exp(−√2π/n); c2 = 2a·cos(√2π/n); c3 = −a²; c1 = (1 + c2 − c3)/4; US = (1 − c1)x + (2c1 − c2)x[1] − (c1 + c3)x[2] + c2·US[1] + c3·US[2].",
+   "conventions": "US = x on the first three bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "gaussian",
+   "name": "Ehlers Gaussian Filter",
+   "category": "Trend",
+   "description": "Two-pole Gaussian low-pass filter.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "gauss"
+   ],
+   "formula": "β = (1 − cos(2π/n))/(√2 − 1); α = −β + √(β² + 2β); G = α²·x + 2(1 − α)·G[1] − (1 − α)²·G[2].",
+   "conventions": "G = x on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "butterworth",
+   "name": "Ehlers Butterworth Filter",
+   "category": "Trend",
+   "description": "Two-pole Butterworth low-pass filter.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "bw"
+   ],
+   "formula": "a = exp(−√2π/n); b = 2a·cos(√2π/n); c1 = (1 − b + a²)/4; BW = c1·(x + 2x[1] + x[2]) + b·BW[1] − a²·BW[2].",
+   "conventions": "BW = x on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "tdi",
+   "name": "Trend Detection Index",
+   "category": "Trend",
+   "description": "M. H. Pee: trend strength (TDI > 0 trending) and direction.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "tdi",
+    "dir"
+   ],
+   "formula": "Mom = x − x[n]; TDI = |Σ_n Mom| − (Σ_{2n}|Mom| − Σ_n|Mom|); Direction = Σ_n Mom.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "ravi",
+   "name": "Range Action Verification Index",
+   "category": "Trend",
+   "description": "Chande: distance between a short and a long SMA, in % of the long one.",
+   "params": [
+    {
+     "key": "fast",
+     "type": "integer",
+     "default": 7,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "slow",
+     "type": "integer",
+     "default": 65,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "ravi"
+   ],
+   "formula": "RAVI = 100·|SMA(x, fast) − SMA(x, slow)| / SMA(x, slow).",
+   "conventions": "No value when the slow SMA is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "tii",
+   "name": "Trend Intensity Index",
+   "category": "Trend",
+   "description": "M. H. Pee: share of the last n/2 deviations from the SMA that are positive.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "tii"
+   ],
+   "formula": "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).",
+   "conventions": "TII = 50 when every deviation is zero. A deviation smaller than 1e-9 of the SMA counts as zero (rounding residue on unchanged closes).",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "hilo",
+   "name": "Gann HiLo Activator",
+   "category": "Trend",
+   "description": "Trailing line at the SMA of lows in an up-trend and the SMA of highs in a down-trend.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 3,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "hilo",
+    "dir"
+   ],
+   "formula": "Up when close > SMA(H, n)[1]; down when close < SMA(L, n)[1]; otherwise unchanged. HiLo = SMA(L, n) when up, SMA(H, n) when down.",
+   "conventions": "No value until the first change of state. A close within 1e-9 of the line does not count as crossing it.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "qstick",
+   "name": "Qstick",
+   "category": "Momentum",
+   "description": "Chande: average of close − open.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 8,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "qstick"
+   ],
+   "formula": "Qstick = SMA(close − open, n).",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "imi",
+   "name": "Intraday Momentum Index",
+   "category": "Momentum",
+   "description": "Chande: an RSI of the open-to-close moves.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "imi"
+   ],
+   "formula": "G = Σ(close − open) over up bars, L = Σ(open − close) over down bars (n bars); IMI = 100·G/(G + L).",
+   "conventions": "IMI = 50 when G + L = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "laguerrersi",
+   "name": "Ehlers Laguerre RSI",
+   "category": "Momentum",
+   "description": "An RSI built from the four Laguerre filter elements.",
+   "params": [
+    {
+     "key": "gamma",
+     "type": "number",
+     "default": 0.5,
+     "min": 0,
+     "max": 0.99
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "lrsi"
+   ],
+   "formula": "Laguerre elements L0…L3 (see Laguerre Filter); CU = Σ positive (L0 − L1, L1 − L2, L2 − L3), CD = Σ |negative|; LRSI = 100·CU/(CU + CD).",
+   "conventions": "L0…L3 start at x; LRSI = 50 when CU + CD = 0. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "smi",
+   "name": "Stochastic Momentum Index",
+   "category": "Momentum",
+   "description": "Blau: close relative to the midpoint of the range, double-smoothed.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "smooth",
+     "type": "integer",
+     "default": 3,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "signal",
+     "type": "integer",
+     "default": 3,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "smi",
+    "signal"
+   ],
+   "formula": "M = (HH + LL)/2, R = HH − LL over n bars; SMI = 100·EMA(EMA(close − M, s), s) / (0.5·EMA(EMA(R, s), s)); Signal = EMA(SMI, signal).",
+   "conventions": "SMI = 0 when the smoothed range is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "cfo",
+   "name": "Chande Forecast Oscillator",
+   "category": "Momentum",
+   "description": "Percentage gap between price and its one-bar-ahead linear-regression forecast.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "cfo"
+   ],
+   "formula": "TSF = a + b·n from the least-squares line over the previous n bars (t = 0 … n−1), i.e. the forecast for this bar; CFO = 100·(x − TSF)/x.",
+   "conventions": "No value when x = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "dymoi",
+   "name": "Dynamic Momentum Index",
+   "category": "Momentum",
+   "description": "Chande: an RSI whose length shortens when volatility rises.",
+   "params": [
+    {
+     "key": "base",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 100
+    },
+    {
+     "key": "std",
+     "type": "integer",
+     "default": 5,
+     "min": 2,
+     "max": 100
+    },
+    {
+     "key": "avg",
+     "type": "integer",
+     "default": 10,
+     "min": 2,
+     "max": 100
+    },
+    {
+     "key": "min",
+     "type": "integer",
+     "default": 5,
+     "min": 2,
+     "max": 100
+    },
+    {
+     "key": "max",
+     "type": "integer",
+     "default": 30,
+     "min": 2,
+     "max": 100
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "dymoi"
+   ],
+   "formula": "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.",
+   "conventions": "length = max when V = 0 (an average σ below 1e-9 of the close counts as zero: unchanged prices); DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "psy",
+   "name": "Psychological Line",
+   "category": "Momentum",
+   "description": "Share of rising bars in the last n.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 12,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "psy"
+   ],
+   "formula": "PSY = 100·(number of bars with x > x[1] in the last n)/n.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "cog",
+   "name": "Ehlers Center of Gravity",
+   "category": "Momentum",
+   "description": "Position-weighted balance point of the window: an oscillator with almost no lag.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "cog",
+    "signal"
+   ],
+   "formula": "COG = −Σ_{k=0}^{n−1} (k + 1)·x[k] / Σ x[k]; Signal = COG[1].",
+   "conventions": "No value when Σx = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "disparity",
+   "name": "Disparity Index",
+   "category": "Momentum",
+   "description": "Distance of price from its SMA, in %.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "disparity"
+   ],
+   "formula": "Disparity = 100·(x − SMA(x, n))/SMA(x, n).",
+   "conventions": "No value when the SMA is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "pgo",
+   "name": "Pretty Good Oscillator",
+   "category": "Momentum",
+   "description": "Mark Johnson: distance from the SMA in units of average true range.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "pgo"
+   ],
+   "formula": "PGO = (x − SMA(x, n)) / EMA(TR, n); TR of the first bar = H − L.",
+   "conventions": "No value when the EMA of TR is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "gapo",
+   "name": "Gopalakrishnan Range Index",
+   "category": "Momentum",
+   "description": "Log of the n-bar range scaled by log n: a measure of erratic movement.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 5,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "gapo"
+   ],
+   "formula": "GAPO = ln(HH − LL)/ln n over n bars.",
+   "conventions": "No value when HH = LL.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "cybercycle",
+   "name": "Ehlers Cyber Cycle",
+   "category": "Momentum",
+   "description": "Ehlers' high-pass cycle component of a 4-bar smoothed price.",
+   "params": [
+    {
+     "key": "alpha",
+     "type": "number",
+     "default": 0.07,
+     "min": 0.01,
+     "max": 1
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "cycle",
+    "trigger"
+   ],
+   "formula": "S = (x + 2x[1] + 2x[2] + x[3])/6; Cycle = (1 − α/2)²(S − 2S[1] + S[2]) + 2(1 − α)Cycle[1] − (1 − α)²Cycle[2]; Trigger = Cycle[1].",
+   "conventions": "Cycle = 0 on the first two bars and (x − 2x[1] + x[2])/4 on bars 2–6. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "bandpass",
+   "name": "Ehlers Bandpass Filter",
+   "category": "Momentum",
+   "description": "Two-pole band-pass filter centred on a chosen cycle period.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "bandwidth",
+     "type": "number",
+     "default": 0.3,
+     "min": 0.05,
+     "max": 1
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "bp"
+   ],
+   "formula": "L = cos(2π/P); G = cos(BW·2π/P); S = 1/G − √(1/G² − 1); BP = 0.5(1 − S)(x − x[2]) + L(1 + S)·BP[1] − S·BP[2].",
+   "conventions": "BP = 0 on the first two bars. The recursion starts at the first bar where every input exists; earlier bars have no value. The filter is stable only while G > 0, i.e. bandwidth < P/4; outside that range it has no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "reflex",
+   "name": "Ehlers Reflex",
+   "category": "Momentum",
+   "description": "Ehlers (2020): cycle component measured against the straight line between two filtered points.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "reflex"
+   ],
+   "formula": "F = SuperSmoother(x, n/2); slope = (F[n] − F)/n; Sum = Σ_{k=1}^{n}(F + k·slope − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Reflex = Sum/√MS.",
+   "conventions": "MS starts at 0; Reflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "trendflex",
+   "name": "Ehlers Trendflex",
+   "category": "Momentum",
+   "description": "Ehlers (2020): trend component of the filtered price, normalised by its own power.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "trendflex"
+   ],
+   "formula": "F = SuperSmoother(x, n/2); Sum = Σ_{k=1}^{n}(F − F[k])/n; MS = 0.04·Sum² + 0.96·MS[1]; Trendflex = Sum/√MS.",
+   "conventions": "MS starts at 0; Trendflex = 0 when MS = 0. A Sum below 1e-9 of F counts as zero (rounding residue of the filter on unchanged prices). The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "ebsw",
+   "name": "Ehlers Even Better Sinewave",
+   "category": "Momentum",
+   "description": "Normalised cycle wave (−1 … +1) of high-pass filtered, smoothed price.",
+   "params": [
+    {
+     "key": "hp",
+     "type": "integer",
+     "default": 40,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "ss",
+     "type": "integer",
+     "default": 10,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "wave"
+   ],
+   "formula": "α = (1 − sin(2π/hp))/cos(2π/hp); HP = 0.5(1 + α)(x − x[1]) + α·HP[1]; F = SuperSmoother(HP, ss); Wave = ((F + F[1] + F[2])/3)/√((F² + F[1]² + F[2]²)/3).",
+   "conventions": "HP = 0 on the first bar; Wave = 0 when the power is zero. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "dss",
+   "name": "Double Smoothed Stochastic",
+   "category": "Momentum",
+   "description": "Bressert: a stochastic of the EMA-smoothed stochastic, smoothed again.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 13,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "smooth",
+     "type": "integer",
+     "default": 8,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "dss"
+   ],
+   "formula": "K1 = 100(C − LL)/(HH − LL) over n; X = EMA(K1, s); K2 = 100(X − min X)/(max X − min X) over n; DSS = EMA(K2, s).",
+   "conventions": "A stochastic of a flat range is 50.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "ttf",
+   "name": "Trend Trigger Factor",
+   "category": "Momentum",
+   "description": "M. H. Pee: buying versus selling power between the current and the previous n bars.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 15,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "ttf"
+   ],
+   "formula": "BP = HH(current n) − LL(previous n); SP = HH(previous n) − LL(current n); TTF = 100·(BP − SP)/(0.5·(BP + SP)).",
+   "conventions": "No value when BP + SP = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "pmo",
+   "name": "Price Momentum Oscillator",
+   "category": "Momentum",
+   "description": "DecisionPoint PMO: a double-smoothed 1-bar rate of change.",
+   "params": [
+    {
+     "key": "first",
+     "type": "integer",
+     "default": 35,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "second",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "signal",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "pmo",
+    "signal"
+   ],
+   "formula": "ROC = 100(x/x[1] − 1); PMO = CS(10·CS(ROC, first), second); Signal = EMA(PMO, signal). CS = custom smoothing with α = 2/n (not 2/(n + 1)), seeded with an SMA.",
+   "conventions": "Each smoothing is seeded with the SMA of its first n values. first and second are at least 2: at 1, α = 2 puts a pole at −1, which amplifies alternating returns instead of smoothing them.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "dti",
+   "name": "Directional Trend Index",
+   "category": "Momentum",
+   "description": "Blau: a triple-smoothed ratio of directional high/low movement.",
+   "params": [
+    {
+     "key": "r",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "s",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "u",
+     "type": "integer",
+     "default": 5,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "dti"
+   ],
+   "formula": "HMU = max(H − H[1], 0); LMD = max(L[1] − L, 0); d = HMU − LMD; DTI = 100·EMA(EMA(EMA(d, r), s), u) / EMA(EMA(EMA(|d|, r), s), u).",
+   "conventions": "DTI = 0 when the denominator is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "trendscore",
+   "name": "TrendScore",
+   "category": "Momentum",
+   "description": "Chande: count of how many past closes (bars start…end ago) the current close is above, minus below.",
+   "params": [
+    {
+     "key": "start",
+     "type": "integer",
+     "default": 11,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "end",
+     "type": "integer",
+     "default": 20,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "ts"
+   ],
+   "formula": "TS = Σ_{k=start}^{end} sign(x − x[k]).",
+   "conventions": "Requires start ≤ end; a reversed range is swapped.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "williamsad",
+   "name": "Williams Accumulation/Distribution",
+   "category": "Momentum",
+   "description": "Larry Williams: cumulative close position against the true range (no volume).",
+   "params": [],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "wad"
+   ],
+   "formula": "TRH = max(H, C[1]); TRL = min(L, C[1]); AD = C − TRL if C > C[1], C − TRH if C < C[1], else 0; WAD = Σ AD.",
+   "conventions": "Starts with the second bar. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "volratio",
+   "name": "Volatility Ratio",
+   "category": "Volatility",
+   "description": "Schwager: today's true range relative to the previous bar's average true range.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "vr"
+   ],
+   "formula": "VR = TR / ATR(n)[1]; TR of the first bar = H − L; ATR = Wilder.",
+   "conventions": "No value when the previous ATR is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "accbands",
+   "name": "Acceleration Bands",
+   "category": "Volatility",
+   "description": "Headley: bands widened by each bar's relative range.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "factor",
+     "type": "number",
+     "default": 4,
+     "min": 0,
+     "max": 50
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "upper",
+    "mid",
+    "lower"
+   ],
+   "formula": "Upper = SMA(H·(1 + f·(H − L)/(H + L)), n); Middle = SMA(C, n); Lower = SMA(L·(1 − f·(H − L)/(H + L)), n).",
+   "conventions": "No value when H + L = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "projbands",
+   "name": "Projection Bands",
+   "category": "Volatility",
+   "description": "Widner: every high and low of the window projected to today along its regression slope; the bands are the extremes.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "upper",
+    "lower"
+   ],
+   "formula": "b_H, b_L = least-squares slopes of highs and lows over n bars; Upper = max_k (H[k] + b_H·k); Lower = min_k (L[k] + b_L·k), k = 0 … n−1 bars ago.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "squeeze",
+   "name": "Squeeze Momentum",
+   "category": "Volatility",
+   "description": "Carter's TTM Squeeze: Bollinger Bands inside Keltner Channels (squeeze on) with a regression momentum.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "bbMult",
+     "type": "number",
+     "default": 2,
+     "min": 0.1,
+     "max": 10
+    },
+    {
+     "key": "kcMult",
+     "type": "number",
+     "default": 1.5,
+     "min": 0.1,
+     "max": 10
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "mom",
+    "on"
+   ],
+   "formula": "BB = SMA(C, n) ± bb·σ(C, n) (population σ); KC = SMA(C, n) ± kc·SMA(TR, n); On = 1 when BB lies inside KC, else 0; Momentum = linear-regression value at the current bar, over n bars, of C − ((HH + LL)/2 + SMA(C, n))/2.",
+   "conventions": "TR of the first bar = H − L.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "thermometer",
+   "name": "Market Thermometer",
+   "category": "Volatility",
+   "description": "Elder: how far the bar extends beyond the previous bar's range, with its EMA.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 22,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "temp",
+    "ema"
+   ],
+   "formula": "T = 0 for an inside bar (H < H[1] and L > L[1]), otherwise max(|H − H[1]|, |L[1] − L|); EMA(T, n).",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "safezone",
+   "name": "SafeZone Stops",
+   "category": "Volatility",
+   "description": "Elder: stops placed at a multiple of the average penetration of the previous bar's low (high).",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 10,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "coef",
+     "type": "number",
+     "default": 2.5,
+     "min": 0.1,
+     "max": 10
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "long",
+    "short"
+   ],
+   "formula": "Downside penetration p = L[1] − L when positive; Long = L − c·(Σp / number of penetrations) over n bars; upside penetration q = H − H[1] when positive; Short = H + c·(Σq / number of penetrations).",
+   "conventions": "The average is 0 when there was no penetration in the window.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "volstop",
+   "name": "Volatility Stop",
+   "category": "Volatility",
+   "description": "Wilder's volatility system: a stop at a multiple of ATR from the significant close, reversing on a close through it.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 7,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "mult",
+     "type": "number",
+     "default": 3,
+     "min": 0.1,
+     "max": 20
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "stop",
+    "dir"
+   ],
+   "formula": "ARC = m·ATR(n) (Wilder). Long: SIC = highest close since the reversal, Stop = SIC − ARC; a close below the stop reverses to short with SIC = close, Stop = SIC + ARC (and symmetrically).",
+   "conventions": "Starts long with SIC = close on the first bar with an ATR. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "fdi",
+   "name": "Fractal Dimension Index",
+   "category": "Volatility",
+   "description": "Sevcik's fractal dimension of the window: near 1 trending, near 1.5 random, near 2 choppy.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 30,
+     "min": 3,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "fdi"
+   ],
+   "formula": "Prices scaled to [0, 1] by the window range, time by n − 1; L = Σ_{k=1}^{n−1} √(Δy² + 1/(n − 1)²); FDI = 1 + (ln L + ln 2)/ln(2(n − 1)).",
+   "conventions": "A flat window has Δy = 0 (L = 1).",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "bwmfi",
+   "name": "Market Facilitation Index",
+   "category": "Volume",
+   "description": "Bill Williams: price range per unit of volume.",
+   "params": [],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "mfi"
+   ],
+   "formula": "BW MFI = (H − L)/V.",
+   "conventions": "No value when V = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "vpci",
+   "name": "Volume Price Confirmation Indicator",
+   "category": "Volume",
+   "description": "Dormeier: whether volume confirms the price trend.",
+   "params": [
+    {
+     "key": "short",
+     "type": "integer",
+     "default": 5,
+     "min": 2,
+     "max": 500
+    },
+    {
+     "key": "long",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "vpci"
+   ],
+   "formula": "VWMA(n) = Σ(C·V)/ΣV; VPC = VWMA(long) − SMA(C, long); VPR = VWMA(short)/SMA(C, short); VM = SMA(V, short)/SMA(V, long); VPCI = VPC·VPR·VM.",
+   "conventions": "No value when a volume sum or average is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "twiggs",
+   "name": "Twiggs Money Flow",
+   "category": "Volume",
+   "description": "Colin Twiggs: Chaikin Money Flow on the true range with Wilder smoothing.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 21,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "tmf"
+   ],
+   "formula": "TRH = max(H, C[1]); TRL = min(L, C[1]); AD = V·((C − TRL) − (TRH − C))/(TRH − TRL); TMF = Wilder(AD, n)/Wilder(V, n).",
+   "conventions": "AD = 0 when TRH = TRL; starts with the second bar; no value when the smoothed volume is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "asi",
+   "name": "Accumulative Swing Index",
+   "category": "Volume",
+   "description": "Wilder's cumulative swing index.",
+   "params": [
+    {
+     "key": "limit",
+     "type": "number",
+     "default": 20,
+     "min": 0.1,
+     "max": 100
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "asi"
+   ],
+   "formula": "K = max(|H − C[1]|, |L − C[1]|); R = |H − C[1]| − 0.5|L − C[1]| + 0.25|C[1] − O[1]| if |H − C[1]| is largest, |L − C[1]| − 0.5|H − C[1]| + 0.25|C[1] − O[1]| if |L − C[1]| is largest, else (H − L) + 0.25|C[1] − O[1]|; SI = 50·((C − C[1]) + 0.5(C − O) + 0.25(C[1] − O[1]))/R·K/T; ASI = Σ SI.",
+   "conventions": "T, Wilder's limit move, is taken as limit% of the previous close (equity markets have no fixed limit move; NSE price bands are up to 20%). SI = 0 when R = 0. Starts with the second bar. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "vzo",
+   "name": "Volume Zone Oscillator",
+   "category": "Volume",
+   "description": "Khalil & Steckler: share of volume on up-closes minus down-closes.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "vzo"
+   ],
+   "formula": "R = sign(C − C[1])·V; VZO = 100·EMA(R, n)/EMA(V, n).",
+   "conventions": "No value when the EMA of volume is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "pzo",
+   "name": "Price Zone Oscillator",
+   "category": "Volume",
+   "description": "Khalil & Steckler: the Volume Zone Oscillator's method applied to price.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 14,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "pzo"
+   ],
+   "formula": "R = sign(C − C[1])·C; PZO = 100·EMA(R, n)/EMA(C, n).",
+   "conventions": "No value when the EMA of the close is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "vfi",
+   "name": "Volume Flow Indicator",
+   "category": "Volume",
+   "description": "Katsanos: net volume of significant up and down moves, with volume spikes capped.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 130,
+     "min": 1,
+     "max": 500
+    },
+    {
+     "key": "coef",
+     "type": "number",
+     "default": 0.2,
+     "min": 0,
+     "max": 5
+    },
+    {
+     "key": "vcoef",
+     "type": "number",
+     "default": 2.5,
+     "min": 0.1,
+     "max": 20
+    },
+    {
+     "key": "smooth",
+     "type": "integer",
+     "default": 3,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "vfi"
+   ],
+   "formula": "TP = (H + L + C)/3; cutoff = coef·σ(ln TP − ln TP[1], 30)·C; Vave = SMA(V, n)[1]; Vc = min(V, vcoef·Vave); flow = Vc if TP − TP[1] > cutoff, −Vc if < −cutoff, else 0; VFI = EMA(Σ_n flow / Vave, smooth). σ = population.",
+   "conventions": "No value when Vave = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "udvr",
+   "name": "Up/Down Volume Ratio",
+   "category": "Volume",
+   "description": "Volume on up-closes divided by volume on down-closes.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 50,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "udvr"
+   ],
+   "formula": "U/D = Σ V on bars with C > C[1] / Σ V on bars with C < C[1] over n bars.",
+   "conventions": "No value when there was no down volume.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "spearman",
+   "name": "Spearman Rank Correlation (trend)",
+   "category": "Statistics",
+   "description": "Rank correlation between price and time over the window: +1 steadily rising, −1 steadily falling.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 3,
+     "max": 500
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "rho"
+   ],
+   "formula": "ρ = Pearson correlation of the ranks of x (ties get their average rank) with the ranks of time (1 … n).",
+   "conventions": "No value when every x in the window is equal.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "entropy",
+   "name": "Shannon Entropy of Returns",
+   "category": "Statistics",
+   "description": "Normalised entropy of the return distribution: 0 = concentrated, 1 = spread evenly.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 50,
+     "min": 5,
+     "max": 2000
+    },
+    {
+     "key": "bins",
+     "type": "integer",
+     "default": 10,
+     "min": 2,
+     "max": 100
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "entropy"
+   ],
+   "formula": "Returns r = x/x[1] − 1 over n bars in B equal-width bins between their min and max (bin = min(⌊(r − min)/(max − min)·B⌋, B − 1)); H = −Σ p·ln p / ln B.",
+   "conventions": "H = 0 when every return is equal.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "varratio",
+   "name": "Variance Ratio",
+   "category": "Statistics",
+   "description": "Lo–MacKinlay: q-bar return variance over q × 1-bar variance (1 = random walk, > 1 trending, < 1 mean-reverting).",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 10,
+     "max": 2000
+    },
+    {
+     "key": "q",
+     "type": "integer",
+     "default": 2,
+     "min": 2,
+     "max": 50
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "vr"
+   ],
+   "formula": "Log returns r over n bars, mean μ; σ1² = Σ(r − μ)²/n; σq² = Σ over overlapping q-sums (Σ_q r − qμ)²/(n − q + 1); VR = σq²/(q·σ1²).",
+   "conventions": "No value when σ1² = 0, or when q ≥ n (the window holds no two q-bar returns).",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "inforatio",
+   "name": "Information Ratio",
+   "category": "Statistics",
+   "description": "Annualised mean active return over tracking error against the benchmark.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 3,
+     "max": 2000
+    },
+    {
+     "key": "periods",
+     "type": "number",
+     "default": 252,
+     "min": 1,
+     "max": 1000000
+    }
+   ],
+   "hasSource": false,
+   "requires": [
+    "benchmark"
+   ],
+   "outputs": [
+    "ir"
+   ],
+   "formula": "a = r − r_benchmark (1-bar simple returns); IR = mean(a)/σ(a)·√P, σ with n − 1.",
+   "conventions": "No value when the tracking error is zero. Requires a benchmark series (chart.setBenchmarkSeries). A missing value restarts the window.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "calmar",
+   "name": "Calmar Ratio",
+   "category": "Statistics",
+   "description": "Annualised growth over the window divided by its maximum drawdown.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 3,
+     "max": 5000
+    },
+    {
+     "key": "periods",
+     "type": "number",
+     "default": 252,
+     "min": 1,
+     "max": 1000000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "calmar"
+   ],
+   "formula": "g = (x/x[n−1])^(P/(n−1)) − 1 over the n-bar window; MDD = largest fall from a running peak within the window (fraction); Calmar = g/|MDD|.",
+   "conventions": "No value when there was no drawdown.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "omega",
+   "name": "Omega Ratio",
+   "category": "Statistics",
+   "description": "Keating & Shadwick: probability-weighted gains above a threshold over losses below it.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 3,
+     "max": 5000
+    },
+    {
+     "key": "threshold",
+     "type": "number",
+     "default": 0,
+     "min": -100,
+     "max": 100
+    },
+    {
+     "key": "periods",
+     "type": "number",
+     "default": 252,
+     "min": 1,
+     "max": 1000000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "omega"
+   ],
+   "formula": "τ = threshold/100/P per bar; Ω = Σ max(r − τ, 0) / Σ max(τ − r, 0) over n returns.",
+   "conventions": "No value when no return fell below τ.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "treynor",
+   "name": "Treynor Ratio",
+   "category": "Statistics",
+   "description": "Annualised excess return per unit of beta against the benchmark.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 3,
+     "max": 2000
+    },
+    {
+     "key": "rf",
+     "type": "number",
+     "default": 0,
+     "min": -100,
+     "max": 100
+    },
+    {
+     "key": "periods",
+     "type": "number",
+     "default": 252,
+     "min": 1,
+     "max": 1000000
+    }
+   ],
+   "hasSource": false,
+   "requires": [
+    "benchmark"
+   ],
+   "outputs": [
+    "treynor"
+   ],
+   "formula": "β = cov(r, r_b)/var(r_b) (n − 1); Treynor = (mean(r) − rf/P)·P/β.",
+   "conventions": "No value when β = 0. Requires a benchmark series (chart.setBenchmarkSeries). A missing value restarts the window.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "capture",
+   "name": "Up/Down Capture Ratio",
+   "category": "Statistics",
+   "description": "Average return on the benchmark's up (down) bars as a % of the benchmark's average on those bars.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 60,
+     "min": 3,
+     "max": 2000
+    }
+   ],
+   "hasSource": false,
+   "requires": [
+    "benchmark"
+   ],
+   "outputs": [
+    "up",
+    "down"
+   ],
+   "formula": "Up = 100·mean(r | r_b > 0)/mean(r_b | r_b > 0); Down = 100·mean(r | r_b < 0)/mean(r_b | r_b < 0) (arithmetic means of 1-bar returns).",
+   "conventions": "No value when the benchmark had no up (down) bar in the window. Requires a benchmark series (chart.setBenchmarkSeries). A missing value restarts the window.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "cv",
+   "name": "Coefficient of Variation",
+   "category": "Statistics",
+   "description": "Standard deviation as a % of the mean.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 2000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "cv"
+   ],
+   "formula": "CV = 100·σ(x, n)/mean(x, n), σ with n − 1.",
+   "conventions": "No value when the mean is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "hvar",
+   "name": "Historical Value at Risk",
+   "category": "Statistics",
+   "description": "Loss not exceeded on the given share of bars, from the empirical return distribution.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 250,
+     "min": 10,
+     "max": 5000
+    },
+    {
+     "key": "confidence",
+     "type": "number",
+     "default": 95,
+     "min": 50,
+     "max": 99.9
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "var"
+   ],
+   "formula": "VaR = −100·q(1 − c), q the linearly interpolated percentile (rank (n − 1)·p) of the n 1-bar returns.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "hes",
+   "name": "Historical Expected Shortfall",
+   "category": "Statistics",
+   "description": "Average loss on the bars at or beyond the Value-at-Risk percentile.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 250,
+     "min": 10,
+     "max": 5000
+    },
+    {
+     "key": "confidence",
+     "type": "number",
+     "default": 95,
+     "min": 50,
+     "max": 99.9
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "es"
+   ],
+   "formula": "ES = −100·mean(r | r ≤ q(1 − c)), q as in Historical VaR.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "martin",
+   "name": "Martin Ratio (Ulcer Performance Index)",
+   "category": "Statistics",
+   "description": "Annualised excess growth per unit of Ulcer Index (depth and duration of drawdowns).",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 3,
+     "max": 5000
+    },
+    {
+     "key": "rf",
+     "type": "number",
+     "default": 0,
+     "min": -100,
+     "max": 100
+    },
+    {
+     "key": "periods",
+     "type": "number",
+     "default": 252,
+     "min": 1,
+     "max": 1000000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "upi"
+   ],
+   "formula": "g = 100·((x/x[n−1])^(P/(n−1)) − 1); UI = √(mean of dd²), dd = 100·(x/running peak − 1) within the window; UPI = (g − rf)/UI.",
+   "conventions": "No value when UI = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "relstrength",
+   "name": "Comparative Relative Strength",
+   "category": "Statistics",
+   "description": "Price divided by the benchmark, with its moving average.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 50,
+     "min": 1,
+     "max": 500
+    }
+   ],
+   "hasSource": false,
+   "requires": [
+    "benchmark"
+   ],
+   "outputs": [
+    "rs",
+    "rsma"
+   ],
+   "formula": "RS = C/benchmark; RS average = SMA(RS, n).",
+   "conventions": "No value when the benchmark is zero. Requires a benchmark series (chart.setBenchmarkSeries). A missing value restarts the window.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "tailratio",
+   "name": "Tail Ratio",
+   "category": "Statistics",
+   "description": "Size of the right tail (95th percentile return) relative to the left tail (5th).",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 250,
+     "min": 10,
+     "max": 5000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "tail"
+   ],
+   "formula": "Tail = |q(0.95)|/|q(0.05)| of the n 1-bar returns (interpolated percentiles).",
+   "conventions": "No value when q(0.05) = 0.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "gainpain",
+   "name": "Gain-to-Pain Ratio",
+   "category": "Statistics",
+   "description": "Schwager: sum of returns over the absolute sum of losing returns.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 3,
+     "max": 5000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "gpr"
+   ],
+   "formula": "GPR = Σ r / |Σ r<0| over n 1-bar returns.",
+   "conventions": "No value when there was no losing bar.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "halflife",
+   "name": "Mean-Reversion Half-Life",
+   "category": "Statistics",
+   "description": "Bars for a deviation to halve, from the Ornstein–Uhlenbeck regression of changes on the previous level.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 100,
+     "min": 5,
+     "max": 5000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "hl"
+   ],
+   "formula": "OLS of Δx_t on x_{t−1} (with intercept) over n changes: slope λ; half-life = −ln 2/λ.",
+   "conventions": "No value when λ ≥ 0 (no mean reversion) or the levels do not vary.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "painindex",
+   "name": "Pain Index",
+   "category": "Statistics",
+   "description": "Zephyr: average depth of drawdown from the running peak over the window.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 2,
+     "max": 5000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "pain"
+   ],
+   "formula": "Pain = mean of |100·(x/running peak − 1)| within the n-bar window.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "mad",
+   "name": "Median Absolute Deviation",
+   "category": "Statistics",
+   "description": "Robust dispersion: median distance from the median.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 20,
+     "min": 2,
+     "max": 2000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "mad"
+   ],
+   "formula": "MAD = median(|x − median(x)|) over n bars (the median of an even count averages the middle two).",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "kratio",
+   "name": "K-Ratio",
+   "category": "Statistics",
+   "description": "Kestner (2003): slope of the log-price regression over its standard error, scaled by √n.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 252,
+     "min": 5,
+     "max": 5000
+    }
+   ],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "k"
+   ],
+   "formula": "OLS of ln x on t = 0 … n−1: slope b, SE(b) = √(SSR/(n − 2)/Σ(t − t̄)²); K = b/(SE(b)·√n).",
+   "conventions": "No value when SE(b) = 0 or when the window is flat (σ of ln x below 1e-9: the fit would be rounding residue).",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "ddduration",
+   "name": "Drawdown Duration",
+   "category": "Statistics",
+   "description": "Bars since the series last stood at its running peak.",
+   "params": [],
+   "hasSource": true,
+   "requires": [],
+   "outputs": [
+    "bars"
+   ],
+   "formula": "0 when x ≥ running peak (the peak then updates); otherwise the previous count + 1.",
+   "conventions": "The running peak starts at the first value. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "gaps",
+   "name": "Price Gaps",
+   "category": "Structure",
+   "description": "Size of each bar's gap from the previous bar's range (positive up, negative down).",
+   "params": [],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "gap",
+    "pct"
+   ],
+   "formula": "Gap = L − H[1] when L > H[1]; H − L[1] when H < L[1]; else 0. Gap % = 100·Gap/C[1].",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "tdsetup",
+   "name": "TD Sequential Setup",
+   "category": "Structure",
+   "description": "DeMark setup counts: consecutive closes below (buy setup) or above (sell setup) the close 4 bars earlier; 9 completes a setup.",
+   "params": [
+    {
+     "key": "lookback",
+     "type": "integer",
+     "default": 4,
+     "min": 1,
+     "max": 20
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "buy",
+    "sell"
+   ],
+   "formula": "Buy count = consecutive bars with C < C[4] (0 otherwise); Sell count = consecutive bars with C > C[4].",
+   "conventions": "Raw consecutive counts (not reset at 9; a value of 9 or more is a completed setup). Countdown is not included.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "heikinashi",
+   "name": "Heikin-Ashi",
+   "category": "Structure",
+   "description": "Averaged candles that filter noise from the trend.",
+   "params": [],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "open",
+    "high",
+    "low",
+    "close"
+   ],
+   "formula": "HA close = (O + H + L + C)/4; HA open = (HA open[1] + HA close[1])/2; HA high = max(H, HA open, HA close); HA low = min(L, HA open, HA close).",
+   "conventions": "HA open of the first bar = (O + C)/2. The recursion starts at the first bar where every input exists; earlier bars have no value.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
+  },
+  {
+   "id": "fibretrace",
+   "name": "Auto Fibonacci Retracement",
+   "category": "Structure",
+   "description": "Fibonacci retracement levels of the n-bar swing, measured from its later extreme.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 100,
+     "min": 5,
+     "max": 2000
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "l236",
+    "l382",
+    "l500",
+    "l618",
+    "l786",
+    "dir"
+   ],
+   "formula": "HH, LL over n bars (the most recent bar where each occurred). Up-swing (HH later than or at LL): level = HH − r·(HH − LL); down-swing: level = LL + r·(HH − LL); r = 0.236, 0.382, 0.5, 0.618, 0.786. Direction +1 up, −1 down.",
+   "conventions": null,
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": "Levels move whenever the look-back window gains a new extreme or drops an old one.",
+   "native": true
+  },
+  {
+   "id": "vprofile",
+   "name": "Rolling Volume Profile",
+   "category": "Structure",
+   "description": "Point of control and value area of the volume traded over the last n bars.",
+   "params": [
+    {
+     "key": "length",
+     "type": "integer",
+     "default": 50,
+     "min": 5,
+     "max": 2000
+    },
+    {
+     "key": "bins",
+     "type": "integer",
+     "default": 24,
+     "min": 4,
+     "max": 200
+    },
+    {
+     "key": "area",
+     "type": "number",
+     "default": 70,
+     "min": 10,
+     "max": 99
+    }
+   ],
+   "hasSource": false,
+   "requires": [],
+   "outputs": [
+    "poc",
+    "vah",
+    "val"
+   ],
+   "formula": "Bins of equal width between the window's LL and HH; each bar's volume goes to the bin of its typical price (H + L + C)/3 (bin = ⌊(TP − LL)/(HH − LL)·B⌋ clamped to 0 … B − 1, since the rounded TP of a bar can fall a hair outside its own range). POC = centre of the bin with most volume (lowest such bin on a tie). Value area: from the POC bin, repeatedly add the neighbouring bin with more volume (the upper one on a tie) until it holds area% of the total; VAH/VAL = its upper/lower edges.",
+   "conventions": "Volume is assigned by typical price, not distributed across each bar's range (a common approximation when only OHLCV bars are available). A flat window puts everything at that price. No value when the window's volume is zero.",
+   "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
+   "limitations": null,
+   "repaint": null,
+   "native": true
   }
  ]
 }

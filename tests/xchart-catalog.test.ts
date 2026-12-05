@@ -327,3 +327,62 @@ test("discovery, required inputs and benchmark handling on a chart", () => {
   assert.equal(builtinRegistry.compatibility("vwap", { derived: true }).ok, false);
   assert.equal(builtinRegistry.compatibility("sma", { derived: true }).ok, true);
 });
+
+test("cross-parameter limits: variance ratio needs q < length; a reversed DMI range is swapped", () => {
+  const x = market(200, 7);
+  const def = (id: string) => NATIVE_INDICATORS.find((d) => d.id === id)!;
+  const vr = def("varratio").calculate(x, { length: 10, q: 12, source: "close" }).vr;
+  assert.ok(vr.every((v) => Number.isNaN(v)), "no value when the window holds no two q-bar returns");
+  assert.ok(def("varratio").calculate(x, { length: 10, q: 2, source: "close" }).vr.some((v) => Number.isFinite(v) && v > 0));
+  const base = { base: 14, std: 5, avg: 10 };
+  const a = def("dymoi").calculate(x, { ...base, min: 5, max: 30 }).dymoi, b = def("dymoi").calculate(x, { ...base, min: 30, max: 5 }).dymoi;
+  assert.deepEqual(b.map(String), a.map(String));
+});
+
+test("band-pass filter: unstable period/bandwidth combinations give no value instead of diverging", () => {
+  const n = 500, x: IndicatorInput = { time: [], open: [], high: [], low: [], close: [], volume: [], intraday: false };
+  for (let i = 0; i < n; i++) { const c = 100 + Math.sin(i / 3); x.time.push(1_767_225_600 + i * 86400); x.open.push(c); x.high.push(c + 0.5); x.low.push(c - 0.5); x.close.push(c); x.volume.push(1000); }
+  const bp = NATIVE_INDICATORS.find((d) => d.id === "bandpass")!;
+  assert.ok(bp.calculate(x, { length: 2, bandwidth: 0.75, source: "close" }).bp.every((v) => Number.isNaN(v)));
+  const ok = bp.calculate(x, { length: 20, bandwidth: 0.3, source: "close" }).bp;
+  assert.ok(ok.every((v) => Number.isFinite(v) && Math.abs(v) < 5), "bounded input, bounded output");
+});
+
+test("indicators whose formula needs two bars publish a minimum length of 2", () => {
+  const min = (id: string, key: string) => NATIVE_INDICATORS.find((d) => d.id === id)!.params.find((p) => p.key === key)!.min;
+  for (const [id, key] of [["tii", "length"], ["disparity", "length"], ["pgo", "length"], ["squeeze", "length"], ["vpci", "short"], ["vpci", "long"], ["pmo", "first"], ["pmo", "second"]]) assert.equal(min(id, key), 2, `${id}.${key}`);
+});
+
+test("TII: unchanged closes read as neutral (50), not as residue of the running-sum average", () => {
+  const closes = [100.1, 101.2, 100.3, 102.4, 99.5, 98.6, 98.7, 98.7, 98.7, 98.7, 98.7, 98.7, 100.3, 100.3, 100.3, 100.3];
+  const x: IndicatorInput = { time: closes.map((_, i) => 1_767_225_600 + i * 86400), open: closes, high: closes, low: closes, close: closes, volume: closes.map(() => 1000), intraday: false };
+  const tii = NATIVE_INDICATORS.find((d) => d.id === "tii")!;
+  const at = (n: number) => tii.calculate(x, { length: n, source: "close" }).tii.map((v) => (Number.isNaN(v) ? null : Math.round(v * 100) / 100));
+  assert.deepEqual(at(2).slice(7), [50, 50, 50, 50, 50, 100, 50, 50, 50]);
+  assert.deepEqual(at(3).slice(8), [50, 50, 50, 50, 100, 100, 50, 50]);
+  assert.deepEqual(at(4).slice(10), [50, 50, 100, 100, 100, 100]);
+});
+
+test("unchanged prices give each indicator's documented degenerate value, not amplified rounding residue", () => {
+  // 100.1 is not exactly representable, so running sums leave ~1e-14 behind; a spread below 1e-9 of the price is treated as zero.
+  const N = 600, c = Array<number>(N).fill(100.1);
+  const x: IndicatorInput = { time: c.map((_, i) => 1_767_225_600 + i * 86400), open: c, high: c, low: c, close: c, volume: c.map(() => 1000), intraday: false };
+  const expect: [string, string, number][] = [
+    ["bbpb", "pb", NaN], ["zscore", "z", NaN], ["skew", "skew", NaN], ["kurtosis", "kurt", NaN], ["r2", "r2", NaN], ["kratio", "k", NaN], ["hilo", "dir", NaN],
+    ["cci", "cci", 0], ["reflex", "reflex", 0], ["trendflex", "trendflex", 0], ["tii", "tii", 50], ["dymoi", "dymoi", 50], ["vprofile", "poc", 100.1],
+  ];
+  for (const [id, key, want] of expect) {
+    const d = ALL_BUILTIN_INDICATORS.find((q) => q.id === id)!;
+    const p = Object.fromEntries(d.params.map((q) => [q.key, q.default]));
+    const tail = (d.calculate(x, p as IndicatorParams)[key] as number[]).slice(-50);
+    assert.ok(tail.every((v) => (Number.isNaN(want) ? Number.isNaN(v) : Math.abs(v - want) < 1e-9)), `${id}.${key}: want ${want}, got ${tail.slice(-3).join(", ")}`);
+  }
+});
+
+test("volume profile: a bar whose rounded typical price falls below the window low still counts", () => {
+  // (h + l + c)/3 of 100.1 × 3 rounds to 100.09999999999998, a hair below the low; its volume must land in the bottom bin.
+  const c = [...Array<number>(10).fill(100.1), 101, 102, 103, 104, 105];
+  const x: IndicatorInput = { time: c.map((_, i) => 1_767_225_600 + i * 86400), open: c, high: c, low: c, close: c, volume: c.map((_, i) => (i < 10 ? 1000 : 1)), intraday: false };
+  const vp = NATIVE_INDICATORS.find((d) => d.id === "vprofile")!.calculate(x, { length: 15, bins: 4, area: 70 });
+  assert.ok(Math.abs(vp.poc.at(-1)! - (100.1 + 4.9 / 8)) < 1e-9, `POC in the bottom bin, got ${vp.poc.at(-1)}`);
+});

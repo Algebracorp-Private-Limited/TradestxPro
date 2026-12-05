@@ -282,6 +282,11 @@ export function stochastic(h: Series, l: Series, c: Series, kLen = 14, kSmooth =
   return { k, d: sma(k, dLen) };
 }
 
+/** Relative size below which a spread is floating-point residue, not data (e.g. the σ of unchanged prices). */
+export const FLAT_TOL = 1e-9;
+/** True when `spread` is too small, relative to `scale`, to be anything but rounding residue. */
+export const negligible = (spread: number, scale: number) => Math.abs(spread) <= FLAT_TOL * Math.abs(scale);
+
 export function cci(h: Series, l: Series, c: Series, n = 20): Series {
   const tp = c.map((x, i) => (h[i] + l[i] + x) / 3);
   const m = sma(tp, n);
@@ -290,7 +295,7 @@ export function cci(h: Series, l: Series, c: Series, n = 20): Series {
     let dev = 0;
     for (let k = 0; k < n; k++) dev += Math.abs(tp[i - k] - m[i]);
     dev /= n;
-    return dev === 0 ? 0 : (x - m[i]) / (0.015 * dev);
+    return negligible(dev, m[i]) ? 0 : (x - m[i]) / (0.015 * dev);
   });
 }
 

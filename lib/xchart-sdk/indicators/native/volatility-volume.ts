@@ -30,7 +30,7 @@ export const VOLATILITY = [
     id: "bbpb", name: "Bollinger %B", category: "Volatility", pane: "separate", source: true, params: [len("length", 20, "Length", 2), num("mult", 2, "Multiplier", 0.1, 10)], levels: [1, 0.5, 0],
     description: "Position of the price within the Bollinger Bands.", outputs: [line("pb", "%B", "#3b82f6")],
     meta: { formula: "%B = (x − Lower)/(Upper − Lower) (NaN when the bands coincide)." },
-    build: (p, x) => { const b = bandsOf(x, Number(p.length), Number(p.mult)); return [out("pb", map("pctb", [x, b.up, b.dn], ([v, u, l]) => (u === l ? NaN : (v - l) / (u - l))))]; },
+    build: (p, x) => { const b = bandsOf(x, Number(p.length), Number(p.mult)); return [out("pb", map("pctb", [x, b.up, b.dn], ([v, u, l]) => (K.negligible(u - l, (u + l) / 2) ? NaN : (v - l) / (u - l))))]; },
   }),
   defineNative({
     id: "natr", name: "Normalized ATR", category: "Volatility", pane: "separate", params: [len("length", 14)],

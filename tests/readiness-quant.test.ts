@@ -14,7 +14,7 @@ function fetchWith(answer: (url: string, auth: string | undefined) => { status: 
 test("validation checks read the committed CI summaries", () => {
   const [ind, der] = validationChecks();
   assert.equal(ind.status, "operational");
-  assert.match(ind.detail, /121 of 121 indicators match/);
+  assert.match(ind.detail, /202 of 202 indicators match/);
   assert.equal(der.status, "operational");
   const bad = validationChecks({ datasets: ["a"], indicators: { x: { status: "mismatch" } } }, { cases: 1, allPass: false, firstOrder: { p: { pass: false } }, secondOrder: {}, impliedVol: {}, typescript: {}, garch: [], smile: { pass: true } });
   assert.deepEqual(bad.map((c) => c.status), ["degraded", "degraded"]);

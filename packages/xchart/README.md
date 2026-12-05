@@ -1,7 +1,7 @@
 # @tradestxpro/xchart
 
 Financial charting SDK built on TradestXPro's own canvas engine: candles and 11 time-based chart
-types, Renko / Kagi / Point & Figure / Line Break / Range bars, 122 incrementally computed
+types, Renko / Kagi / Point & Figure / Line Break / Range bars, 203 incrementally computed
 indicators, 27 drawing tools, independent price scales, multi-pane layouts, chart synchronisation,
 trading calendars, layouts, plugins and an indicator Web Worker.
 

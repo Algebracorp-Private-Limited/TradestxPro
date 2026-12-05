@@ -10,7 +10,7 @@ from ..core.errors import BadRequest, EngineError, TooLarge
 from ..core.runtime import run_calc
 from ..core.stats import deployment
 from ..indicators.registry import REGISTRY, describe
-from ..indicators.service import ENGINE, ENGINE_VERSION, LIBRARIES, calculate
+from ..indicators.service import ENGINE, ENGINE_VERSION, LIBRARIES, calculate, check_range
 from ..patterns import candlestick as candle
 from ..patterns import chart
 from ..schemas.derivatives import FuturesRequest, GarchRequest, OptionsRequest, PayoffRequest, SurfaceRequest, VarRequest
@@ -113,7 +113,9 @@ def _ohlc(series: Any, need_volume: bool = False) -> tuple[Any, ...]:
             raise BadRequest(f"patterns need the '{k}' column")
         if any(x is None for x in v):
             raise BadRequest(f"'{k}' has missing values: drop incomplete bars before pattern detection")
-        cols.append(np.asarray(v, dtype=float))
+        a = np.asarray(v, dtype=float)
+        check_range(k, a)
+        cols.append(a)
     return tuple(cols)
 
 

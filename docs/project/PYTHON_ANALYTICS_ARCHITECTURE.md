@@ -49,6 +49,7 @@ These directories are added by later packages:
   - strictly increasing time
   - equal column lengths
   - no infinite values; high must be ≥ low
+  - prices (open, high, low, close, benchmark) must be positive and volume non-negative; use `null` for a missing bar. The TypeScript router enforces the same rule, so both engines refuse the same requests.
 - **Timeouts:** calculations run in a worker thread with a wall-clock timeout (504). Python threads can't be killed, so the input limits are what bound the residual work. In containers, set `--memory` and `--cpus` (the CI container job runs with 512 MB and 1 CPU).
 - **Error sanitisation:** unexpected exceptions return a generic 500 with the request id. The exception message isn't logged either, because it can contain input data.
 - **No code execution:** no user-supplied code is ever executed; indicators come only from the registry.

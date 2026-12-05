@@ -12,6 +12,9 @@
  * recursive calculation twice.
  */
 /** One bar. `b` is the benchmark value at this bar (NaN when no benchmark series is set). */
+import { negligible } from "../../ta/indicators.ts";
+export { FLAT_TOL, negligible } from "../../ta/indicators.ts";
+
 export type Row = { t: number; o: number; h: number; l: number; c: number; v: number; b: number };
 
 /** Runtime state of one node. `d` holds the value slots of its dependencies (assigned by the graph). */
@@ -586,7 +589,7 @@ class CciK extends Kernel {
     let dev = 0;
     for (let k = 0; k < this.n; k++) dev += Math.abs(this.w.at(i, k) - m);
     dev /= this.n;
-    return dev === 0 ? 0 : (x - m) / (0.015 * dev);
+    return negligible(dev, m) ? 0 : (x - m) / (0.015 * dev);
   }
   clone() {
     const k = this.base(new CciK(this.n));

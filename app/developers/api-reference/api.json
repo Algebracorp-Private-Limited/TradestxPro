@@ -1142,7 +1142,7 @@
    "kind": "namespace",
    "module": "indicators/incremental.ts",
    "doc": "",
-   "signature": "namespace kernels (33 exports)"
+   "signature": "namespace kernels (35 exports)"
   },
   {
    "name": "ALL_BUILTIN_INDICATORS",

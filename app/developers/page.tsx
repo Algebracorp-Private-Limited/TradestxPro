@@ -6,7 +6,7 @@ export const metadata = { title: "Overview" };
 
 const CARDS = [
   { href: "/developers/getting-started", title: "Getting started", text: "Install the package, render a chart, load your data, use it from React, Next.js, Vue or Angular." },
-  { href: "/developers/xchart", title: "XChart guide", text: "Series, chart types, 122 incremental indicators, drawings, scales, panes, sync, calendars, layouts, plugins, workers." },
+  { href: "/developers/xchart", title: "XChart guide", text: "Series, chart types, 203 incremental indicators, drawings, scales, panes, sync, calendars, layouts, plugins, workers." },
   { href: "/developers/api-reference", title: "API reference", text: `${api.count} public exports, generated from the SDK's type declarations.` },
   { href: "/developers/examples", title: "Examples", text: "Interactive examples with their code: custom indicators, custom series, drawings, plugins, data adapters." },
   { href: "/developers/playground", title: "Playground", text: "Try chart types, indicators and scales on synthetic data; edit and load layouts safely." },

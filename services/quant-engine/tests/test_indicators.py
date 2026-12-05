@@ -165,7 +165,7 @@ def test_registry_metadata_complete(ind: str) -> None:
 def test_registry_has_no_parameter_variants() -> None:
     names = [d.name for d in REGISTRY.values()]
     assert len(names) == len(set(names)), "each indicator once"
-    assert len(REGISTRY) == 121
+    assert len(REGISTRY) == 202
 
 
 def test_alternating_missing_bars_follow_the_drop_policy() -> None:
@@ -253,3 +253,97 @@ def test_every_parameter_minimum_can_produce_values(ind: str) -> None:
         with np.errstate(all="ignore"):
             out = d.compute(data, prm)
         assert any((~np.isnan(v)).any() for v in out.values()), f"{ind}.{p.name}={p.min:g} never produces a value"
+
+
+def test_cross_parameter_limits() -> None:
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    with pytest.raises(ValueError, match="varratio.q must be smaller than varratio.length"):
+        resolve_params(REGISTRY["varratio"], {"length": 10, "q": 12})
+    with pytest.raises(ValueError, match="varratio.q must be smaller"):
+        resolve_params(REGISTRY["varratio"], {"length": 10, "q": 10})
+    with pytest.raises(ValueError, match="dymoi.min must be at most dymoi.max"):
+        resolve_params(REGISTRY["dymoi"], {"min": 30, "max": 5})
+    assert resolve_params(REGISTRY["varratio"], {"length": 10, "q": 9})["q"] == 9
+    # the formulas themselves never produce a value from an impossible horizon (negative "variance ratio")
+    c = 100 * np.exp(np.cumsum(np.random.default_rng(3).normal(0, 0.01, 200)))
+    vr = FORMULAS["varratio"][0]({"close": c}, {"length": 10, "q": 12})["vr"]
+    assert np.isnan(vr).all()
+    base = {"base": 14, "std": 5, "avg": 10}
+    a = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 5, "max": 30})["dymoi"]
+    b = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 30, "max": 5})["dymoi"]
+    np.testing.assert_array_equal(a, b)
+
+
+def test_tii_flat_closes_are_neutral() -> None:
+    from app.indicators.formulas import FORMULAS
+
+    c = np.array([100.1, 101.2, 100.3, 102.4, 99.5, 98.6] + [98.7] * 6 + [100.3] * 4)
+    at = lambda n: np.round(FORMULAS["tii"][0]({"close": c}, {"length": n})["tii"], 2).tolist()  # noqa: E731
+    assert at(2)[7:] == [50, 50, 50, 50, 50, 100, 50, 50, 50]
+    assert at(3)[8:] == [50, 50, 50, 50, 100, 100, 50, 50]
+    assert at(4)[10:] == [50, 50, 100, 100, 100, 100]
+
+
+@pytest.mark.parametrize(
+    ("ind", "key", "want"),
+    [
+        ("bbpb", "pb", math.nan),
+        ("zscore", "z", math.nan),
+        ("skew", "skew", math.nan),
+        ("kurtosis", "kurt", math.nan),
+        ("r2", "r2", math.nan),
+        ("kratio", "k", math.nan),
+        ("hilo", "dir", math.nan),
+        ("cci", "cci", 0.0),
+        ("reflex", "reflex", 0.0),
+        ("trendflex", "trendflex", 0.0),
+        ("tii", "tii", 50.0),
+        ("dymoi", "dymoi", 50.0),
+        ("vprofile", "poc", 100.1),
+    ],
+)
+def test_unchanged_prices_give_the_documented_degenerate_value(ind: str, key: str, want: float) -> None:
+    """100.1 is not exactly representable: rounding residue below 1e-9 of the price must not become a reading."""
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    c = np.full(600, 100.1)
+    d = {"open": c, "high": c, "low": c, "close": c, "volume": np.full(600, 1000.0)}
+    tail = np.asarray(FORMULAS[ind][0](d, resolve_params(REGISTRY[ind], {}))[key], float)[-50:]
+    if math.isnan(want):
+        assert np.isnan(tail).all(), tail[-3:]
+    else:
+        assert np.allclose(tail, want, rtol=0, atol=1e-9), tail[-3:]
+
+
+def test_volume_profile_counts_a_bar_whose_rounded_typical_price_is_below_the_low() -> None:
+    from app.indicators.formulas import FORMULAS
+
+    c = np.array([100.1] * 10 + [101, 102, 103, 104, 105], float)
+    d = {"open": c, "high": c, "low": c, "close": c, "volume": np.array([1000.0] * 10 + [1.0] * 5)}
+    poc = FORMULAS["vprofile"][0](d, {"length": 15, "bins": 4, "area": 70})["poc"]
+    assert poc[-1] == pytest.approx(100.1 + 4.9 / 8)
+
+
+def test_pmo_smoothing_lengths_start_at_two() -> None:
+    """Custom smoothing uses alpha = 2/n: at n = 1 the pole at -1 amplifies alternating returns (millions on a 1% range)."""
+    from app.indicators.registry import resolve_params
+
+    for key in ("first", "second"):
+        with pytest.raises(ValueError, match=f"pmo.{key} must be between 2"):
+            resolve_params(REGISTRY["pmo"], {key: 1})
+    assert resolve_params(REGISTRY["pmo"], {"first": 2, "second": 2, "signal": 1})["signal"] == 1
+
+
+def test_bandpass_rejects_unstable_parameters() -> None:
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    with pytest.raises(ValueError, match="bandpass.bandwidth must be smaller than bandpass.length / 4"):
+        resolve_params(REGISTRY["bandpass"], {"length": 2, "bandwidth": 0.75})
+    c = 100 + np.sin(np.arange(500) / 3)
+    assert np.isnan(FORMULAS["bandpass"][0]({"close": c}, {"length": 2, "bandwidth": 0.75})["bp"]).all()
+    ok = FORMULAS["bandpass"][0]({"close": c}, {"length": 20, "bandwidth": 0.3})["bp"]
+    assert np.isfinite(ok).all() and np.abs(ok).max() < 5

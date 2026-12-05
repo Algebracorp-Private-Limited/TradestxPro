@@ -62,7 +62,7 @@ await step("node-ssr: ESM import and CJS require without a DOM", () => {
   const dir = sample("node-ssr");
   const esm = JSON.parse(run(process.execPath, ["index.mjs"], dir));
   assert.equal(esm.version, "0.4.0");
-  assert.equal(esm.indicators, 122);
+  assert.equal(esm.indicators, 203);
   assert.ok(Math.abs(esm.smaLast - (111 + 114 + 118) / 3) < 1e-9, "SMA computed");
   assert.ok(esm.renko > 0, "Renko computed");
   const cjs = JSON.parse(run(process.execPath, ["index.cjs"], dir));
