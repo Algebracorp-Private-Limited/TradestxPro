@@ -13,6 +13,7 @@ import { esc, LEVEL_ICON, sendTelegram, telegramConfigured } from "./telegram";
 import { attachAdvancedGreeks } from "./advanced-greeks.ts";
 import { analyseContractPure, buyPop, verdictFor, type ContractAnalysis, type Side } from "./contract.ts";
 import { router as quantRouter } from "../quant/router.ts";
+import { shadowAfter, shadowIndicators, shadowOptions } from "../quant/shadow.ts";
 import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { getUniverse } from "./universe";
 
@@ -69,6 +70,7 @@ export async function loadChain(userId: number, symbol: string, style: Style, ex
   }
   const chain = toAgentChain(raw);
   if (!chain) throw new Error("The broker returned no spot price for this underlying.");
+  shadowAfter("options", `${chain.underlying}|${chain.expiry}`, (r) => shadowOptions(r, chain)); // 4.1A.2.6, shadow mode only
   return { raw, chain };
 }
 
@@ -76,8 +78,11 @@ export async function loadBars(userId: number, symbol: string, style: Style): Pr
   const u = symbol.toUpperCase();
   const idx = UNDERLYING_INDEX[u];
   const series = idx ? `${idx === "SENSEX" || idx === "BANKEX" ? "BSEIDX" : "NSEIDX"}:${idx}` : `NSE:${u}`;
-  const r = await getBars(series, style === "intraday" ? "5m" : "1D", userId).catch(() => null);
-  return (r?.bars ?? []).slice(-300);
+  const tf = style === "intraday" ? "5m" : "1D";
+  const r = await getBars(series, tf, userId).catch(() => null);
+  const bars = (r?.bars ?? []).slice(-300);
+  if (bars.length) shadowAfter("indicators", `${series}|${tf}`, (q) => shadowIndicators(q, series, tf, bars)); // 4.1A.2.6, shadow mode only
+  return bars;
 }
 
 function tableRows(c: AgentChain, plan: Plan, window = 12, now = new Date()): ChainTableRow[] {

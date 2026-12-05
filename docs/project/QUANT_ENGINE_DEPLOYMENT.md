@@ -62,14 +62,23 @@ The run summary shows the service URL.
    | `QUANT_ENGINE_MODE` | `shadow` |
 3. Redeploy production so the variables take effect.
 4. Open `/admin/readiness`. The **Analytics engines** group should show:
-   - **"Python quant engine"** operational, with the round-trip time;
+   - **"Python quant engine"** operational, with the round-trip time, the Cloud Run revision, the commit and the library versions;
    - **"Quant engine refuses unauthenticated requests"** operational.
+5. On the same page, press **Run verification** (panel *Quant engine end-to-end verification*). It calls every engine endpoint from the Vercel server and checks the refusals, the timeout, the fallback and the circuit breaker. All 22 checks should pass. Copy the result table into QUANT_ENGINE_PRODUCTION_ACCEPTANCE.md §4 (production column).
 
-## Step 4: shadow period (two weeks)
+## Step 4: shadow period (at least two weeks, ten trading sessions)
 
-In `shadow` mode the app's own TypeScript answers every request. The engine is called alongside it, and any disagreement is logged (`shadow_mismatch` in the Vercel logs). Engine-only analytics start working: chart-pattern evidence for the top scan candidates, second-order Greeks, GARCH, VaR and the volatility surface.
+1. Apply migration 008 (the shadow register), after reviewing it:
+   ```bash
+   npm run db:migrate -- --database-url "<production database URL>"
+   npm run db:migrate -- --database-url "<production database URL>" --apply
+   ```
+   The first command only lists what would be applied.
+2. Keep `QUANT_ENGINE_MODE=shadow`.
 
-Do not switch to `primary` until the shadow period shows no disagreements.
+In `shadow` mode the app's own TypeScript answers every request. After the response, the Options Agent's chain and candle loads and some Equity Agent loads are recomputed by the engine and compared; each comparison is stored in `quant_shadow_observations`, and disagreements are also logged (`shadow_mismatch`). Engine-only analytics start working: chart-pattern evidence for the top scan candidates, second-order Greeks, futures analytics, GARCH, VaR and the volatility surface.
+
+The readiness check **"Shadow validation"** tracks progress: days, sessions, mismatches, failures, engine latency and which market conditions are still uncovered. The rules are in QUANT_ENGINE_SHADOW_VALIDATION.md. Do not switch to `primary` until that check is operational and each calculation is approved in QUANT_ENGINE_PRODUCTION_ACCEPTANCE.md §6.
 
 ## What the engine adds to the site (once it is connected)
 

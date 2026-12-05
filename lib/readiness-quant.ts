@@ -5,7 +5,7 @@
 //   derivatives against QuantLib / the app's TypeScript / arch).
 import indicatorValidation from "../services/quant-engine/app/indicators/validation.json" with { type: "json" };
 import derivativesValidation from "../services/quant-engine/app/derivatives/validation.json" with { type: "json" };
-import { QuantClient, QuantError, quantConfigFromEnv } from "./quant/client.ts";
+import { QuantClient, QuantError, quantConfigFromEnv, type EngineReadiness } from "./quant/client.ts";
 import { quantMode } from "./quant/router.ts";
 
 type Status = "operational" | "degraded" | "unavailable" | "not-configured" | "blocked";
@@ -42,6 +42,22 @@ export function validationChecks(ind: IndicatorSummary = indicatorValidation as 
   ];
 }
 
+/** One line per fact the engine reports about itself: revision, commit, versions, and its worker's own counters. */
+export function engineDetail(r: EngineReadiness, ms: number, mode: string): string {
+  const d = r.deployment, st = r.stats;
+  const libs = Object.entries(r.libraries).map(([k, v]) => `${k} ${v}`).join(", ");
+  const parts = [
+    `${r.engine} ${r.engineVersion}: ${r.status}; ${r.indicators} indicators; round trip ${ms} ms. Router mode: ${mode}.`,
+    d ? `Revision ${d.revision ?? "unknown (not on Cloud Run)"}, commit ${d.commit ? d.commit.slice(0, 7) : "unknown"}.` : "Revision and commit not reported (engine built before 4.1A.2).",
+    `Libraries: ${libs}.`,
+  ];
+  if (st) {
+    const lat = st.latencyMs.samples ? `calculation latency p50 ${st.latencyMs.p50} ms, p95 ${st.latencyMs.p95} ms, p99 ${st.latencyMs.p99} ms (${st.latencyMs.samples} samples)` : "no calculations timed yet";
+    parts.push(`Answering worker (up ${Math.round(st.uptimeS / 60)} min): ${st.calculations} calculations, ${st.calculationFailures} failed, ${st.authFailures} refused for authentication; last successful calculation ${st.lastSuccessfulCalculation ?? "none yet"}; ${lat}.`);
+  }
+  return parts.join(" ");
+}
+
 /** Live probe of the Python quant engine (only when configured). */
 export async function engineChecks(env: Env = process.env, fetchImpl?: typeof fetch, now = new Date()): Promise<AnalyticsCheck[]> {
   const cfg = quantConfigFromEnv(env);
@@ -63,7 +79,7 @@ export async function engineChecks(env: Env = process.env, fetchImpl?: typeof fe
     out.push({
       ...base, id: "quant-engine", name: "Python quant engine",
       status: r.status === "ready" ? (ms < 1500 ? "operational" : "degraded") : "degraded", lastVerified: now.toISOString(),
-      detail: `${r.engine} ${r.engineVersion}: ${r.status}; ${r.indicators} indicators; round trip ${ms} ms. Router mode: ${mode}.`,
+      detail: engineDetail(r, ms, mode),
       action: r.status !== "ready" ? "The engine's reference calculation failed: check its logs." : ms >= 1500 ? "Slow round trip: check the engine's region and cold starts." : mode === "off" ? "Configured but the router is off: set QUANT_ENGINE_MODE=shadow to start comparing." : null,
     });
   } catch (e) {

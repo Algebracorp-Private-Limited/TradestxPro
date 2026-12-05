@@ -13,8 +13,8 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | NOT_STARTED | 2 |
 | IN_PROGRESS | 122 |
 | COMPLETED | 1 |
-| BLOCKED | 16 |
-| **Total** | **141** |
+| BLOCKED | 18 |
+| **Total** | **143** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -25,6 +25,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1A.1.4 | 1 |
 | 4.1A.1.5 | 4 |
 | 4.1A.1.6 | 2 |
+| 4.1A.2 | 2 |
 | 4.1B | 49 |
 | 4.1C | 18 |
 | 4.1D | 4 |
@@ -42,7 +43,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 18 |
-| P1 | 51 |
+| P1 | 53 |
 | P2 | 72 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -95,6 +96,8 @@ Requirements added in this reconciliation (missing from the original register): 
 | REG-001 | Regulatory readiness register (SEBI RA/IA, algo trading, broker APIs, data redistribution, advertising/performance claims) with restrictive flags until reviewed | BLOCKED | Legal/compliance review — Owner obtains legal review before any public access; prepare registration/agreement register in 4.1M |
 | INF-001 | Backups, restore test, migration rollback plans, deployment rollback, DR documentation | BLOCKED | Owner authorization for restore test — Owner confirms retention; authorise a restore test on a Neon branch |
 | ACC-002 | Live-market acceptance during NSE sessions (quotes, chains, intraday candles, scans of every universe, monitoring, alerts, paper trading) | BLOCKED | Broker session; DATA-001/002 — Scheduled acceptance session with the owner's broker connected |
+| PY-003 | Python engine production activation: Cloud Run deployment, authenticated production verification of every endpoint, Vercel connectivity, monitoring and cost controls (4.1A.2.1–2.5, 2.7, 2.9) | BLOCKED | Owner: Google Cloud setup and deploy approval — Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness |
+| PY-004 | Shadow calculation mode on production inputs with a persistent shadow-validation register (≥14 days, ≥10 NSE sessions, coverage of trend/range, high/low volatility, timeframes, opening/closing, expiry, deep ITM/OTM, missing data) (4.1A.2.6, 4.1A.2.8) | BLOCKED | PY-003 — Owner: migration 008 — Owner: apply migration 008, set QUANT_ENGINE_MODE=shadow; observe ≥14 days / ≥10 sessions; resolve any mismatch; approve primary mode per calculation |
 
 ## Register
 
@@ -439,6 +442,13 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | PERF-001 | Quant engine and scan benchmarks (1k–100k candles; 50–500+ instruments) and infrastructure cost model | TESTED | IN_PROGRESS | P1 | 4.1A.1.6 | Development container only (4 vCPU Xeon 2.1 GHz); not on a production host | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
 
+### Phase 4.1A.2 · Quant engine
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| PY-003 | Python engine production activation: Cloud Run deployment, authenticated production verification of every endpoint, Vercel connectivity, monitoring and cost controls (4.1A.2.1–2.5, 2.7, 2.9) | IMPLEMENTED | BLOCKED | P1 | 4.1A.2 | NOT DEPLOYED: the 'Quant engine deploy' workflow has never run (0 runs, 2026-12-05); production readiness shows the engine as not configured | NOT_VALIDATED | Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness | All 22 verification checks pass from production; readiness shows revision, commit, versions, latency; auth refusal operational; budget alert configured |
+| PY-004 | Shadow calculation mode on production inputs with a persistent shadow-validation register (≥14 days, ≥10 NSE sessions, coverage of trend/range, high/low volatility, timeframes, opening/closing, expiry, deep ITM/OTM, missing data) (4.1A.2.6, 4.1A.2.8) | IMPLEMENTED | BLOCKED | P1 | 4.1A.2 | Not started: engine not deployed, migration 008 not applied | NOT_VALIDATED | Owner: apply migration 008, set QUANT_ENGINE_MODE=shadow; observe ≥14 days / ≥10 sessions; resolve any mismatch; approve primary mode per calculation | Readiness 'Shadow validation' operational (criteria met, zero unresolved mismatches); per-calculation primary approvals recorded in QUANT_ENGINE_PRODUCTION_ACCEPTANCE.md §6 |
+
 ## Evidence, sources and tests
 
 | ID | Source files | API | Database | External | Existing tests | Missing tests | Evidence | Blocking |
@@ -584,3 +594,5 @@ Requirements added in this reconciliation (missing from the original register): 
 | DATA-010 | docs/project/MARKET_DATA_PROVIDER_EVALUATION.md<br>docs/project/TECHNICAL_ANALYSIS_API_EVALUATION.md | — | — | — | — | All | 4.1A.1.5: MARKET_DATA_PROVIDER_EVALUATION.md (options, licensing constraints, criteria, recommendation; no subscription) and TECHNICAL_ANALYSIS_API_EVALUATION.md (no external TA API needed). | — |
 | RDY-002 | lib/readiness-quant.ts<br>lib/readiness.ts<br>app/(terminal)/admin/readiness/page.tsx | — | — | — | tests/readiness-quant.test.ts<br>tests/readiness.test.ts | Production observation of the live engine probe (engine not deployed) | 4.1A.1.6: new 'Analytics engines' group on the readiness dashboard, all measured, none static. (1) Indicator cross-engine validation and (2) derivatives validation, read from the CI-generated validation.json summaries committed with the deployment; they turn degraded on any failure. (3) A live probe of the quant engine: readiness, version, round-trip latency (degraded at 1.5 s or more), router mode. (4) A live check that the engine refuses an unauthenticated request; it turns blocked if that request succeeds. When the engine is not configured, the dashboard says so and names the owner decision. Market data, AI acceptance and security/compliance groups already existed (4.1A). | — |
 | PERF-001 | services/quant-engine/benchmarks/run.py<br>scripts/quant/bench-ts.ts<br>docs/project/QUANT_ENGINE_BENCHMARKS.md<br>docs/project/INFRASTRUCTURE_COST_MODEL.md | — | — | — | Benchmarks are reported, not asserted (runner speeds vary) | Measurements on the chosen host after deployment | 4.1A.1.6: measured 1k/10k/100k bars for 12 NumPy indicators, the HTTP API in-process, scans of 50 and 500 instruments (5.4 s through the batch API vs about 35 ms in-process TypeScript, so scan indicators stay in TypeScript), options (5,000 contracts with IV in about 0.2 s), patterns, GARCH and VaR; process memory about 91 MB per worker. Cost model with sourced prices (Cloud Run, Fly.io, Render; checked 2026-12-02): recommendation Cloud Run scale-to-zero in Singapore, expected $0 a month at the planning load. Nothing provisioned. | — |
+| PY-003 | .github/workflows/quant-engine-deploy.yml<br>scripts/quant/gcp-setup.sh<br>services/quant-engine/app/core/stats.py<br>lib/quant/verify.ts<br>app/api/admin/quant/verify/route.ts<br>components/admin/engine-verify.tsx | POST /api/admin/quant/verify (admin)<br>GET /v1/readiness (engine: deployment + stats) | — | Google Cloud project with billing (owner)<br>GitHub repository variables GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT (owner)<br>Vercel env QUANT_ENGINE_URL, QUANT_ENGINE_TOKEN, QUANT_ENGINE_MODE (owner) | services/quant-engine/tests/test_service.py (readiness deployment + stats)<br>tests/quant-shadow.test.ts (engineDetail)<br>lib/quant/verify.ts run against a local engine: 22/22 checks pass (MILESTONE_4_1A_2_REPORT.md §4) | The same 22 checks from production (Vercel → Cloud Run) after deployment; Cloud Run metrics review | 4.1A.2 (this PR): engine reports Cloud Run revision, commit, Python/library versions and per-worker counters (calculations, failures, auth refusals, last successful calculation, p50/p95/p99) in /v1/readiness and an x-quant-revision header; deploy workflow records the commit; admin 'Run verification' exercises every endpoint plus 401/422/404/413 refusals, client timeout, TypeScript fallback and circuit breaker; local run 22/22 pass | Owner: Google Cloud setup and deploy approval |
+| PY-004 | lib/quant/shadow.ts<br>lib/quant/shadow-report.ts<br>lib/quant/router.ts (shadowCompare)<br>lib/migrations/008-quant-shadow.ts<br>lib/agent/service.ts<br>lib/agent/equity/service.ts<br>lib/readiness.ts | — | quant_shadow_observations (migration 008, owner-applied) | Deployed engine (PY-003)<br>QUANT_ENGINE_MODE=shadow (owner) | tests/quant-shadow.test.ts (9 tests: phases, sampling, conditions, contract selection, agreement/mismatch/failure, recording, acceptance rules, readiness detail) | The observation period itself (production only) | Before 4.1A.2 no production call site used a shadow-compared path, so shadow mode would have recorded nothing. Now the Options Agent's chain loads (IV, price, first-order Greeks on live premiums) and bar loads (12 core indicators, intraday and daily) plus up to 3 Equity Agent stocks per load are compared after the response; local engine: 5,349 indicator values agreed within 2.0e-13, 140 option values within 1.8e-12 | PY-003<br>Owner: migration 008 |

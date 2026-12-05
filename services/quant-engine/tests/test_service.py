@@ -40,6 +40,19 @@ def test_readiness_reports_versions_and_limits(client: TestClient) -> None:
     assert r["status"] == "ready"
     assert {"python", "numpy", "scipy", "ta-lib"} <= set(r["libraries"])
     assert r["limits"]["maxSeriesLen"] == 20_000
+    assert set(r["deployment"]) == {"service", "revision", "commit", "python"}
+
+
+def test_readiness_reports_operating_statistics(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("K_REVISION", "quant-engine-00007-abc")
+    monkeypatch.setenv("QUANT_ENGINE_COMMIT", "deadbeef")
+    assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": ohlcv(60)}).status_code == 200
+    assert client.get("/v1/indicators").status_code == 401
+    r = client.get("/v1/readiness", headers=AUTH).json()
+    assert r["deployment"]["revision"] == "quant-engine-00007-abc" and r["deployment"]["commit"] == "deadbeef"
+    st = r["stats"]
+    assert st["calculations"] == 1 and st["calculationFailures"] == 0 and st["authFailures"] == 1
+    assert st["lastSuccessfulCalculation"] is not None and st["latencyMs"]["samples"] == 1
 
 
 def test_request_id_is_propagated(client: TestClient) -> None:

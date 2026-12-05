@@ -5,6 +5,8 @@ import { isAdmin } from "@/lib/admin";
 import { db, isDbConfigured } from "@/lib/db";
 import { CONSTITUENT_FILES } from "@/lib/constituents";
 import { runReadiness, summarise, STATUS_ORDER, type ReadinessCheck, type ReadinessStatus } from "@/lib/readiness";
+import { quantConfigFromEnv } from "@/lib/quant/client";
+import { EngineVerify } from "@/components/admin/engine-verify";
 
 /** Title only for administrators, so other users get no hint that the page exists. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +48,8 @@ export default async function Readiness() {
           </div>
         ))}
       </section>
+
+      <EngineVerify configured={quantConfigFromEnv() !== null} />
 
       {groups.map((g) => (
         <section key={g} className="overflow-hidden rounded-2xl border border-line bg-panel">
