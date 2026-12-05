@@ -431,3 +431,11 @@ def test_volatility_significance_is_tested_against_every_baseline() -> None:
     assert set(by) == {"ewma0.94", "rolling20", "trainingVariance"}
     every = all(d["pValue"] is not None and d["pValue"] < 0.05 and d["statistic"] < 0 for d in by.values())
     assert oos["significantlyBetter"] == (oos["beatsBaselines"] and every)
+
+
+def test_vol_regime_flat_stretch_is_not_extreme() -> None:
+    r = np.concatenate([np.random.default_rng(0).normal(0, 0.01, 400), np.zeros(260)])
+    v = volatility.vol_regime(r.tolist())
+    assert v["level"] == "low" and v["evidence"]["noPriceMovement"] is True
+    assert v["evidence"]["rv20Percentile"] < 95
+    assert volatility._percentile_rank(np.array([1.0, 2.0, 2.0, 3.0]), 2.0) == 50.0

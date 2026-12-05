@@ -90,7 +90,9 @@ const at = (s: number[], k: number) => (k >= 0 && k < s.length && Number.isFinit
 function percentileRank(series: number[], value: number, lookback: number): number | null {
   const w = series.slice(-lookback).filter(Number.isFinite);
   if (w.length < 30 || !Number.isFinite(value)) return null;
-  return (w.filter((v) => v <= value).length / w.length) * 100;
+  // Mid-rank: ties count half, so a value equal to most of its history (a flat stretch) is not ranked at the top.
+  const below = w.filter((v) => v < value).length, ties = w.filter((v) => v === value).length;
+  return ((below + 0.5 * ties) / w.length) * 100;
 }
 const round = (v: number, d = 2) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 

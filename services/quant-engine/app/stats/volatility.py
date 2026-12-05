@@ -120,7 +120,12 @@ def realized(values: list[float | None], windows: tuple[int, ...] = (10, 20, 60)
 
 
 def _percentile_rank(history: np.ndarray, current: float) -> float:
-    return float((history <= current).mean() * 100)
+    """Mid-rank percentile: ties count half, so a value equal to most of its history sits mid-distribution
+    rather than at the top. Values within a relative 1e-9 of the current one count as ties."""
+    tol = 1e-9 * max(abs(current), float(np.max(np.abs(history))) if len(history) else 0.0, 1e-300)
+    below = float((history < current - tol).sum())
+    ties = float((np.abs(history - current) <= tol).sum())
+    return (below + 0.5 * ties) / len(history) * 100
 
 
 def vol_regime(values: list[float | None], periods_per_year: float = 252.0, lookback: int = 252) -> dict[str, Any]:
@@ -141,10 +146,12 @@ def vol_regime(values: list[float | None], periods_per_year: float = 252.0, look
             "missing": f"needs at least 60 realised-volatility observations ({len(hist)} available; {79 - len(r) if len(r) < 79 else 0} more returns)",
         }
     pct = _percentile_rank(hist, float(rv20[-1]))
-    level = "extreme" if pct >= REGIME_EXTREME else "high" if pct >= REGIME_HIGH else "low" if pct <= REGIME_LOW else "normal"
+    flat = float(rv20[-1]) <= 1e-9 * max(float(np.max(hist)), 1e-300)
+    # No price movement over the window is the lowest possible volatility, whatever the tied history says.
+    level = "low" if flat else "extreme" if pct >= REGIME_EXTREME else "high" if pct >= REGIME_HIGH else "low" if pct <= REGIME_LOW else "normal"
     ratio = float(rv10[-1] / rv60[-1]) if np.isfinite(rv60[-1]) and rv60[-1] > 0 else math.nan
     direction = "insufficient data" if not math.isfinite(ratio) else "expansion" if ratio >= EXPANSION else "contraction" if ratio <= CONTRACTION else "stable"
-    evidence.update({"rv20Percentile": fnum(pct, 2), "historyLength": len(hist), "rv10ToRv60": fnum(ratio, 4)})
+    evidence.update({"rv20Percentile": fnum(pct, 2), "noPriceMovement": flat, "historyLength": len(hist), "rv10ToRv60": fnum(ratio, 4)})
     return {
         "level": level,
         "direction": direction,
