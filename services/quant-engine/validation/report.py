@@ -29,6 +29,9 @@ def main() -> None:
     from .derivatives import run as run_derivatives
 
     dres = run_derivatives()
+    from .statistics import run as run_statistics
+
+    sres = run_statistics()
     datasets = sorted(p.stem for p in (HERE / "datasets").glob("*.json"))
     meta = {p.stem: json.loads(p.read_text()).get("description", "") for p in (HERE / "datasets").glob("*.json")}
     complete = [d for d in datasets if d not in POLICY_DATASETS]
@@ -43,7 +46,7 @@ def main() -> None:
     today = dt.date.today().isoformat()
     lines: list[str] = []
     lines += [
-        "# Financial validation report: technical indicators and derivatives (Phases 4.1A.1.3–4.1A.1.4)",
+        "# Financial validation report: technical indicators, derivatives and statistics (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B)",
         "",
         f"Generated {today} by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.",
         "",
@@ -198,12 +201,33 @@ def main() -> None:
         "- Normal VaR and ES against their closed forms.",
         "- Calendar and butterfly arbitrage detection.",
         "",
-        "## 8. Not yet validated (later packages)",
+        "## 8. Statistics, econometrics, volatility models and regimes (4.1A.3B)",
+        "",
+        "statsmodels 0.15 and arch 9.0 estimate; every result below is recomputed another way — a second library, a textbook formula in NumPy, or an in-house likelihood evaluated at the reported parameters — on deterministic synthetic data (`validation/statistics.py`, run in CI). No market data are used, and agreement here says the numbers are computed correctly, not that any model has predictive value.",
+        "",
+        f"**Result: {sum(c['pass'] for c in sres['checks'])} of {len(sres['checks'])} checks pass.**",
+        "",
+        "| Check | Reference | Cases | Worst error | Tolerance | Pass |",
+        "|---|---|---|---|---|---|",
+        *[f"| {esc(c['name'])} | {esc(c['reference'])} | {c['cases']} | {c['worst']:.2g} | {c['tolerance']:g} | {'yes' if c['pass'] else '**no**'} |" for c in sres["checks"]],
+        "",
+        "Errors are relative (to max(1, |reference|)) for statistics and likelihoods, absolute for coefficients, probabilities and the change-point location (0 = same split).",
+        "",
+        "**Defects and convention differences found while building this suite**",
+        "",
+        "- *Look-ahead in the out-of-sample volatility comparison (fixed before release).* The first version scored one-step forecasts from `arch`'s `fix()`, which rebuilds the variance recursion's starting value from residuals around the whole-sample mean, holdout included. Forecasts changed (by up to 3e-3 in variance) when holdout returns changed. The engine now runs the fitted recursion itself with a training-window starting value; the check above confirms forecasts are identical (to 1e-16) when every later return changes.",
+        "- *Robust regression scale.* statsmodels' Huber regression scales residuals by the MAD about zero, not about the median. The reference follows that convention, and the engine now iterates to coefficient convergence (1e-10) rather than the default deviance criterion, which stopped about 1e-3 from the fixed point.",
+        "- *GARCH-family starting value.* `arch` initialises the variance from residuals at the sample mean (its starting value), not at the fitted mean. The in-house likelihoods follow that convention and then agree exactly.",
+        "",
+        "**Unit tests with known answers** (`tests/test_stats.py`): random walk vs AR(1) classification, hedge ratio and half-life recovery, Johansen rank and vector, beta recovery, outlier resistance, rolling windows that only use past data, AR(1) autocorrelations, ARIMA order selection on training data, seasonal ETS and STL, GARCH/GJR/EGARCH convergence, constraint checks and forecast intervals, reproducible simulations, clustering detected only when present, no over-claiming against baselines on i.i.d. data, change points found where they are and not in noise, Markov-switching state identification, and the API's validation and provenance.",
+        "",
+        "## 9. Not yet validated (later packages)",
         "",
         "- The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.",
         "- Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.",
         "- American-style options are not modelled: NSE index and stock options are European.",
-        "- Stationarity and cointegration tests (statsmodels) come in a later tranche.",
+        "- Implied-volatility rank, percentile and surfaces from historical option data (Phase 4.1E); the volatility risk premium is computed only from an implied volatility the caller supplies.",
+        "- The statistical models' value for trading decisions: the suite validates computation, and the out-of-sample comparisons report measured forecast losses on the data they are given, nothing more.",
         "",
     ]
     (DOCS / "FINANCIAL_VALIDATION_REPORT.md").write_text("\n".join(lines))

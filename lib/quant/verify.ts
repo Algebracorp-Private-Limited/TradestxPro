@@ -151,6 +151,22 @@ export async function verifyEngine(cfg: QuantConfig, opts: { now?: () => number 
     const g = r.result as { converged?: boolean; persistence?: number; forecastVolAnnualPct?: number[] };
     return { pass: g.converged === true && (g.persistence ?? 2) < 1, detail: `converged ${g.converged}, persistence ${g.persistence?.toFixed(4)}` };
   });
+  await check("stationarity", "POST /v1/stats/stationarity", async () => {
+    const r = await client.stationarity({ values: rets });
+    const st = r.result as { conclusion?: string; tests?: { adf?: { statistic: number } } };
+    return { pass: typeof st.tests?.adf?.statistic === "number" && typeof st.conclusion === "string", detail: `returns: ${st.conclusion} (ADF ${st.tests?.adf?.statistic?.toFixed(2)})` };
+  });
+  await check("volatility-models", "POST /v1/volatility/models", async () => {
+    const r = await client.volatilityModels({ returns: rets, models: ["garch", "gjr"], holdout: Math.min(100, Math.floor(rets.length / 4)) });
+    const v = r.result as { models: Record<string, { converged: boolean }>; comparison: { conclusion: string } };
+    const ok = Object.values(v.models).every((m) => m.converged) && typeof v.comparison.conclusion === "string";
+    return { pass: ok, detail: v.comparison.conclusion };
+  });
+  await check("regime-statistical", "POST /v1/regime/statistical", async () => {
+    const r = await client.statisticalRegime({ returns: rets, asOf: "verify" });
+    const g = r.result as { modelVersion?: string; volatilityRegime?: { level: string }; missingInputs?: string[] };
+    return { pass: typeof g.modelVersion === "string" && Array.isArray(g.missingInputs), detail: `${g.modelVersion}; volatility ${g.volatilityRegime?.level}; missing: ${g.missingInputs?.join(", ") || "none"}` };
+  });
   await check("var-es", "POST /v1/risk/var", async () => {
     const r = await client.valueAtRisk({ returns: rets, confidence: 0.99 });
     const v = r.result as { parametricNormal: { var: number; es: number }; historical: { var: number; es: number } };
