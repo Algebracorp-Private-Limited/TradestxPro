@@ -165,7 +165,7 @@ def test_registry_metadata_complete(ind: str) -> None:
 def test_registry_has_no_parameter_variants() -> None:
     names = [d.name for d in REGISTRY.values()]
     assert len(names) == len(set(names)), "each indicator once"
-    assert len(REGISTRY) == 121
+    assert len(REGISTRY) == 202
 
 
 def test_alternating_missing_bars_follow_the_drop_policy() -> None:

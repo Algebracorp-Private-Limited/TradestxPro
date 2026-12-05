@@ -23,7 +23,7 @@ HERE = Path(__file__).parent
 # Indicators whose first value depends on the data (a confirmed swing, a non-zero stochastic range, the
 # anchor's position in the supplied timestamps), so their warm-up is "typical", not fixed, and is not used
 # to reject short series.
-DATA_DEPENDENT_WARMUP = frozenset({"stc", "swings", "zigzag", "fractals", "psar", "avwap"})
+DATA_DEPENDENT_WARMUP = frozenset({"stc", "swings", "zigzag", "fractals", "psar", "avwap", "hilo"})
 Validation = Literal["cross-validated", "converges", "unvalidated", "failed"]
 
 

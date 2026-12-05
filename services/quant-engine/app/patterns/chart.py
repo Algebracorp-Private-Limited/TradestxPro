@@ -83,6 +83,36 @@ def _line(p1: Swing, p2: Swing) -> tuple[float, float]:
     return slope, p1.price - slope * p1.bar
 
 
+# Curvature test for rounded bases (cup, saucer). Closes between the two rims must fit a parabola that opens
+# the right way (R² ≥ ROUND_R2), with its turning point in the middle half of the base, and spend at least
+# ROUND_BASE_SHARE of the bars in the third of the range nearest the extreme. A parabola spends ~58% of its
+# bars there, a V ~33%: this is what separates a rounded base from a V-shaped reversal.
+ROUND_MIN_BARS = 15
+ROUND_R2 = 0.6
+ROUND_BASE_SHARE = 0.4
+# A cup deeper than this fraction of the rim is a collapse and recovery, not a cup (O'Neil: 12-33% typical).
+CUP_MAX_DEPTH = 0.5
+
+
+def _rounded(c: np.ndarray, start: int, end: int, bottom: bool) -> dict[str, Any] | None:
+    seg = c[start : end + 1]
+    m = len(seg)
+    if m < ROUND_MIN_BARS or not np.isfinite(seg).all():
+        return None
+    x = np.linspace(-1.0, 1.0, m)
+    coef = np.polyfit(x, seg, 2)
+    if (bottom and coef[0] <= 0) or (not bottom and coef[0] >= 0):
+        return None
+    vertex = float(-coef[1] / (2 * coef[0]))
+    sst = float(((seg - seg.mean()) ** 2).sum())
+    r2 = 1 - float(((seg - np.polyval(coef, x)) ** 2).sum()) / sst if sst > 0 else 0.0
+    third = (seg.max() - seg.min()) / 3
+    share = float(np.mean(seg <= seg.min() + third)) if bottom else float(np.mean(seg >= seg.max() - third))
+    if abs(vertex) > 0.5 or r2 < ROUND_R2 or share < ROUND_BASE_SHARE:
+        return None
+    return {"bars": m, "parabolaR2": r2, "turningPoint": vertex, "baseShare": share}
+
+
 # Status is followed for at most this many bars after detection. A formation that neither breaks out nor
 # fails within it is "expired" (stale). This also bounds the work per formation, so a long range-bound
 # series with many unresolved formations stays linear instead of rescanning the rest of the history.
@@ -106,7 +136,7 @@ def _follow(c: np.ndarray, start: int, confirm: Any, invalid: Any, bullish: bool
 
 
 def _follow_both(c: np.ndarray, start: int, upper: Any, lower: Any) -> tuple[str, int | None, str]:
-    """Neutral formations (rectangle, symmetrical triangle): the first close beyond either boundary confirms
+    """Neutral formations (rectangle, symmetrical triangle, broadening formation): the first close beyond either boundary confirms
     a breakout in that direction. Returns (status, bar, direction)."""
     for j in range(start, min(len(c), start + FOLLOW_BARS)):
         if c[j] > upper(j):
@@ -191,6 +221,33 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                     neck_at = lambda j, s_=s_, b_=b_: s_ * j + b_  # noqa: E731
                     head = p[2].price
                     add("inverse head and shoulders", p, True, neck_at, head, neck_at(p[4].confirmed_at) + (neck_at(p[2].bar) - head), {"neckline": {"slope": s_, "intercept": b_}})
+        # ---- rounding bottom / top (rounded base between two rims) and cup and handle (rounded base + handle)
+        if len(last) >= 3:
+            a, b, x = last[-3], last[-2], last[-1]
+            bottom = a.kind == x.kind == "H" and b.kind == "L"
+            if (bottom or (a.kind == x.kind == "L" and b.kind == "H")) and _near(a.price, x.price, 2 * tol):
+                rim = max(a.price, x.price) if bottom else min(a.price, x.price)
+                deep = b.price <= min(a.price, x.price) * (1 - depth) if bottom else b.price >= max(a.price, x.price) * (1 + depth)
+                shape = _rounded(c, a.bar, x.bar, bottom) if deep else None
+                if shape:
+                    height = abs(rim - b.price)
+                    add("rounding bottom" if bottom else "rounding top", [a, b, x], bottom, rim, b.price, rim + height if bottom else rim - height, {"curvature": shape})
+        if len(last) >= 4:
+            a, b, x, hd = last[-4:]
+            kinds = "".join(s.kind for s in (a, b, x, hd))
+            if kinds in ("HLHL", "LHLH") and _near(a.price, x.price, 2 * tol):
+                bull = kinds == "HLHL"
+                height = abs(min(a.price, x.price) - b.price) if bull else abs(b.price - max(a.price, x.price))
+                deep = b.price <= min(a.price, x.price) * (1 - depth) if bull else b.price >= max(a.price, x.price) * (1 + depth)
+                within = b.price >= max(a.price, x.price) * (1 - CUP_MAX_DEPTH) if bull else b.price <= min(a.price, x.price) * (1 + CUP_MAX_DEPTH)
+                # The handle retraces at most half the cup and takes at most half as long as the cup.
+                shallow = hd.price >= x.price - 0.5 * height if bull else hd.price <= x.price + 0.5 * height
+                short = hd.bar - x.bar <= (x.bar - a.bar) / 2
+                shape = _rounded(c, a.bar, x.bar, bull) if deep and within and shallow and short else None
+                if shape:
+                    name = "cup and handle" if bull else "inverted cup and handle"
+                    cup_target = x.price + height if bull else x.price - height
+                    add(name, [a, b, x, hd], bull, x.price, hd.price, cup_target, {"curvature": shape, "handle": {"bar": hd.bar, "price": hd.price, "retracePct": 100 * abs(x.price - hd.price) / height}})
         # ---- triangles, wedges, rectangles, channels (two highs + two lows)
         if len(last) >= 4:
             p = last[-4:]
@@ -226,11 +283,13 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                     kind = "ascending channel"
                 elif su < 0 and sl < 0 and _near(su, sl, 0.25):
                     kind, bull = "descending channel", False
+                elif su > 0 > sl and (su * end + bu) - (sl * end + bl) > height * 1.2:
+                    kind = "broadening formation"  # higher highs and lower lows: an expanding range
                 if kind:
                     conf, inv = (up_at, lo_at) if bull else (lo_at, up_at)
                     det = p[-1].confirmed_at
                     tgt = up_at(det) + height if bull else lo_at(det) - height
-                    both = kind in ("rectangle", "symmetrical triangle")
+                    both = kind in ("rectangle", "symmetrical triangle", "broadening formation")
                     before = len(found)
                     add(kind, p, bull, conf, inv, tgt, {"upperLine": {"slope": su, "intercept": bu}, "lowerLine": {"slope": sl, "intercept": bl}, "bidirectional": both})
                     if both and len(found) > before:
@@ -360,11 +419,12 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
             "minSwingPct": min_swing_pct,
             "lookAhead": "none: patterns are reported at the bar their last swing was confirmed",
             "followBars": FOLLOW_BARS,
+            "roundedBase": {"minBars": ROUND_MIN_BARS, "minParabolaR2": ROUND_R2, "minBaseShare": ROUND_BASE_SHARE, "maxCupDepth": CUP_MAX_DEPTH},
         },
         "swings": [{"bar": s.bar, "price": s.price, "type": s.kind, "confirmedAt": s.confirmed_at} for s in sw],
         "detections": found,
         "counts": counts,
-        "notImplemented": ["cup and handle (needs a curvature test; planned)"],
+        "notImplemented": [],
         "disclaimer": "Rule-based approximations of discretionary chart patterns; borderline cases are judgment calls. Not a trade signal on their own.",
     }
 
@@ -389,4 +449,9 @@ SUPPORTED = [
     "pennant (bullish)",
     "pennant (bearish)",
     "breakout and retest",
+    "cup and handle",
+    "inverted cup and handle",
+    "rounding bottom",
+    "rounding top",
+    "broadening formation",
 ]

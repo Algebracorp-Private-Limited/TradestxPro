@@ -261,7 +261,7 @@ def main() -> None:
         "",
         ", ".join(chart.SUPPORTED) + ".",
         "",
-        "Not implemented: cup and handle, which needs a curvature test. Status values: forming, confirmed, invalidated. Detection is reported at the bar where the last swing is confirmed, so no future data is used. Thresholds are parameters and are reported with every result.",
+        f"Rounded bases (cup and handle, inverted cup and handle, rounding bottom/top) pass a curvature test: closes between the rims fit a parabola with R² ≥ {chart.ROUND_R2}, a turning point in the middle half of the base, at least {chart.ROUND_BASE_SHARE:.0%} of bars in the third of the range nearest the extreme (a V spends about 33% there), at least {chart.ROUND_MIN_BARS} bars, and a cup no deeper than {chart.CUP_MAX_DEPTH:.0%}; a handle retraces at most half the cup and lasts at most half as long. Broadening formations (higher highs and lower lows) are bidirectional, like rectangles. Status values: forming, confirmed, invalidated, expired. Detection is reported at the bar where the last swing is confirmed, so no future data is used. Thresholds are parameters and are reported with every result.",
         "",
     ]
     (DOCS / "TECHNICAL_INDICATOR_INVENTORY.md").write_text("\n".join(inv))

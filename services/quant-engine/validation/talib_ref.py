@@ -65,4 +65,14 @@ REF: dict[str, Callable[[dict[str, Any], P], dict[str, A]]] = {
     "ppo": lambda d, p: {"ppo": talib.PPO(d["close"], _i(p, "fast"), _i(p, "slow"), 1)},
     "mcginley": lambda d, p: {},
 }
+
+
+def _cfo(d: dict[str, Any], p: P) -> dict[str, A]:
+    # TA-Lib TSF at bar t is the regression forecast for t + 1 from bars ≤ t, so the forecast for bar t is TSF[t − 1].
+    c = d["close"]
+    tsf = np.concatenate([[np.nan], talib.TSF(c, _i(p, "length"))[:-1]])
+    return {"cfo": 100 * (c - tsf) / c}
+
+
+REF["cfo"] = _cfo
 REF.pop("mcginley")

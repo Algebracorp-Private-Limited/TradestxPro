@@ -59,7 +59,13 @@ def rel_diff(a: np.ndarray, b: np.ndarray) -> float:
     m = ~np.isnan(a) & ~np.isnan(b)
     if not m.any():
         return 0.0
-    scale = max(float(np.nanmedian(np.abs(b[m]))), 1e-12)
+    mag = np.abs(b[m])
+    med = float(np.median(mag))
+    if med == 0 and (mag > 0).any():
+        # A series that is exactly zero on most bars (e.g. an oscillator pinned at 0 through a trend) has a zero
+        # median; the typical magnitude is then that of its non-zero values, not the 1e-12 floor.
+        med = float(np.median(mag[mag > 0]))
+    scale = max(med, 1e-12)
     return float(np.max(np.abs(a[m] - b[m])) / scale)
 
 

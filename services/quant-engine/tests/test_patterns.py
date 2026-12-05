@@ -195,3 +195,62 @@ def test_failed_breakout_is_not_a_retest() -> None:
     lo2[-1] = 109.0
     res2 = detect(h2, lo2, c2, None, k=2, tolerance_pct=3, min_depth_pct=5, min_swing_pct=2)
     assert any(p["pattern"] == "breakout and retest" for p in res2["detections"]), res2["swings"]
+
+
+def _cup(bottom: bool = True, v_shape: bool = False, seed: int = 1) -> dict[str, np.ndarray]:
+    """Rise to a rim, a 50-bar base (parabolic, or V-shaped), the right rim, a shallow handle, a breakout."""
+    x = np.linspace(-1, 1, 51)
+    base = 120 - 18 * (1 - (np.abs(x) if v_shape else x * x))
+    handle = np.concatenate([np.linspace(119.6, 114.5, 6), np.linspace(114.5, 119, 6)[1:]])
+    c = np.concatenate([np.linspace(100, 120, 15), base[1:], handle, np.linspace(119.5, 128, 12)])
+    if not bottom:
+        c = 240 - c
+    return _bars((c + np.random.default_rng(seed).normal(0, 0.08, len(c))).tolist(), 0.15)
+
+
+def test_cup_and_handle_requires_a_rounded_base() -> None:
+    d = _cup()
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=5)
+    cups = [x for x in r["detections"] if x["pattern"] == "cup and handle"]
+    assert len(cups) == 1, r["counts"]
+    cup = cups[0]
+    assert cup["direction"] == "bullish" and cup["status"] == "confirmed"
+    assert cup["curvature"]["parabolaR2"] > 0.9 and cup["curvature"]["baseShare"] >= chart.ROUND_BASE_SHARE
+    assert cup["handle"]["retracePct"] <= 50
+    assert cup["target"] > cup["confirmationLevel"] > cup["invalidationLevel"]
+    assert cup["detectedAt"] >= cup["points"][-1]["bar"] + 3, "reported only once the handle low is confirmed"
+    assert any(x["pattern"] == "rounding bottom" for x in r["detections"])
+    assert "cup and handle" in chart.SUPPORTED and r["notImplemented"] == []
+    # the same depth and rims with a V-shaped base is a reversal, not a cup
+    v = _cup(v_shape=True)
+    r = chart.detect(v["high"], v["low"], v["close"], None, k=3, tolerance_pct=2, min_depth_pct=5)
+    assert not [x for x in r["detections"] if x["pattern"] in ("cup and handle", "rounding bottom")], r["counts"]
+
+
+def test_inverted_cup_and_handle() -> None:
+    d = _cup(bottom=False)
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=5)
+    inv = [x for x in r["detections"] if x["pattern"] == "inverted cup and handle"]
+    assert len(inv) == 1 and inv[0]["direction"] == "bearish" and inv[0]["status"] == "confirmed", r["counts"]
+    assert inv[0]["target"] < inv[0]["confirmationLevel"] < inv[0]["invalidationLevel"]
+    assert any(x["pattern"] == "rounding top" for x in r["detections"])
+
+
+def test_cup_and_handle_has_no_look_ahead() -> None:
+    d = _cup()
+    full = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=5)
+    for det in [x for x in full["detections"] if x["pattern"] in ("cup and handle", "rounding bottom")]:
+        t = det["detectedAt"]
+        cut = chart.detect(d["high"][: t + 1], d["low"][: t + 1], d["close"][: t + 1], None, k=3, tolerance_pct=2, min_depth_pct=5)
+        assert [x for x in cut["detections"] if x["pattern"] == det["pattern"] and x["detectedAt"] == t], det["pattern"]
+        early = chart.detect(d["high"][:t], d["low"][:t], d["close"][:t], None, k=3, tolerance_pct=2, min_depth_pct=5)
+        assert not [x for x in early["detections"] if x["pattern"] == det["pattern"]], "not known before its last swing is confirmed"
+
+
+def test_broadening_formation_is_bidirectional() -> None:
+    d = _path([(0, 100), (8, 104), (14, 98), (22, 107), (30, 95), (38, 110), (46, 92), (54, 91)], 55)
+    r = chart.detect(d["high"], d["low"], d["close"], None, k=3, tolerance_pct=2, min_depth_pct=2)
+    br = [x for x in r["detections"] if x["pattern"] == "broadening formation"]
+    assert br, r["counts"]
+    assert all(x["bidirectional"] for x in br)
+    assert br[-1]["status"] == "confirmed" and br[-1]["direction"] == "bearish", "the lower boundary broke first"

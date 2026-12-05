@@ -1377,3 +1377,7 @@ def f_zigzag(d: Data, p: dict[str, float]) -> dict[str, A]:
             conf, direction, ext = ext, 1, h[i]
         conf_out[i], ext_out[i] = conf, ext
     return {"confirmed": conf_out, "provisional": ext_out}
+
+
+# Phase 4.1A.3A expansion (registers its formulas in FORMULAS on import).
+from . import formulas_ext  # noqa: E402,F401

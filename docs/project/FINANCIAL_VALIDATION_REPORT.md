@@ -1,6 +1,6 @@
 # Financial validation report: technical indicators and derivatives (Phases 4.1A.1.3–4.1A.1.4)
 
-Generated 2026-12-02 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
+Generated 2026-12-05 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
 
 ## 1. Method
 
@@ -31,13 +31,13 @@ Three independent implementations are compared on the same inputs:
 
 ## 2. Results
 
-**All 121 of 121 TypeScript indicators match the independent Python implementation on every complete dataset (10 datasets).**
+**All 202 of 202 TypeScript indicators match the independent Python implementation on every complete dataset (10 datasets).**
 
 | Comparison | Result |
 |---|---|
-| TypeScript vs Python, complete data | 121 match |
-| TA-Lib vs Python (37 indicators TA-Lib implements) | 2 converges, 25 match, 9 mismatch, 1 null-diff; every difference is a documented TA-Lib convention (§5) |
-| Missing-data rows (policy, §4) | 87 match, 20 mismatch, 14 null-diff |
+| TypeScript vs Python, complete data | 202 match |
+| TA-Lib vs Python (37 indicators TA-Lib implements) | 2 converges, 26 match, 9 mismatch, 1 null-diff; every difference is a documented TA-Lib convention (§5) |
+| Missing-data rows (policy, §4) | 153 match, 29 mismatch, 20 null-diff |
 
 ## 3. Defects found and corrected
 
@@ -55,8 +55,8 @@ The XChart engine documents that **absent bars are skipped**: a chart never cont
 
 The `missing` dataset instead passes rows of nulls *inside* the series, which the TypeScript engine does not define. Compared only on bars that have data:
 
-- 87 indicators still agree.
-- 34 differ after the gap, mainly recursive smoothers (EMA, Wilder, Supertrend, MACD and PPO signals).
+- 153 indicators still agree.
+- 49 differ after the gap, mainly recursive smoothers (EMA, Wilder, Supertrend, MACD and PPO signals).
 - The TypeScript engine also shows the last value on the null bar itself and feeds it into downstream EMAs. That double-counts that value: the MACD and PPO signals drift by up to about 20% after a gap.
 
 **Finding (open, low severity):** XChart's behaviour on null rows is unspecified.
@@ -79,6 +79,7 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | Indicator | Category | Datasets | Max relative difference (complete data) | TypeScript vs Python | TA-Lib | Missing-data rows |
 |---|---|---|---|---|---|---|
 | `ac` | Momentum | 10 | 7.75e-13 | match | — | match |
+| `accbands` | Volatility | 10 | 3.21e-15 | match | — | match |
 | `adl` | Volume | 10 | 0.00e+00 | match | match | match |
 | `adx` | Trend | 10 | 1.13e-15 | match | mismatch | mismatch |
 | `alma` | Trend | 10 | 4.26e-16 | match | — | match |
@@ -86,16 +87,23 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `ao` | Momentum | 10 | 5.26e-13 | match | — | match |
 | `aroon` | Trend | 10 | 0.00e+00 | match | match | match |
 | `aroonosc` | Trend | 10 | 0.00e+00 | match | match | match |
+| `asi` | Volume | 10 | 4.35e-15 | match | — | match |
 | `atr` | Volatility | 10 | 0.00e+00 | match | mismatch | mismatch |
 | `autocorr` | Statistics | 10 | 3.34e-15 | match | — | match |
 | `avwap` | Volume | 10 | 0.00e+00 | match | — | match |
+| `bandpass` | Momentum | 10 | 0.00e+00 | match | — | match |
 | `bb` | Volatility | 10 | 1.93e-15 | match | match | match |
 | `bbpb` | Volatility | 10 | 5.83e-13 | match | — | match |
 | `bbw` | Volatility | 10 | 4.03e-14 | match | — | match |
 | `beta` | Statistics | 10 | 6.07e-15 | match | — | match |
 | `bop` | Momentum | 10 | 4.56e-15 | match | — | match |
+| `butterworth` | Trend | 10 | 0.00e+00 | match | — | match |
+| `bwmfi` | Volume | 10 | 0.00e+00 | match | — | match |
+| `calmar` | Statistics | 10 | 1.04e-14 | match | — | match |
 | `camarilla` | Structure | 10 | 0.00e+00 | match | — | match |
+| `capture` | Statistics | 10 | 0.00e+00 | match | — | match |
 | `cci` | Momentum | 10 | 9.53e-13 | match | match | match |
+| `cfo` | Momentum | 10 | 8.01e-13 | match | match | match |
 | `chaikinosc` | Volume | 10 | 9.82e-16 | match | converges | null-diff |
 | `chaikinvol` | Volatility | 10 | 0.00e+00 | match | — | null-diff |
 | `chandelier` | Trend | 10 | 0.00e+00 | match | — | mismatch |
@@ -103,42 +111,74 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `ckstop` | Trend | 10 | 0.00e+00 | match | — | mismatch |
 | `cmf` | Volume | 10 | 1.63e-15 | match | — | match |
 | `cmo` | Momentum | 10 | 7.07e-16 | match | mismatch | match |
+| `cog` | Momentum | 10 | 8.08e-16 | match | — | match |
 | `coppock` | Momentum | 10 | 7.24e-15 | match | — | match |
 | `correl` | Statistics | 10 | 3.30e-15 | match | — | match |
 | `covar` | Statistics | 10 | 9.38e-15 | match | — | match |
 | `cpr` | Structure | 10 | 0.00e+00 | match | — | match |
 | `crsi` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `cv` | Statistics | 10 | 7.67e-15 | match | — | match |
+| `cybercycle` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `ddduration` | Statistics | 10 | 0.00e+00 | match | — | match |
+| `decycler` | Trend | 10 | 0.00e+00 | match | — | match |
 | `dema` | Trend | 10 | 4.39e-16 | match | match | mismatch |
 | `demark` | Structure | 10 | 0.00e+00 | match | — | match |
 | `demarker` | Momentum | 10 | 0.00e+00 | match | — | null-diff |
+| `disparity` | Momentum | 10 | 5.98e-13 | match | — | match |
 | `donchian` | Volatility | 10 | 0.00e+00 | match | — | match |
 | `dpo` | Momentum | 10 | 1.07e-12 | match | — | match |
+| `dss` | Momentum | 10 | 3.32e-15 | match | — | mismatch |
+| `dti` | Momentum | 10 | 5.00e-16 | match | — | mismatch |
+| `dymoi` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `ebsw` | Momentum | 10 | 5.60e-16 | match | — | match |
 | `elderray` | Momentum | 10 | 6.67e-15 | match | — | match |
 | `ema` | Trend | 10 | 2.88e-16 | match | match | match |
+| `entropy` | Statistics | 10 | 5.33e-16 | match | — | match |
 | `envelopes` | Trend | 10 | 1.83e-15 | match | — | match |
 | `eom` | Volume | 10 | 3.52e-13 | match | — | match |
 | `er` | Statistics | 10 | 0.00e+00 | match | — | match |
+| `evwma` | Trend | 10 | 0.00e+00 | match | — | match |
+| `fdi` | Volatility | 10 | 3.16e-16 | match | — | match |
 | `fi` | Volume | 10 | 2.14e-16 | match | — | null-diff |
 | `fibpivots` | Structure | 10 | 0.00e+00 | match | — | match |
+| `fibretrace` | Structure | 10 | 0.00e+00 | match | — | match |
 | `fisher` | Momentum | 10 | 7.63e-16 | match | — | null-diff |
 | `fractals` | Structure | 10 | 0.00e+00 | match | — | match |
+| `frama` | Trend | 10 | 5.14e-16 | match | — | match |
+| `gainpain` | Statistics | 10 | 2.23e-15 | match | — | match |
+| `gapo` | Momentum | 10 | 3.40e-16 | match | — | match |
+| `gaps` | Structure | 10 | 0.00e+00 | match | — | match |
 | `garmanklass` | Volatility | 10 | 8.02e-16 | match | — | match |
+| `gaussian` | Trend | 10 | 0.00e+00 | match | — | match |
+| `halflife` | Statistics | 10 | 3.51e-11 | match | — | match |
+| `heikinashi` | Structure | 10 | 0.00e+00 | match | — | match |
+| `hes` | Statistics | 10 | 0.00e+00 | match | — | match |
 | `highesthigh` | Structure | 10 | 0.00e+00 | match | match | match |
+| `hilo` | Trend | 10 | 4.05e-15 | match | — | match |
 | `hma` | Trend | 10 | 1.27e-15 | match | — | match |
 | `hurst` | Statistics | 10 | 1.70e-15 | match | — | match |
 | `hv` | Volatility | 10 | 3.28e-15 | match | — | match |
+| `hvar` | Statistics | 10 | 5.20e-15 | match | — | match |
 | `ichimoku` | Trend | 10 | 0.00e+00 | match | — | match |
+| `imi` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `inforatio` | Statistics | 10 | 2.97e-15 | match | — | match |
+| `itrend` | Trend | 10 | 0.00e+00 | match | — | match |
 | `kama` | Trend | 10 | 0.00e+00 | match | match | null-diff |
 | `keltner` | Volatility | 10 | 2.98e-16 | match | — | mismatch |
+| `kratio` | Statistics | 10 | 2.70e-12 | match | — | match |
 | `kst` | Momentum | 10 | 7.05e-15 | match | — | match |
 | `kurtosis` | Statistics | 10 | 1.06e-12 | match | — | match |
 | `kvo` | Volume | 10 | 2.84e-15 | match | — | mismatch |
+| `laguerre` | Trend | 10 | 0.00e+00 | match | — | match |
+| `laguerrersi` | Momentum | 10 | 0.00e+00 | match | — | match |
 | `linreg` | Statistics | 10 | 1.29e-15 | match | match | match |
 | `lowestlow` | Structure | 10 | 0.00e+00 | match | match | match |
 | `lrchannel` | Statistics | 10 | 2.38e-15 | match | — | match |
 | `lrintercept` | Statistics | 10 | 2.57e-15 | match | match | match |
 | `lrslope` | Statistics | 10 | 5.39e-13 | match | match | match |
 | `macd` | Momentum | 10 | 1.20e-13 | match | converges | mismatch |
+| `mad` | Statistics | 10 | 0.00e+00 | match | — | match |
+| `martin` | Statistics | 10 | 1.43e-14 | match | — | match |
 | `massindex` | Volatility | 10 | 7.23e-16 | match | — | mismatch |
 | `maxdd` | Statistics | 10 | 0.00e+00 | match | — | match |
 | `mcginley` | Trend | 10 | 2.57e-16 | match | — | null-diff |
@@ -149,49 +189,90 @@ The `missing` dataset instead passes rows of nulls *inside* the series, which th
 | `natr` | Volatility | 10 | 5.30e-16 | match | mismatch | mismatch |
 | `nvi` | Volume | 10 | 0.00e+00 | match | — | match |
 | `obv` | Volume | 10 | 0.00e+00 | match | mismatch | null-diff |
+| `omega` | Statistics | 10 | 6.80e-15 | match | — | match |
 | `openingrange` | Structure | 10 | 0.00e+00 | match | — | match |
+| `painindex` | Statistics | 10 | 2.15e-15 | match | — | match |
 | `parkinson` | Volatility | 10 | 3.17e-15 | match | — | match |
 | `percentile` | Statistics | 10 | 0.00e+00 | match | — | match |
+| `pfe` | Trend | 10 | 1.13e-15 | match | — | null-diff |
+| `pgo` | Momentum | 10 | 6.42e-13 | match | — | mismatch |
 | `pivots` | Structure | 10 | 0.00e+00 | match | — | match |
+| `pmo` | Momentum | 10 | 1.31e-15 | match | — | mismatch |
 | `ppo` | Momentum | 10 | 8.44e-14 | match | match | mismatch |
 | `prevhl` | Structure | 10 | 0.00e+00 | match | — | match |
 | `pricechannel` | Structure | 10 | 0.00e+00 | match | — | match |
+| `projbands` | Volatility | 10 | 4.69e-15 | match | — | match |
 | `psar` | Trend | 10 | 0.00e+00 | match | mismatch | null-diff |
+| `psy` | Momentum | 10 | 0.00e+00 | match | — | match |
 | `pvi` | Volume | 10 | 0.00e+00 | match | — | match |
 | `pvo` | Volume | 10 | 4.87e-15 | match | — | mismatch |
 | `pvt` | Volume | 10 | 0.00e+00 | match | — | match |
+| `pzo` | Volume | 10 | 4.54e-16 | match | — | null-diff |
+| `qstick` | Momentum | 10 | 0.00e+00 | match | — | match |
 | `r2` | Statistics | 10 | 6.41e-14 | match | — | match |
+| `ravi` | Trend | 10 | 2.06e-13 | match | — | match |
+| `reflex` | Momentum | 10 | 7.33e-13 | match | — | match |
+| `relstrength` | Statistics | 10 | 2.83e-15 | match | — | match |
 | `roc` | Momentum | 10 | 0.00e+00 | match | match | match |
 | `rogerssatchell` | Volatility | 10 | 7.13e-16 | match | — | match |
+| `roofing` | Trend | 10 | 0.00e+00 | match | — | match |
 | `rsi` | Momentum | 10 | 0.00e+00 | match | match | mismatch |
 | `rvgi` | Momentum | 10 | 3.70e-15 | match | — | match |
 | `rvol` | Volatility | 10 | 5.93e-16 | match | — | null-diff |
+| `rwi` | Trend | 10 | 0.00e+00 | match | — | mismatch |
+| `safezone` | Volatility | 10 | 0.00e+00 | match | — | match |
 | `sharpe` | Statistics | 10 | 5.10e-15 | match | — | match |
 | `skew` | Statistics | 10 | 1.82e-12 | match | — | match |
 | `sma` | Trend | 10 | 1.70e-15 | match | match | match |
+| `smi` | Momentum | 10 | 0.00e+00 | match | — | mismatch |
 | `smma` | Trend | 10 | 2.12e-16 | match | — | match |
 | `sortino` | Statistics | 10 | 6.33e-14 | match | — | match |
+| `spearman` | Statistics | 10 | 0.00e+00 | match | — | match |
+| `squeeze` | Volatility | 10 | 1.35e-13 | match | — | null-diff |
 | `stc` | Momentum | 10 | 2.87e-13 | match | — | mismatch |
 | `stddev` | Volatility | 10 | 3.47e-15 | match | match | match |
 | `stderr` | Statistics | 10 | 3.13e-14 | match | — | match |
 | `stoch` | Momentum | 10 | 8.85e-15 | match | mismatch | match |
 | `stochrsi` | Momentum | 10 | 7.40e-15 | match | — | mismatch |
+| `supersmoother` | Trend | 10 | 0.00e+00 | match | — | match |
 | `supertrend` | Trend | 10 | 0.00e+00 | match | — | mismatch |
 | `swings` | Structure | 10 | 0.00e+00 | match | — | match |
+| `swma` | Trend | 10 | 1.03e-15 | match | — | match |
 | `t3` | Trend | 10 | 6.34e-16 | match | match | mismatch |
+| `tailratio` | Statistics | 10 | 1.96e-16 | match | — | match |
+| `tdi` | Trend | 10 | 1.80e-14 | match | — | match |
+| `tdsetup` | Structure | 10 | 0.00e+00 | match | — | match |
 | `tema` | Trend | 10 | 6.78e-16 | match | match | mismatch |
+| `thermometer` | Volatility | 10 | 0.00e+00 | match | — | null-diff |
+| `tii` | Trend | 10 | 9.62e-13 | match | — | match |
+| `trendflex` | Momentum | 10 | 3.62e-13 | match | — | match |
+| `trendscore` | Momentum | 10 | 0.00e+00 | match | — | null-diff |
+| `treynor` | Statistics | 10 | 2.04e-10 | match | — | match |
 | `trima` | Trend | 10 | 3.45e-15 | match | match | match |
 | `trix` | Trend | 10 | 6.33e-13 | match | match | mismatch |
 | `tsi` | Momentum | 10 | 1.24e-15 | match | — | mismatch |
+| `ttf` | Momentum | 10 | 0.00e+00 | match | — | match |
+| `twiggs` | Volume | 10 | 3.21e-15 | match | — | mismatch |
+| `udvr` | Volume | 10 | 0.00e+00 | match | — | match |
 | `ulcer` | Volatility | 10 | 3.63e-15 | match | — | match |
+| `ultsmoother` | Trend | 10 | 0.00e+00 | match | — | match |
 | `uo` | Momentum | 10 | 2.80e-16 | match | null-diff | null-diff |
 | `variance` | Statistics | 10 | 1.63e-13 | match | match | match |
+| `varratio` | Statistics | 10 | 2.16e-15 | match | — | match |
+| `vfi` | Volume | 10 | 5.23e-16 | match | — | match |
+| `vhf` | Trend | 10 | 6.14e-16 | match | — | match |
 | `vidya` | Trend | 10 | 6.52e-16 | match | — | null-diff |
 | `volosc` | Volume | 10 | 9.87e-16 | match | — | match |
+| `volratio` | Volatility | 10 | 0.00e+00 | match | — | mismatch |
+| `volstop` | Volatility | 10 | 0.00e+00 | match | — | mismatch |
 | `vortex` | Trend | 10 | 4.49e-16 | match | — | match |
+| `vpci` | Volume | 10 | 7.13e-12 | match | — | match |
+| `vprofile` | Structure | 10 | 0.00e+00 | match | — | match |
 | `vroc` | Volume | 10 | 0.00e+00 | match | — | match |
 | `vwap` | Volume | 10 | 0.00e+00 | match | — | match |
 | `vwma` | Volume | 10 | 6.39e-16 | match | — | match |
+| `vzo` | Volume | 10 | 0.00e+00 | match | — | null-diff |
+| `williamsad` | Momentum | 10 | 0.00e+00 | match | — | match |
 | `willr` | Momentum | 10 | 5.48e-16 | match | mismatch | match |
 | `wma` | Trend | 10 | 1.28e-15 | match | match | match |
 | `woodie` | Structure | 10 | 0.00e+00 | match | — | match |
