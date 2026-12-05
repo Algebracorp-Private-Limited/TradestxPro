@@ -350,7 +350,7 @@ test("band-pass filter: unstable period/bandwidth combinations give no value ins
 
 test("indicators whose formula needs two bars publish a minimum length of 2", () => {
   const min = (id: string, key: string) => NATIVE_INDICATORS.find((d) => d.id === id)!.params.find((p) => p.key === key)!.min;
-  for (const [id, key] of [["tii", "length"], ["disparity", "length"], ["pgo", "length"], ["squeeze", "length"], ["vpci", "short"], ["vpci", "long"]]) assert.equal(min(id, key), 2, `${id}.${key}`);
+  for (const [id, key] of [["tii", "length"], ["disparity", "length"], ["pgo", "length"], ["squeeze", "length"], ["vpci", "short"], ["vpci", "long"], ["pmo", "first"], ["pmo", "second"]]) assert.equal(min(id, key), 2, `${id}.${key}`);
 });
 
 test("TII: unchanged closes read as neutral (50), not as residue of the running-sum average", () => {

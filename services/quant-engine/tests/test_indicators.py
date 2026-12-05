@@ -327,6 +327,16 @@ def test_volume_profile_counts_a_bar_whose_rounded_typical_price_is_below_the_lo
     assert poc[-1] == pytest.approx(100.1 + 4.9 / 8)
 
 
+def test_pmo_smoothing_lengths_start_at_two() -> None:
+    """Custom smoothing uses alpha = 2/n: at n = 1 the pole at -1 amplifies alternating returns (millions on a 1% range)."""
+    from app.indicators.registry import resolve_params
+
+    for key in ("first", "second"):
+        with pytest.raises(ValueError, match=f"pmo.{key} must be between 2"):
+            resolve_params(REGISTRY["pmo"], {key: 1})
+    assert resolve_params(REGISTRY["pmo"], {"first": 2, "second": 2, "signal": 1})["signal"] == 1
+
+
 def test_bandpass_rejects_unstable_parameters() -> None:
     from app.indicators.formulas import FORMULAS
     from app.indicators.registry import resolve_params

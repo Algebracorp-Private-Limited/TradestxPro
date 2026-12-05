@@ -4751,14 +4751,14 @@
      "key": "first",
      "type": "integer",
      "default": 35,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
      "key": "second",
      "type": "integer",
      "default": 20,
-     "min": 1,
+     "min": 2,
      "max": 500
     },
     {
@@ -4776,7 +4776,7 @@
     "signal"
    ],
    "formula": "ROC = 100(x/x[1] − 1); PMO = CS(10·CS(ROC, first), second); Signal = EMA(PMO, signal). CS = custom smoothing with α = 2/n (not 2/(n + 1)), seeded with an SMA.",
-   "conventions": "Each smoothing is seeded with the SMA of its first n values.",
+   "conventions": "Each smoothing is seeded with the SMA of its first n values. first and second are at least 2: at 1, α = 2 puts a pole at −1, which amplifies alternating returns instead of smoothing them.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,

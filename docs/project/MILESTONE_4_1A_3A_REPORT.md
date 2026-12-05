@@ -247,6 +247,12 @@ Indicators are defined on positive prices, so the boundary now refuses these req
 
 The candlestick and chart-pattern endpoints apply the same check. The TypeScript router enforces the same rule, so both engines refuse the same requests. Missing bars (`null`) still follow the missing-data policy. Entropy also returns no value for a window that is not finite, as a defence in depth.
 
+### Unstable smoothing (review finding 8)
+
+PMO's custom smoothing uses α = 2/n. At n = 1, α = 2 puts a pole at −1. On closes alternating within 1%, PMO reached about ±5 million in both engines. The minimum of `first` and `second` is now 2. The signal line uses the standard 2/(n + 1), so 1 stays valid there.
+
+A stability sweep then ran every indicator at each parameter's minimum, and at all minimums together, on alternating and random-walk prices. It flagged any output that keeps growing. After this change, nothing is flagged.
+
 ## 9. Performance note
 
 Most new Python formulas are vectorised or O(n·window). On 20,000 bars, all 81 together take about 7 s. The slowest is Tail Ratio, at about 1 s, because it sorts per window. Spearman was vectorised in this package (2.07 s → 0.04 s). Further work (per-window percentile sorts, Fibonacci levels in one pass) belongs to Package 5 (routing, caching and performance).

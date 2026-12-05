@@ -412,9 +412,9 @@ export const MOMENTUM_2 = [
     },
   }),
   defineNative({
-    id: "pmo", name: "Price Momentum Oscillator", category: "Momentum", pane: "separate", source: true, params: [len("first", 35, "First smoothing"), len("second", 20, "Second smoothing"), len("signal", 10, "Signal")],
+    id: "pmo", name: "Price Momentum Oscillator", category: "Momentum", pane: "separate", source: true, params: [len("first", 35, "First smoothing", 2), len("second", 20, "Second smoothing", 2), len("signal", 10, "Signal")],
     description: "DecisionPoint PMO: a double-smoothed 1-bar rate of change.", outputs: [line("pmo", "PMO", "#60a5fa"), line("signal", "Signal", "#f97316")], levels: [0],
-    meta: { formula: "ROC = 100(x/x[1] − 1); PMO = CS(10·CS(ROC, first), second); Signal = EMA(PMO, signal). CS = custom smoothing with α = 2/n (not 2/(n + 1)), seeded with an SMA.", conventions: "Each smoothing is seeded with the SMA of its first n values." },
+    meta: { formula: "ROC = 100(x/x[1] − 1); PMO = CS(10·CS(ROC, first), second); Signal = EMA(PMO, signal). CS = custom smoothing with α = 2/n (not 2/(n + 1)), seeded with an SMA.", conventions: "Each smoothing is seeded with the SMA of its first n values. first and second are at least 2: at 1, α = 2 puts a pole at −1, which amplifies alternating returns instead of smoothing them." },
     build: (p, x) => {
       const a = Number(p.first), b = Number(p.second);
       const roc = map("roc1", [x, lag(x, 1)], ([u, v]) => 100 * (u / v - 1));
