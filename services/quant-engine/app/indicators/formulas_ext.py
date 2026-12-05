@@ -323,7 +323,9 @@ def f_ravi(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("tii", length=60)
 def f_tii(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
-    dev = d["close"] - sma(d["close"], n)
+    avg = sma(d["close"], n)
+    dev = d["close"] - avg
+    dev = np.where(np.abs(dev) <= 1e-9 * np.abs(avg), 0.0, dev)  # rounding residue on unchanged closes, not a move
 
     def f(w: A) -> float:
         up, dn = w[w > 0].sum(), -w[w < 0].sum()

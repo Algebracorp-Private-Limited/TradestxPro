@@ -4174,7 +4174,7 @@
     "tii"
    ],
    "formula": "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).",
-   "conventions": "TII = 50 when every deviation is zero.",
+   "conventions": "TII = 50 when every deviation is zero. A deviation smaller than 1e-9 of the SMA counts as zero (rounding residue on unchanged closes).",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,

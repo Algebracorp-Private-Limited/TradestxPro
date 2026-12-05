@@ -231,10 +231,11 @@ export const TREND_2 = [
   defineNative({
     id: "tii", name: "Trend Intensity Index", category: "Trend", pane: "separate", source: true, params: [len("length", 60, "Length", 2)],
     description: "M. H. Pee: share of the last n/2 deviations from the SMA that are positive.", outputs: [line("tii", "TII", "#34d399")], levels: [20, 80], range: [0, 100],
-    meta: { formula: "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).", conventions: "TII = 50 when every deviation is zero." },
+    meta: { formula: "dev = x − SMA(x, n); m = ⌊n/2⌋; SD+ = Σ positive dev, SD− = Σ |negative dev| over the last m bars; TII = 100·SD+/(SD+ + SD−).", conventions: "TII = 50 when every deviation is zero. A deviation smaller than 1e-9 of the SMA counts as zero (rounding residue on unchanged closes)." },
     build: (p, x) => {
       const n = Number(p.length), m = Math.max(1, Math.floor(n / 2));
-      const dev = map("dev", [x, sma(x, n)], ([a, b]) => a - b);
+      // A deviation below 1e-9 of the average is rounding residue of the moving average (flat closes), not a move.
+      const dev = map("tiidev", [x, sma(x, n)], ([a, b]) => (Math.abs(a - b) <= 1e-9 * Math.abs(b) ? 0 : a - b));
       return [out("tii", rolling("tii", [dev], m, (g) => { let u = 0, d = 0; for (let k = 0; k < m; k++) { const v = g(0, k); if (v > 0) u += v; else d -= v; } return u + d === 0 ? 50 : (100 * u) / (u + d); }))];
     },
   }),

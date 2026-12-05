@@ -276,6 +276,16 @@ def test_cross_parameter_limits() -> None:
     np.testing.assert_array_equal(a, b)
 
 
+def test_tii_flat_closes_are_neutral() -> None:
+    from app.indicators.formulas import FORMULAS
+
+    c = np.array([100.1, 101.2, 100.3, 102.4, 99.5, 98.6] + [98.7] * 6 + [100.3] * 4)
+    at = lambda n: np.round(FORMULAS["tii"][0]({"close": c}, {"length": n})["tii"], 2).tolist()  # noqa: E731
+    assert at(2)[7:] == [50, 50, 50, 50, 50, 100, 50, 50, 50]
+    assert at(3)[8:] == [50, 50, 50, 50, 100, 100, 50, 50]
+    assert at(4)[10:] == [50, 50, 100, 100, 100, 100]
+
+
 def test_bandpass_rejects_unstable_parameters() -> None:
     from app.indicators.formulas import FORMULAS
     from app.indicators.registry import resolve_params

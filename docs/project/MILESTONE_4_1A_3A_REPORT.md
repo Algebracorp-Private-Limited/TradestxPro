@@ -216,6 +216,8 @@ Five indicators need two bars by definition, but published a minimum length of 1
 
 After that change, all 162 combinations agree. Calmar and Martin at 1,000,000 periods per year agree value by value to within 6e-16, although their values reach 1e305.
 
+The same noise appeared in TII at lengths of 2 or more whenever closes stayed unchanged. The deviation should be exactly 0, but the TypeScript running-sum average left about 1e-14 behind, so TII read 0 or 100 instead of 50. Both engines now treat a deviation smaller than 1e-9 of the average as zero. Both engines have a test on a series with flat runs.
+
 ## 9. Performance note
 
 Most new Python formulas are vectorised or O(n·window). On 20,000 bars, all 81 together take about 7 s. The slowest is Tail Ratio, at about 1 s, because it sorts per window. Spearman was vectorised in this package (2.07 s → 0.04 s). Further work (per-window percentile sorts, Fibonacci levels in one pass) belongs to Package 5 (routing, caching and performance).

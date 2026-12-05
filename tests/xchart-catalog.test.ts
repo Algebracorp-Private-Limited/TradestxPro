@@ -352,3 +352,13 @@ test("indicators whose formula needs two bars publish a minimum length of 2", ()
   const min = (id: string, key: string) => NATIVE_INDICATORS.find((d) => d.id === id)!.params.find((p) => p.key === key)!.min;
   for (const [id, key] of [["tii", "length"], ["disparity", "length"], ["pgo", "length"], ["squeeze", "length"], ["vpci", "short"], ["vpci", "long"]]) assert.equal(min(id, key), 2, `${id}.${key}`);
 });
+
+test("TII: unchanged closes read as neutral (50), not as residue of the running-sum average", () => {
+  const closes = [100.1, 101.2, 100.3, 102.4, 99.5, 98.6, 98.7, 98.7, 98.7, 98.7, 98.7, 98.7, 100.3, 100.3, 100.3, 100.3];
+  const x: IndicatorInput = { time: closes.map((_, i) => 1_767_225_600 + i * 86400), open: closes, high: closes, low: closes, close: closes, volume: closes.map(() => 1000), intraday: false };
+  const tii = NATIVE_INDICATORS.find((d) => d.id === "tii")!;
+  const at = (n: number) => tii.calculate(x, { length: n, source: "close" }).tii.map((v) => (Number.isNaN(v) ? null : Math.round(v * 100) / 100));
+  assert.deepEqual(at(2).slice(7), [50, 50, 50, 50, 50, 100, 50, 50, 50]);
+  assert.deepEqual(at(3).slice(8), [50, 50, 50, 50, 100, 100, 50, 50]);
+  assert.deepEqual(at(4).slice(10), [50, 50, 100, 100, 100, 100]);
+});
