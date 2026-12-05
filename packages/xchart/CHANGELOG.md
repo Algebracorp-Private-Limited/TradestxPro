@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 81 further native indicators (Phase 4.1A.3A): 203 built-in indicators, 202 of them in the cross-validated catalogue.
+
 ## 0.4.0
 
 - Standalone package `@tradestxpro/xchart`: ES modules, CommonJS, type declarations, `sideEffects: false`.

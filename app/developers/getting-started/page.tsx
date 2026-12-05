@@ -25,7 +25,7 @@ chart.addIndicator("rsi");`}</Code>
         <Code>{`
 candles.update({ time: lastBar.time, open, high, low, close: lastPrice, volume });   // same time: replaces the live bar
 candles.update({ time: lastBar.time + 60, open: p, high: p, low: p, close: p });       // later time: appends a bar`}</Code>
-        <p className="text-sm text-muted">All 122 built-in indicators update incrementally (O(1)–O(window) per tick), with results identical to a full recalculation.</p>
+        <p className="text-sm text-muted">All 203 built-in indicators update incrementally (O(1)–O(window) per tick), with results identical to a full recalculation.</p>
       </Section>
       <Section title="4. Frameworks">
         <Table

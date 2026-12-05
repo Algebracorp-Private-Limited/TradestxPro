@@ -212,7 +212,7 @@ function IncrementalSection() {
   };
   return (
     <Section id="incremental" title="Incremental indicators (50,000 candles, 10 indicators, 20 ticks/s)"
-      code={`chart.addIndicator("rsi"); chart.addIndicator("macd"); … // all 122 built-ins stream\nseries.update(liveCandle);          // O(1)–O(window) per indicator, exact\nchart.indicatorEngineStats();       // { nodes, shared, committed, rebuilds, replays, lastSyncMs }`}
+      code={`chart.addIndicator("rsi"); chart.addIndicator("macd"); … // all 203 built-ins stream\nseries.update(liveCandle);          // O(1)–O(window) per indicator, exact\nchart.indicatorEngineStats();       // { nodes, shared, committed, rebuilds, replays, lastSyncMs }`}
       limits="Evaluation runs on the main thread (the worker is for batch work). Adding an indicator does one full pass over the history; occasional append spikes come from array growth.">
       <button className={btn} disabled={!ready} onClick={toggle}>{running ? "Stop" : "Start"} live ticks</button>
       <ChartBox r={ref(0)} h={420} />
@@ -286,7 +286,7 @@ function CatalogSection() {
   };
   const compat = picked && ready ? charts.current[0]?.indicatorCompatibility(picked.id) : null;
   return (
-    <Section id="catalog" title="Indicator catalog (122 built-ins)"
+    <Section id="catalog" title="Indicator catalog (203 built-ins)"
       code={`chart.searchIndicators({ text: "kaufman" });\nchart.searchIndicators({ category: "Statistics" });\nchart.indicatorCompatibility("beta"); // needs chart.setBenchmarkSeries(series)\nchart.getIndicatorDefinition("kama").meta; // formula, conventions, repaint, limitations`}
       limits="Benchmark indicators (correlation, beta, alpha, covariance) need a benchmark series (not set here). Hurst is validated only by a directional check.">
       <div className="flex flex-wrap gap-2">
