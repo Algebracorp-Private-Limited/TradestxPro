@@ -71,8 +71,10 @@ Not added:
 - Cumulative-return intervals: simulated simple returns were summed instead of compounded (+10% twice gave +20%, not +21%). They now compound, with a draw below −100% treated as a total loss; a test checks the example.
 - Johansen with too many lagged differences: a design with more lagged regressors than effective observations was estimated with a pseudoinverse and gave arbitrary ranks. Requests now need at least 3 × (number of series) residual degrees of freedom; otherwise a 400 explains what to reduce.
 - Regressor named `const`: it collided with the intercept, so a factor loading could be reported as alpha. The name is now reserved (422 at the API, ValueError in the library).
+- Volatility significance: "significantly better" was decided by a Diebold-Mariano test against the best baseline only, which does not carry over to the others. Each baseline is now tested (`dieboldMarianoByBaseline`), and the claim needs all of them significant; the verdict names any that are not.
+- Half-life on a spread that is flat until its last value: the lagged regressor had zero variance and the endpoint returned 500. It is now a 400 explaining the coefficient is not identified.
 
-**Tests with known answers.** `tests/test_stats.py` has 36 tests, including the API routes, authentication, 400/422 responses and the cost guards. `tests/intelligence-core.test.ts` has three regime tests: the existing behaviour, the new fields and a no-look-ahead test. The contract test calls six statistics endpoints through the typed client against a running engine, and the engine verification adds three checks (25/25 pass locally).
+**Tests with known answers.** `tests/test_stats.py` has 38 tests, including the API routes, authentication, 400/422 responses and the cost guards. `tests/intelligence-core.test.ts` has three regime tests: the existing behaviour, the new fields and a no-look-ahead test. The contract test calls six statistics endpoints through the typed client against a running engine, and the engine verification adds three checks (25/25 pass locally).
 
 **Honest outcomes on test data.** On i.i.d. returns, every model's holdout comparison concludes that "no model is significantly better than the simple baselines". On GARCH data, GARCH beat every baseline on QLIKE, but not significantly against EWMA (Diebold-Mariano p ≥ 0.05), and the result says exactly that. The engine never calls a complex model superior without a significant measured loss improvement.
 
@@ -126,7 +128,7 @@ Not added:
 
 ## 7. Tests run (this branch)
 
-- `uv run pytest`: 528 passed.
+- `uv run pytest`: 530 passed.
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict): clean.
 - `python -m validation.statistics --summary --check`: 19/19.
 - `python -m validation.report`: regenerated.

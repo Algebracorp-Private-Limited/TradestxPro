@@ -297,12 +297,15 @@ def _out_of_sample(r100: np.ndarray, name: str, dist: str, holdout: int) -> dict
         rows[k] = {"qlike": fnum(ql.mean()), "mse": fnum(np.mean((proxy - f) ** 2))}
     best_base = min((k for k in rows if k != "model"), key=lambda k: float(rows[k]["qlike"]))
     dm = _diebold_mariano(losses["model"] - losses[best_base])
+    dm_all = {k: _diebold_mariano(losses["model"] - losses[k]) for k in rows if k != "model"}
     beats = all(rows["model"]["qlike"] < rows[k]["qlike"] for k in rows if k != "model")
-    significant = beats and dm["pValue"] is not None and dm["pValue"] < SIGNIFICANCE
+    not_sig = [k for k, d in dm_all.items() if d["pValue"] is None or d["statistic"] is None or d["statistic"] >= 0 or d["pValue"] >= SIGNIFICANCE]
+    # Significance against the best baseline does not carry over to the others, so each is tested separately.
+    significant = beats and not not_sig
     verdict = (
-        f"Lower holdout QLIKE than every baseline, and significantly better than the best baseline ({best_base}) by Diebold-Mariano at 5%."
+        "Lower holdout QLIKE than every baseline, and significantly better than each of them by Diebold-Mariano at 5%."
         if significant
-        else f"Lower holdout QLIKE than every baseline, but not significantly better than {best_base} (Diebold-Mariano p ≥ 0.05)."
+        else f"Lower holdout QLIKE than every baseline, but not significantly better than {', '.join(not_sig)} (Diebold-Mariano p ≥ 0.05)."
         if beats
         else f"Does not beat the baselines on holdout QLIKE (best baseline: {best_base}); prefer the simpler model."
     )
@@ -313,6 +316,7 @@ def _out_of_sample(r100: np.ndarray, name: str, dist: str, holdout: int) -> dict
         "loss": rows,
         "bestBaseline": best_base,
         "dieboldMariano": dm,
+        "dieboldMarianoByBaseline": dm_all,
         "beatsBaselines": beats,
         "significantlyBetter": significant,
         "verdict": verdict,

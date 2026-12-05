@@ -68,6 +68,8 @@ def half_life(spread: np.ndarray) -> dict[str, Any]:
     No mean reversion (b ≥ 0) or an explosive/oscillating fit (b ≤ −1) has no half-life."""
     s = np.asarray(spread, dtype=float)
     lag, ds = s[:-1], np.diff(s)
+    if len(ds) < 3 or float(np.ptp(lag)) == 0.0:
+        raise ValueError("the lagged series is constant (or too short), so the mean-reversion coefficient is not identified")
     x = np.column_stack([np.ones_like(lag), lag])
     coef, *_ = np.linalg.lstsq(x, ds, rcond=None)
     b = float(coef[1])

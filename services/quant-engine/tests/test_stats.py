@@ -411,3 +411,23 @@ def test_const_is_reserved_for_the_intercept(client: TestClient) -> None:
         regression.factor_model(y.tolist(), {"const": x.tolist()})
     r = client.post("/v1/stats/factor-model", json={"asset": y.tolist(), "factors": {"const": x.tolist()}}, headers=AUTH)
     assert r.status_code == 422
+
+
+def test_half_life_rejects_constant_lagged_spread(client: TestClient) -> None:
+    with pytest.raises(ValueError, match="not identified"):
+        half_life(np.array([0.0] * 29 + [1.0]))
+    assert client.post("/v1/stats/half-life", json={"values": [0.0] * 29 + [1.0]}, headers=AUTH).status_code == 400
+
+
+def test_volatility_significance_is_tested_against_every_baseline() -> None:
+    rng = np.random.default_rng(10)
+    r = np.zeros(1000)
+    s2 = 1.0
+    for t in range(1000):
+        r[t] = math.sqrt(s2) * rng.standard_normal()
+        s2 = 0.05 + 0.15 * r[t] ** 2 + 0.8 * s2
+    oos = volatility.fit_model((r / 100).tolist(), holdout=500)["outOfSample"]
+    by = oos["dieboldMarianoByBaseline"]
+    assert set(by) == {"ewma0.94", "rolling20", "trainingVariance"}
+    every = all(d["pValue"] is not None and d["pValue"] < 0.05 and d["statistic"] < 0 for d in by.values())
+    assert oos["significantlyBetter"] == (oos["beatsBaselines"] and every)
