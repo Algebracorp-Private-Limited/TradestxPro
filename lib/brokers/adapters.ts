@@ -8,6 +8,7 @@ import {
   normaliseDaily, pad, parseIstTime, sortBars, toBar, type Adapter, type Tf,
 } from "./common";
 import { ANGEL, angelCall, angelHeaders } from "./angel-market";
+import { dhanAppHeaders, dhanConsentUrl, dhanConsumeUrl, dhanLoginUrl, dhanSessionFrom, type DhanConsumed } from "./dhan-auth";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const need = (v: string | undefined, what: string) => {
@@ -88,20 +89,34 @@ const dhanHeaders = (s: { accessToken: string; clientId: string }) => ({
   Accept: "application/json",
 });
 
+// Login: the user's own DhanHQ API key and secret (web.dhan.co → My Profile → DhanHQ Trading APIs → API key).
+// See ./dhan-auth.ts for the consent → browser login → tokenId → access token flow.
+const dhanApp = (creds: Record<string, string | undefined>) => ({
+  clientId: need(creds.clientId?.trim(), "Dhan Client ID"),
+  apiKey: need(creds.apiKey?.trim(), "Dhan API key"),
+  apiSecret: need(creds.apiSecret?.trim(), "Dhan API secret"),
+});
+
 const dhan: Adapter = {
-  async formLogin(f) {
-    const clientId = need(f.clientId?.trim(), "Client ID");
-    const accessToken = need(f.accessToken?.trim(), "Access token");
-    const p = await httpJson<{ dhanClientId?: string; tokenValidity?: string; errorMessage?: string }>(`${DHAN}/profile`, {
-      headers: dhanHeaders({ accessToken, clientId }),
+  async loginUrl({ creds }) {
+    const { clientId, apiKey, apiSecret } = dhanApp(creds);
+    const r = await httpJson<{ status?: string; consentAppId?: string; message?: string; errorMessage?: string }>(dhanConsentUrl(clientId), {
+      method: "POST",
+      headers: dhanAppHeaders(apiKey, apiSecret),
     });
-    if (p?.dhanClientId && String(p.dhanClientId) !== clientId) throw new BrokerAuthError("That token belongs to a different Dhan client ID.");
-    let expiresAt: Date | null = null;
-    if (p?.tokenValidity) {
-      const t = Date.parse(p.tokenValidity.replace(/^(\d\d)\/(\d\d)\/(\d{4})/, "$3-$2-$1"));
-      if (Number.isFinite(t)) expiresAt = new Date(t);
+    if (!r?.consentAppId) {
+      const said = r?.errorMessage ?? r?.message;
+      throw new BrokerAuthError(`Dhan did not accept the API key and secret${said ? `: ${said}` : ". Check the Client ID, API key and API secret."}`);
     }
-    return { session: { clientId, accessToken }, label: clientId, expiresAt };
+    return dhanLoginUrl(r.consentAppId);
+  },
+  async complete({ params, creds }) {
+    const { clientId, apiKey, apiSecret } = dhanApp(creds);
+    const tokenId = need(params.tokenId ?? params.tokenid ?? params.token_id, "Dhan tokenId");
+    const r = await httpJson<DhanConsumed>(dhanConsumeUrl(tokenId), { headers: dhanAppHeaders(apiKey, apiSecret) });
+    const res = dhanSessionFrom(r, clientId);
+    if ("error" in res) throw new BrokerAuthError(res.error);
+    return { session: { ...res.session }, label: res.label, expiresAt: res.expiresAt };
   },
   async history({ session, inst, tf, from, to }) {
     const s = { accessToken: session.accessToken, clientId: session.clientId };

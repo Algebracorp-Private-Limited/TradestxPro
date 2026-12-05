@@ -70,9 +70,10 @@ export async function beginRedirect(userId: number, broker: BrokerId, fields: Cr
   const adapter = ADAPTERS[broker];
   if (!adapter.loginUrl) throw new Error("This broker does not use a redirect login.");
   const prev = await savedCreds(userId, broker);
-  const creds = { ...prev, ...storable(broker, fields) };
+  // Only fields the catalogue still lists are kept (e.g. a retired Dhan access token is dropped).
+  const creds = { ...storable(broker, prev), ...storable(broker, fields) };
   const state = randomBytes(16).toString("base64url");
-  const url = adapter.loginUrl({ creds, state, redirectUri });
+  const url = await adapter.loginUrl({ creds, state, redirectUri });
   const sql = await db();
   await sql`
     INSERT INTO broker_connections (user_id, broker, status, credentials_enc, oauth_state, updated_at)
@@ -106,8 +107,10 @@ export async function recordError(userId: number, broker: BrokerId, message: str
 export async function completeRedirect(userId: number, broker: BrokerId, params: Record<string, string>, redirectUri: string): Promise<LoginResult> {
   const row = await getRow(userId, broker);
   if (!row) throw new Error("No pending connection. Please start again from Broker Connections.");
-  // ICICI does not echo `state`; every other redirect flow must match the one we issued.
-  if (broker !== "icici" && (!row.oauth_state || params.state !== row.oauth_state)) {
+  // ICICI does not echo `state`. Dhan does not either: it needs a login started here (a pending state), and the
+  // adapter checks the token belongs to the client ID saved with it. Every other flow must match the state we issued.
+  const stateOk = broker === "icici" || (broker === "dhan" ? Boolean(row.oauth_state) : Boolean(row.oauth_state) && params.state === row.oauth_state);
+  if (!stateOk) {
     throw new Error("This login link has expired or did not start here. Please connect again.");
   }
   const creds = row.credentials_enc ? open<Creds>(row.credentials_enc) : {};

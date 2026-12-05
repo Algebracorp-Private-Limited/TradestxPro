@@ -14,7 +14,7 @@ async function handle(req: Request, params: Record<string, string>, broker: stri
   const user = await getSessionUser();
   if (!user) return NextResponse.redirect(`${siteOrigin(req)}/login`, 303);
   const name = BROKER_BY_ID[broker].name;
-  if (params.status && params.status !== "success" && !params.request_token && !params.code && !params.auth_code) {
+  if (params.status && params.status !== "success" && !params.request_token && !params.code && !params.auth_code && !params.tokenId) {
     return back(req, { broker, error: `${name} login was cancelled.` });
   }
   try {
