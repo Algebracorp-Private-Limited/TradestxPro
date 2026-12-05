@@ -10,6 +10,9 @@ Conventions (identical to the TypeScript engine in lib/options/bs.ts and lib/int
 - Second-order Greeks use the same scaling: vanna = ∂delta/∂σ per vol point; volga = ∂vega/∂σ per vol point
   (vega itself per vol point); zomma = ∂gamma/∂σ per vol point; charm, color and veta are the change per
   calendar day that passes (−∂/∂T ÷ 365); speed = ∂gamma/∂S.
+- Third order: ultima = ∂volga/∂σ per vol point (∂³V/∂σ³ ÷ 10⁶).
+- epsilon (dividend rho) = ∂V/∂q per percentage point of dividend yield (BSM); 0 for Black-76, which prices
+  off the forward and does not depend on q.
 - Black-76 delta and gamma are with respect to F; rho holds F fixed (= −T·price).
 - At expiry (T ≤ 0) or zero volatility the price is the discounted intrinsic value; delta, and before
   expiry theta and rho, are the derivatives of that value (non-zero when in the money); the others are 0.
@@ -98,6 +101,8 @@ class Greeks:
     zomma: float
     color: float
     veta: float
+    ultima: float = 0.0
+    epsilon: float = 0.0
 
     def as_dict(self) -> dict[str, float]:
         return {k: float(getattr(self, k)) for k in self.__dataclass_fields__}
@@ -124,7 +129,8 @@ def greeks(i: OptionInput) -> Greeks:
             return Greeks(delta, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         dp_dt = sign * (-q * s * eq + r * k * er)
         rho = -t * sign * fwd if i.model == "black76" else sign * k * t * er
-        return Greeks(delta, 0.0, -dp_dt / 365.0, 0.0, rho / 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        eps = 0.0 if i.model == "black76" else -sign * t * s * eq / 100.0
+        return Greeks(delta, 0.0, -dp_dt / 365.0, 0.0, rho / 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, eps)
     sq = math.sqrt(t)
     st = v * sq
     b = r - q
@@ -166,6 +172,8 @@ def greeks(i: OptionInput) -> Greeks:
         zomma=(gamma * (d1 * d2 - 1.0) / v) / 100.0,
         color=-dgamma_dt / 365.0,
         veta=-(dvega_dt / 100.0) / 365.0,
+        ultima=(-vega / (v * v) * (d1 * d2 * (1.0 - d1 * d2) + d1 * d1 + d2 * d2)) / 1_000_000.0,
+        epsilon=0.0 if i.model == "black76" else (-t * s * eq * n1) / 100.0,
     )
 
 

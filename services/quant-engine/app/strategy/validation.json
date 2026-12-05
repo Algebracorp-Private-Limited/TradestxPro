@@ -1,0 +1,96 @@
+{
+ "checks": [
+  {
+   "name": "epsilon (dividend rho) vs QuantLib dividendRho",
+   "reference": "QuantLib 1.44 AnalyticEuropeanEngine",
+   "tolerance": 1e-09,
+   "cases": 480,
+   "pass": true
+  },
+  {
+   "name": "ultima vs second difference of QuantLib analytic vega",
+   "reference": "QuantLib 1.44 vega, Richardson-extrapolated second difference (relative error)",
+   "tolerance": 0.0001,
+   "cases": 480,
+   "pass": true
+  },
+  {
+   "name": "near-expiry and deep ITM/OTM: finite Greeks, put-call parity",
+   "reference": "parity identity (residual / S)",
+   "tolerance": 1e-12,
+   "cases": 180,
+   "pass": true
+  },
+  {
+   "name": "scenario repricing vs Taylor for small moves",
+   "reference": "delta-gamma expansion (relative difference, \u00b10.05% moves)",
+   "tolerance": 0.001,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "strategy MILP vs brute-force enumeration",
+   "reference": "exhaustive search with the existing payoff engine (relative difference)",
+   "tolerance": 1e-09,
+   "cases": 6,
+   "pass": true
+  },
+  {
+   "name": "minimum variance and maximum Sharpe vs closed forms",
+   "reference": "\u03a3\u207b\u00b91 / 1\u1d40\u03a3\u207b\u00b91 and \u03a3\u207b\u00b9\u03bc / 1\u1d40\u03a3\u207b\u00b9\u03bc (max weight difference)",
+   "tolerance": 1e-05,
+   "cases": 8,
+   "pass": true
+  },
+  {
+   "name": "constrained minimum variance vs trust-constr",
+   "reference": "SciPy trust-constr from another start (relative objective difference)",
+   "tolerance": 1e-06,
+   "cases": 5,
+   "pass": true
+  },
+  {
+   "name": "risk parity: risk contributions equal the budgets",
+   "reference": "definition (max absolute difference)",
+   "tolerance": 1e-06,
+   "cases": 5,
+   "pass": true
+  },
+  {
+   "name": "Ledoit-Wolf shrinkage vs scikit-learn",
+   "reference": "sklearn.covariance.ledoit_wolf 1.8.0 (relative difference)",
+   "tolerance": 1e-12,
+   "cases": 5,
+   "pass": true
+  },
+  {
+   "name": "minimum expected shortfall LP vs grid search",
+   "reference": "4,001-point weight grid (relative excess of the LP's ES)",
+   "tolerance": 1e-09,
+   "cases": 5,
+   "pass": true
+  },
+  {
+   "name": "GBM mean, VaR and ES vs lognormal closed forms",
+   "reference": "analytic lognormal (|z| in Monte Carlo standard errors)",
+   "tolerance": 4.0,
+   "cases": 9,
+   "pass": true
+  },
+  {
+   "name": "risk-neutral Monte Carlo option value vs Black-Scholes",
+   "reference": "BSM closed form (|z|)",
+   "tolerance": 4.0,
+   "cases": 3,
+   "pass": true
+  },
+  {
+   "name": "correlated simulation recovers the target correlation",
+   "reference": "target \u03c1 (|z| with SE (1 \u2212 \u03c1\u00b2)/\u221an)",
+   "tolerance": 4.0,
+   "cases": 3,
+   "pass": true
+  }
+ ],
+ "allPass": true
+}

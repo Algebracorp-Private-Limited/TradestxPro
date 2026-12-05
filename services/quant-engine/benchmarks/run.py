@@ -8,6 +8,8 @@ Measures, on this machine:
    engine's own cost per request, without the network.
 3. A scan-sized workload: 50 and 500 instruments × 6 indicators × 250 daily bars through /v1/indicators/batch.
 4. Options: 5,000 contracts with implied-volatility solves; payoff; chart patterns; GARCH; VaR.
+5. 4.1A.3C: position Greeks, scenario repricing, strategy optimisation (MILP), portfolio optimisation and
+   Monte Carlo through the API.
 Medians of repeated runs; wall-clock milliseconds. Not a CI gate (runner speeds vary); the numbers feed
 QUANT_ENGINE_BENCHMARKS.md and INFRASTRUCTURE_COST_MODEL.md.
 """
@@ -135,11 +137,74 @@ def main() -> None:
     out(f"| GARCH(1,1) fit + forecast, 2,500 returns | {median_ms(lambda: garch11(rets), 3):.0f} |")
     out(f"| /v1/risk/var, 2,500 returns | {median_ms(lambda: client.post('/v1/risk/var', json={'returns': rets.tolist()}, headers=AUTH), reps):.1f} |")
 
+    out("")
+    out("## 5. Greeks, optimisation and simulation (4.1A.3C), through the API, median ms")
+    out("")
+    out("| Workload | ms | Solver status |")
+    out("|---|---|---|")
+    for name, path, body, n in quant_workloads():
+        status = ""
+
+        def call(path: str = path, body: dict[str, Any] = body) -> None:
+            nonlocal status
+            r = client.post(path, json=body, headers=AUTH)
+            if r.status_code != 200:
+                raise RuntimeError(f"{path}: {r.status_code} {r.text[:200]}")
+            res = r.json().get("result", {})
+            status = res.get("status", "") if isinstance(res, dict) else ""
+
+        out(f"| {name} | {median_ms(call, n):.0f} | {status or '—'} |")
+
     text = "\n".join(lines)
     print(text)
     if "--md" in sys.argv:
         with open(sys.argv[sys.argv.index("--md") + 1], "w") as f:
             f.write(text + "\n")
+
+
+def quant_workloads() -> list[tuple[str, str, dict[str, Any], int]]:
+    from app.derivatives.options import OptionInput, price
+
+    spot = 24000.0
+
+    def chain(strikes: range, days: float = 7, iv: float = 0.15) -> list[dict[str, Any]]:
+        out = []
+        for k in strikes:
+            for right in ("CE", "PE"):
+                p = price(OptionInput("bsm", spot, k, days / 365, 0.065, iv, right))  # type: ignore[arg-type]
+                h = max(0.05, p * 0.01)
+                out.append({"id": f"{right}{k}-{days}", "right": right, "strike": k, "days": days, "bid": round(max(p - h, 0.05), 2), "ask": round(p + h, 2), "iv": iv, "oi": 200000})
+        return out
+
+    pos = [{"kind": "CE", "underlying": "NIFTY", "spot": spot, "lots": 1, "lotSize": 75, "strike": k, "days": 30, "sigma": 0.15} for k in range(22000, 26000, 40)]
+    one = chain(range(23000, 25001, 250))
+    two = one + chain(range(23000, 25001, 250), days=35)
+    rng = np.random.default_rng(1)
+    rets = (rng.standard_normal((1000, 20)) * 0.01).tolist()
+    hist = (rng.standard_normal((1000, 3)) * 0.01).tolist()
+    condor = [
+        {"kind": "CE", "qty": -75, "entry": 100, "strike": 24500, "days": 30, "sigma": 0.15},
+        {"kind": "CE", "qty": 75, "entry": 40, "strike": 24800, "days": 30, "sigma": 0.15},
+        {"kind": "PE", "qty": -75, "entry": 100, "strike": 23500, "days": 30, "sigma": 0.15},
+        {"kind": "PE", "qty": 75, "entry": 40, "strike": 23200, "days": 30, "sigma": 0.15},
+    ]
+    w: list[tuple[str, str, dict[str, Any], int]] = [
+        ("/v1/options/positions, 100 positions (per unit, lot, position, portfolio)", "/v1/options/positions", {"positions": pos}, 5),
+        ("/v1/options/scenarios, 20 positions, 84 scenarios (full revaluation + Taylor)", "/v1/options/scenarios", {"positions": pos[:20], "daysForward": [0, 1, 5, 10]}, 5),
+    ]
+    for obj in ("minMaxLoss", "minCapital", "maxRewardRisk", "targetDelta", "minVolExposure"):
+        b: dict[str, Any] = {"spot": spot, "lotSize": 75, "contracts": one, "objective": obj, "maxLots": 5, "maxLegs": 4}
+        if obj == "targetDelta":
+            b["target"] = 0
+        w.append((f"/v1/strategy/optimize {obj}, 18 contracts, one expiry, ≤4 legs, ≤5 lots", "/v1/strategy/optimize", b, 3))
+    w.append(("/v1/strategy/optimize minMaxLoss, 36 contracts, two expiries", "/v1/strategy/optimize", {"spot": spot, "lotSize": 75, "contracts": two, "objective": "minMaxLoss", "maxLots": 5, "maxLegs": 4}, 3))
+    w.append(("/v1/portfolio/covariance, 1,000 periods × 20 assets, Ledoit-Wolf", "/v1/portfolio/covariance", {"returns": rets}, 5))
+    for obj in ("minVariance", "maxSharpe", "riskParity", "minExpectedShortfall"):
+        w.append((f"/v1/portfolio/optimize {obj}, 1,000 × 20", "/v1/portfolio/optimize", {"returns": rets, "objective": obj, **({} if obj == "riskParity" else {"upper": 0.2})}, 3))
+    w.append(("/v1/simulation/portfolio gbm, 3 assets, 10,000 paths × 21 steps", "/v1/simulation/portfolio", {"sigma": [0.2, 0.25, 0.3], "weights": [0.4, 0.3, 0.3], "paths": 10000}, 5))
+    w.append(("/v1/simulation/portfolio blockBootstrap, 3 assets, 10,000 paths × 21 steps", "/v1/simulation/portfolio", {"method": "blockBootstrap", "history": hist, "weights": [0.4, 0.3, 0.3], "paths": 10000}, 5))
+    w.append(("/v1/simulation/strategy, iron condor, 10,000 paths, 5-day horizon", "/v1/simulation/strategy", {"sigma": [0.15], "spot": spot, "horizonDays": 5, "steps": 5, "legs": condor}, 5))
+    return w
 
 
 def payload_n(n: int, seed: int) -> dict[str, list[float]]:

@@ -32,6 +32,9 @@ def main() -> None:
     from .statistics import run as run_statistics
 
     sres = run_statistics()
+    from .quant import run as run_quant
+
+    qres = run_quant()
     datasets = sorted(p.stem for p in (HERE / "datasets").glob("*.json"))
     meta = {p.stem: json.loads(p.read_text()).get("description", "") for p in (HERE / "datasets").glob("*.json")}
     complete = [d for d in datasets if d not in POLICY_DATASETS]
@@ -46,7 +49,7 @@ def main() -> None:
     today = dt.date.today().isoformat()
     lines: list[str] = []
     lines += [
-        "# Financial validation report: technical indicators, derivatives and statistics (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B)",
+        "# Financial validation report: technical indicators, derivatives, statistics, optimisation and simulation (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B–4.1A.3C)",
         "",
         f"Generated {today} by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.",
         "",
@@ -221,7 +224,31 @@ def main() -> None:
         "",
         "**Unit tests with known answers** (`tests/test_stats.py`): random walk vs AR(1) classification, hedge ratio and half-life recovery, Johansen rank and vector, beta recovery, outlier resistance, rolling windows that only use past data, AR(1) autocorrelations, ARIMA order selection on training data, seasonal ETS and STL, GARCH/GJR/EGARCH convergence, constraint checks and forecast intervals, reproducible simulations, clustering detected only when present, no over-claiming against baselines on i.i.d. data, change points found where they are and not in noise, Markov-switching state identification, and the API's validation and provenance.",
         "",
-        "## 9. Not yet validated (later packages)",
+        "## 9. Greeks, strategy and portfolio optimisation, Monte Carlo (4.1A.3C)",
+        "",
+        "Each result is recomputed another way on deterministic synthetic inputs (`validation/quant.py`, run in CI with `--check`; summary in `app/strategy/validation.json`). No market data are used. Agreement says the numbers are computed correctly, not that any strategy, allocation or simulation has trading value.",
+        "",
+        f"**Result: {sum(c['pass'] for c in qres['checks'])} of {len(qres['checks'])} checks pass.**",
+        "",
+        "| Check | Reference | Cases | Worst error | Tolerance | Pass |",
+        "|---|---|---|---|---|---|",
+        *[f"| {esc(c['name'])} | {esc(c['reference'])} | {c['cases']} | {c['worst']:.2g} | {c['tolerance']:g} | {'yes' if c['pass'] else '**no**'} |" for c in qres["checks"]],
+        "",
+        "Units: epsilon and vega per 1 percentage point, ultima per vol point (both checks relative where stated). Monte Carlo checks are statistical: the error is |z| in Monte Carlo standard errors, with fixed seeds so CI is deterministic.",
+        "",
+        "**Defects found and corrected**",
+        "",
+        "- *Strategy optimiser, reward-to-risk with long puts.* The prices tried as the location of the maximum profit (strikes and targets) left out S = 0, where a long put's profit is largest, so the optimiser returned a worse strategy than enumeration. S = 0 is now a candidate whenever it is inside the reward range; a regression test covers puts.",
+        "- *Validation script, ultima units.* The script divided QuantLib's vega, which is already per vol point, by 1e6 instead of 1e4, showing a 100× gap. The engine's formula was correct (it also agrees with finite differences in `tests/test_quant.py`); the script was fixed.",
+        "",
+        "**Conventions, not defects**",
+        "",
+        "- The maximum-Sharpe closed form Σ⁻¹μ/1ᵀΣ⁻¹μ holds only when 1ᵀΣ⁻¹μ > 0 (otherwise the normalised vector is the minimum-Sharpe portfolio) and the weights fall inside the bounds; other cases are skipped.",
+        "- The derivatives validation (§7) is unchanged: `app/derivatives/validation.json` is identical after ultima and epsilon were added.",
+        "",
+        "**Not validated here.** Exchange or broker margin (the optimiser uses margin only when the caller supplies it, and marks it unverified); execution, liquidity and settlement of any optimised strategy; the predictive value of expected-return estimates.",
+        "",
+        "## 10. Not yet validated (later packages)",
         "",
         "- The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.",
         "- Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.",
