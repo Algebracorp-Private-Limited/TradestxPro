@@ -64,7 +64,7 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" --region "$REGION" --image "$IMAGE" \
             --service-account "quant-engine-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
             --set-secrets QUANT_ENGINE_TOKEN=quant-engine-token:latest \
-            --set-env-vars QUANT_ENGINE_ENV=production \
+            --set-env-vars QUANT_ENGINE_ENV=production,QUANT_ENGINE_COMMIT=${{ github.sha }} \
             --port 8080 --cpu 1 --memory 512Mi \
             --min-instances 0 --max-instances 2 --concurrency 40 --timeout 60 \
             --cpu-throttling --allow-unauthenticated --quiet

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 
 from ..core.errors import BadRequest, EngineError, TooLarge
 from ..core.runtime import run_calc
+from ..core.stats import deployment
 from ..indicators.registry import REGISTRY, describe
 from ..indicators.service import ENGINE, ENGINE_VERSION, LIBRARIES, calculate
 from ..patterns import candlestick as candle
@@ -43,6 +44,8 @@ def readiness(request: Request) -> dict[str, object]:
         "engineVersion": ENGINE_VERSION,
         "libraries": LIBRARIES,
         "indicators": len(REGISTRY),
+        "deployment": deployment(),
+        "stats": request.app.state.stats.snapshot(),
         "limits": {"maxSeriesLen": s.max_series_len, "maxBatch": s.max_batch, "maxBatchPoints": s.max_batch_points, "calcTimeoutS": s.calc_timeout_s, "maxBodyBytes": s.max_body_bytes, "ratePerMinute": s.rate_per_minute},
     }
 

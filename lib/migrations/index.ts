@@ -13,10 +13,11 @@ import { FO_FUTURES } from "./004-fo-futures.ts";
 import { TRADE_MONITORING } from "./005-trade-monitoring.ts";
 import { ALERTS_NOTIFICATIONS } from "./006-alerts-notifications.ts";
 import { PAPER_TRADING } from "./007-paper-trading.ts";
+import { QUANT_SHADOW } from "./008-quant-shadow.ts";
 
 export type Migration = { id: string; description: string; sql: string };
 
-export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING];
+export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING, QUANT_SHADOW];
 
 /** Bookkeeping table for applied migrations. */
 export const MIGRATIONS_TABLE_SQL = `

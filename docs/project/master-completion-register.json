@@ -4414,7 +4414,8 @@
    "finalStatus": "IN_PROGRESS",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
-    "4.1A.1.5": "Done and tested; not deployed (hosting needs owner approval)."
+    "4.1A.1.5": "Done and tested; not deployed (hosting needs owner approval).",
+    "4.1A.2": "2026-12-05 audit: not deployed (deploy workflow never run). Now reports deployment revision/commit and operating statistics; see PY-003."
    }
   },
   {
@@ -4686,7 +4687,8 @@
    "finalStatus": "IN_PROGRESS",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
-    "4.1A.1.5": "Caching not implemented (stateless engine, inputs client-supplied). Call sites move to the router after deployment and a shadow period."
+    "4.1A.1.5": "Caching not implemented (stateless engine, inputs client-supplied). Call sites move to the router after deployment and a shadow period.",
+    "4.1A.2": "Shadow comparisons now reach production call sites (router.shadowCompare, PY-004). Caching remains open (4.1A.4.3)."
    }
   },
   {
@@ -4752,7 +4754,8 @@
    "finalStatus": "IN_PROGRESS",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
-    "4.1A.1.6": "Implemented and tested; production pending deploy and the hosting decision."
+    "4.1A.1.6": "Implemented and tested; production pending deploy and the hosting decision.",
+    "4.1A.2": "Readiness adds the engine's revision, commit, versions, last successful calculation, failures and latency percentiles; a shadow-validation progress check; and an on-demand end-to-end verification. Production observation still needs the deployed engine."
    }
   },
   {
@@ -4789,6 +4792,92 @@
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.6": "Measured and documented; host decision with the owner."
    }
+  },
+  {
+   "id": "PY-003",
+   "phase": "Phase 4.1A.2",
+   "module": "Quant engine",
+   "requirement": "Python engine production activation: Cloud Run deployment, authenticated production verification of every endpoint, Vercel connectivity, monitoring and cost controls (4.1A.2.1–2.5, 2.7, 2.9)",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    ".github/workflows/quant-engine-deploy.yml",
+    "scripts/quant/gcp-setup.sh",
+    "services/quant-engine/app/core/stats.py",
+    "lib/quant/verify.ts",
+    "app/api/admin/quant/verify/route.ts",
+    "components/admin/engine-verify.tsx"
+   ],
+   "apiEndpoints": [
+    "POST /api/admin/quant/verify (admin)",
+    "GET /v1/readiness (engine: deployment + stats)"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [
+    "Google Cloud project with billing (owner)",
+    "GitHub repository variables GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT (owner)",
+    "Vercel env QUANT_ENGINE_URL, QUANT_ENGINE_TOKEN, QUANT_ENGINE_MODE (owner)"
+   ],
+   "existingTests": [
+    "services/quant-engine/tests/test_service.py (readiness deployment + stats)",
+    "tests/quant-shadow.test.ts (engineDetail)",
+    "lib/quant/verify.ts run against a local engine: 22/22 checks pass (MILESTONE_4_1A_2_REPORT.md §4)"
+   ],
+   "missingTests": "The same 22 checks from production (Vercel → Cloud Run) after deployment; Cloud Run metrics review",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "NOT DEPLOYED: the 'Quant engine deploy' workflow has never run (0 runs, 2026-12-05); production readiness shows the engine as not configured",
+   "priority": "P1",
+   "correctiveAction": "Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness",
+   "acceptanceCriteria": "All 22 verification checks pass from production; readiness shows revision, commit, versions, latency; auth refusal operational; budget alert configured",
+   "evidence": [
+    "4.1A.2 (this PR): engine reports Cloud Run revision, commit, Python/library versions and per-worker counters (calculations, failures, auth refusals, last successful calculation, p50/p95/p99) in /v1/readiness and an x-quant-revision header; deploy workflow records the commit; admin 'Run verification' exercises every endpoint plus 401/422/404/413 refusals, client timeout, TypeScript fallback and circuit breaker; local run 22/22 pass"
+   ],
+   "milestone": "4.1A.2",
+   "blockingDependencies": [
+    "Owner: Google Cloud setup and deploy approval"
+   ],
+   "finalStatus": "BLOCKED"
+  },
+  {
+   "id": "PY-004",
+   "phase": "Phase 4.1A.2",
+   "module": "Quant engine",
+   "requirement": "Shadow calculation mode on production inputs with a persistent shadow-validation register (≥14 days, ≥10 NSE sessions, coverage of trend/range, high/low volatility, timeframes, opening/closing, expiry, deep ITM/OTM, missing data) (4.1A.2.6, 4.1A.2.8)",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/quant/shadow.ts",
+    "lib/quant/shadow-report.ts",
+    "lib/quant/router.ts (shadowCompare)",
+    "lib/migrations/008-quant-shadow.ts",
+    "lib/agent/service.ts",
+    "lib/agent/equity/service.ts",
+    "lib/readiness.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [
+    "quant_shadow_observations (migration 008, owner-applied)"
+   ],
+   "externalDependencies": [
+    "Deployed engine (PY-003)",
+    "QUANT_ENGINE_MODE=shadow (owner)"
+   ],
+   "existingTests": [
+    "tests/quant-shadow.test.ts (9 tests: phases, sampling, conditions, contract selection, agreement/mismatch/failure, recording, acceptance rules, readiness detail)"
+   ],
+   "missingTests": "The observation period itself (production only)",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not started: engine not deployed, migration 008 not applied",
+   "priority": "P1",
+   "correctiveAction": "Owner: apply migration 008, set QUANT_ENGINE_MODE=shadow; observe ≥14 days / ≥10 sessions; resolve any mismatch; approve primary mode per calculation",
+   "acceptanceCriteria": "Readiness 'Shadow validation' operational (criteria met, zero unresolved mismatches); per-calculation primary approvals recorded in QUANT_ENGINE_PRODUCTION_ACCEPTANCE.md §6",
+   "evidence": [
+    "Before 4.1A.2 no production call site used a shadow-compared path, so shadow mode would have recorded nothing. Now the Options Agent's chain loads (IV, price, first-order Greeks on live premiums) and bar loads (12 core indicators, intraday and daily) plus up to 3 Equity Agent stocks per load are compared after the response; local engine: 5,349 indicator values agreed within 2.0e-13, 140 option values within 1.8e-12"
+   ],
+   "milestone": "4.1A.2",
+   "blockingDependencies": [
+    "PY-003",
+    "Owner: migration 008"
+   ],
+   "finalStatus": "BLOCKED"
   }
  ],
  "historicalBaseline": {

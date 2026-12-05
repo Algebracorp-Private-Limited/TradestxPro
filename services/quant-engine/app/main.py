@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -15,6 +16,7 @@ from .core.config import Settings, load_settings
 from .core.errors import EngineError
 from .core.logging import log
 from .core.security import TokenBucket
+from .core.stats import Stats
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,6 +26,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="TradestXPro Quant Engine", version="0.1.0", docs_url=None if s.environment == "production" else "/docs", redoc_url=None)
     app.state.settings = s
     app.state.limiter = TokenBucket(s.rate_per_minute)
+    app.state.stats = Stats()
+    revision = os.environ.get("K_REVISION", "")[:100]  # Cloud Run sets it; the app records it with shadow observations
 
     @app.middleware("http")
     async def envelope(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
@@ -38,7 +42,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             resp = await call_next(request)
         resp.headers["x-request-id"] = rid
-        log("request", requestId=rid, method=request.method, path=request.url.path, status=resp.status_code, ms=round((time.perf_counter() - t0) * 1000, 1), client=request.headers.get("x-client-id"))
+        if revision:
+            resp.headers["x-quant-revision"] = revision
+        ms = round((time.perf_counter() - t0) * 1000, 1)
+        app.state.stats.record(request.url.path, resp.status_code, ms)
+        log("request", requestId=rid, method=request.method, path=request.url.path, status=resp.status_code, ms=ms, client=request.headers.get("x-client-id"))
         return resp
 
     @app.exception_handler(EngineError)

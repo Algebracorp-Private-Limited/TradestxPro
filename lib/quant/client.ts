@@ -56,12 +56,34 @@ export type Provenance = { engine: string; engineVersion: string; library?: Reco
 export type GreeksOut = { delta: number; gamma: number; theta: number; vega: number; rho: number; vanna: number; volga: number; charm: number; speed: number; zomma: number; color: number; veta: number };
 export type OptionResult = { input: Record<string, unknown>; sigma?: number; impliedVol?: number | null; price?: number; greeks?: GreeksOut; bounds?: [number, number]; note?: string; error?: string };
 export type OptionsPriceResponse = { results: OptionResult[]; conventions: string; provenance: Provenance };
+/** /v1/readiness. `deployment` and `stats` come from engines built after 4.1A.2 (absent on older ones). */
+export type EngineReadiness = {
+  status: string; engine: string; engineVersion: string; libraries: Record<string, string>; indicators: number; limits: Record<string, number>;
+  deployment?: { service: string | null; revision: string | null; commit: string | null; python: string };
+  stats?: { scope: string; startedAt: string; uptimeS: number; requests: number; calculations: number; calculationFailures: number; authFailures: number; rateLimited: number; lastSuccessfulCalculation: string | null; lastFailedCalculation: string | null; latencyMs: { samples: number; p50: number | null; p95: number | null; p99: number | null } };
+};
 export type Result<T> = { result: T; provenance: Provenance; disclaimer?: string };
+
+let lastRevision: string | null = null;
+/** The Cloud Run revision of the engine that last answered in this process (from its x-quant-revision header). */
+export const lastEngineRevision = () => lastRevision;
 
 export class QuantClient {
   private readonly cfg: QuantConfig;
+  private revisionSink?: (revision: string | null) => void;
   constructor(cfg: QuantConfig) {
     this.cfg = cfg;
+  }
+
+  /**
+   * A view of this client that reports, to `sink`, the revision of each engine response it receives
+   * (null when the response carried none). Concurrent calls each see their own response's revision,
+   * unlike the process-wide lastEngineRevision.
+   */
+  withRevisionSink(sink: (revision: string | null) => void): QuantClient {
+    const c = Object.create(this) as QuantClient;
+    c.revisionSink = sink;
+    return c;
   }
 
   async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
@@ -80,6 +102,9 @@ export class QuantClient {
       const timeout = (e as Error).name === "TimeoutError" || (e as Error).name === "AbortError";
       throw new QuantError(timeout ? 408 : 0, timeout ? "timeout" : "network", timeout ? `quant engine did not answer within ${this.cfg.timeoutMs} ms` : `quant engine unreachable: ${(e as Error).message}`, requestId);
     }
+    const revision = res.headers?.get?.("x-quant-revision") ?? null;
+    if (revision) lastRevision = revision;
+    this.revisionSink?.(revision);
     const data = (await res.json().catch(() => null)) as (T & { error?: { code?: string; message?: string }; requestId?: string }) | null;
     if (!res.ok) {
       throw new QuantError(res.status, data?.error?.code ?? "http_error", data?.error?.message ?? `quant engine HTTP ${res.status}`, data?.requestId ?? requestId);
@@ -89,7 +114,7 @@ export class QuantClient {
   }
 
   health() { return this.request<{ status: string }>("GET", "/v1/health"); }
-  readiness() { return this.request<{ status: string; engine: string; engineVersion: string; libraries: Record<string, string>; indicators: number; limits: Record<string, number> }>("GET", "/v1/readiness"); }
+  readiness() { return this.request<EngineReadiness>("GET", "/v1/readiness"); }
   indicators() { return this.request<{ count: number; byCategory: Record<string, number>; byValidation: Record<string, number>; indicators: Record<string, unknown>[] }>("GET", "/v1/indicators"); }
   calculate(body: CalculateRequest) { return this.request<CalculateResponse>("POST", "/v1/indicators/calculate", body); }
   batch(body: BatchRequest) { return this.request<BatchResponse>("POST", "/v1/indicators/batch", body); }

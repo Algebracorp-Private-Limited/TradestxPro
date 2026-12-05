@@ -26,6 +26,10 @@ export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
 export type Routed<T> = { value: T; source: Source; fallback?: string; shadow?: { compared: number; maxDiff: number; agreed: boolean } };
 export type Unavailable = { available: false; reason: string };
+export type ShadowResult = { outcome: "agreed" | "mismatch" | "engine-error" | "timeout"; compared: number; maxDiff: number; tolerance: number; tsMs: number; pyMs: number; errorCode: string | null;
+  /** Revision of the engine that answered this comparison (from its own response), null if unknown. */
+  engineRevision: string | null;
+};
 
 export function quantMode(env: Record<string, string | undefined> = process.env): Mode {
   const m = env.QUANT_ENGINE_MODE?.trim().toLowerCase();
@@ -99,6 +103,37 @@ export class CalcRouter {
     } catch (e) {
       if (!this.failed(e, op)) throw e; // a request the engine rejected (bad input) is not retried locally
       return { value: local(), source: "typescript", fallback: `quant engine unavailable (${(e as Error).message}); computed in TypeScript` };
+    }
+  }
+
+  /**
+   * Shadow comparison for production call sites (4.1A.2.6): the caller already has its TypeScript answer;
+   * the engine computes the same thing and the two are compared. Never changes what the caller shows.
+   * Null unless the router is in shadow mode with the circuit closed.
+   */
+  async shadowCompare<T>(op: string, local: () => T, remote: (c: QuantClient) => Promise<T>, diff: (a: T, b: T) => { compared: number; maxDiff: number }): Promise<ShadowResult | null> {
+    if (this.mode !== "shadow" || !this.engineAvailable || !this.client) return null;
+    const t0 = performance.now();
+    const mine = local();
+    const tsMs = performance.now() - t0;
+    let engineRevision: string | null = null;
+    const client = this.client.withRevisionSink((rev) => {
+      engineRevision = rev ?? engineRevision;
+    });
+    const t1 = performance.now();
+    try {
+      const theirs = await remote(client);
+      const pyMs = performance.now() - t1;
+      this.ok();
+      const d = diff(mine, theirs);
+      const agreed = d.maxDiff <= SHADOW_TOL;
+      if (!agreed) this.log({ event: "shadow_mismatch", op, ...d, tolerance: SHADOW_TOL });
+      return { outcome: agreed ? "agreed" : "mismatch", ...d, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: null, engineRevision };
+    } catch (e) {
+      const pyMs = performance.now() - t1;
+      this.failed(e, op);
+      const q = e instanceof QuantError ? e : null;
+      return { outcome: q?.code === "timeout" ? "timeout" : "engine-error", compared: 0, maxDiff: Number.NaN, tolerance: SHADOW_TOL, tsMs, pyMs, errorCode: q ? `${q.code}${q.status ? ` ${q.status}` : ""}` : "error", engineRevision };
     }
   }
 
@@ -232,7 +267,7 @@ export function localIndicator(id: string, params: Record<string, number>, s: Se
 }
 
 // ------------------------------------------------------------------ shadow comparisons
-function compareOptions(a: OptionResult[], b: OptionResult[]) {
+export function compareOptions(a: OptionResult[], b: OptionResult[]) {
   let compared = 0, maxDiff = 0;
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
     const x = a[i], y = b[i], S = Number(x.input.underlying);
@@ -263,7 +298,7 @@ function compareOptions(a: OptionResult[], b: OptionResult[]) {
   return { compared, maxDiff };
 }
 
-function compareSeries(a: Record<string, (number | null)[]>, b: Record<string, (number | null)[]>) {
+export function compareSeries(a: Record<string, (number | null)[]>, b: Record<string, (number | null)[]>) {
   let compared = 0, maxDiff = 0;
   for (const k of Object.keys(a)) {
     const x = a[k], y = b[k];

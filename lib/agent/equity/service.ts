@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "../../db";
+import { shadowAfter, shadowIndicators } from "../../quant/shadow.ts";
 import { dailyBars } from "../../intelligence/market-data/data";
 import { getQuotes } from "../../brokers/quotes";
 import { CONSTITUENT_FILES, getConstituents } from "../../constituents";
@@ -155,6 +156,12 @@ async function barsFor(symbols: string[]): Promise<Map<string, Bar[]>> {
     const k = r.series.slice(4);
     if (!out.has(k)) out.set(k, []);
     out.get(k)!.push({ t: r.d.getTime() / 1000, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v });
+  }
+  // Shadow validation (4.1A.2.6, shadow mode only): a few stocks per load, each at most once per cooldown.
+  let shadowed = 0;
+  for (const [sym, bars] of out) {
+    if (shadowed >= 3) break;
+    if (shadowAfter("indicators", `NSE:${sym}|1D`, (q) => shadowIndicators(q, `NSE:${sym}`, "1D", bars.slice(-300)))) shadowed++;
   }
   return out;
 }

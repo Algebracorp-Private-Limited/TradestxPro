@@ -20,6 +20,8 @@ import { lastCompletedSession } from "./intelligence/core/freshness.ts";
 import { TradingCalendar } from "./xchart-sdk/calendar/index.ts";
 import { FLAGS, isEnabled, type Flag } from "./flags.ts";
 import { engineChecks, validationChecks } from "./readiness-quant.ts";
+import { evaluateShadow, shadowStats } from "./quant/shadow-report.ts";
+import { quantMode } from "./quant/router.ts";
 
 type Sql = postgres.Sql;
 type Env = Record<string, string | undefined>;
@@ -278,6 +280,23 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
   for (const c of validationChecks()) add(c);
   await guard("quant-engine", "Analytics engines", "Python quant engine", async () => {
     for (const c of await engineChecks(env, o.fetch, now)) add(c);
+  });
+  await guard("quant-shadow", "Analytics engines", "Shadow validation (TypeScript vs Python, production inputs)", async () => {
+    const name = "Shadow validation (TypeScript vs Python, production inputs)";
+    const st = await shadowStats(sql);
+    const mode = quantMode(env);
+    if (!st) {
+      add({ id: "quant-shadow", group: "Analytics engines", name, status: "not-configured", detail: `Register table missing (migration 008). Router mode: ${mode}; comparisons, if any, go only to the server logs.`, action: "Apply migration 008, then set QUANT_ENGINE_MODE=shadow (QUANT_ENGINE_SHADOW_VALIDATION.md)." });
+      return;
+    }
+    const v = evaluateShadow(st, now);
+    add({
+      id: "quant-shadow", group: "Analytics engines", name,
+      status: v.status === "criteria-met" ? "operational" : v.status === "discrepancies" ? "degraded" : mode === "shadow" ? "degraded" : "not-configured",
+      detail: `${v.summary} Router mode: ${mode}.`,
+      lastVerified: iso(st.lastAt),
+      action: v.status === "discrepancies" ? "Investigate the mismatched observations (outcome = 'mismatch') before approving any calculation for primary mode." : v.status === "criteria-met" ? null : mode !== "shadow" ? "Set QUANT_ENGINE_MODE=shadow once the engine is deployed." : "Observation period in progress: do not approve primary mode yet.",
+    });
   });
 
   add({ id: "flags", group: "Security and compliance", name: "Feature flags", status: "operational", detail: `${flags}. LIVE_EXECUTION cannot be enabled in this release.`, lastVerified: nowIso });

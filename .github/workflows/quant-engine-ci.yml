@@ -66,6 +66,7 @@ jobs:
           uv run --frozen uvicorn app.main:app --port 8765 > /tmp/qe.log 2>&1 &
           for i in $(seq 1 30); do curl -fs localhost:8765/v1/health >/dev/null && break; sleep 1; done
           QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/contract-test.ts || { cat /tmp/qe.log; exit 1; }
+          QUANT_ENGINE_URL=http://localhost:8765 node --experimental-strip-types --no-warnings ../../scripts/quant/verify-engine.ts || { cat /tmp/qe.log; exit 1; }
       - name: Shared specification and validation summaries are committed and current
         run: git diff --exit-code -- app/indicators/catalog.json app/indicators/validation.json app/derivatives/validation.json
 
