@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartEngine, fmtPrice, fmtValue, type ChartData, type ChartType, type CrosshairInfo, type Drawing, type DrawingTool, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
-import { INDICATOR_BY_ID, heikinAshi, type Bar } from "@/lib/ta/catalog";
+import { heikinAshi, type Bar } from "@/lib/ta/catalog";
+import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, inputSummary, resolveIndicator, tfBucket, type ActiveIndicator } from "@/lib/ta/indicator-settings";
 import type { XResult } from "@/lib/xscript/xscript";
 import { IndicatorSettingsDialog } from "./indicator-settings";

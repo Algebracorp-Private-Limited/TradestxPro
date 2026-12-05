@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { INDICATOR_BY_ID, withDefaults, type Bar, type HistColors, type OutputFill, type PaneBand } from "@/lib/ta/catalog";
+import { withDefaults, type Bar, type HistColors, type OutputFill, type PaneBand } from "@/lib/ta/catalog";
+import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, factoryReset, saveAsDefault, type ActiveIndicator, type FillStyle, type LineDash, type OutputStyle, type TfVisibility } from "@/lib/ta/indicator-settings";
 
 const tabCls = (on: boolean) => `border-b-2 px-1 pb-2 text-sm font-semibold ${on ? "border-white text-white" : "border-transparent text-muted hover:text-white"}`;
