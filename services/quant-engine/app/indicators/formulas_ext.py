@@ -395,7 +395,8 @@ def f_cfo(d: Data, p: dict[str, float]) -> dict[str, A]:
 @formula("dymoi", base=14, std=5, avg=10, min=5, max=30)
 def f_dymoi(d: Data, p: dict[str, float]) -> dict[str, A]:
     c = d["close"]
-    lo_, hi_, base = _n(p, "min"), _n(p, "max"), _n(p, "base")
+    lo_, hi_ = sorted((_n(p, "min"), _n(p, "max")))  # a reversed range is treated as swapped
+    base = _n(p, "base")
     sd = rstd(c, _n(p, "std"))
     ratio = _nanmap(lambda s, a: np.where(a == 0, 0.0, s / a), sd, sma(sd, _n(p, "avg")))
     with np.errstate(all="ignore"):
@@ -812,6 +813,8 @@ def f_entropy(d: Data, p: dict[str, float]) -> dict[str, A]:
 def f_varratio(d: Data, p: dict[str, float]) -> dict[str, A]:
     n, q = _n(p, "length"), _n(p, "q")
     lr = np.log(d["close"] / shift(d["close"], 1))
+    if q >= n:  # no two q-bar returns in the window (resolve_params rejects this at the API)
+        return {"vr": nan_like(lr)}
 
     def f(w: A) -> float:
         mu = w.mean()

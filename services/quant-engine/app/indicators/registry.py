@@ -24,6 +24,9 @@ HERE = Path(__file__).parent
 # anchor's position in the supplied timestamps), so their warm-up is "typical", not fixed, and is not used
 # to reject short series.
 DATA_DEPENDENT_WARMUP = frozenset({"stc", "swings", "zigzag", "fractals", "psar", "avwap", "hilo"})
+# Cross-parameter constraints: the variance ratio needs at least two q-bar returns in its window; the
+# dynamic momentum index needs its minimum length not above its maximum.
+ORDERED_PARAMS: dict[str, tuple[tuple[str, str, bool], ...]] = {"varratio": (("q", "length", True),), "dymoi": (("min", "max", False),)}
 Validation = Literal["cross-validated", "converges", "unvalidated", "failed"]
 
 
@@ -206,4 +209,8 @@ def resolve_params(d: IndicatorDef, given: dict[str, float] | None) -> dict[str,
         out[p.name] = v
     if "fast" in out and "slow" in out and out["fast"] >= out["slow"]:
         raise ValueError(f"{d.id}.fast must be smaller than {d.id}.slow")
+    # Parameters constrained by another parameter of the same indicator: (smaller, larger, strict).
+    for small, large, strict in ORDERED_PARAMS.get(d.id, ()):
+        if out[small] > out[large] or (strict and out[small] == out[large]):
+            raise ValueError(f"{d.id}.{small} must be {'smaller than' if strict else 'at most'} {d.id}.{large}")
     return out

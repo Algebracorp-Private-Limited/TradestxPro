@@ -253,3 +253,24 @@ def test_every_parameter_minimum_can_produce_values(ind: str) -> None:
         with np.errstate(all="ignore"):
             out = d.compute(data, prm)
         assert any((~np.isnan(v)).any() for v in out.values()), f"{ind}.{p.name}={p.min:g} never produces a value"
+
+
+def test_cross_parameter_limits() -> None:
+    from app.indicators.formulas import FORMULAS
+    from app.indicators.registry import resolve_params
+
+    with pytest.raises(ValueError, match="varratio.q must be smaller than varratio.length"):
+        resolve_params(REGISTRY["varratio"], {"length": 10, "q": 12})
+    with pytest.raises(ValueError, match="varratio.q must be smaller"):
+        resolve_params(REGISTRY["varratio"], {"length": 10, "q": 10})
+    with pytest.raises(ValueError, match="dymoi.min must be at most dymoi.max"):
+        resolve_params(REGISTRY["dymoi"], {"min": 30, "max": 5})
+    assert resolve_params(REGISTRY["varratio"], {"length": 10, "q": 9})["q"] == 9
+    # the formulas themselves never produce a value from an impossible horizon (negative "variance ratio")
+    c = 100 * np.exp(np.cumsum(np.random.default_rng(3).normal(0, 0.01, 200)))
+    vr = FORMULAS["varratio"][0]({"close": c}, {"length": 10, "q": 12})["vr"]
+    assert np.isnan(vr).all()
+    base = {"base": 14, "std": 5, "avg": 10}
+    a = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 5, "max": 30})["dymoi"]
+    b = FORMULAS["dymoi"][0]({"close": c}, {**base, "min": 30, "max": 5})["dymoi"]
+    np.testing.assert_array_equal(a, b)

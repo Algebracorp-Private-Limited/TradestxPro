@@ -327,3 +327,14 @@ test("discovery, required inputs and benchmark handling on a chart", () => {
   assert.equal(builtinRegistry.compatibility("vwap", { derived: true }).ok, false);
   assert.equal(builtinRegistry.compatibility("sma", { derived: true }).ok, true);
 });
+
+test("cross-parameter limits: variance ratio needs q < length; a reversed DMI range is swapped", () => {
+  const x = market(200, 7);
+  const def = (id: string) => NATIVE_INDICATORS.find((d) => d.id === id)!;
+  const vr = def("varratio").calculate(x, { length: 10, q: 12, source: "close" }).vr;
+  assert.ok(vr.every((v) => Number.isNaN(v)), "no value when the window holds no two q-bar returns");
+  assert.ok(def("varratio").calculate(x, { length: 10, q: 2, source: "close" }).vr.some((v) => Number.isFinite(v) && v > 0));
+  const base = { base: 14, std: 5, avg: 10 };
+  const a = def("dymoi").calculate(x, { ...base, min: 5, max: 30 }).dymoi, b = def("dymoi").calculate(x, { ...base, min: 30, max: 5 }).dymoi;
+  assert.deepEqual(b.map(String), a.map(String));
+});

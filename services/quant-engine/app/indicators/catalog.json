@@ -4400,7 +4400,7 @@
     "dymoi"
    ],
    "formula": "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.",
-   "conventions": "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length.",
+   "conventions": "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped.",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,
@@ -5437,7 +5437,7 @@
     "vr"
    ],
    "formula": "Log returns r over n bars, mean μ; σ1² = Σ(r − μ)²/n; σq² = Σ over overlapping q-sums (Σ_q r − qμ)²/(n − q + 1); VR = σq²/(q·σ1²).",
-   "conventions": "No value when σ1² = 0.",
+   "conventions": "No value when σ1² = 0, or when q ≥ n (the window holds no two q-bar returns).",
    "missing": "Bars that do not exist (gaps on the chart's time axis) are skipped before calculation; a NaN inside a rolling window restarts the window.",
    "limitations": null,
    "repaint": null,

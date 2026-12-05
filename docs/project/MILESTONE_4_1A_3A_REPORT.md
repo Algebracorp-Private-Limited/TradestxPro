@@ -190,8 +190,8 @@ Register entries updated (evidence and reconciliation, statuses unchanged at IN_
 
 | Suite | Result |
 |---|---|
-| `npm test` (TypeScript, no database) | 402 pass, 0 fail, 19 skipped (database tests) |
-| `pytest` (quant engine) | 470 pass, 0 fail |
+| `npm test` (TypeScript, no database) | 403 pass, 0 fail, 19 skipped (database tests) |
+| `pytest` (quant engine) | 471 pass, 0 fail |
 | ruff, ruff format, mypy (strict) | clean |
 | `validation.compare --summary --check`, `export_openapi --check`, `gen-types --check` | pass |
 | Contract test and `verify-engine` against a local engine | pass; 22/22 |

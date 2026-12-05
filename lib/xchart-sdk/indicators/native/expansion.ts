@@ -298,9 +298,9 @@ export const MOMENTUM_2 = [
   defineNative({
     id: "dymoi", name: "Dynamic Momentum Index", category: "Momentum", pane: "separate", params: [len("base", 14, "Base length", 2, 100), len("std", 5, "Std dev length", 2, 100), len("avg", 10, "Average length", 2, 100), len("min", 5, "Minimum length", 2, 100), len("max", 30, "Maximum length", 2, 100)],
     description: "Chande: an RSI whose length shortens when volatility rises.", outputs: [line("dymoi", "DMI", "#fb923c")], levels: [30, 70], range: [0, 100],
-    meta: { formula: "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.", conventions: "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length." },
+    meta: { formula: "V = σ(close, std)/SMA(σ, avg); length = clamp(⌊base/V⌋, min, max); DMI = 100·Σup/(Σup + Σdown) of the close changes over that length (simple, unsmoothed RSI). σ = population.", conventions: "length = max when V = 0; DMI = 50 when there is no change. A value needs `max` + 1 bars with a defined length. A minimum above the maximum is treated as swapped." },
     build: (p) => {
-      const mx = Number(p.max), mn = Number(p.min), base = Number(p.base), sd = stdev(cl, Number(p.std));
+      const mx = Math.max(Number(p.max), Number(p.min)), mn = Math.min(Number(p.max), Number(p.min)), base = Number(p.base), sd = stdev(cl, Number(p.std));
       const td = map(`dytd:${base}:${mn}:${mx}`, [sd, sma(sd, Number(p.avg))], ([s, a]) => { const v = a === 0 ? 0 : s / a; return v <= 0 ? mx : Math.min(mx, Math.max(mn, Math.floor(base / v))); });
       return [out("dymoi", rolling("dymoi", [cl, td], mx + 1, (g) => { const L = g(1, 0); let u = 0, d = 0; for (let k = 0; k < L; k++) { const v = g(0, k) - g(0, k + 1); if (v > 0) u += v; else d -= v; } return u + d === 0 ? 50 : (100 * u) / (u + d); }))];
     },
@@ -659,11 +659,12 @@ export const STATISTICS_2 = [
   defineNative({
     id: "varratio", name: "Variance Ratio", category: "Statistics", pane: "separate", source: true, params: [len("length", 60, "Length", 10, 2000), len("q", 2, "Horizon q", 2, 50)],
     description: "Lo–MacKinlay: q-bar return variance over q × 1-bar variance (1 = random walk, > 1 trending, < 1 mean-reverting).", outputs: [line("vr", "VR", "#f59e0b")], levels: [1],
-    meta: { formula: "Log returns r over n bars, mean μ; σ1² = Σ(r − μ)²/n; σq² = Σ over overlapping q-sums (Σ_q r − qμ)²/(n − q + 1); VR = σq²/(q·σ1²).", conventions: "No value when σ1² = 0." },
+    meta: { formula: "Log returns r over n bars, mean μ; σ1² = Σ(r − μ)²/n; σq² = Σ over overlapping q-sums (Σ_q r − qμ)²/(n − q + 1); VR = σq²/(q·σ1²).", conventions: "No value when σ1² = 0, or when q ≥ n (the window holds no two q-bar returns)." },
     build: (p, x) => {
       const n = Number(p.length), q = Number(p.q);
       const lr = map("lnret", [x, lag(x, 1)], ([a, b]) => Math.log(a / b));
       return [out("vr", rolling(`varratio:${q}`, [lr], n, (g) => {
+        if (q >= n) return NaN;
         const v = arr(g, n).reverse(), mu = mean(v);
         const s1 = v.reduce((s, r) => s + (r - mu) ** 2, 0) / n;
         let sq = 0;
