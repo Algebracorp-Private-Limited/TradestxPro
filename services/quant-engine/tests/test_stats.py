@@ -372,3 +372,25 @@ def test_oversized_seasonal_models_are_refused_before_fitting() -> None:
         timeseries.arima(x, order=(1, 0, 1), seasonal=(1, 1, 1, 52))
     with pytest.raises(ValueError, match="too large"):
         timeseries.ets([v + 100 for v in ar1(5000, 0.5, 62).tolist()], trend="add", seasonal="add", period=52, holdout=1000)
+
+
+def test_volatility_holdout_survives_zero_variance_baseline() -> None:
+    r = np.random.default_rng(5).normal(0, 0.01, 500)
+    r[300:345] = 0
+    oos = volatility.fit_model(r.tolist(), holdout=200)["outOfSample"]
+    assert all(v["qlike"] is not None for v in oos["loss"].values())
+    assert oos["bestBaseline"] in oos["loss"]
+
+
+def test_cumulative_return_interval_compounds() -> None:
+    from types import SimpleNamespace
+
+    sims = np.full((1, 4, 2), 10.0)  # every path: +10% then +10%, in percent
+    stub = SimpleNamespace(
+        variance=SimpleNamespace(values=np.ones((1, 2))),
+        simulations=SimpleNamespace(values=sims, variances=np.ones((1, 4, 2))),
+    )
+    res = SimpleNamespace(forecast=lambda **_: stub)
+    f = volatility._forecast(res, 2, 0.05, 252)
+    assert f["cumulativeReturnUpperPct"] == pytest.approx([10.0, 21.0])
+    assert f["cumulativeReturnLowerPct"] == pytest.approx([10.0, 21.0])

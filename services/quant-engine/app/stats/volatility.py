@@ -213,7 +213,8 @@ def _forecast(res: Any, horizon: int, alpha: float, periods_per_year: float) -> 
     sims_ret = np.asarray(f.simulations.values[-1], dtype=float)
     lo, hi = 100 * alpha / 2, 100 * (1 - alpha / 2)
     ann = math.sqrt(periods_per_year)
-    cum = sims_ret.cumsum(axis=1)
+    # Simple returns compound; a simulated draw below −100% (possible with unbounded innovations) is a total loss.
+    cum = 100 * (np.cumprod(np.maximum(1 + sims_ret / 100, 0.0), axis=1) - 1)
     return {
         "horizon": horizon,
         "method": f"simulation ({SIMULATIONS} paths, seed {SEED})",
@@ -226,6 +227,9 @@ def _forecast(res: Any, horizon: int, alpha: float, periods_per_year: float) -> 
         "cumulativeReturnLowerPct": flist(np.percentile(cum, lo, axis=0)),
         "cumulativeReturnUpperPct": flist(np.percentile(cum, hi, axis=0)),
     }
+
+
+VAR_FLOOR_FRACTION = 1e-6
 
 
 def _qlike(s2: np.ndarray, proxy: np.ndarray) -> np.ndarray:
@@ -280,11 +284,14 @@ def _out_of_sample(r100: np.ndarray, name: str, dist: str, holdout: int) -> dict
     s2_model, mu, warns = one_step_variance(r100, n_train, name, dist)
     e = r100 - mu
     proxy = (e * e)[n_train:]
+    # A flat stretch can make a baseline forecast zero variance, where QLIKE is undefined; every forecast is floored
+    # at a millionth of the training variance before scoring.
+    floor = VAR_FLOOR_FRACTION * float(np.var(e[:n_train], ddof=1))
     rows: dict[str, Any] = {}
     losses: dict[str, np.ndarray] = {}
     forecasts = {"model": s2_model, **_baselines(e, n_train)}
     for k, s2 in forecasts.items():
-        f = s2[n_train:]
+        f = np.maximum(s2[n_train:], floor)
         ql = _qlike(f, proxy)
         losses[k] = ql
         rows[k] = {"qlike": fnum(ql.mean()), "mse": fnum(np.mean((proxy - f) ** 2))}
