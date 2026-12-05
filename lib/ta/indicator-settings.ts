@@ -1,6 +1,7 @@
 // Per-indicator user settings: inputs, style overrides, placement, timeframe visibility and precision.
 // Everything here is optional so layouts saved by earlier versions load unchanged.
-import { INDICATOR_BY_ID, defaultParams, levelsOf, withDefaults, type Bar, type ComputeContext, type IndicatorDef } from "./catalog.ts";
+import { defaultParams, levelsOf, withDefaults, type Bar, type ComputeContext, type IndicatorDef } from "./catalog.ts";
+import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "./chart-catalog.ts";
 import { withAlpha } from "../chart/geometry.ts";
 
 export type LineDash = "solid" | "dashed" | "dotted";
@@ -107,7 +108,7 @@ export type ResolvedSeries = {
   scaleLabel?: boolean;
   precision?: number;
   fills?: ResolvedFill[];
-  hist?: { mode: "trend" | "candle"; colors: string[] };
+  hist?: { mode: "trend" | "candle" | "sign"; colors: string[] };
 };
 export type ResolvedBand = { from: number; to: number; color: string };
 export type Resolved = { series: ResolvedSeries[]; levels?: number[]; bands: ResolvedBand[]; range?: [number, number] };

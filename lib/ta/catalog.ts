@@ -21,7 +21,7 @@ export type OutputFill = {
 };
 
 /** Histogram colouring: "trend" = MACD four-tone (pos↑, pos↓, neg↓, neg↑); "candle" = up/down bar colour. */
-export type HistColors = { mode: "trend" | "candle"; colors: string[]; labels: string[] };
+export type HistColors = { mode: "trend" | "candle" | "sign"; colors: string[]; labels: string[] };
 
 export type Output = {
   key: string;
@@ -58,7 +58,7 @@ export type IndicatorDef = {
   name: string;
   short: string;
   pane: "overlay" | "separate";
-  category: "Trend" | "Momentum" | "Volatility" | "Volume";
+  category: "Trend" | "Momentum" | "Volatility" | "Volume" | "Statistics" | "Structure";
   params: ParamDef[];
   levels?: number[] | ((p: Record<string, number>) => number[]);
   bands?: (p: Record<string, number>) => PaneBand[];
