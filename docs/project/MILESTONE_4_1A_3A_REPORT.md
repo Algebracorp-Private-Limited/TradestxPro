@@ -237,6 +237,16 @@ The fix is one rule, shared by both engines: a spread smaller than 1e-9 of its p
 
 Tests in both engines pin these values, and the volume-profile test fails without the clamp.
 
+### Non-positive prices (review finding 7)
+
+A close of 0 made returns infinite. Entropy then failed with a 500. PMO answered 200, but because ∞ serialises as null it was blank for the rest of the series. A sweep found seven other outputs that went infinite and nine cross-engine disagreements on such a series.
+
+Indicators are defined on positive prices, so the boundary now refuses these requests with a 400 `invalid_request` that names the column and the bar:
+- open, high, low, close or benchmark ≤ 0;
+- volume < 0 (a volume of 0 is valid).
+
+The candlestick and chart-pattern endpoints apply the same check. The TypeScript router enforces the same rule, so both engines refuse the same requests. Missing bars (`null`) still follow the missing-data policy. Entropy also returns no value for a window that is not finite, as a defence in depth.
+
 ## 9. Performance note
 
 Most new Python formulas are vectorised or O(n·window). On 20,000 bars, all 81 together take about 7 s. The slowest is Tail Ratio, at about 1 s, because it sorts per window. Spearman was vectorised in this package (2.07 s → 0.04 s). Further work (per-window percentile sorts, Fibonacci levels in one pass) belongs to Package 5 (routing, caching and performance).

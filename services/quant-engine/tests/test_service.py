@@ -94,6 +94,32 @@ def test_validation_errors_are_classified(client: TestClient) -> None:
     assert r.status_code == 422
 
 
+@pytest.mark.parametrize("indicator", ["entropy", "pmo", "sma"])
+def test_non_positive_prices_are_refused(client: TestClient, indicator: str) -> None:
+    """A zero close made returns infinite: entropy failed with a 500 and PMO went blank for the rest of the series."""
+    close = [100.0] * 60 + [0.0] + [100.0] * 60
+    data = {"close": close, "high": close, "low": close, "volume": [1000.0] * len(close)}
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": indicator, "data": data})
+    assert r.status_code == 400 and r.json()["error"]["message"] == "'close' must be positive; bar 60 is 0 (use null for a missing value)"
+
+
+def test_price_and_volume_ranges(client: TestClient) -> None:
+    d = ohlcv(80)
+    d["volume"][5] = -1.0
+    r = client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "obv", "data": d})
+    assert r.status_code == 400 and "'volume' must be non-negative; bar 5" in r.json()["error"]["message"]
+    d = ohlcv(80)
+    d["volume"][5] = 0.0  # a bar with no trades is valid
+    assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "obv", "data": d}).status_code == 200
+    d = ohlcv(80)
+    d["close"][7] = None  # missing values still follow the missing-data policy
+    assert client.post("/v1/indicators/calculate", headers=AUTH, json={"indicator": "sma", "data": d}).status_code == 200
+    d = ohlcv(80)
+    d["low"][3] = -2.0
+    r = client.post("/v1/patterns/candlestick", headers=AUTH, json={"data": d})
+    assert r.status_code == 400 and "'low' must be positive; bar 3" in r.json()["error"]["message"]
+
+
 def test_rate_limit() -> None:
     b = TokenBucket(2)
     b.take("a", now=0.0)

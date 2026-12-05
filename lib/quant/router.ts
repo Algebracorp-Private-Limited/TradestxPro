@@ -247,6 +247,10 @@ export function localIndicator(id: string, params: Record<string, number>, s: Se
   for (const c of needs) {
     const given = c === "time" ? s.time : (s as Record<string, unknown>)[c];
     if (given == null) throw new QuantError(400, "invalid_request", `this indicator needs the '${c}' column`, null);
+    // Prices must be positive and volume non-negative, as in the engine: returns and logs are undefined otherwise.
+    const a = c === "time" ? undefined : cols[c];
+    const i = a ? a.findIndex((v) => (c === "volume" ? v < 0 : v <= 0)) : -1;
+    if (a && i >= 0) throw new QuantError(400, "invalid_request", `'${c}' must be ${c === "volume" ? "non-negative" : "positive"}; bar ${i} is ${a[i]} (use null for a missing value)`, null);
   }
   // Gaps: drop bars missing a required value, except the benchmark (its gaps stay inside rolling windows, as in the engine).
   const required = needs.filter((c) => c !== "time" && c !== "benchmark" && cols[c]);

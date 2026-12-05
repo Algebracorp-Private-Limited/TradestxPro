@@ -28,7 +28,24 @@ def _column(series: Series, name: str) -> np.ndarray:
         return arr
     if np.isinf(arr).any():
         raise BadRequest(f"'{name}' contains an infinite value")
+    check_range(name, arr)
     return arr
+
+
+PRICE_COLUMNS = ("open", "high", "low", "close", "benchmark")
+
+
+def check_range(name: str, arr: np.ndarray) -> None:
+    """Prices must be positive and volume non-negative: returns, logs and percentages are undefined otherwise.
+
+    A zero close made returns infinite and some outputs blank for the rest of the series. Use null for a missing bar.
+    """
+    with np.errstate(invalid="ignore"):
+        bad = arr <= 0 if name in PRICE_COLUMNS else arr < 0 if name == "volume" else np.zeros(len(arr), dtype=bool)
+    if bad.any():
+        i = int(np.argmax(bad))
+        need = "positive" if name in PRICE_COLUMNS else "non-negative"
+        raise BadRequest(f"'{name}' must be {need}; bar {i} is {arr[i]:g} (use null for a missing value)")
 
 
 def calculate(indicator: str, params: dict[str, float], series: Series, max_len: int, request_id: str | None) -> CalculateResponse:

@@ -21,7 +21,7 @@
 
 | HTTP | Code | When |
 |---|---|---|
-| 400 | `invalid_request` | Bad parameter values, a missing column, high < low, an infinite value |
+| 400 | `invalid_request` | Bad parameter values, a missing column, high < low, an infinite value, a price ≤ 0 or a negative volume (use `null` for a missing bar) |
 | 401 | `unauthorized` | Missing or wrong token, or no token configured |
 | 404 | `not_found` | Unknown indicator |
 | 411 | `length_required` | A POST without `Content-Length` |

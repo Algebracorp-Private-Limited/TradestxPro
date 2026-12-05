@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { QuantClient, quantConfigFromEnv } from "../lib/quant/client.ts";
+import { QuantClient, QuantError, quantConfigFromEnv } from "../lib/quant/client.ts";
 import { CalcRouter, localIndicator, localOption, quantMode } from "../lib/quant/router.ts";
 import { bsGreeks, bsPrice } from "../lib/options/bs.ts";
 
@@ -127,6 +127,10 @@ test("TypeScript fallback matches the engine's API: select indices and the missi
   // Missing bars are dropped, the calculation continues across the gap, and the gap is null on output.
   assert.deepEqual(localIndicator("sma", { length: 2 }, { close: [1, 2, 3, null, 5, 6] } as never).sma, [null, 1.5, 2.5, null, 4, 5.5]);
   assert.equal(localIndicator("ema", { length: 2 }, { close: [1, 2, 3, null, 5, 6] } as never).ema[3], null);
+  // Same refusal as the engine for prices that make returns and logs undefined (a missing value is still null).
+  assert.throws(() => localIndicator("sma", { length: 2 }, { close: [100, 100, 0, 100] }), (e: QuantError) => e.status === 400 && e.message === "'close' must be positive; bar 2 is 0 (use null for a missing value)");
+  assert.throws(() => localIndicator("obv", {}, { close: [1, 2, 3], volume: [5, -1, 5] }), /'volume' must be non-negative; bar 1 is -1/);
+  assert.equal(localIndicator("obv", {}, { close: [1, 2, 3], volume: [5, 0, 5] }).obv.length, 3);
   // Only the indicator's required columns count: a missing volume does not drop bars for a close-only SMA.
   assert.deepEqual(localIndicator("sma", { length: 2 }, { close: [1, 2, 3, 4], volume: [1, null, 1, 1] } as never).sma, [null, 1.5, 2.5, 3.5]);
   // Selects arrive as option indices (as in the engine API) and must not silently become option 0.

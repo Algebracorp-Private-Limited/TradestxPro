@@ -805,6 +805,8 @@ def f_entropy(d: Data, p: dict[str, float]) -> dict[str, A]:
     n, bins = _n(p, "length"), _n(p, "bins")
 
     def f(w: A) -> float:
+        if not np.isfinite(w).all():  # defensive: the API rejects the non-positive prices that cause this
+            return NAN
         lo, hi = w.min(), w.max()
         if hi == lo:
             return 0.0
