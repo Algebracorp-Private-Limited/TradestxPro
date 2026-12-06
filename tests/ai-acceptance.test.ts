@@ -61,6 +61,17 @@ test("acceptance: the verdict judges the current prompt version alone (older suc
 });
 const round2 = (x: number) => Math.round(x * 1e4) / 1e4;
 
+test("acceptance: cache hits are served requests in the fallback share", () => {
+  const rows = [
+    ...Array.from({ length: 20 }, () => rec({ promptVersion: "2" })),
+    ...Array.from({ length: 100 }, () => rec({ provider: "cache", promptVersion: "2", outcome: "cache", costUsd: 0 })),
+    ...Array.from({ length: 3 }, () => rec({ provider: "fallback", model: null, promptVersion: "2", outcome: "fallback", costUsd: 0, error: "all providers failed" })),
+  ];
+  assert.deepEqual(verdict(summarize(rows)), { pass: true, failures: [] }); // 3 of 123 = 2.4%
+  const heavy = [...rows.slice(0, 20), ...Array.from({ length: 3 }, () => rows[120])];
+  assert.ok(verdict(summarize(heavy)).failures.some((f) => /fallback served 3 of 23 requests/.test(f))); // 13% without cache
+});
+
 test("acceptance: the input-token bound counts every byte of the request, schema included", () => {
   const schema = { type: "object", properties: { summary: { type: "string" } } };
   const base = inputTokenUpperBound({ system: "abc", user: "de", schema });
