@@ -5,7 +5,7 @@ import { black76Greeks, black76Price, greeks, iv, price } from "../lib/intellige
 import { analyzeContract, expectedMove, metrics, moneyness, quickView, type ChainInput, type LegIn } from "../lib/intelligence/options/contract.ts";
 import { chainAnalytics, termStructure } from "../lib/intelligence/options/chain-analytics.ts";
 import { brokerToChain, eodToChains } from "../lib/intelligence/options/inputs.ts";
-import { deterministicContractExplanation } from "../lib/intelligence/options/explain.ts";
+import { checkContractExplanation, deterministicContractExplanation } from "../lib/intelligence/options/explain.ts";
 import { provenance } from "../lib/intelligence/core/freshness.ts";
 
 const close = (a: number, b: number, tol: number, msg?: string) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ""} ${a} vs ${b} (±${tol})`);
@@ -208,4 +208,18 @@ test("brokerToChain requires an expiry and keeps broker Greeks", () => {
   assert.equal(c.rows[0].ce!.delta, 0.5);
   assert.equal(c.rows[0].ce!.greeksSource, "broker");
   assert.equal(c.rows[0].ce!.bid, null);
+});
+
+test("contract explanation: each assessment is held to its own plan's status", () => {
+  const base = { buyAssessment: "Buying: ENTER IF CONFIRMED once the stated confirmation prints.", sellAssessment: "Selling: NO TRADE; uncovered selling is not allowed under defined-risk only.", strikeChoice: "No alternative strike ranks clearly higher.", expiryChoice: "Compare expiries in Chain Intelligence.", risks: ["Time decay works against a buyer."], waitOrAvoid: "Wait for the stated confirmation." };
+  const f = {};
+  assert.deepEqual(checkContractExplanation(base, f, "ENTER IF CONFIRMED", "NO TRADE"), []);
+  // The case the review found: an instruction to sell passed when only the buy status was checked.
+  const sell = checkContractExplanation({ ...base, sellAssessment: "Sell now." }, f, "ENTER IF CONFIRMED", "NO TRADE");
+  assert.ok(sell.some((p) => /"Sell now" contradicts the computed status NO TRADE/i.test(p)));
+  // Shared fields are held to both statuses.
+  assert.ok(checkContractExplanation({ ...base, waitOrAvoid: "Sell now before expiry." }, f, "ENTER IF CONFIRMED", "AVOID").length > 0);
+  assert.ok(checkContractExplanation({ ...base, strikeChoice: "Buy now at this strike." }, f, "WATCHLIST", "ENTER IF CONFIRMED").length > 0);
+  // Advising against acting is still allowed.
+  assert.deepEqual(checkContractExplanation({ ...base, sellAssessment: "Do not sell now: the plan is NO TRADE." }, f, "ENTER IF CONFIRMED", "NO TRADE"), []);
 });
