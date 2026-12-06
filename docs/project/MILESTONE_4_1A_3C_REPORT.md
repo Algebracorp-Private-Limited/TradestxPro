@@ -101,6 +101,8 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Costs left out of the capital floor (TypeScript optimiser)** (sixth review). Capital per lot was the larger of (debit + costs) and the maximum loss, but the maximum loss is before costs. A credit spread with ₹750 maximum loss, ₹250 credit and ₹100 costs showed ₹750 instead of ₹850 and passed an ₹800 limit. Capital is now costs plus the larger of the debit and the maximum loss.
 - **Missing quotes passed the spread limit (TypeScript optimiser)** (sixth review). The worst spread was taken over the legs that had one, so a leg without bid/ask did not count. A spread limit now needs a two-sided quote on every option leg.
 - **Unknown Greeks treated as zero (TypeScript optimiser)** (sixth review). With partial broker Greeks, a missing vega counted as zero in the net Greeks, so it could pass a zero-vega bound or win a vega objective. A Greek bound or Greek objective now needs that Greek on every option leg.
+- **Futures held past their expiry in strategy simulations** (seventh review). Expired options settled at their expiry, but futures kept their exposure to the horizon (a one-day future over a 365-day horizon with 10% drift showed P&L ≈ 10.5 instead of ≈ 0.027). A futures leg now takes an optional `days`: before the horizon, it settles on the simulated step nearest its expiry; omitted, it is held to the horizon.
+- **Unknown open interest escaped the participation limit** (seventh review). With `maxOiParticipation` set, a contract without OI kept the full `maxLots`. Such contracts are now excluded, with the reason, as `minOi` already does.
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -153,7 +155,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 598 passed (after six rounds of review fixes).
+- `uv run pytest`: 600 passed (after seven rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

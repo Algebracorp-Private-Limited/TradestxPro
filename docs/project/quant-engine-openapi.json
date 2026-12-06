@@ -2560,11 +2560,18 @@
     "additionalProperties": false,
     "properties": {
      "days": {
-      "default": 0.0,
-      "maximum": 3650.0,
-      "minimum": 0.0,
-      "title": "Days",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 3650.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Calendar days to expiry. Options: omitted = 0 (expires today). Futures: omitted = held to the horizon; earlier than the horizon = settled at expiry",
+      "title": "Days"
      },
      "entry": {
       "minimum": 0.0,

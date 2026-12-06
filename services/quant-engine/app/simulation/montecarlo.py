@@ -218,7 +218,7 @@ class SimLeg:
     qty: float  # units of the underlying (+ long, − short)
     entry: float  # premium or futures price paid/received per unit
     strike: float = 0.0
-    days: float = 0.0  # calendar days to expiry from today
+    days: float | None = None  # calendar days to expiry from today (options: required, None = 0; futures: None = held to the horizon)
     sigma: float = 0.0  # implied volatility used to reprice the leg at the horizon
 
 
@@ -258,12 +258,15 @@ def strategy(
     pnl = np.zeros(len(st))
     for lg in legs:
         if lg.kind == "FUT":
-            pnl += lg.qty * (st - lg.entry)
+            # A future expiring before the horizon settles on the underlying at its expiry (carried without interest).
+            fut_end = price_at_day(lg.days) if lg.days is not None and lg.days < horizon_days else st
+            pnl += lg.qty * (fut_end - lg.entry)
             continue
-        rem = (lg.days - horizon_days) / 365.0
+        days = lg.days or 0.0
+        rem = (days - horizon_days) / 365.0
         if rem <= 0:
             # Settled at its own expiry on each path; the proceeds are carried to the horizon without interest.
-            se = price_at_day(lg.days)
+            se = price_at_day(days)
             v = np.maximum(se - lg.strike, 0.0) if lg.kind == "CE" else np.maximum(lg.strike - se, 0.0)
         else:
             sig = max(lg.sigma + iv_shift, 0.0)
@@ -286,7 +289,8 @@ def strategy(
         "units": "₹ for the stated quantities (units of the underlying); VaR/ES losses positive",
         "assumptions": (
             "Legs not expired by the horizon are repriced with Black-Scholes-Merton at their implied volatility (+ shift); "
-            "legs expiring earlier settle at intrinsic value on the simulated step nearest their expiry, carried to the horizon without interest. "
+            "legs expiring earlier (options, and futures given `days`) settle on the simulated step nearest their expiry, carried to the horizon without interest; "
+            "a future without `days` is held to the horizon. "
             "The path spans the horizon: gbm steps of horizonDays/365/steps years (calendar time); bootstrap steps are trading periods (calendar days × 252/365). "
             "The simulated drift is the caller's (real-world) assumption, not the risk-neutral rate."
         ),

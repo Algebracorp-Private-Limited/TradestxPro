@@ -228,7 +228,9 @@ class SimLegIn(_Base):
     qty: float = Field(description="Units of the underlying (lots × lot size), + long / − short")
     entry: float = Field(ge=0)
     strike: float = Field(default=0.0, ge=0)
-    days: float = Field(default=0.0, ge=0, le=3650)
+    days: float | None = Field(
+        default=None, ge=0, le=3650, description="Calendar days to expiry. Options: omitted = 0 (expires today). Futures: omitted = held to the horizon; earlier than the horizon = settled at expiry"
+    )
     sigma: float = Field(default=0.0, ge=0, le=10)
 
 

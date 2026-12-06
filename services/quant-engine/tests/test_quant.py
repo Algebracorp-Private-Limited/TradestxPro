@@ -526,3 +526,20 @@ def test_portfolio_drawdown_includes_residual_cash() -> None:
     out = portfolio(spec, [0.5], value=100.0)
     assert out["pnl"]["mean"] == pytest.approx(-5.0)
     assert out["maxDrawdown"]["mean"] == pytest.approx(0.05)
+
+
+def test_future_expiring_before_horizon_settles_at_expiry() -> None:
+    """Review finding: a future expiring before the horizon kept its exposure to the horizon."""
+    spec = SimSpec("gbm", paths=100, steps=365, mu=[0.1], sigma=[0.0], seed=1)
+    early = strategy(spec, 100, [SimLeg("FUT", 1, 100.0, days=1)], 365)
+    assert early["pnl"]["mean"] == pytest.approx(100 * (math.exp(0.1 / 365) - 1), rel=1e-6)  # ≈ 0.027, not ≈ 10.5
+    held = strategy(spec, 100, [SimLeg("FUT", 1, 100.0)], 365)  # no expiry given: held to the horizon
+    assert held["pnl"]["mean"] == pytest.approx(100 * (math.exp(0.1) - 1), rel=1e-6)
+
+
+def test_unknown_oi_is_excluded_under_a_participation_limit() -> None:
+    """Review finding: a contract without open interest escaped the participation limit with the full lot cap."""
+    c = Contract("C24000", "CE", 24000.0, 7, 100.0, 101.0, 0.15, None)
+    res = sopt(Spec(24000, 75, [c], "targetDelta", target=1e6, max_lots=10, max_oi_participation=0.01))
+    assert res["status"] == "NO ELIGIBLE CONTRACTS"
+    assert "participation" in res["excluded"][0]["reason"]

@@ -118,6 +118,8 @@ def _exclusions(spec: Spec) -> tuple[list[Contract], list[dict[str, str]]]:
             why = f"bid-ask spread above {spec.max_spread_pct}%"
         elif spec.min_oi is not None and (c.oi is None or c.oi < spec.min_oi):
             why = f"open interest below {spec.min_oi:g} (or not supplied)"
+        elif spec.max_oi_participation is not None and c.oi is None:
+            why = "open interest not supplied: the participation limit cannot be checked"
         if why:
             out.append({"id": c.id, "reason": why})
         else:

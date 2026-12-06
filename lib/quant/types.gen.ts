@@ -397,7 +397,8 @@ export type Series = {
 };
 
 export type SimLegIn = {
-  days?: number;
+  /** Calendar days to expiry. Options: omitted = 0 (expires today). Futures: omitted = held to the horizon; earlier than the horizon = settled at expiry */
+  days?: number | null;
   entry: number;
   kind: "CE" | "PE" | "FUT";
   /** Units of the underlying (lots × lot size), + long / − short */
