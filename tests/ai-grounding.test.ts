@@ -51,6 +51,21 @@ test("grounding: stating that a topic is absent or unavailable is a limitation, 
   assert.equal(unsupportedTopics("The margin requirement is high and a win rate is not provided.", none).length, 1);
 });
 
+test("grounding: a fact key with only null or empty values does not support the topic", () => {
+  const noFinancials = { price: 100, quality: null, latestPeriod: null, multiples: { pe: null, pb: null }, marginRequired: null, greeks: {} };
+  assert.deepEqual(unsupportedTopics("Revenue grew strongly and EBITDA is healthy.", noFinancials), ["financial statements is not in the verified facts"]);
+  assert.equal(unsupportedTopics("The margin required is high.", noFinancials).length, 1);
+  assert.equal(unsupportedTopics("Delta of 0.42 suggests ...", noFinancials).length, 1);
+  assert.deepEqual(unsupportedTopics("Revenue grew strongly.", { ...noFinancials, multiples: { pe: 24.1, pb: null } }), []);
+  assert.deepEqual(unsupportedTopics("Delta of 0.42 suggests ...", { greeks: { delta: 0.42 } }), []);
+  assert.equal(unsupportedTopics("The margin required is high.", { marginOfSafety: 0.2 }).length, 1);
+  assert.deepEqual(unsupportedTopics("The margin required is high.", { requiredMargin: 120000 }), []);
+  // Production-shaped facts for a stock with no reported financials.
+  const a = { symbol: "TCS", name: "TCS", status: "INSUFFICIENT DATA", asOf: "2026-12-04", price: 3500, latestPeriod: null, reportingDates: [], quality: null, multiples: null, historical: [], peers: null, dcf: null, marginOfSafety: null, reasonsToAvoid: [], missing: ["income statement"] } as unknown as InvestmentAnalysis;
+  const bad = checkGrounded({ thesis: "Revenue grew strongly and EBITDA is healthy." }, investmentFacts(a));
+  assert.ok(bad.some((p) => /financial statements is not in the verified facts/.test(p)), bad.join("|"));
+});
+
 test("grounding: checkGrounded combines number, status and topic checks", () => {
   const f = withGrounding({ price: 100, stop: 95 }, env);
   assert.deepEqual(checkGrounded({ summary: "Price 100, stop 95. No trade." }, f, "NO TRADE"), []);
