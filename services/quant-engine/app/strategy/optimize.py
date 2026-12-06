@@ -438,7 +438,14 @@ def optimize(spec: Spec) -> dict[str, Any]:
             "excluded": excluded,
             "eligible": n,
             "elapsedS": elapsed,
-            "note": "No combination of whole lots of the supplied contracts satisfies every constraint." if status == "INFEASIBLE" else None,
+            "note": "No combination of whole lots of the supplied contracts satisfies every constraint."
+            if status == "INFEASIBLE"
+            else (
+                "The quotes allow a position with no possible loss (a riskless profit: the quotes are probably stale or "
+                "inconsistent); reward-to-risk is undefined for it and no position with a positive maximum loss was proven."
+                if spec.__dict__.get("_riskless_seen")
+                else None
+            ),
         }
     x = np.round(res.x[: 2 * n]).astype(int)
     b, s = x[:n], x[n:]
@@ -489,6 +496,11 @@ def optimize(spec: Spec) -> dict[str, Any]:
     rr_range = float(pnl[in_range].max()) / max_loss if max_loss is not None and max_loss > 0 and in_range.any() else None
     if ratio is not None:
         notes.append(f"Reward-to-risk maximised by Dinkelbach's method (ratio {ratio:.6g} at the solved price).")
+    if spec.__dict__.get("_riskless_seen"):
+        notes.append(
+            "The quotes allow a position with no possible loss (a riskless profit: the quotes are probably stale or "
+            "inconsistent). Reward-to-risk is undefined for it, so it was skipped and the result is not proven optimal."
+        )
     status = "OPTIMAL" if res.status == 0 and stage1_proven and spec.__dict__.get("_ratio_complete", True) else "FEASIBLE (time limit reached; may not be optimal)"
     if not legs:
         notes.append("The optimum is to hold nothing: no combination improves on it under these constraints.")
@@ -591,6 +603,7 @@ def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, l
         cand = cand + sorted({float(g) for g in grid if lo_ <= g <= hi_} - set(cand))
     best: tuple[float, Any] | None = None
     spec.__dict__["_ratio_complete"] = True
+    spec.__dict__["_riskless_seen"] = False
     minloss = np.zeros(m.nv)
     minloss[L] = 1.0
     floor = [(minloss, 1e-6, np.inf)]  # a strictly positive maximum loss (a riskless profit is not a ratio)
@@ -615,12 +628,18 @@ def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, l
             if r.status != 0:  # time-limited incumbent: this step is not proven optimal
                 spec.__dict__["_ratio_complete"] = False
             num, den = float(pj @ r.x), float(r.x[L])
+            if den <= 1e-9:
+                # A position with no loss within the solver's tolerance (the floor on L is not exact): the quotes allow
+                # a riskless profit, for which reward-to-risk is undefined. It is skipped, not divided by, and the
+                # search can no longer prove its result optimal.
+                spec.__dict__["_riskless_seen"] = True
+                break
             if num - lam * den <= 1e-9 * max(1.0, abs(num)):
                 converged = True  # F(λ) ≤ 0: λ is this price's optimum (or no improvement on λ₀)
                 break
             last = r
             lam = num / den
-        if not converged:  # iterations or time exhausted before λ settled
+        if not converged:  # iterations or time exhausted before λ settled, or a riskless position was skipped
             spec.__dict__["_ratio_complete"] = False
         if last is not None and lam > 0 and (best is None or lam > best[0]):
             best = (lam, last)

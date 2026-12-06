@@ -725,3 +725,12 @@ def test_futures_greeks_follow_the_carry_model() -> None:
     # A delta cap of 1.01 is no longer met by one long future.
     capped = sopt(Spec(100, 1, [fut], "maxScenario", scenarios=[Scenario(10.0)], r=0.065, q=0.0, max_lots=1, greek_bounds={"delta": (None, 1.01)}))
     assert not capped.get("legs")
+
+
+def test_riskless_quotes_do_not_crash_the_ratio_search() -> None:
+    """Review finding: quotes allowing a riskless spread made the reward-to-risk search divide by zero (HTTP 500)."""
+    cs = [Contract("C90", "CE", 90.0, 7, 1.0, 2.0, 0.2, 1e6), Contract("C110", "CE", 110.0, 7, 3.0, 4.0, 0.2, 1e6)]
+    r = sopt(Spec(100, 1, cs, "maxRewardRisk", max_lots=1))  # buy 90 at 2, sell 110 at 3: a credit that cannot lose
+    assert r["status"] != "OPTIMAL"
+    text = " ".join(r.get("notes", [])) + (r.get("note") or "")
+    assert "riskless profit" in text
