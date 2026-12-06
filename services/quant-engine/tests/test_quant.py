@@ -671,3 +671,18 @@ def test_es_uses_empirical_tail_boundary() -> None:
     assert r["es"] == pytest.approx(99.0)  # the worst 0.1% of 100 paths is all at 99, not 99.891
     r = _var_es_se(np.arange(1000, dtype=float), 0.95)
     assert r["es"] == pytest.approx(np.arange(950, 1000).mean())  # integral α·n: the plain worst-5% mean
+
+
+def test_unknown_vol_is_not_zero_vol_greeks() -> None:
+    """Review finding: an option with no IV and none implied by its mid got zero-volatility Greeks (vega 0)."""
+    # bid/ask 0.01/0.02 on an ATM 7-day call is below any BSM price for a positive vol: no IV can be implied.
+    bad = Contract("C100", "CE", 100.0, 7, 0.01, 0.02, None, 1e6)
+    r = sopt(Spec(100, 1, [bad], "targetVega", target=0.0, max_lots=1))
+    assert r["status"] == "NO ELIGIBLE CONTRACTS"
+    assert "no implied volatility" in r["excluded"][0]["reason"]
+    good = Contract("P100", "PE", 100.0, 7, 1.0, 1.2, 0.2, 1e6)
+    r = sopt(Spec(100, 1, [bad, good], "minMaxLoss", greek_bounds={"vega": (0.0, 0.0)}, max_lots=1))
+    assert [e["id"] for e in r["excluded"]] == ["C100"]
+    # Without a Greek constraint the contract stays tradable, but any Greek it touches is unknown, not zero.
+    r = sopt(Spec(100, 1, [bad], "maxScenario", scenarios=[Scenario(20.0)], max_lots=1))
+    assert r["legs"] and r["netGreeks"]["vega"] is None and r["netGreeks"]["delta"] is None

@@ -113,6 +113,7 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Portfolio ES did not match the objective it minimised** (twelfth review). The optimiser reported ES from `derivatives.risk.var_es`, which averages every return at or below the quantile. With 96 flat rows and four rows of −10%/−20%, weights fixed at [1, 0] and 95% confidence, it reported 0.004 while the Rockafellar-Uryasev programme's worst-5% ES is 0.08. The reported ES is now the mean of the worst α·T losses with the boundary row at its fractional weight, the same value the LP minimises; VaR still comes from the existing engine. Test: `test_portfolio_es_matches_lp_objective_with_ties`.
 - **Sector bounds ignored without sector labels** (twelfth review). A request with `sectorBounds` but no `sectors` skipped every sector constraint and returned `OPTIMAL` with `sectorExposure: null`. It is now rejected ("sector bounds need a sector for every asset"). Test: `test_sector_bounds_without_sectors_rejected`.
 - **Simulated ES could exceed the largest loss** (thirteenth review). The excess-loss term was measured from NumPy's interpolated quantile, which is not an empirical tail boundary when α·paths is not a whole number: 100 paths of losses 0…99 at 99.9% gave ES 99.891 although the worst 0.1% is entirely at 99. Simulation ES now uses the same worst-α mean (boundary path at its fractional weight, measured from an observed loss) as the portfolio optimiser, from one shared helper `derivatives.risk.worst_tail_mean`; the ES standard error is measured from that boundary and is not estimated when α·paths ≤ 1. Test: `test_es_uses_empirical_tail_boundary`.
+- **Unknown volatility treated as zero volatility** (fourteenth review). An option with no supplied IV whose mid implies none (e.g. ATM 7-day call quoted 0.01/0.02) had its Greeks computed at σ = 0, so vega and gamma read as zero and a `targetVega: 0` request returned `OPTIMAL`. Such options are now excluded ("no implied volatility … its Greeks are unknown") when a Greek bound or Greek target needs them; otherwise they stay tradable and any net Greek they contribute to is reported as null. Test: `test_unknown_vol_is_not_zero_vol_greeks`.
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -165,7 +166,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 610 passed (after thirteen rounds of review fixes).
+- `uv run pytest`: 611 passed (after fourteen rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

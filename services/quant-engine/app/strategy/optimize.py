@@ -187,10 +187,21 @@ def optimize(spec: Spec) -> dict[str, Any]:
     contracts, excluded = _exclusions(spec)
     if not contracts:
         return {"status": "NO ELIGIBLE CONTRACTS", "excluded": excluded}
+    if min(c.days for c in contracts) < 0:
+        raise ValueError("contract days must be zero or positive")
+    # Volatility for the Greeks: supplied IV, else implied from the mid. An option before expiry whose volatility
+    # can be neither is not given zero-volatility Greeks: when a Greek bound or target needs them it is excluded,
+    # otherwise any Greek it contributes to is reported as unknown (null).
+    sigmas = {c.id: _sigma(c, spec) for c in contracts}
+    if spec.greek_bounds or spec.objective in ("targetDelta", "targetVega", "targetTheta"):
+        no_vol = [c for c in contracts if c.right != "FUT" and c.days > 0 and sigmas[c.id] is None]
+        for c in no_vol:
+            excluded.append({"id": c.id, "reason": "no implied volatility (none supplied and none implied by the mid): its Greeks are unknown"})
+        contracts = [c for c in contracts if c not in no_vol]
+        if not contracts:
+            return {"status": "NO ELIGIBLE CONTRACTS", "excluded": excluded}
     n, lot = len(contracts), spec.lot_size
     horizon_days = min(c.days for c in contracts)
-    if horizon_days < 0:
-        raise ValueError("contract days must be zero or positive")
 
     # Per-lot lot caps from open-interest participation.
     caps: list[int] = []
@@ -224,7 +235,10 @@ def optimize(spec: Spec) -> dict[str, Any]:
         if c.right == "FUT":
             unit_g.append({"delta": 1.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0})
         else:
-            sig = c.iv if c.iv else _iv_from_mid(c, spec, t_now[i], float(mid[i]))
+            sig = sigmas[c.id]
+            if sig is None and c.days > 0:
+                unit_g.append({k: math.nan for k in GREEKS})  # unknown, never zero
+                continue
             g = greeks(OptionInput("bsm", spec.spot, c.strike, t_now[i], spec.r, sig or 0.0, c.right, spec.q))
             unit_g.append({k: getattr(g, k) for k in GREEKS})
 
@@ -448,7 +462,8 @@ def optimize(spec: Spec) -> dict[str, Any]:
         )
     shorts_without_margin = [c.id for i, c in enumerate(contracts) if (s[i] > 0 or (c.right == "FUT" and b[i] > 0)) and c.margin_per_lot is None]
     margin_total = float(margin @ s + (margin * is_fut) @ b)
-    net_g = {k: float(sum(lot * unit_g[i][k] * netq[i] for i in range(n))) for k in GREEKS}
+    held = [i for i in range(n) if netq[i] != 0]
+    net_g = {k: (None if any(math.isnan(unit_g[i][k]) for i in held) else float(sum(lot * unit_g[i][k] * netq[i] for i in held))) for k in GREEKS}
     # Beyond the last knot a single-expiry payoff is linear with slope lot·upSlope: a breakeven can lie out there.
     breakevens = _breakevens(grid, pnl, lot * up_slope if single_expiry else 0.0)
     stress_out = [{"name": sc.name, "spotPct": sc.spot_pct, "volShift": sc.vol_shift, "daysForward": sc.days_forward, "pnl": float(scen_coef(sc) @ netq - premium - costs)} for sc in spec.stress]
@@ -509,6 +524,18 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "notes": notes,
         "disclaimer": "Model optimisation over the supplied quotes; not a recommendation and not verified for execution.",
     }
+
+
+def _sigma(c: Contract, spec: Spec) -> float | None:
+    """Volatility for an option's Greeks: the supplied IV, else the IV implied by the mid; None if neither exists."""
+    if c.right == "FUT":
+        return None
+    if c.iv is not None and c.iv > 0:
+        return c.iv
+    if c.bid is None or c.ask is None:
+        return None
+    sig = _iv_from_mid(c, spec, c.days / 365.0, (c.bid + c.ask) / 2)
+    return sig if sig is not None and math.isfinite(sig) and sig > 0 else None
 
 
 def _iv_from_mid(c: Contract, spec: Spec, t: float, mid: float) -> float | None:
