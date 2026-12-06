@@ -47,7 +47,7 @@ export function Optimizer({ u, strategies }: { u: string; strategies: { id: stri
         {objective.startsWith("target") && <label>Target (per lot)<input type="number" step="any" value={target} onChange={(e) => setTarget(e.target.value)} className={`${field} w-24`} /></label>}
         <label>Max bid-ask spread %<input type="number" min={0} step="0.1" value={maxSpread} onChange={(e) => setMaxSpread(e.target.value)} placeholder="any" className={`${field} w-24`} /></label>
         <label>Min open interest<input type="number" min={0} value={minOi} onChange={(e) => setMinOi(e.target.value)} placeholder="any" className={`${field} w-24`} /></label>
-        <label>Max capital per lot (₹)<input type="number" min={0} value={maxCapital} onChange={(e) => setMaxCapital(e.target.value)} placeholder="any" title="Larger of debit + costs and maximum loss; exchange margin is not computed" className={`${field} w-28`} /></label>
+        <label>Max capital per lot (₹)<input type="number" min={0} value={maxCapital} onChange={(e) => setMaxCapital(e.target.value)} placeholder="any" title="Costs plus the larger of the debit and the maximum loss; exchange margin is not computed" className={`${field} w-28`} /></label>
         <label className="flex items-center gap-1 pb-2"><input type="checkbox" checked={defined} onChange={(e) => setDefined(e.target.checked)} />Defined risk only</label>
         <button disabled={busy} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-slate-950 disabled:opacity-50">{busy ? "Searching…" : "Optimise"}</button>
       </form>

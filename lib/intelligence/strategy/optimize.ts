@@ -22,8 +22,10 @@ export type Objective =
 type Bound = { min?: number | null; max?: number | null };
 /**
  * Net Greeks are per lot of the base ratio (delta in underlying units, theta ₹/day, vega ₹ per vol point), as
- * Evaluation.netGreeks reports them. Capital per lot = the larger of (net debit + costs) and the maximum loss:
- * exchange margin is not computed, so it is a floor, never a verified margin figure.
+ * Evaluation.netGreeks reports them. Capital per lot = costs + the larger of the net debit and the maximum loss
+ * (both before costs): exchange margin is not computed, so it is a floor, never a verified margin figure.
+ * A Greek bound or Greek objective needs that Greek on every option leg, and a spread limit needs a two-sided
+ * quote on every option leg: an unknown value is never treated as zero or as within the limit.
  */
 export type OptimizeConstraints = {
   maxLossPerLot?: number | null; minRewardRisk?: number | null; definedRiskOnly?: boolean; maxBreakevenVsMove?: number | null;
@@ -46,20 +48,29 @@ export function variant(def: StrategyDef, anchor: number, scale: number): Strate
   };
 }
 
-/** Capital per lot: max(net debit + costs, maximum loss). Null when the loss is unlimited. */
+/** Capital per lot: costs + max(net debit, maximum loss), as maxLoss is before costs. Null when the loss is unlimited. */
 export function capitalPerLot(e: Evaluation): number | null {
   if (e.maxLoss === null || e.unlimitedLoss || e.netPremium === null) return null;
-  return Math.max(e.netPremium + (e.costs?.total ?? 0), -e.maxLoss);
+  return (e.costs?.total ?? 0) + Math.max(e.netPremium, -e.maxLoss);
 }
 
-const outside = (v: number | null | undefined, b: Bound | undefined) =>
-  b !== undefined && (v === null || v === undefined || (b.min != null && v < b.min) || (b.max != null && v > b.max));
+type GreekKey = "delta" | "gamma" | "theta" | "vega";
+/** True when every option leg carries this Greek (futures carry fixed Greeks). */
+const greekKnown = (e: Evaluation, k: GreekKey) => e.netGreeks !== null && e.legs.every((l) => l.right === "FUT" || (l[k] !== null && Number.isFinite(l[k])));
+/** True when every option leg has a two-sided quote (a spread). */
+const spreadsKnown = (e: Evaluation) => e.legs.every((l) => l.right === "FUT" || l.spreadPct !== null);
+
+const outside = (v: number | null | undefined, b: Bound | undefined, known = true) =>
+  b !== undefined && (!known || v === null || v === undefined || (b.min != null && v < b.min) || (b.max != null && v > b.max));
 
 /** True when the evaluation breaks one of the Greek, liquidity or capital constraints. */
 export function breaksConstraints(e: Evaluation, c: OptimizeConstraints): boolean {
   const g = e.netGreeks;
-  if (outside(g?.delta, c.netDelta) || outside(g?.gamma, c.netGamma) || outside(g?.theta, c.netTheta) || outside(g?.vega, c.netVega)) return true;
-  if (c.maxSpreadPct != null && (e.worstSpreadPct === null || e.worstSpreadPct > c.maxSpreadPct)) return true;
+  if (
+    outside(g?.delta, c.netDelta, greekKnown(e, "delta")) || outside(g?.gamma, c.netGamma, greekKnown(e, "gamma")) ||
+    outside(g?.theta, c.netTheta, greekKnown(e, "theta")) || outside(g?.vega, c.netVega, greekKnown(e, "vega"))
+  ) return true;
+  if (c.maxSpreadPct != null && (!spreadsKnown(e) || e.worstSpreadPct === null || e.worstSpreadPct > c.maxSpreadPct)) return true;
   if (c.minOi != null && (e.minOi === null || e.minOi < c.minOi)) return true;
   const cap = capitalPerLot(e);
   if (c.maxCapitalPerLot != null && (cap === null || cap > c.maxCapitalPerLot)) return true;
@@ -68,8 +79,10 @@ export function breaksConstraints(e: Evaluation, c: OptimizeConstraints): boolea
   return false;
 }
 
-function objectiveValue(e: Evaluation, o: Objective, target: number | null): number | null {
+export function objectiveValue(e: Evaluation, o: Objective, target: number | null): number | null {
   const g = e.netGreeks;
+  const need: GreekKey | null = o === "targetDelta" ? "delta" : o === "targetVega" || o === "lowestVegaExposure" ? "vega" : o === "targetTheta" ? "theta" : null;
+  if (need !== null && !greekKnown(e, need)) return null; // unknown exposure is not zero exposure
   switch (o) {
     case "lowestCapital": { const c = capitalPerLot(e); return c === null ? null : -c; }
     case "targetDelta": return g && target !== null ? -Math.abs(g.delta - target) : null;

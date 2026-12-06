@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { applyFill, cashDelta, parseInstrument, settlementValue, tryFill } from "../lib/intelligence/paper/engine.ts";
 import { accountSummary, cancelOrder, placeOrder, resetAccount } from "../lib/intelligence/paper/store.ts";
 import { runMonitoring, MonitorError } from "../lib/intelligence/monitoring/store.ts";
-import { optimizeStrategy, variant } from "../lib/intelligence/strategy/optimize.ts";
+import { breaksConstraints, capitalPerLot, objectiveValue, optimizeStrategy, variant } from "../lib/intelligence/strategy/optimize.ts";
+import type { Evaluation } from "../lib/intelligence/strategy/evaluate.ts";
 import { getStrategy } from "../lib/intelligence/strategy/registry.ts";
 import { provenance } from "../lib/intelligence/core/freshness.ts";
 import { bsPrice } from "../lib/options/bs.ts";
@@ -119,13 +120,34 @@ test("optimiser: Greek, liquidity and capital constraints; Greek-target and capi
     const e = c.evaluation;
     assert.ok(e.netGreeks!.delta >= 10 && e.netGreeks!.delta <= 40);
     assert.ok(e.worstSpreadPct! <= 5 && e.minOi! >= 1000);
-    assert.ok(Math.max(e.netPremium! + (e.costs?.total ?? 0), -e.maxLoss!) <= 20_000);
+    assert.ok((e.costs?.total ?? 0) + Math.max(e.netPremium!, -e.maxLoss!) <= 20_000);
   }
   assert.equal(optimizeStrategy(getStrategy("bull-call-spread")!, chains, null, ctx, lim, { ...opts, constraints: { minOi: 1e9 } }).best.length, 0);
   // Least capital: sorted by capital ascending.
   const lc = optimizeStrategy(getStrategy("bull-put-spread")!, chains, null, ctx, lim, { ...opts, objective: "lowestCapital" });
-  const caps = lc.best.map((c) => Math.max(c.evaluation.netPremium! + (c.evaluation.costs?.total ?? 0), -c.evaluation.maxLoss!));
+  const caps = lc.best.map((c) => (c.evaluation.costs?.total ?? 0) + Math.max(c.evaluation.netPremium!, -c.evaluation.maxLoss!));
   for (let i = 1; i < caps.length; i++) assert.ok(caps[i - 1] <= caps[i] + 1e-9);
+});
+
+test("optimiser review fixes: costs in the capital floor; unknown spreads and Greeks never pass a limit", () => {
+  type L = Evaluation["legs"][number];
+  const leg = (o: Partial<L>): L => ({ side: "SELL", right: "PE", strike: 24000, expiry: "2026-12-16", ratio: 1, premium: 100, iv: 0.15, spreadPct: 1, oi: 5000, delta: -0.4, gamma: 0.001, theta: -5, vega: 10, ...o });
+  const ev = (legs: L[], o: Partial<Evaluation> = {}) => ({ legs, netPremium: -250, maxLoss: -750, unlimitedLoss: false, costs: { total: 100 }, netGreeks: { delta: 0, gamma: 0, theta: 0, vega: 0 }, worstSpreadPct: 1, minOi: 5000, ...o }) as unknown as Evaluation;
+  // A credit spread: ₹750 gross maximum loss, ₹250 credit, ₹100 costs → capital ₹850, so a ₹800 limit rejects it.
+  const credit = ev([leg({}), leg({ side: "BUY", strike: 23750 })]);
+  assert.equal(capitalPerLot(credit), 850);
+  assert.equal(breaksConstraints(credit, { maxCapitalPerLot: 800 }), true);
+  assert.equal(breaksConstraints(credit, { maxCapitalPerLot: 900 }), false);
+  // One leg with a 1% spread and one with no two-sided quote: the 2% limit cannot be confirmed.
+  const partialQuote = ev([leg({}), leg({ side: "BUY", strike: 23750, spreadPct: null })]);
+  assert.equal(breaksConstraints(partialQuote, { maxSpreadPct: 2 }), true);
+  // Unknown vega on a leg is not zero vega: a zero-vega bound and the vega objectives reject it.
+  const partialGreeks = ev([leg({}), leg({ side: "BUY", strike: 23750, vega: null })]);
+  assert.equal(breaksConstraints(partialGreeks, { netVega: { min: -1, max: 1 } }), true);
+  assert.equal(breaksConstraints(partialGreeks, { netDelta: { min: -1, max: 1 } }), false); // delta is known
+  assert.equal(objectiveValue(partialGreeks, "lowestVegaExposure", null), null);
+  assert.equal(objectiveValue(partialGreeks, "targetVega", 0), null);
+  assert.equal(objectiveValue(partialGreeks, "targetDelta", 0), -0);
 });
 
 // ---------------- Paper trading on Postgres ----------------

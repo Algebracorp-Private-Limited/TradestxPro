@@ -98,6 +98,9 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Targets outside the reward range drove the reward objective** (fifth review). A target price beyond the reward range was still a maximum-reward candidate, so a spread that loses throughout the range was reported `OPTIMAL` with ratio 9. Targets remain constraints, but only prices within the range are reward candidates (that example now returns `NOT SOLVED`).
 - **A time-limited first stage reported as optimal** (fifth review). For the two-stage objectives, a first stage stopped by the time limit was hidden when the second stage solved. The result is now `FEASIBLE (time limit reached; may not be optimal)` unless both stages are proven optimal.
 - **Portfolio drawdowns ignored residual cash** (fifth review). With weights summing to less than one, the path value left out the remaining cash, so drawdowns used a smaller base than the P&L (10% instead of 5% for weight 0.5 and a −10% return). The remainder is now held as cash (or borrowing, if negative) at zero return.
+- **Costs left out of the capital floor (TypeScript optimiser)** (sixth review). Capital per lot was the larger of (debit + costs) and the maximum loss, but the maximum loss is before costs. A credit spread with ₹750 maximum loss, ₹250 credit and ₹100 costs showed ₹750 instead of ₹850 and passed an ₹800 limit. Capital is now costs plus the larger of the debit and the maximum loss.
+- **Missing quotes passed the spread limit (TypeScript optimiser)** (sixth review). The worst spread was taken over the legs that had one, so a leg without bid/ask did not count. A spread limit now needs a two-sided quote on every option leg.
+- **Unknown Greeks treated as zero (TypeScript optimiser)** (sixth review). With partial broker Greeks, a missing vega counted as zero in the net Greeks, so it could pass a zero-vega bound or win a vega objective. A Greek bound or Greek objective now needs that Greek on every option leg.
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -150,7 +153,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 598 passed (after five rounds of review fixes).
+- `uv run pytest`: 598 passed (after six rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.
