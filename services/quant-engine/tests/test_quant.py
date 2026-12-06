@@ -630,3 +630,13 @@ def test_excluded_contract_does_not_set_the_horizon() -> None:
     assert res["eligible"] == 1
     assert [e["id"] for e in res["excluded"]] == ["C101-1d"]
     assert res["evaluation"]["days"] == 7
+
+
+def test_es_weights_ties_at_var() -> None:
+    """Review finding: with an atom at VaR, averaging every loss ≥ VaR took a tail larger than 5% and understated ES."""
+    h = [[0.0]] * 96 + [[-0.10]] * 4
+    out = portfolio(SimSpec("bootstrap", paths=10_000, steps=1, history=h, seed=12345), [1.0], value=100.0)
+    risk = out["risk"]["0.95"]
+    p_loss = out["probabilityOfLoss"]  # share of paths that drew −10%
+    assert risk["var"] == pytest.approx(0.0)
+    assert risk["es"] == pytest.approx(10.0 * p_loss / 0.05, rel=1e-9)  # ≈ 7.8, not ≈ 0.4

@@ -135,7 +135,9 @@ def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float | None]:
     a = 1 - conf
     var = float(np.quantile(loss, conf))
     tail = loss[loss >= var]
-    es = float(tail.mean()) if len(tail) else var
+    # ES over exactly the worst α of the mass: VaR + E[(L − VaR)⁺]/α. With ties at VaR (bootstrap histories, option
+    # payoffs), averaging every L ≥ VaR would take a larger tail and understate ES.
+    es = var + float(np.maximum(loss - var, 0.0).mean()) / a
     # Density at the quantile by a Gaussian kernel (Silverman bandwidth) for the order-statistic SE.
     sd = float(loss.std(ddof=1))
     iqr = float(np.subtract(*np.quantile(loss, [0.75, 0.25])))

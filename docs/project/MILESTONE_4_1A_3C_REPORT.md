@@ -109,6 +109,7 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Drawdown capped at 100% for leveraged portfolios** (ninth review). Path values were clipped at a tiny positive number, so weights `[3]` and a −50% return showed a 100% drawdown while the P&L was −150. Equity is now measured as it is; the running peak starts at `value` > 0, so the ratio stays defined, and the drawdown here is 150%.
 - **An excluded contract set the evaluation date** (tenth review). The horizon was the nearest expiry among all contracts, so an unquoted 1-day contract set a 1-day horizon and then excluded a quoted 7-day call for lacking IV. The horizon is now the nearest expiry among the usable contracts, and the IV requirement is applied after it.
 - **ES standard error understated** (tenth review). It was the standard error of the tail mean, ignoring the error of estimating VaR from the same paths. Over 1,000 samples of 2,000 normal losses at 95%, the observed spread of ES was 0.055 against a reported 0.037. It now uses the ES influence function, sd((L − VaR)⁺) / (α√n), which reports 0.055.
+- **ES understated when losses tie at VaR** (eleventh review). Averaging every simulated loss at or above VaR takes more than the worst α of the mass when many paths share the VaR value (bootstrap histories, option payoffs). A history of 96 flat rows and four −10% rows gave a 95% ES of ₹0.39 instead of about ₹7.8. Simulation ES is now VaR + E[(L − VaR)⁺]/α, which counts the boundary with its fractional weight. **Open follow-up:** the historical ES in `derivatives.risk.var_es` (earlier milestones, also used for the portfolio optimiser's reported ES) averages returns at or below the quantile in the same way. It is not changed here because it is covered by the existing cross-engine validation; it is recorded for a later fix.
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -161,7 +162,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 606 passed (after ten rounds of review fixes).
+- `uv run pytest`: 607 passed (after eleven rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.
