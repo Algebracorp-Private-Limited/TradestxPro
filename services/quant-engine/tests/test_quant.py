@@ -692,3 +692,23 @@ def test_unknown_vol_is_not_zero_vol_greeks() -> None:
     # touches is unknown, not zero.
     r = sopt(Spec(100, 1, [bad], "maxScenario", scenarios=[Scenario(20.0, days_forward=7)], max_lots=1))
     assert r["legs"] and r["netGreeks"]["vega"] is None and r["netGreeks"]["delta"] is None
+
+
+def test_failed_second_stage_is_not_reported_optimal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review finding: a second stage that found nothing fell back to the stage-1 result and still read OPTIMAL."""
+    real = sopt_mod._Model.solve
+    calls = {"n": 0}
+
+    def solve(self: object, *a: object, **k: object) -> object:
+        r = real(self, *a, **k)  # type: ignore[arg-type]
+        calls["n"] += 1
+        if calls["n"] == 2:  # the second stage stops at its time limit with no incumbent
+            r.status, r.x = 1, None
+        return r
+
+    spec = Spec(24000, 75, _chain(), "targetDelta", target=0.0, max_lots=2, max_legs=3)
+    assert sopt(spec)["status"] == "OPTIMAL"
+    monkeypatch.setattr(sopt_mod._Model, "solve", solve)
+    res = sopt(Spec(24000, 75, _chain(), "targetDelta", target=0.0, max_lots=2, max_legs=3))
+    assert res["status"].startswith("FEASIBLE") and res["legs"]
+    assert any("did not finish" in n_ for n_ in res["notes"])

@@ -361,7 +361,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
     def budget() -> float:
         return spec.time_limit_s - (time.monotonic() - t0)
 
-    stage1_proven = True  # a two-stage objective is optimal only if both stages are proven
+    stage1_proven = True  # a two-stage objective is optimal only if both stages are proven (cleared by either)
     if spec.objective == "minMaxLoss":
         c_obj[L] = 1.0
         res = m.solve(c_obj, budget())
@@ -416,8 +416,13 @@ def optimize(spec: Spec) -> dict[str, Any]:
             c_obj[L] = 1.0
             res = m.solve(c_obj, budget(), first + lim)
             if res.x is None:
+                # The second stage found nothing within the budget: keep the first stage's allocation (it meets every
+                # constraint) but the maximum loss was not minimised, so the result is not optimal.
                 res = r1st
-            notes.append("Solved in two stages: the objective first, then the smallest maximum loss that keeps it.")
+                stage1_proven = False
+                notes.append("Solved the objective only: the second stage (smallest maximum loss that keeps it) did not finish, so the maximum loss is not minimised.")
+            else:
+                notes.append("Solved in two stages: the objective first, then the smallest maximum loss that keeps it.")
         else:
             res = r1st
 
