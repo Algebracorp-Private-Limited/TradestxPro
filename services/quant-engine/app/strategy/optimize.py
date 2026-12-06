@@ -239,7 +239,10 @@ def optimize(spec: Spec) -> dict[str, Any]:
     unit_g = []
     for i, c in enumerate(contracts):
         if c.right == "FUT":
-            unit_g.append({"delta": 1.0, "gamma": 0.0, "theta": 0.0, "vega": 0.0})
+            # The same spot-based carry model as the valuation (V = S·e^{bT}, b = r − q), so Greek bounds and hedges
+            # agree with scenario repricing: Δ = e^{bT}, θ = −dV/dT per calendar day, no gamma or vega.
+            carry = math.exp((spec.r - spec.q) * t_now[i])
+            unit_g.append({"delta": carry, "gamma": 0.0, "theta": -(spec.r - spec.q) * spec.spot * carry / 365.0, "vega": 0.0})
         else:
             sig = sigmas[c.id]
             if sig is None and c.days > 0:

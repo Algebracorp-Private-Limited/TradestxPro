@@ -712,3 +712,16 @@ def test_failed_second_stage_is_not_reported_optimal(monkeypatch: pytest.MonkeyP
     res = sopt(Spec(24000, 75, _chain(), "targetDelta", target=0.0, max_lots=2, max_legs=3))
     assert res["status"].startswith("FEASIBLE") and res["legs"]
     assert any("did not finish" in n_ for n_ in res["notes"])
+
+
+def test_futures_greeks_follow_the_carry_model() -> None:
+    """Review finding: a future was given delta 1 and theta 0 although it is valued as S·e^{(r−q)T} off the spot."""
+    fut = Contract("FUT", "FUT", 0.0, 365, 106.0, 107.0, None, 1e6, margin_per_lot=20.0)
+    spec = Spec(100, 1, [fut], "maxScenario", scenarios=[Scenario(10.0)], r=0.065, q=0.0, max_lots=1)
+    r = sopt(spec)
+    carry = math.exp(0.065)
+    assert r["netGreeks"]["delta"] == pytest.approx(carry)  # ≈ 1.06716, not 1
+    assert r["netGreeks"]["theta"] == pytest.approx(-0.065 * 100 * carry / 365)
+    # A delta cap of 1.01 is no longer met by one long future.
+    capped = sopt(Spec(100, 1, [fut], "maxScenario", scenarios=[Scenario(10.0)], r=0.065, q=0.0, max_lots=1, greek_bounds={"delta": (None, 1.01)}))
+    assert not capped.get("legs")
