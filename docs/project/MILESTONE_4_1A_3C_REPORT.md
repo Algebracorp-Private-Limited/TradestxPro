@@ -92,6 +92,8 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Forward scenarios kept dividend ex-dates fixed** (second review). Moving the valuation date shortened the maturity but not the time to each ex-date, so dividends still ahead were dropped too early (a 12-day call with a ₹5 dividend in 10 days showed +₹1.02 after five days instead of −₹0.10). Ex-dates now move with the valuation date, and dividends already past drop out.
 - **Unbounded asset count in simulations** (third review). The path-cell limit allowed 50,000 assets with 100 paths and 1 step, and the correlation set-up would then allocate about 20 GB. Simulations now take at most 100 assets, checked (with the weights or the single underlying) before anything is allocated, and the schema bounds `sigma`, `mu`, `corr` and `history`.
 - **Breakevens beyond the last strike** (third review). A long 130 call bought at 5 reported no breakeven; its breakeven is 135. For single-expiry positions, the known slope beyond the last knot now places such breakevens.
+- **ES standard error returned as NaN** (fourth review). With too few tail observations (for example 100 paths at 99%), the ES standard error was NaN. The API already wrote it as `null`, but the function now returns `None` itself, and the VaR standard error does the same when the density estimate is zero.
+- **Duplicate asset names** (fourth review). Names `["A", "A"]` passed the length check, and the result maps kept only the last entry while the totals described both assets. Portfolio optimisation and covariance now reject duplicate names (HTTP 400).
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -144,7 +146,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 592 passed (after three rounds of review fixes).
+- `uv run pytest`: 594 passed (after four rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

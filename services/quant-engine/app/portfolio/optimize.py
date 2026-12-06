@@ -69,6 +69,8 @@ def ledoit_wolf(x: np.ndarray) -> tuple[np.ndarray, float]:
 
 def covariance(returns: list[list[float | None]], method: Literal["sample", "ledoitWolf"] = "ledoitWolf", periods: float = 252.0, names: list[str] | None = None) -> dict[str, Any]:
     x = _clean(returns)
+    if names is not None and (len(names) != x.shape[1] or len(set(names)) != len(names)):
+        raise ValueError("names must be unique, with one entry per asset")
     if method == "sample":
         cov, delta = np.cov(x, rowvar=False, ddof=1), None
     else:
@@ -136,6 +138,8 @@ def optimize(spec: PortfolioSpec) -> dict[str, Any]:
     names = spec.names or [f"asset{i + 1}" for i in range(n)]
     if len(names) != n:
         raise ValueError("names must have one entry per asset")
+    if len(set(names)) != n:
+        raise ValueError("names must be unique")
     cov_p = np.cov(x, rowvar=False, ddof=1) if spec.cov_method == "sample" else ledoit_wolf(x)[0]
     cov = cov_p * spec.periods
     sd = np.sqrt(np.diag(cov))

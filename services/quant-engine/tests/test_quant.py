@@ -451,3 +451,27 @@ def test_breakeven_beyond_the_last_strike() -> None:
     r = sopt(Spec(100, 1, [Contract("C130", "CE", 130.0, 7, 4.0, 5.0, 0.5, 1e6)], "maxScenario", max_lots=1, scenarios=[Scenario(50.0)]))
     assert r["legs"][0]["side"] == "BUY"
     assert r["breakevens"] == [pytest.approx(135.0)]
+
+
+def test_unavailable_es_std_error_is_json_null(client: TestClient) -> None:
+    # 100 paths at 99% leave a single tail observation: no ES standard error can be estimated.
+    r = client.post("/v1/simulation/portfolio", json={"weights": [1.0], "sigma": [0.2], "paths": 100, "seed": 1}, headers=AUTH)
+    assert r.status_code == 200, r.text
+    risk = r.json()["result"]["risk"]["0.99"]
+    assert risk["esStdError"] is None
+    assert math.isfinite(risk["es"])
+    from app.simulation.montecarlo import _var_es_se
+
+    direct = _var_es_se(np.random.default_rng(1).normal(size=100), 0.99)
+    assert direct["esStdError"] is None  # None at the source, not NaN
+
+
+def test_duplicate_asset_names_rejected(client: TestClient) -> None:
+    rng = np.random.default_rng(3)
+    x = rng.normal(0, 0.01, size=(120, 2)).tolist()
+    with pytest.raises(ValueError, match="unique"):
+        popt(PortfolioSpec(returns=x, names=["A", "A"]))
+    with pytest.raises(ValueError, match="unique"):
+        covariance(x, names=["A", "A"])
+    assert client.post("/v1/portfolio/optimize", json={"returns": x, "names": ["A", "A"]}, headers=AUTH).status_code == 400
+    assert client.post("/v1/portfolio/covariance", json={"returns": x, "names": ["A", "A"]}, headers=AUTH).status_code == 400

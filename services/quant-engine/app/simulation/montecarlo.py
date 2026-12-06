@@ -129,7 +129,8 @@ def simulate_log_returns(spec: SimSpec) -> np.ndarray:
     return out
 
 
-def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float]:
+def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float | None]:
+    """VaR/ES with standard errors; a standard error that cannot be estimated is None (JSON null)."""
     n = len(loss)
     a = 1 - conf
     var = float(np.quantile(loss, conf))
@@ -139,12 +140,13 @@ def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float]:
     sd = float(loss.std(ddof=1))
     iqr = float(np.subtract(*np.quantile(loss, [0.75, 0.25])))
     bw = 0.9 * min(sd, iqr / 1.34 if iqr > 0 else sd) * n ** (-0.2)
+    var_se: float | None
     if bw > 0:
         f = float(np.mean(np.exp(-0.5 * ((loss - var) / bw) ** 2)) / (bw * math.sqrt(2 * math.pi)))
-        var_se = math.sqrt(a * (1 - a) / n) / f if f > 0 else float("nan")
+        var_se = math.sqrt(a * (1 - a) / n) / f if f > 0 else None
     else:
         var_se = 0.0
-    es_se = float(tail.std(ddof=1) / math.sqrt(len(tail))) if len(tail) > 1 else float("nan")
+    es_se = float(tail.std(ddof=1) / math.sqrt(len(tail))) if len(tail) > 1 else None
     return {"var": var, "varStdError": var_se, "es": es, "esStdError": es_se}
 
 
