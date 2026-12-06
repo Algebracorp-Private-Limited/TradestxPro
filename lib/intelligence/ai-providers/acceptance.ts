@@ -109,8 +109,10 @@ export function verdict(s: AcceptanceSummary): { pass: boolean; failures: string
     const accepted = gs.reduce((a, g) => a + g.accepted, 0);
     if (attempts < THRESHOLDS.minAttempts) failures.push(`${pk}: only ${attempts} paid attempts; at least ${THRESHOLDS.minAttempts} needed`);
     if (attempts && accepted / attempts < THRESHOLDS.minAcceptanceRate) failures.push(`${pk}: acceptance ${((accepted / attempts) * 100).toFixed(1)}% < ${THRESHOLDS.minAcceptanceRate * 100}%`);
+    // Served requests: answers accepted from a provider, answers from the cache (validated when first stored) and
+    // the deterministic fallback text.
     const fb = s.fallback[pk]?.count ?? 0;
-    const served = accepted + fb;
+    const served = accepted + (s.cache[pk] ?? 0) + fb;
     if (served && fb / served > THRESHOLDS.maxFallbackShare) failures.push(`${pk}: fallback served ${fb} of ${served} requests`);
     for (const g of gs) if (g.latencyMs.p95 !== null && g.latencyMs.p95 > THRESHOLDS.maxP95LatencyMs) failures.push(`${pk} ${g.provider}/${g.model}: p95 latency ${g.latencyMs.p95} ms`);
   }

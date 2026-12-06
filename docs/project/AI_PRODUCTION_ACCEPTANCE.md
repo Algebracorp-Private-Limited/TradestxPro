@@ -40,7 +40,7 @@ Schema validation and grounding validation are therefore reported separately.
 `THRESHOLDS` sets the bar for a pass:
 - at least 20 paid attempts;
 - acceptance at least 90%;
-- fallback no more than 10% of served requests;
+- fallback no more than 10% of served requests (accepted provider answers, cache hits and fallbacks);
 - p95 latency no more than 30 s per group.
 
 These are proposed values for the owner to confirm.
