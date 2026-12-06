@@ -410,3 +410,25 @@ def test_simulation_strategy_route_aligns_the_horizon(client: TestClient) -> Non
     hist = [[v] for v in np.random.default_rng(1).normal(0, 0.01, 200).tolist()]
     ok = client.post("/v1/simulation/strategy", json={"method": "bootstrap", "history": hist, "spot": 100, "paths": 1000, "horizonDays": 7, "legs": leg}, headers=AUTH)
     assert ok.status_code == 200 and ok.json()["result"]["steps"] == 5  # derived: 7 calendar days ≈ 5 trading periods
+
+
+def test_reward_risk_considers_the_ends_of_the_reward_range() -> None:
+    """Review finding: with every strike outside the reward range, maxRewardRisk found no candidate price."""
+    calls = [Contract("C130", "CE", 130.0, 7, 1.0, 1.1, 0.2, 1e6), Contract("C140", "CE", 140.0, 7, 0.1, 0.2, 0.2, 1e6)]
+    r = sopt(Spec(100, 1, calls, "maxRewardRisk", max_lots=1))
+    assert r["status"] == "OPTIMAL"
+    assert r["maxProfit"] == pytest.approx(0.8) and r["maxLoss"] == pytest.approx(9.2)  # the bear call spread
+
+
+def test_scenarios_move_dividend_dates_forward() -> None:
+    """Review finding: days forward shortened the maturity but left ex-dates where they were."""
+    p = Position("CE", "X", 100.0, 1, 1, strike=100.0, days=12, sigma=0.2, r=0.065, dividends=(Dividend(10, 5.0),))
+    res = scenarios([p], [0.0], [0.0], [5.0])
+    # Five days on, the dividend is 5 days away and still before the 7-day expiry.
+    moved = Position("CE", "X", 100.0, 1, 1, strike=100.0, days=7, sigma=0.2, r=0.065, dividends=(Dividend(5, 5.0),))
+    assert res["scenarios"][0]["pnl"] == pytest.approx(moved.value_per_unit() - p.value_per_unit(), abs=1e-12)
+    assert res["scenarios"][0]["pnl"] == pytest.approx(-0.105, abs=0.01)
+    # Past the ex-date the dividend drops out (the scenario spot is then ex-dividend).
+    past = scenarios([p], [0.0], [0.0], [11.0])["scenarios"][0]["pnl"]
+    plain = Position("CE", "X", 100.0, 1, 1, strike=100.0, days=1, sigma=0.2, r=0.065)
+    assert past == pytest.approx(plain.value_per_unit() - p.value_per_unit(), abs=1e-12)

@@ -198,10 +198,12 @@ def optimize(spec: Spec) -> dict[str, Any]:
     # Price grid: S = 0, every strike, the requested target prices, and a geometric grid around the spot.
     strikes = sorted({c.strike for c in contracts if c.right != "FUT"})
     geo = spec.spot * np.exp(np.linspace(math.log(0.25), math.log(4.0), 121))
-    grid = np.unique(np.concatenate([[0.0], strikes, [p for p, _ in spec.targets], geo, [spec.spot]]))
+    # The reward range's ends are knots too: a payoff's maximum over a restricted range can sit at either end.
+    rr_ends = [spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)]
+    grid = np.unique(np.concatenate([[0.0], strikes, [p for p, _ in spec.targets], geo, [spec.spot], rr_ends]))
     single_expiry = all(c.days == horizon_days or c.right == "FUT" for c in contracts)
     if single_expiry:
-        grid = np.unique(np.concatenate([[0.0], strikes, [p for p, _ in spec.targets], [spec.spot]]))
+        grid = np.unique(np.concatenate([[0.0], strikes, [p for p, _ in spec.targets], [spec.spot], rr_ends]))
 
     rem = [(c.days - horizon_days) / 365.0 for c in contracts]
     vals = np.array([[_value(c, float(s), rem[i], spec.r, spec.q, c.iv or 0.0) for s in grid] for i, c in enumerate(contracts)])  # n × G, per unit
@@ -515,8 +517,9 @@ def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, l
     """max over x of maxProfit(x) / maxLoss(x): for each candidate price S_j (where a defined maximum profit
     occurs: a strike or a target), Dinkelbach iterations λ ← PnL_j/L solve max PnL_j − λ·L exactly."""
     lo_, hi_ = spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)
-    # A defined maximum profit sits at a knot of the payoff: a strike, S = 0 (long puts) or a target price.
-    cand = sorted({float(s) for s in (0.0, *strikes) if lo_ <= s <= hi_} | {p for p, _ in spec.targets})
+    # A defined maximum profit sits at a knot of the payoff: a strike, S = 0 (long puts), a target price, or an end
+    # of the reward range (the payoff is linear between knots, so its maximum over the range is at one of these).
+    cand = sorted({float(s) for s in (0.0, *strikes) if lo_ <= s <= hi_} | {p for p, _ in spec.targets} | {lo_, hi_})
     best: tuple[float, Any] | None = None
     spec.__dict__["_ratio_complete"] = True
     minloss = np.zeros(m.nv)

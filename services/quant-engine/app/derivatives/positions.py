@@ -62,19 +62,22 @@ class Position:
     def units(self) -> float:
         return self.lots * self.lot_size
 
-    def option_input(self, spot: float | None = None, sigma: float | None = None, days: float | None = None, r: float | None = None) -> OptionInput:
+    def option_input(self, spot: float | None = None, sigma: float | None = None, days: float | None = None, r: float | None = None, elapsed: float = 0.0) -> OptionInput:
+        """`elapsed`: calendar days the valuation date has moved forward (scenarios). Ex-dates move closer by the
+        same amount, and dividends whose ex-date has passed drop out (the scenario spot is then ex-dividend)."""
         s = self.spot if spot is None else spot
         d = self.days if days is None else days
         rr = self.r if r is None else r
         if self.dividends and self.model == "bsm":
-            s, _ = escrowed_spot(s, list(self.dividends), d, rr)
+            ahead = [Dividend(x.days - elapsed, x.amount) for x in self.dividends if x.days - elapsed >= 0]
+            s, _ = escrowed_spot(s, ahead, d, rr)
         right: Right = "CE" if self.kind == "CE" else "PE"
         return OptionInput(self.model, s, self.strike, max(d, 0.0) / 365.0, rr, self.sigma if sigma is None else max(sigma, 0.0), right, self.q)
 
-    def value_per_unit(self, spot: float | None = None, sigma: float | None = None, days: float | None = None, r: float | None = None) -> float:
+    def value_per_unit(self, spot: float | None = None, sigma: float | None = None, days: float | None = None, r: float | None = None, elapsed: float = 0.0) -> float:
         if self.kind == "FUT":
             return self.spot if spot is None else spot
-        return price(self.option_input(spot, sigma, days, r))
+        return price(self.option_input(spot, sigma, days, r, elapsed))
 
     def unit_greeks(self) -> dict[str, float]:
         if self.kind == "FUT":
@@ -181,7 +184,7 @@ def scenarios(
                             val += s1 * p.units()
                             approx += p.units() * (p.spot + (s1 - p.spot))
                             continue
-                        val += p.value_per_unit(spot=s1, sigma=p.sigma + dv, days=p.days - dd, r=p.r + dr) * p.units()
+                        val += p.value_per_unit(spot=s1, sigma=p.sigma + dv, days=p.days - dd, r=p.r + dr, elapsed=dd) * p.units()
                         dS = s1 - p.spot
                         approx += p.units() * (p.value_per_unit() + gu["delta"] * dS + 0.5 * gu["gamma"] * dS * dS + gu["vega"] * dv * 100 + gu["theta"] * min(dd, p.days) + gu["rho"] * dr * 100)
                     out.append({"spotShockPct": ds, "volShock": dv, "daysForward": dd, "rateShock": dr, "pnl": val - base, "taylorPnl": approx - base})

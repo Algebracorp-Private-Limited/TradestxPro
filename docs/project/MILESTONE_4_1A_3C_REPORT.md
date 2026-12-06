@@ -88,8 +88,10 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Strategy simulation duration.** The path ran for `steps × dt` years while options aged by `horizonDays`; with the defaults, a 7-day horizon got about a month of price variation. For GBM, `dt` is now derived as horizonDays/365/steps (an explicit inconsistent `dt` is a 400). For bootstrap methods, `steps` defaults to the trading periods in the horizon (calendar days × 252/365), and any other value is refused.
 - **Expired legs settled at the horizon price.** A leg expiring before the horizon now settles at intrinsic value on the simulated step nearest its own expiry, carried forward without interest. Example: with 10% deterministic growth, a one-day ATM call is now worth 0.0274 rather than about 10.5 at a one-year horizon.
 - **Minimum-ES memory.** The Rockafellar-Uryasev LP built a dense T × T block. At the 20,000-row limit, peak memory was 9.3 GB and the solve took 7.3 s; with sparse matrices it is 148 MB and 1.4 s (measured).
+- **Reward-to-risk ignored the ends of the reward range** (second review). With every strike outside the range and no targets, there was no candidate price and the result was `NOT SOLVED`, although a bounded-risk spread existed. The range ends are now grid points and candidates (the payoff is linear between knots, so a range maximum sits at a knot or an end).
+- **Forward scenarios kept dividend ex-dates fixed** (second review). Moving the valuation date shortened the maturity but not the time to each ex-date, so dividends still ahead were dropped too early (a 12-day call with a ₹5 dividend in 10 days showed +₹1.02 after five days instead of −₹0.10). Ex-dates now move with the valuation date, and dividends already past drop out.
 
-**Tests.** `tests/test_quant.py`: 57 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
+**Tests.** `tests/test_quant.py`: 59 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
 ## 5. Edge cases (brief 3.14)
 
@@ -140,7 +142,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 588 passed (after the review fixes).
+- `uv run pytest`: 590 passed (after both rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.
