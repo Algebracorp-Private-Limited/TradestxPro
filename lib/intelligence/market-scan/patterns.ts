@@ -11,10 +11,13 @@ export type PatternEvidence =
 
 type Detection = { pattern: string; direction: string; status: string; detectedAt: number; confirmationLevel: unknown; invalidationLevel: unknown; target: unknown };
 
-export async function patternEvidence(router: CalcRouter, bars: Bar[], lookbackBars = 20): Promise<PatternEvidence> {
+/** `instrument` (e.g. "NSE:TCS") lets the result be cached for that instrument and bar set (daily EOD data,
+ *  public): a rerun of the scan on unchanged bars reuses it instead of calling the engine again. */
+export async function patternEvidence(router: CalcRouter, bars: Bar[], lookbackBars = 20, instrument?: string): Promise<PatternEvidence> {
   if (bars.length < 60) return { available: false, reason: "fewer than 60 daily bars" };
   const data = { time: bars.map((b) => b.t), open: bars.map((b) => b.o), high: bars.map((b) => b.h), low: bars.map((b) => b.l), close: bars.map((b) => b.c), volume: bars.map((b) => b.v) };
-  const r = await router.engineOnly("patterns.chart", (c) => c.chartPatterns({ data }));
+  const cacheAs = instrument ? { instrument, dataVersion: `${bars[bars.length - 1].t}:${bars.length}:${bars[bars.length - 1].c}`, timeframe: "1D", source: "eod", scope: "public" as const, freshness: "eod" as const } : undefined;
+  const r = await router.engineOnly("patterns.chart", (c) => c.chartPatterns({ data }), {}, cacheAs);
   if (!r.available) return r;
   const n = bars.length;
   const recent = (r.value.result.detections as Detection[])

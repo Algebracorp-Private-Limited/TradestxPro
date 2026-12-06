@@ -102,7 +102,7 @@ Second-order Greeks, GARCH, VaR and the surface were validated against QuantLib 
 
 ## 6. Primary-mode approvals (4.1A.2.8)
 
-Primary mode is global per deployment (`QUANT_ENGINE_MODE`), and the router only routes the calculations below. Approval is recorded here per calculation; **none is approved.** Interactive chart rendering and incremental browser-side indicators stay in TypeScript regardless.
+`QUANT_ENGINE_MODE=primary` sets the deployment's ceiling. Since Package 5 (4.1A.4A), a calculation actually goes to Python only if it is listed in `QUANT_PRIMARY_OPS` (e.g. `options.price` or `indicator.*`); anything else stays in TypeScript and the result says why. A calculation whose validation is withdrawn goes in `QUANT_BLOCKED_OPS`. Approval is recorded here per calculation, and the approved list is copied into `QUANT_PRIMARY_OPS`. **None is approved.** Interactive chart rendering and incremental browser-side indicators stay in TypeScript regardless.
 
 | Calculation | Router op | Numerical validation | Shadow observations | Discrepancies | Reliability / latency / cost | Fallback tested | Owner approval |
 |---|---|---|---|---|---|---|---|

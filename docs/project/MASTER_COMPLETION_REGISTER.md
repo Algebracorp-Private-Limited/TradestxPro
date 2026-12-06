@@ -11,10 +11,10 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Final status | Requirements |
 |---|---|
 | NOT_STARTED | 2 |
-| IN_PROGRESS | 128 |
+| IN_PROGRESS | 132 |
 | COMPLETED | 1 |
 | BLOCKED | 18 |
-| **Total** | **149** |
+| **Total** | **153** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -28,6 +28,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1A.2 | 2 |
 | 4.1A.3B | 2 |
 | 4.1A.3C | 4 |
+| 4.1A.4A | 4 |
 | 4.1B | 49 |
 | 4.1C | 18 |
 | 4.1D | 4 |
@@ -45,7 +46,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 18 |
-| P1 | 59 |
+| P1 | 63 |
 | P2 | 72 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -487,6 +488,30 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | MC-001 | Seeded Monte Carlo: GBM (correlated), bootstrap, block bootstrap; volatility, rate and gap scenarios; portfolio loss and option-strategy P&L distributions; VaR, ES and drawdown with sampling error; every result labelled simulated | TESTED | IN_PROGRESS | P1 | 4.1A.3C | Not deployed (Package 1 hosting decision pending) | VALIDATED | — | As specified in the Phase 4.1A brief 3.11; simulated data never substituted for historical data |
 
+### Phase 4.1A.4A · Calculation ownership
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| CALC-001 | Calculation call-site audit across XChart, Equity, Investment, MarketScan, Options, Option Chain, Options Agent, Equity Agent, Strategy, Futures, TradeVision, paper trading, backtesting and risk: direct TS, Python-routed, duplicates, inconsistent conventions, unvalidated calculations, missing provenance; ownership matrix | IMPLEMENTED | IN_PROGRESS | P1 | 4.1A.4A | Not applicable (audit) | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.1; the most appropriate validated engine is retained per use case |
+
+### Phase 4.1A.4A · Calculation routing
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| ROUTE-001 | Unified calculation router: TypeScript only, Python shadow, Python primary for approved calculations only (QUANT_PRIMARY_OPS), controlled TypeScript fallback, explicit unavailable status; routing by calculation type, data volume, latency budget, engine availability, validation status (QUANT_BLOCKED_OPS), user entitlement and per-call resource limit; every result records the decision and computation time | TESTED | IN_PROGRESS | P1 | 4.1A.4A | Not deployed (Package 1 hosting decision pending) | VALIDATED | — | As specified in the Phase 4.1A brief 4.1A.4.2; never silently returns outdated or fabricated results |
+
+### Phase 4.1A.4A · Calculation cache
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| CACHE-001 | Safe calculation cache: keys by instrument, data version, timeframe, parameters, engine and engine version, model version, entitlement scope, market-data source and as-of time; expiry, data-version invalidation, in-flight duplicate suppression, batch reuse, shared intermediates, hit-rate monitoring; broker-derived data cached per user only; live results capped at 10 s and always labelled cached with their computation time | TESTED | IN_PROGRESS | P1 | 4.1A.4A | Not deployed (Package 1 hosting decision pending) | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.3; no private broker data shared between users; stale data never returned as live |
+
+### Phase 4.1A.4A · Batch processing and performance
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| BATCH-001 | Batch processing: several indicators per instrument, one indicator across instruments, both; option-chain pricing and Greeks in one request; chunking within engine limits; per-chunk fallback; vectorisation where justified; interactive chart calculations kept local | TESTED | IN_PROGRESS | P1 | 4.1A.4A | Not deployed (Package 1 hosting decision pending) | VALIDATED | — | As specified in the Phase 4.1A brief 4.1A.4.4; results identical before and after optimisation |
+
 ## Evidence, sources and tests
 
 | ID | Source files | API | Database | External | Existing tests | Missing tests | Evidence | Blocking |
@@ -640,3 +665,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | SOPT-001 | services/quant-engine/app/strategy/optimize.py<br>services/quant-engine/app/api/quant.py<br>lib/intelligence/strategy/optimize.ts<br>app/api/intelligence/strategy/optimize/route.ts<br>components/intelligence/optimizer.tsx<br>lib/quant/client.ts | POST /v1/strategy/optimize<br>/api/intelligence/strategy/optimize (extended) | — | SciPy 1.18.1 milp/linprog (HiGHS) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check)<br>tests/intelligence-paper.test.ts | Verified exchange/broker margin (DATA-006); live chain acceptance | 4.1A.3C: MILP (HiGHS) equals brute-force enumeration on 6 cases (worst 1.1e-16); two defects found by validation and fixed (long puts' maximum profit at S=0 missing from the reward-risk candidates; validation-script ultima scaling) | PY-003<br>DATA-006 |
 | POPT-001 | services/quant-engine/app/portfolio/optimize.py<br>services/quant-engine/app/api/quant.py<br>lib/quant/client.ts | POST /v1/portfolio/covariance<br>POST /v1/portfolio/optimize | — | SciPy 1.18.1 (SLSQP, L-BFGS-B, linprog)<br>scikit-learn 1.8.0 (dev-only Ledoit-Wolf reference) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check) | Application callers behind ACTIONABLE_RECOMMENDATIONS gates (Package 6) | 4.1A.3C: closed-form minimum variance and maximum Sharpe (1.6e-7), constrained minimum variance vs trust-constr (1.2e-7), risk contributions equal budgets (1.8e-8), Ledoit-Wolf vs scikit-learn (5e-15), minimum ES LP vs grid (0); singular covariance and infeasible constraints tested | PY-003 |
 | MC-001 | services/quant-engine/app/simulation/montecarlo.py<br>services/quant-engine/app/api/quant.py<br>lib/quant/client.ts | POST /v1/simulation/portfolio<br>POST /v1/simulation/strategy | — | NumPy 2.5.5 (PCG64) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check) | User-facing workspaces belong to QuantLab (future programme) | 4.1A.3C: GBM mean/VaR/ES vs lognormal closed forms within 1.63 standard errors; risk-neutral option value vs Black-Scholes within 1.68; target correlation recovered within 0.73; same seed reproduces identical results | PY-003 |
+| CALC-001 | docs/project/CALCULATION_OWNERSHIP_MATRIX.md | — | — | — | — | Reconciling open findings F-1 (beta convention), F-2(b) (stdev estimator), F-3 (risk-free constant) changes displayed values: Package 6 | 4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6 | — |
+| ROUTE-001 | lib/quant/router.ts<br>lib/readiness-quant.ts | — | — | — | tests/quant-router.test.ts<br>tests/quant-cache.test.ts<br>tests/readiness-quant.test.ts<br>scripts/quant/verify-engine.ts (25 checks)<br>scripts/quant/contract-test.ts | Production shadow evidence per calculation (≥14 days, ≥10 NSE sessions) before any approval | 4.1A.4A: nothing approved for primary by default; blocked beats approved; engine-only analytics report available:false with a reason (not configured, withdrawn, not entitled, too large, circuit open); contract test and 25/25 verification checks pass against a local engine | PY-003 |
+| CACHE-001 | lib/quant/cache.ts<br>lib/quant/router.ts<br>lib/intelligence/market-scan/patterns.ts | — | — | — | tests/quant-cache.test.ts<br>tests/readiness-quant.test.ts | Hit rate under production traffic (in-process cache per server instance) | 4.1A.4A: unscoped broker-data keys refused; another user's scope misses; failures not cached; three concurrent identical requests run one computation; warm-cache rerun of 300 indicator items 1.5 ms vs 31 ms cold | — |
+| BATCH-001 | lib/quant/router.ts<br>services/quant-engine/app/indicators/formulas_ext.py<br>services/quant-engine/benchmarks/run.py<br>scripts/quant/bench-ts.ts | POST /v1/indicators/batch<br>POST /v1/options/price | — | NumPy 2.5.5 | tests/quant-cache.test.ts<br>services/quant-engine/tests/test_indicators.py<br>services/quant-engine/validation/compare.py (CI --check) | Benchmarks on the production host (development container only) | 4.1A.4A (development container, in-process, no network): 300 indicator calculations 2,626 ms as separate requests vs 577 ms as one batch (4.5x); 200-contract chain 1,228 ms vs 15 ms (81x); Tail Ratio 1.12 s -> 0.11 s and Fibonacci retracement 0.54 s -> 0.011 s on 20,000 bars with identical output (validation.json unchanged) | — |

@@ -6,7 +6,8 @@
 import indicatorValidation from "../services/quant-engine/app/indicators/validation.json" with { type: "json" };
 import derivativesValidation from "../services/quant-engine/app/derivatives/validation.json" with { type: "json" };
 import { QuantClient, QuantError, quantConfigFromEnv, type EngineReadiness } from "./quant/client.ts";
-import { quantMode } from "./quant/router.ts";
+import { policyFromEnv, quantMode } from "./quant/router.ts";
+import { calcCache, type CacheStats } from "./quant/cache.ts";
 
 type Status = "operational" | "degraded" | "unavailable" | "not-configured" | "blocked";
 export type AnalyticsCheck = { id: string; group: "Analytics engines"; name: string; status: Status; detail: string; lastVerified: string | null; freshness: string | null; action: string | null };
@@ -97,4 +98,19 @@ export async function engineChecks(env: Env = process.env, fetchImpl?: typeof fe
     out.push({ ...base, id: "quant-engine-auth", name: "Quant engine refuses unauthenticated requests", status: ok ? "operational" : "degraded", lastVerified: now.toISOString(), detail: ok ? "An unauthenticated request was refused (401)." : `Unexpected answer to an unauthenticated request: ${(e as Error).message}.`, action: ok ? null : "Check the engine's authentication." });
   }
   return out;
+}
+
+/** Routing policy and calculation-cache hit rate of this server instance (4.1A.4.2–4.3). Informational:
+ *  what is approved for Python primary, what is withdrawn, and how often cached results are reused. */
+export function routingCheck(env: Env = process.env, stats: CacheStats = calcCache().stats(), now = new Date()): AnalyticsCheck {
+  const mode = quantConfigFromEnv(env) ? quantMode(env) : "off";
+  const p = policyFromEnv(env);
+  const hit = stats.hitRate === null ? "no lookups yet" : `${(stats.hitRate * 100).toFixed(1)}% hit rate`;
+  return {
+    id: "quant-routing", group: "Analytics engines", name: "Calculation routing and cache", freshness: null,
+    status: mode === "off" ? "not-configured" : "operational", lastVerified: now.toISOString(),
+    detail: `Mode ${mode}. Approved for Python primary: ${p.primaryOps.length ? p.primaryOps.join(", ") : "none (TypeScript answers)"}. Withdrawn: ${p.blockedOps.length ? p.blockedOps.join(", ") : "none"}. ` +
+      `Interactive requests up to ${p.localMaxPoints.toLocaleString("en-US")} values stay local. Cache on this instance: ${stats.entries} entries, ${hit} (${stats.hits} hits, ${stats.sharedInFlight} shared in flight, ${stats.misses} misses, ${stats.evictions} evicted); ${stats.refusedUnscoped} unscoped broker-data writes refused.`,
+    action: mode === "primary" && !p.primaryOps.length ? "Primary mode with nothing approved: list calculations that completed their shadow period in QUANT_PRIMARY_OPS." : null,
+  };
 }

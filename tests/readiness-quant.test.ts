@@ -40,3 +40,19 @@ test("engine configured: live readiness probe and the unauthenticated request mu
   const wrongToken = await engineChecks(env, fetchWith(() => ({ status: 401, json: { error: { code: "unauthorized", message: "bad token" } } })));
   assert.match(wrongToken[0].action ?? "", /does not match/);
 });
+
+test("routing check: reports mode, approvals and the cache hit rate; flags primary with nothing approved", async () => {
+  const { routingCheck } = await import("../lib/readiness-quant.ts");
+  const stats = { entries: 3, hits: 6, misses: 2, sharedInFlight: 0, evictions: 0, invalidations: 0, refusedUnscoped: 1, hitRate: 0.75 };
+  const env = { QUANT_ENGINE_URL: "https://qe.example.test", QUANT_ENGINE_TOKEN: "x", QUANT_ENGINE_MODE: "primary" };
+  const none = routingCheck(env, stats);
+  assert.equal(none.status, "operational");
+  assert.match(none.detail, /none \(TypeScript answers\)/);
+  assert.match(none.detail, /75\.0% hit rate/);
+  assert.match(none.detail, /1 unscoped broker-data writes refused/);
+  assert.match(none.action!, /QUANT_PRIMARY_OPS/);
+  const some = routingCheck({ ...env, QUANT_PRIMARY_OPS: "options.price" }, stats);
+  assert.match(some.detail, /Approved for Python primary: options\.price/);
+  assert.equal(some.action, null);
+  assert.equal(routingCheck({ QUANT_ENGINE_MODE: "primary" }, stats).status, "not-configured");
+});

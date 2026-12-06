@@ -86,6 +86,20 @@ Measured on 2026-12-05 on the same development container (`uv run python -m benc
 
 The strategy optimiser's time grows with the number of contracts, expiries, legs and lots. During development a 68-contract, multi-expiry universe reached the time limit; such a run is labelled `FEASIBLE (time limit reached; may not be optimal)`, never optimal. The time limit is capped at the calculation timeout minus 1 s.
 
+### 6. Batching and vectorisation (4.1A.4A, Package 5), median ms
+
+Measured on 2026-12-06 on the same container: `--quick` run, in-process, with **no network** between the caller and the engine. Real network round trips widen the gap in favour of batching.
+
+| Workload | Separate requests | One request | Speed-up |
+|---|---|---|---|
+| 6 indicators × 50 instruments, 250 bars (300 calculations) | 2,626 | 577 | 4.5× |
+| Option chain, 200 contracts with implied volatility and Greeks | 1,228 | 15 | 81× |
+
+| Formula, 20,000 bars | Before (per-window loop) | After (vectorised windows) | Output |
+|---|---|---|---|
+| Tail Ratio (`tailratio`) | 1,119–1,150 | 87–109 | identical (max difference 0) |
+| Fibonacci retracement (`fibretrace`, 6 outputs) | 536 | 11–14 | identical (max difference 0) |
+
 ## The app's TypeScript (in-process, Node)
 
 Node v22.23.5
@@ -96,6 +110,9 @@ Node v22.23.5
 | lib/ta EMA + RSI + ATR + MACD + Bollinger + ADX, 100,000 bars | 52.7 |
 | scan: 50 instruments × 6 indicators × 250 bars (in-process) | 3 |
 | scan: 500 instruments × 6 indicators × 250 bars (in-process) | 33 |
+| router batch, 6 indicators × 50 instruments (300 items), cold cache (2026-12-06) | 31 |
+| router batch, the same 300 items each requested twice (duplicates computed once) | 32 |
+| router batch, 300 items, warm cache (rerun on unchanged bars) | 1.5 |
 
 ## What the numbers mean
 
@@ -105,12 +122,21 @@ Node v22.23.5
    - A 500-instrument scan costs about 5.4 s through the batch API, against about 35 ms in-process in TypeScript: roughly 160 times more.
    - The calculation router therefore defaults to TypeScript.
    - The engine is used for what only it provides (patterns, second-order Greeks, GARCH, VaR, the surface) and for shadow validation (`QUANT_ENGINE_INTEGRATION.md`).
-4. **Engine-only analytics are fast enough for interactive use.**
+4. **Batch, never loop (Package 5).**
+   - When work does go to the engine, one batch request is 4.5 times faster than separate requests for scan-sized indicator work, and 81 times faster for a 200-contract chain.
+   - The router's `indicators()` batches and splits within the engine's limits.
+   - Duplicate items and reruns on unchanged bars are served once, or from the cache.
+5. **Multiprocessing and numerical acceleration (Numba and the like) were evaluated and not adopted.**
+   - Per-request work is milliseconds and is dominated by JSON encoding.
+   - Cloud Run already runs requests in parallel across workers and instances.
+   - A JIT dependency would add image size and cold-start time for no measured gain.
+   - Vectorising the two slow formulas (above) removed the only hot spots measured.
+6. **Engine-only analytics are fast enough for interactive use.**
    - 5,000 option contracts with implied-volatility solves: about 0.2 s.
    - A strategy payoff: about 10 ms.
    - Chart patterns on 1,000 bars: about 7 ms.
    - GARCH on 2,500 returns: about 30–40 ms.
    - VaR: about 10 ms.
-5. **Limits hold the worst case.** Series are capped at 100,000 bars, batches at 2,000,000 output points, and rolling work is chunked (memory about 70–100 MB on the largest windows: `FINANCIAL_VALIDATION_REPORT.md`). Calculations are bounded by the request timeout.
+7. **Limits hold the worst case.** Series are capped at 100,000 bars, batches at 2,000,000 output points, and rolling work is chunked (memory about 70–100 MB on the largest windows: `FINANCIAL_VALIDATION_REPORT.md`). Calculations are bounded by the request timeout.
 
 These figures feed `INFRASTRUCTURE_COST_MODEL.md`.

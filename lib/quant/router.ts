@@ -12,6 +12,20 @@
 // Engine-only analytics (patterns, GARCH, VaR, volatility surface, second-order Greeks) report
 // `available: false` with the reason when the engine is off or down; they never fabricate a value.
 //
+// Routing policy (4.1A.4.2), applied on top of the mode:
+//   QUANT_PRIMARY_OPS   comma-separated calculations approved for Python primary (exact ids or a prefix ending
+//                       in "*", e.g. "options.price,indicator.*"). Unset or empty: none approved, so primary
+//                       mode still computes in TypeScript and says why. Approval follows a completed shadow
+//                       period (≥ 14 days and ≥ 10 NSE sessions) for that calculation.
+//   QUANT_BLOCKED_OPS   calculations whose validation failed or is withdrawn: never sent to the engine
+//                       (TypeScript where it exists, otherwise reported unavailable).
+//   QUANT_LOCAL_MAX_POINTS  interactive requests at or below this many input values (default 5000) stay in
+//                       TypeScript: a chart redraw is faster locally than a network round trip.
+//   QUANT_MAX_POINTS_PER_CALL  inputs larger than this (default 2,000,000) are not sent in one engine call.
+// A caller can also pass its entitlement (engine-only analytics the user's plan does not include are
+// reported unavailable, not computed) and its latency budget (a budget below the engine's typical round
+// trip keeps the calculation local). Every result says which engine answered and why (`decision`).
+//
 // Server-side only (the client carries the service token).
 
 import { BUILTIN_INDICATORS } from "../xchart-sdk/indicators/builtins.ts";
@@ -21,11 +35,64 @@ import { bsGreeks, bsPrice } from "../options/bs.ts";
 import { black76Greeks, black76Price } from "../intelligence/options/pricing.ts";
 import { QuantClient, QuantError, quantConfigFromEnv, type GreeksOut, type OptionResult } from "./client.ts";
 import { INDICATOR_INPUTS, type OptionContract, type Series } from "./types.gen.ts";
+import { calcCache, contentVersion, stableJson, type CacheKey, type CalcCache, type Freshness, type Scope } from "./cache.ts";
 
 export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
-export type Routed<T> = { value: T; source: Source; fallback?: string; shadow?: { compared: number; maxDiff: number; agreed: boolean } };
+export type Routed<T> = {
+  value: T; source: Source; fallback?: string; shadow?: { compared: number; maxDiff: number; agreed: boolean };
+  /** Why this engine answered (policy decision), for provenance and audit. */
+  decision?: string;
+  /** When the value was computed (ISO). A cached value keeps its original time. */
+  computedAt?: string;
+  /** True when served from the calculation cache. */
+  cached?: boolean;
+};
 export type Unavailable = { available: false; reason: string };
+
+/** What the caller knows about this request. */
+export type RouteContext = {
+  /** Input size (bars × columns, or contracts). */
+  points?: number;
+  /** A user waiting on screen (chart redraw, form) rather than a background job. */
+  interactive?: boolean;
+  /** Longest acceptable wait, ms. */
+  latencyBudgetMs?: number;
+  /** Whether the user's plan includes engine-only analytics; undefined = not checked by this caller. */
+  entitled?: boolean;
+};
+
+export type RoutePolicy = {
+  /** Approved for Python primary: exact ids, or prefixes ending in "*". ["*"] approves everything. */
+  primaryOps: string[];
+  blockedOps: string[];
+  localMaxPoints: number;
+  maxPointsPerCall: number;
+  /** Typical engine round trip, ms: a latency budget below this keeps a calculation local. */
+  engineLatencyMs: number;
+};
+
+const list = (v?: string) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const num = (v: string | undefined, d: number) => {
+  const n = Number(v);
+  return v !== undefined && v.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : d;
+};
+
+/** The policy from the environment. Nothing is approved for primary unless listed. */
+export function policyFromEnv(env: Record<string, string | undefined> = process.env): RoutePolicy {
+  return {
+    primaryOps: list(env.QUANT_PRIMARY_OPS),
+    blockedOps: list(env.QUANT_BLOCKED_OPS),
+    localMaxPoints: num(env.QUANT_LOCAL_MAX_POINTS, 5_000),
+    maxPointsPerCall: num(env.QUANT_MAX_POINTS_PER_CALL, 2_000_000),
+    engineLatencyMs: num(env.QUANT_ENGINE_LATENCY_MS, 150),
+  };
+}
+
+/** Policy for a router built directly (tests, the admin verification run): everything approved. */
+export const OPEN_POLICY: RoutePolicy = { primaryOps: ["*"], blockedOps: [], localMaxPoints: 0, maxPointsPerCall: 2_000_000, engineLatencyMs: 0 };
+
+const matches = (patterns: string[], op: string) => patterns.some((p) => p === "*" || p === op || (p.endsWith("*") && op.startsWith(p.slice(0, -1))));
 export type ShadowResult = { outcome: "agreed" | "mismatch" | "engine-error" | "timeout"; compared: number; maxDiff: number; tolerance: number; tsMs: number; pyMs: number; errorCode: string | null;
   /** Revision of the engine that answered this comparison (from its own response), null if unknown. */
   engineRevision: string | null;
@@ -49,16 +116,53 @@ export class CalcRouter {
   readonly mode: Mode;
   private readonly log: Log;
   private readonly now: () => number;
-  constructor(client: QuantClient | null, mode: Mode, log: Log = defaultLog, now: () => number = Date.now) {
+  readonly policy: RoutePolicy;
+  private readonly cache: CalcCache | null;
+  constructor(client: QuantClient | null, mode: Mode, log: Log = defaultLog, now: () => number = Date.now, policy: Partial<RoutePolicy> = {}, cache: CalcCache | null = null) {
     this.client = client;
     this.mode = mode;
     this.log = log;
     this.now = now;
+    this.policy = { ...OPEN_POLICY, ...policy };
+    this.cache = cache;
   }
 
   static fromEnv(env: Record<string, string | undefined> = process.env): CalcRouter {
     const cfg = quantConfigFromEnv(env);
-    return new CalcRouter(cfg ? new QuantClient(cfg) : null, cfg ? quantMode(env) : "off");
+    return new CalcRouter(cfg ? new QuantClient(cfg) : null, cfg ? quantMode(env) : "off", defaultLog, Date.now, policyFromEnv(env), calcCache());
+  }
+
+  /**
+   * Which engine computes `op` (both engines implement it) and why. Pure: no network.
+   * "python" only in primary mode, for an approved, unblocked calculation, with the engine reachable,
+   * when the request is not a small interactive one and the caller's latency budget allows a round trip.
+   */
+  decide(op: string, ctx: RouteContext = {}): { engine: Source; reason: string; shadow?: true } {
+    const p = this.policy;
+    if (!this.client || this.mode === "off") return { engine: "typescript", reason: "engine off: TypeScript only" };
+    if (matches(p.blockedOps, op)) return { engine: "typescript", reason: `${op} is blocked for the engine (validation withdrawn)` };
+    if (this.now() < this.openUntil) return { engine: "typescript", reason: "engine failing (circuit open): TypeScript" };
+    if (this.mode === "shadow") return { engine: "typescript", reason: "shadow: TypeScript answers, engine compared", shadow: true };
+    if (!matches(p.primaryOps, op)) return { engine: "typescript", reason: `${op} is not approved for Python primary` };
+    if (ctx.interactive && (ctx.points ?? 0) <= p.localMaxPoints) return { engine: "typescript", reason: "small interactive request: computed locally (no network call)" };
+    if (ctx.latencyBudgetMs !== undefined && ctx.latencyBudgetMs < p.engineLatencyMs) return { engine: "typescript", reason: `latency budget ${ctx.latencyBudgetMs} ms is below the engine round trip` };
+    if ((ctx.points ?? 0) > p.maxPointsPerCall) return { engine: "typescript", reason: `input of ${ctx.points} values exceeds the per-call engine limit` };
+    return { engine: "python", reason: `${op} approved for Python primary` };
+  }
+
+  /** Whether an engine-only analytic can run, and why not. */
+  private engineOnlyBlock(op: string, ctx: RouteContext): string | null {
+    if (!this.client || this.mode === "off") return "The Python quant engine is not configured (QUANT_ENGINE_URL / QUANT_ENGINE_TOKEN / QUANT_ENGINE_MODE).";
+    if (matches(this.policy.blockedOps, op)) return `${op} is withdrawn pending validation.`;
+    if (ctx.entitled === false) return "This analysis is not included in your plan.";
+    if ((ctx.points ?? 0) > this.policy.maxPointsPerCall) return `The input (${ctx.points} values) is larger than one engine call allows; narrow the range.`;
+    if (this.now() < this.openUntil) return "The quant engine is failing; paused for up to a minute.";
+    return null;
+  }
+
+  /** Calculation-cache counters (hit rate) for monitoring; null when this router has no cache. */
+  cacheStats() {
+    return this.cache?.stats() ?? null;
   }
 
   get engineAvailable() {
@@ -80,29 +184,32 @@ export class CalcRouter {
   }
 
   /** Runs an analytic both engines implement. */
-  private async route<T>(op: string, local: () => T, remote: (c: QuantClient) => Promise<T>, diff: (a: T, b: T) => { compared: number; maxDiff: number }): Promise<Routed<T>> {
-    if (!this.engineAvailable || !this.client) return { value: local(), source: "typescript" };
-    if (this.mode === "shadow") {
+  private async route<T>(op: string, local: () => T, remote: (c: QuantClient) => Promise<T>, diff: (a: T, b: T) => { compared: number; maxDiff: number }, ctx: RouteContext = {}): Promise<Routed<T>> {
+    const stamp = () => new Date(this.now()).toISOString();
+    const d = this.decide(op, ctx);
+    if (d.shadow && this.client) {
       const mine = local();
+      const computedAt = stamp();
       try {
         const theirs = await remote(this.client);
         this.ok();
-        const d = diff(mine, theirs);
-        const agreed = d.maxDiff <= SHADOW_TOL;
-        if (!agreed) this.log({ event: "shadow_mismatch", op, ...d, tolerance: SHADOW_TOL });
-        return { value: mine, source: "typescript", shadow: { ...d, agreed } };
+        const cmp = diff(mine, theirs);
+        const agreed = cmp.maxDiff <= SHADOW_TOL;
+        if (!agreed) this.log({ event: "shadow_mismatch", op, ...cmp, tolerance: SHADOW_TOL });
+        return { value: mine, source: "typescript", shadow: { ...cmp, agreed }, decision: d.reason, computedAt };
       } catch (e) {
         this.failed(e, op);
-        return { value: mine, source: "typescript" };
+        return { value: mine, source: "typescript", decision: d.reason, computedAt };
       }
     }
+    if (d.engine === "typescript" || !this.client) return { value: local(), source: "typescript", decision: d.reason, computedAt: stamp() };
     try {
       const v = await remote(this.client);
       this.ok();
-      return { value: v, source: "python" };
+      return { value: v, source: "python", decision: d.reason, computedAt: stamp() };
     } catch (e) {
       if (!this.failed(e, op)) throw e; // a request the engine rejected (bad input) is not retried locally
-      return { value: local(), source: "typescript", fallback: `quant engine unavailable (${(e as Error).message}); computed in TypeScript` };
+      return { value: local(), source: "typescript", fallback: `quant engine unavailable (${(e as Error).message}); computed in TypeScript`, decision: d.reason, computedAt: stamp() };
     }
   }
 
@@ -138,13 +245,21 @@ export class CalcRouter {
   }
 
   /** Runs an engine-only analytic. */
-  async engineOnly<T>(op: string, call: (c: QuantClient) => Promise<T>): Promise<({ available: true } & Routed<T>) | Unavailable> {
-    if (!this.client || this.mode === "off") return { available: false, reason: "The Python quant engine is not configured (QUANT_ENGINE_URL / QUANT_ENGINE_TOKEN / QUANT_ENGINE_MODE)." };
-    if (this.now() < this.openUntil) return { available: false, reason: "The quant engine is failing; paused for up to a minute." };
+  async engineOnly<T>(op: string, call: (c: QuantClient) => Promise<T>, ctx: RouteContext = {}, cacheAs?: Omit<CacheKey, "op" | "engine">): Promise<({ available: true } & Routed<T>) | Unavailable> {
+    const blocked = this.engineOnlyBlock(op, ctx);
+    if (blocked || !this.client) return { available: false, reason: blocked ?? "The Python quant engine is not configured." };
+    const client = this.client;
     try {
-      const v = await call(this.client);
+      const decision = `${op} is engine-only`;
+      if (this.cache && cacheAs) {
+        // Concurrent identical requests share one engine call; a failure is not cached.
+        const r = await this.cache.getOrCompute({ ...cacheAs, op, engine: "python" }, () => call(client));
+        if (!r.cached) this.ok();
+        return { available: true, value: r.value, source: "python", decision, computedAt: r.computedAt, cached: r.cached };
+      }
+      const v = await call(client);
       this.ok();
-      return { available: true, value: v, source: "python" };
+      return { available: true, value: v, source: "python", decision, computedAt: new Date(this.now()).toISOString() };
     } catch (e) {
       this.failed(e, op);
       return { available: false, reason: (e as Error).message };
@@ -152,14 +267,128 @@ export class CalcRouter {
   }
 
   // ------------------------------------------------------------------ options
-  optionsPrice(contracts: OptionContract[]): Promise<Routed<OptionResult[]>> {
-    return this.route("options.price", () => contracts.map(localOption), async (c) => (await c.optionsPrice({ contracts })).results, compareOptions);
+  optionsPrice(contracts: OptionContract[], ctx: RouteContext = {}): Promise<Routed<OptionResult[]>> {
+    return this.route("options.price", () => contracts.map(localOption), async (c) => (await c.optionsPrice({ contracts })).results, compareOptions, { points: contracts.length, ...ctx });
   }
 
   // ------------------------------------------------------------------ indicators
-  indicator(id: string, params: Record<string, number>, series: Series): Promise<Routed<Record<string, (number | null)[]>>> {
-    return this.route(`indicator.${id}`, () => localIndicator(id, params, series), async (c) => (await c.calculate({ indicator: id, params, data: series })).outputs, compareSeries);
+  indicator(id: string, params: Record<string, number>, series: Series, ctx: RouteContext = {}): Promise<Routed<Record<string, (number | null)[]>>> {
+    return this.route(`indicator.${id}`, () => localIndicator(id, params, series), async (c) => (await c.calculate({ indicator: id, params, data: series })).outputs, compareSeries, { points: seriesPoints(series), ...ctx });
   }
+
+  /**
+   * Many indicators over many instruments in one call (4.1A.4.4): several indicators per instrument,
+   * one indicator across instruments, or both. Identical items (same series and parameters) are computed
+   * once; with a cache, results are reused across calls and the cache key carries the instrument, data
+   * version, timeframe, source and scope. Items routed to the engine go in as few /v1/indicators/batch
+   * requests as its limits allow; an engine failure falls back to TypeScript for those items only (and
+   * says so); an item the engine rejects reports its error and no value.
+   */
+  async indicators(items: BatchItemIn[], ctx: RouteContext & { scope?: Scope } = {}): Promise<Map<string, BatchItemOut>> {
+    const out = new Map<string, BatchItemOut>();
+    const stamp = () => new Date(this.now()).toISOString();
+    // 1. dedupe identical work
+    const groups = new Map<string, BatchItemIn[]>();
+    for (const it of items) {
+      const sig = `${it.instrument}|${it.dataVersion ?? contentVersion(it.series)}|${it.id}|${stableJson(it.params ?? {})}`;
+      (groups.get(sig) ?? groups.set(sig, []).get(sig)!).push(it);
+    }
+    const reps = [...groups.values()].map((g) => g[0]);
+    const cacheKey = (it: BatchItemIn, engine: Source): CacheKey => ({
+      op: `indicator.${it.id}`, instrument: it.instrument, dataVersion: it.dataVersion ?? contentVersion(it.series), timeframe: it.timeframe, params: it.params ?? {},
+      engine, source: it.source ?? "unknown", scope: ctx.scope ?? "public", freshness: it.freshness ?? "eod",
+    });
+    const put = (rep: BatchItemIn, r: BatchItemOut) => {
+      for (const it of groups.get(`${rep.instrument}|${rep.dataVersion ?? contentVersion(rep.series)}|${rep.id}|${stableJson(rep.params ?? {})}`)!) out.set(it.key, r);
+    };
+    // 2. route each distinct item; serve cache hits
+    const toEngine: BatchItemIn[] = [];
+    const totalPoints = reps.reduce((a, it) => a + seriesPoints(it.series), 0);
+    for (const it of reps) {
+      // Locality is judged on the whole request (a chart redraw); the per-call limit per item (chunks split the rest).
+      const d = this.decide(`indicator.${it.id}`, { ...ctx, points: ctx.interactive ? totalPoints : seriesPoints(it.series) });
+      const engine: Source = d.engine;
+      const hit = this.cache?.get<Record<string, (number | null)[]>>(cacheKey(it, engine));
+      if (hit) {
+        put(it, { ok: true, value: hit.value, source: engine, decision: d.reason, cached: true, computedAt: hit.computedAt });
+        continue;
+      }
+      if (engine === "python") toEngine.push(it);
+      else put(it, this.localItem(it, d.reason, stamp, (v) => this.cache?.set(cacheKey(it, "typescript"), v)));
+    }
+    // 3. engine items in chunks within the engine's limits (items and output values)
+    if (toEngine.length && this.client) {
+      const chunks: BatchItemIn[][] = [];
+      let cur: BatchItemIn[] = [], pts = 0;
+      for (const it of toEngine) {
+        const p = seriesPoints(it.series);
+        if (cur.length && (cur.length >= ENGINE_MAX_BATCH || pts + p > this.policy.maxPointsPerCall)) {
+          chunks.push(cur);
+          cur = [];
+          pts = 0;
+        }
+        cur.push(it);
+        pts += p;
+      }
+      if (cur.length) chunks.push(cur);
+      for (const chunk of chunks) {
+        try {
+          const r = await this.client.batch({ items: chunk.map((it) => ({ key: it.key, indicator: it.id, params: it.params ?? {}, data: it.series })) });
+          this.ok();
+          const byKey = new Map(r.results.map((x) => [x.key, x]));
+          for (const it of chunk) {
+            const x = byKey.get(it.key);
+            if (x?.ok && x.result) {
+              this.cache?.set(cacheKey(it, "python"), x.result.outputs);
+              put(it, { ok: true, value: x.result.outputs, source: "python", decision: `indicator.${it.id} approved for Python primary`, computedAt: stamp() });
+            } else put(it, { ok: false, error: String((x?.error as { message?: string } | undefined)?.message ?? "no result from the engine"), source: "python", decision: "engine rejected the item" });
+          }
+        } catch (e) {
+          if (!this.failed(e, "indicators.batch")) {
+            for (const it of chunk) put(it, { ok: false, error: (e as Error).message, source: "python", decision: "engine rejected the batch" });
+            continue;
+          }
+          const why = `quant engine unavailable (${(e as Error).message}); computed in TypeScript`;
+          for (const it of chunk) put(it, { ...this.localItem(it, "engine fallback", stamp, () => {}), fallback: why });
+        }
+      }
+    }
+    return out;
+  }
+
+  private localItem(it: BatchItemIn, reason: string, stamp: () => string, store: (v: Record<string, (number | null)[]>) => void): BatchItemOut {
+    try {
+      const v = localIndicator(it.id, it.params ?? {}, it.series);
+      store(v);
+      return { ok: true, value: v, source: "typescript", decision: reason, computedAt: stamp() };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message, source: "typescript", decision: reason };
+    }
+  }
+}
+
+/** One item of a batch indicator request. `key` is the caller's id (unique per item). */
+export type BatchItemIn = {
+  key: string; id: string; params?: Record<string, number>; series: Series;
+  /** Instrument id for caching and dedupe ("-" if none). */
+  instrument: string;
+  /** Data version (e.g. `${lastBarTime}:${bars}`); a content hash of the series when omitted. */
+  dataVersion?: string;
+  timeframe?: string;
+  /** Market-data source ("eod", "dhan", …); broker sources are cached per user only. */
+  source?: string;
+  freshness?: Freshness;
+};
+export type BatchItemOut =
+  | { ok: true; value: Record<string, (number | null)[]>; source: Source; decision: string; computedAt: string; cached?: boolean; fallback?: string }
+  | { ok: false; error: string; source: Source; decision: string; fallback?: string };
+
+/** The engine's default maximum items per /v1/indicators/batch request (QUANT_ENGINE_MAX_BATCH). */
+const ENGINE_MAX_BATCH = 500;
+
+/** Input size: values across the supplied columns. */
+export function seriesPoints(s: Series): number {
+  return [s.open, s.high, s.low, s.close, s.volume, s.benchmark].reduce((a, c) => a + (c?.length ?? 0), 0);
 }
 
 // ------------------------------------------------------------------ TypeScript implementations

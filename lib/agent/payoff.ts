@@ -162,6 +162,7 @@ export function tradeMath(inp: TradeMathInput): TradeMath {
   });
 
   // Scenario grid: spot moves x time.
+  // One trading day's move: IV is annualised; scaled by 252 trading days (time to expiry itself uses calendar days / 365).
   const dailySd = (spot * sigma) / Math.sqrt(252);
   const times: { label: string; at: Date }[] = [{ label: "Now", at: now }];
   if (style === "intraday") {
