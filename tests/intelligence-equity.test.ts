@@ -21,7 +21,8 @@ test("transaction costs: delivery round trip matches a hand calculation; schedul
   // stamp 0.015% of buy = 15; GST 18% × (40 + 6.237 + 0.21) = 8.360; slippage 5 bps × 210000 = 105.
   assert.deepEqual([c.turnover, c.brokerage, c.stt, c.exchange, c.sebi, c.stamp, c.gst, c.statutoryTotal, c.slippage, c.total], [210000, 40, 210, 6.24, 0.21, 15, 8.36, 239.81, 105, 384.81]);
   assert.equal(c.scheduleId, "IN-2026-04");
-  assert.ok(c.assumptions.some((a) => a.includes("not re-checked")), "carried-over components are disclosed");
+  assert.ok(c.assumptions.some((a) => a.includes("not applied until confirmed")), "carried-over components are disclosed");
+  assert.ok(c.assumptions.some((a) => a.includes("exercised options")), "the missing exercise STT is disclosed");
   const old = estimateCosts([{ segment: "equity-delivery", side: "BUY", price: 1000, quantity: 1 }], { tradeDate: "2025-06-02", today: "2026-11-27" });
   assert.equal(old.scheduleId, "IN-2024-10");
   assert.equal(old.scheduleReviewDue, true, "a schedule not reviewed for >180 days is flagged, not trusted silently");

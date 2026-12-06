@@ -12,7 +12,7 @@ export const maxDuration = 30;
 
 /** Payoff-by-date, scenario grid and risk intelligence for one registry strategy at real strikes. */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("scenario", user.id);
+  const limited = await rateLimit("scenario", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

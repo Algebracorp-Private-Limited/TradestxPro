@@ -1,5 +1,5 @@
 import { isDbConfigured, db } from "@/lib/db";
-import { cronAuth } from "@/lib/cron-auth";
+import { cronDecision } from "@/lib/cron-auth";
 import { fail, json } from "@/lib/api";
 import { advanceScan, pendingScans, scanTablesAvailable } from "@/lib/intelligence/market-scan/jobs";
 import { intelligenceAI } from "@/lib/intelligence/server";
@@ -17,10 +17,9 @@ export const maxDuration = 60;
  * or scheduler that permits minute-level runs (see docs/intelligence/monitoring.md).
  */
 export async function GET(req: Request) {
-  const auth = cronAuth(req);
   // Fail closed in production: without a secret anyone could trigger AI spend.
-  if (auth === "missing-secret" && process.env.NODE_ENV === "production") return fail("CRON_SECRET is not configured.", 503);
-  if (auth === "unauthorized") return fail("Unauthorized", 401);
+  const gate = cronDecision("intelligence", req);
+  if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
   const sql = await db();
   const monitoring = await runMonitoring(sql, { deadlineMs: 15_000, email: (d) => sendNotificationDigest(d.email, d.name, d.items) }).catch((e) => ({ ok: false as const, note: String(e).slice(0, 200) }));

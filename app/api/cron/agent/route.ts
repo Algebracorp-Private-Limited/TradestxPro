@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { isDbConfigured } from "@/lib/db";
 import { fail, json } from "@/lib/api";
-import { cronAuth } from "@/lib/cron-auth";
+import { cronDecision } from "@/lib/cron-auth";
 import { agentsEnabled } from "@/lib/agent/http";
 import { cronRun } from "@/lib/agent/service";
 import { ownerUserId } from "@/lib/agent/store";
@@ -20,9 +20,8 @@ export const maxDuration = 300;
  * Always requires `Authorization: Bearer $CRON_SECRET` (it can spend Claude credit and send alerts).
  */
 export async function GET(req: Request) {
-  const auth = cronAuth(req);
-  if (auth === "missing-secret") return fail("Set CRON_SECRET to enable the agent scheduler.", 503);
-  if (auth !== "ok") return fail("Unauthorized", 401);
+  const gate = cronDecision("agent", req);
+  if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
   if (!agentsEnabled()) return json({ ok: true, note: "agents disabled (ACTIONABLE_RECOMMENDATIONS is off)" });
   const { h, m, dow } = istHm(new Date());

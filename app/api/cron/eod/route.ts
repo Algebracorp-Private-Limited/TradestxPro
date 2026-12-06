@@ -3,7 +3,7 @@ import { runMonitoring } from "@/lib/intelligence/monitoring/store";
 import { sendNotificationDigest } from "@/lib/mail";
 import { runEod } from "@/lib/eod";
 import { fail, json } from "@/lib/api";
-import { cronAuth } from "@/lib/cron-auth";
+import { cronDecision } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,7 +15,8 @@ export const maxDuration = 300;
  * stays callable as before (idempotent, DB-locked) so a first load can still be triggered after deploy.
  */
 export async function GET(req: Request) {
-  if (cronAuth(req) === "unauthorized") return fail("Unauthorized", 401);
+  const gate = cronDecision("eod", req);
+  if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
   try {
     const r = await runEod(150_000);

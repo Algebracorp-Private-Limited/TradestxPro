@@ -22,7 +22,7 @@ const num = (v: string | null, d: number, lo: number, hi: number) => {
 
 /** Equity setup for one NSE stock: deterministic plan + (optional) grounded AI explanation. */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("equity", user.id);
+  const limited = await rateLimit("equity", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

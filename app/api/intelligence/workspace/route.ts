@@ -21,7 +21,7 @@ const TFS = ["5m", "15m", "1h", "1D"];
 export const GET = userHandler(async ({ user, req }) => {
   const off = await requireFlag("RESEARCH");
   if (off) return off;
-  const limited = rateLimit("scenario", user.id);
+  const limited = await rateLimit("scenario", user.id);
   if (limited) return limited;
   const p = new URL(req.url).searchParams;
   const u = symbolParam(p.get("u"));

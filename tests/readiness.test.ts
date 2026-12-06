@@ -37,8 +37,11 @@ test("readiness: live checks against a database", { skip: noDbReason }, async ()
     assert.equal(byId(cs, "migrations").status, "not-configured");
     assert.equal(byId(cs, "eod-equity").status, "not-configured");
     assert.equal(byId(cs, "cron-secret").status, "not-configured");
-    assert.equal(byId(cs, "ai-anthropic").status, "operational");
+    assert.equal(byId(cs, "ai-anthropic").status, "degraded", "a configured key is not shown as working");
+    assert.match(byId(cs, "ai-anthropic").detail, /unverified/);
     assert.equal(byId(cs, "regulatory").status, "blocked");
+    assert.equal(byId(cs, "owner-actions").status, "blocked");
+    assert.match(byId(cs, "owner-actions").detail, /regulatory/);
     assert.match(byId(cs, "regulatory").detail, /ACTIONABLE_RECOMMENDATIONS/);
     assert.ok(!JSON.stringify(cs).includes("secret-value"), "no environment values are returned");
 
@@ -54,6 +57,9 @@ test("readiness: live checks against a database", { skip: noDbReason }, async ()
     assert.equal(byId(cs, "cron-secret").status, "operational");
     assert.equal(byId(cs, "ai-health").status, "degraded", "3 of 4 outputs rejected");
     assert.match(byId(cs, "ai-health").detail, /invalid-output 3/);
+    assert.equal(byId(cs, "ai-anthropic").status, "operational", "an accepted answer in 7 days");
+    assert.equal(byId(cs, "ai-acceptance").status, "blocked", "4 attempts are too few to accept");
+    assert.match(byId(cs, "ai-acceptance").detail, /4 paid attempts: 1 accepted, 3 rejected/);
 
     // An applied migration edited in code is flagged.
     await sql`UPDATE schema_migrations SET checksum = 'x' WHERE id = ${MIGRATIONS[0].id}`;

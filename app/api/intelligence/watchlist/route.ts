@@ -25,7 +25,7 @@ export const GET = userHandler(async ({ user }) => {
 export const POST = userHandler(async ({ user, body }) => {
   const off = await requireFlag("RESEARCH");
   if (off) return off;
-  const limited = rateLimit("equity", user.id);
+  const limited = await rateLimit("equity", user.id);
   if (limited) return limited;
   const r = await monitorDb();
   if (r.error) return r.error;

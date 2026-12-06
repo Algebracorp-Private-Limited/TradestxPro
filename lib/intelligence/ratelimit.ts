@@ -1,3 +1,4 @@
+import type postgres from "postgres";
 /**
  * Token buckets (shared by the AI client's rate limits and the per-user endpoint limits).
  * Endpoint limits are per server instance (in memory): they bound burst cost on one instance and are
@@ -66,4 +67,27 @@ export function limitFor(endpoint: keyof typeof ENDPOINT_LIMITS): KeyedLimiter {
   let l = limiters.get(endpoint);
   if (!l) limiters.set(endpoint, (l = new KeyedLimiter(ENDPOINT_LIMITS[endpoint])));
   return l;
+}
+
+// ---------------------------------------------------------------- shared limits (4.1A.5.6)
+type SqlLike = postgres.Sql;
+
+/**
+ * Fixed one-minute windows in Postgres (migration 009), so a user's limit holds across all server instances.
+ * Returns null when the table is not there (the in-memory limit still applies) or the database errors: a limiter
+ * outage must not take the endpoint down, and the per-instance limit is still enforced in that case.
+ */
+export async function sharedCheck(sql: SqlLike, key: string, perMinute: number, now = Date.now()): Promise<{ ok: true } | { ok: false; retryAfterS: number } | null> {
+  const start = new Date(Math.floor(now / 60_000) * 60_000);
+  try {
+    const rows = await sql<{ hits: number }[]>`
+      INSERT INTO rate_limit_windows (key, window_start, hits) VALUES (${key}, ${start}, 1)
+      ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limit_windows.hits + 1
+      RETURNING hits`;
+    if (Math.random() < 0.01) await sql`DELETE FROM rate_limit_windows WHERE window_start < ${new Date(now - 600_000)}`;
+    const hits = rows[0]?.hits ?? 0;
+    return hits <= perMinute ? { ok: true } : { ok: false, retryAfterS: Math.max(1, Math.ceil((start.getTime() + 60_000 - now) / 1000)) };
+  } catch {
+    return null;
+  }
 }

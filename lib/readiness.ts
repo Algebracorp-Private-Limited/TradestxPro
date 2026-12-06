@@ -19,7 +19,9 @@ import { providerStatus } from "./intelligence/ai-providers/config.ts";
 import { lastCompletedSession } from "./intelligence/core/freshness.ts";
 import { TradingCalendar } from "./xchart-sdk/calendar/index.ts";
 import { FLAGS, isEnabled, type Flag } from "./flags.ts";
-import { engineChecks, routingCheck, validationChecks } from "./readiness-quant.ts";
+import { enginePatternCounts, engineChecks, inventoryCheck, routingCheck, validationChecks } from "./readiness-quant.ts";
+import { summarize as summarizeAi, verdict as aiVerdict } from "./intelligence/ai-providers/acceptance.ts";
+import type { UsageRecord } from "./intelligence/ai-providers/types.ts";
 import { evaluateShadow, shadowStats } from "./quant/shadow-report.ts";
 import { quantMode } from "./quant/router.ts";
 
@@ -199,9 +201,43 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
 
   // ---------------- AI ----------------
   const providers = providerStatus(env);
-  for (const p of providers) {
-    add({ id: `ai-${p.id}`, group: "AI", name: `AI provider: ${p.id}`, status: p.configured ? "operational" : "not-configured", detail: p.configured ? `Configured; model ${p.model}.` : (p.reason ?? "not configured"), action: p.configured ? null : `Optional: ${p.reason}.` });
+  // A configured key is not proof the provider works: green only after an accepted answer in the last 7 days.
+  const accepted7d = new Map<string, Date>();
+  if (providers.some((p) => p.configured)) {
+    await guard("ai-providers", "AI", "AI providers", async () => {
+      if (!(await tableExists(sql, "ai_usage"))) return;
+      for (const r of await sql<{ provider: string; last: Date }[]>`SELECT provider, max(at) AS last FROM ai_usage WHERE outcome = 'ok' AND at > ${new Date(now.getTime() - 7 * 86_400_000)} GROUP BY provider`) accepted7d.set(r.provider, r.last);
+    });
   }
+  for (const p of providers) {
+    const last = accepted7d.get(p.id);
+    add({
+      id: `ai-${p.id}`, group: "AI", name: `AI provider: ${p.id}`,
+      status: !p.configured ? "not-configured" : last ? "operational" : "degraded",
+      detail: !p.configured ? (p.reason ?? "not configured") : last ? `Configured; model ${p.model}; last accepted answer ${last.toISOString()}.` : `Configured; model ${p.model}. No accepted answer in 7 days, so availability is unverified.`,
+      lastVerified: iso(last ?? null),
+      action: !p.configured ? `Optional: ${p.reason}.` : last ? null : "Run an explanation, or the agreed AI acceptance sample (AI_PRODUCTION_ACCEPTANCE.md).",
+    });
+  }
+  await guard("ai-acceptance", "AI", "AI production acceptance (14 days)", async () => {
+    if (!(await tableExists(sql, "ai_usage"))) return;
+    const rows = await sql<{ at: Date; provider: string; model: string | null; prompt_id: string; prompt_version: string; input_tokens: number; output_tokens: number; cost_usd: number | null; latency_ms: number; outcome: string; error: string | null }[]>`
+      SELECT at, provider, model, prompt_id, prompt_version, input_tokens, output_tokens, cost_usd::float AS cost_usd, latency_ms, outcome, error FROM ai_usage WHERE at > ${new Date(now.getTime() - 14 * 86_400_000)} ORDER BY at LIMIT 50000`;
+    const s = summarizeAi(rows.map((r): UsageRecord => ({ at: r.at.toISOString(), userId: null, provider: r.provider as UsageRecord["provider"], model: r.model, promptId: r.prompt_id, promptVersion: r.prompt_version, inputTokens: r.input_tokens, outputTokens: r.output_tokens, costUsd: r.cost_usd, latencyMs: r.latency_ms, outcome: r.outcome as UsageRecord["outcome"], ...(r.error ? { error: r.error } : {}) })));
+    const v = aiVerdict(s), t = s.totals;
+    const reasons: Record<string, number> = {};
+    for (const g of s.groups) for (const [k, n] of Object.entries(g.rejections)) reasons[k] = (reasons[k] ?? 0) + (n ?? 0);
+    const fb = Object.values(s.fallback).reduce((a, f) => a + f.count, 0);
+    const tokens = s.groups.reduce((a, g) => a + g.inputTokens + g.outputTokens, 0);
+    const p95 = Math.max(0, ...s.groups.map((g) => g.latencyMs.p95 ?? 0));
+    add({
+      id: "ai-acceptance", group: "AI", name: "AI production acceptance (14 days)",
+      status: v.pass ? "operational" : t.attempts >= 20 ? "degraded" : "blocked",
+      detail: t.attempts ? `${t.attempts} paid attempts: ${t.accepted} accepted, ${t.rejected} rejected (${Object.entries(reasons).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}), ${t.errors} provider errors. Fallback served ${fb} times. ${tokens.toLocaleString("en-US")} tokens, $${t.costUsd.toFixed(4)} ($${t.wastedUsd.toFixed(4)} on rejected answers). Worst p95 latency ${p95} ms. ${v.pass ? "Meets the acceptance thresholds." : `Not accepted: ${v.failures.join("; ")}.`}` : "No paid AI attempts in 14 days: acceptance not measured.",
+      lastVerified: s.to,
+      action: v.pass ? null : t.attempts >= 20 ? "Review the rejection reasons (ai_usage.error) and the prompts." : "Agree the acceptance sample and spending cap (AI_PRODUCTION_ACCEPTANCE.md §3).",
+    });
+  });
   await guard("ai-health", "AI", "AI output health", async () => {
     if (!(await tableExists(sql, "ai_usage"))) {
       add({ id: "ai-health", group: "AI", name: "AI output health (24 h)", status: "not-configured", detail: "ai_usage table missing (migration 002).", action: "Apply migration 002." });
@@ -278,6 +314,7 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
   const flags = (Object.keys(FLAGS) as Flag[]).map((f) => `${f} ${isEnabled(f, env) ? "on" : "off"}`).join(", ");
   // ---------------- Analytics engines (4.1A.1.6) ----------------
   for (const c of validationChecks()) add(c);
+  await guard("analytics-inventory", "Analytics engines", "Analytics inventory", async () => { add(inventoryCheck(await enginePatternCounts(env, o.fetch ?? fetch), undefined, now)); });
   await guard("quant-engine", "Analytics engines", "Python quant engine", async () => {
     for (const c of await engineChecks(env, o.fetch, now)) add(c);
     add(routingCheck(env, undefined, now));
@@ -303,8 +340,20 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
   add({ id: "flags", group: "Security and compliance", name: "Feature flags", status: "operational", detail: `${flags}. LIVE_EXECUTION cannot be enabled in this release.`, lastVerified: nowIso });
   const regulated = (["ACTIONABLE_RECOMMENDATIONS", "PERSONALIZED_RECOMMENDATIONS"] as Flag[]).filter((f) => isEnabled(f, env));
   add({ id: "regulatory", group: "Security and compliance", name: "Regulatory review (SEBI RA/IA, data redistribution)", status: "blocked", detail: regulated.length ? `${regulated.join(" and ")} enabled while the regulatory review is outstanding. Acceptable only while the site is private to the owner.` : "Regulated features are off; review outstanding before any public activation.", action: "Qualified legal/compliance review before public access (docs/intelligence/regulatory.md)." });
-  add({ id: "rate-limits", group: "Security and compliance", name: "Rate limiting", status: "degraded", detail: "Per-user limits are kept in server memory per instance, not shared across instances.", action: "Move limits to a shared store (database or Redis) in Milestone 4.1M." });
+  await guard("rate-limits", "Security and compliance", "Rate limiting", async () => {
+    const shared = await tableExists(sql, "rate_limit_windows");
+    add({
+      id: "rate-limits", group: "Security and compliance", name: "Rate limiting",
+      status: shared ? "operational" : "degraded",
+      detail: shared ? "Per-user endpoint limits are enforced per instance and across all instances (rate_limit_windows, migration 009)." : "Per-user limits are kept in server memory per instance only: migration 009 (shared counters) is not applied.",
+      action: shared ? null : "Apply migration 009 (scripts/migrate.ts) to share limits across instances.",
+    });
+  });
   add({ id: "backups", group: "Security and compliance", name: "Backups and disaster recovery", status: "blocked", detail: "Not verifiable from the application. No restore test has been performed.", action: "Owner: confirm Neon point-in-time restore retention on the current plan and authorise a restore test on a branch." });
+
+  // Outstanding owner actions: every check above that asks for something, collected in one place.
+  const pending = out.filter((c) => c.action && c.status !== "operational");
+  add({ id: "owner-actions", group: "Security and compliance", name: "Outstanding owner actions", status: pending.length ? "blocked" : "operational", detail: pending.length ? `${pending.length} checks need action: ${pending.map((c) => c.id).join(", ")}.` : "None.", lastVerified: nowIso, action: pending.length ? "See each check's action above." : null });
 
   return out;
 }

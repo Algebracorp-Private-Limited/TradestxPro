@@ -24,7 +24,7 @@ export const maxDuration = 60;
  * action, cached by the AI client; never on hover).
  */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("tradevision", user.id);
+  const limited = await rateLimit("tradevision", user.id);
   if (limited) return limited;
   const off = await requireFlag("MARKET_ANALYTICS");
   if (off) return off;
@@ -56,7 +56,7 @@ export const GET = userHandler(async ({ user, req }) => {
   }
   let annotation = null;
   if (p.get("annotate") === "1" && g.research) {
-    const lim = rateLimit("annotate", user.id);
+    const lim = await rateLimit("annotate", user.id);
     if (lim) return lim;
     const r = await annotateChart(intelligenceAI(), spec, user.id, { setupStatus: setup?.status ?? null });
     const acc = acceptAnnotation(r.value, spec, annotationFacts(spec, { setupStatus: setup?.status ?? null }), indicatorIds);

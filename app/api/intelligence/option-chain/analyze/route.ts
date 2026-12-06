@@ -15,7 +15,7 @@ export const maxDuration = 30;
  * cached views, so no language model is called per hover.
  */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("chain", user.id);
+  const limited = await rateLimit("chain", user.id);
   if (limited) return limited;
   if (!isEnabled("MARKET_ANALYTICS")) return fail("Market analytics are not activated.", 403);
   const p = new URL(req.url).searchParams;

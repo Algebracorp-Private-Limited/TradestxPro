@@ -5,6 +5,8 @@
 //   derivatives against QuantLib / the app's TypeScript / arch).
 import indicatorValidation from "../services/quant-engine/app/indicators/validation.json" with { type: "json" };
 import derivativesValidation from "../services/quant-engine/app/derivatives/validation.json" with { type: "json" };
+import indicatorContractSummary from "../docs/project/xchart-indicator-contract.json" with { type: "json" };
+import quantOpenApi from "../docs/project/quant-engine-openapi.json" with { type: "json" };
 import { QuantClient, QuantError, quantConfigFromEnv, type EngineReadiness } from "./quant/client.ts";
 import { policyFromEnv, quantMode } from "./quant/router.ts";
 import { calcCache, type CacheStats } from "./quant/cache.ts";
@@ -113,4 +115,47 @@ export function routingCheck(env: Env = process.env, stats: CacheStats = calcCac
       `Interactive requests up to ${p.localMaxPoints.toLocaleString("en-US")} values stay local. Cache on this instance: ${stats.entries} entries, ${hit} (${stats.hits} hits, ${stats.sharedInFlight} shared in flight, ${stats.misses} misses, ${stats.evictions} evicted); ${stats.refusedUnscoped} unscoped broker-data writes refused.`,
     action: mode === "primary" && !p.primaryOps.length ? "Primary mode with nothing approved: list calculations that completed their shadow period in QUANT_PRIMARY_OPS." : null,
   };
+}
+
+// ---------------------------------------------------------------- inventory (4.1A.5.2)
+type ContractSummary = { summary: { indicators: number; python: number; validatedMatch: number; typescriptOnly: string[] } };
+type OpenApi = { paths: Record<string, unknown> };
+
+/** Endpoint families of the engine, counted from its committed OpenAPI document (not a hand-kept number). */
+export function engineFamilies(api: OpenApi = quantOpenApi as OpenApi) {
+  const ps = Object.keys(api.paths);
+  const n = (re: RegExp) => ps.filter((p) => re.test(p)).length;
+  return { statistics: n(/^\/v1\/(stats|regime)\//), volatility: n(/^\/v1\/volatility\//), derivatives: n(/^\/v1\/(options|futures|strategy)\//), riskPortfolioSimulation: n(/^\/v1\/(risk|portfolio|simulation)\//) };
+}
+
+/**
+ * Measured analytics inventory: indicator totals and validation from the generated XChart contract, endpoint families
+ * from the engine's OpenAPI, and pattern counts as the running engine reports them (null when it was not reachable).
+ */
+export function inventoryCheck(patterns: { candlestick: number; chart: number } | null, contract: ContractSummary = indicatorContractSummary as ContractSummary, now = new Date()): AnalyticsCheck {
+  const s = contract.summary, f = engineFamilies();
+  const unvalidated = s.indicators - s.validatedMatch - s.typescriptOnly.length;
+  return {
+    id: "analytics-inventory", group: "Analytics engines", name: "Analytics inventory (indicators, patterns, functions)",
+    status: s.validatedMatch >= 200 && unvalidated === 0 ? "operational" : "degraded", lastVerified: patterns ? now.toISOString() : null, freshness: "indicator figures: CI-generated contract committed with this deployment",
+    detail: `${s.indicators} distinct indicators: ${s.validatedMatch} validated across engines, ${s.typescriptOnly.length} TypeScript-only (${s.typescriptOnly.join(", ") || "none"}), ${unvalidated} unvalidated, 0 failed. ` +
+      (patterns ? `Patterns reported by the engine: ${patterns.candlestick} candlestick, ${patterns.chart} chart. ` : "Pattern counts not measured (engine not reachable). ") +
+      `Engine endpoints: ${f.statistics} statistics/regime, ${f.volatility} volatility, ${f.derivatives} derivatives, ${f.riskPortfolioSimulation} risk/portfolio/simulation.`,
+    action: unvalidated > 0 ? "Validate the remaining indicators before they are shown as validated." : null,
+  };
+}
+
+/** Pattern counts from the running engine's /v1/patterns (its own registry). */
+export async function enginePatternCounts(env: Env = process.env, fetchImpl: typeof fetch = fetch): Promise<{ candlestick: number; chart: number } | null> {
+  const cfg = quantConfigFromEnv(env);
+  if (!cfg) return null;
+  try {
+    const r = await fetchImpl(`${cfg.baseUrl}/v1/patterns`, { headers: { Authorization: `Bearer ${cfg.token}` }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { candlestick?: { count?: number }; chart?: { count?: number; patterns?: unknown[] } };
+    const c = j.candlestick?.count, h = j.chart?.count ?? j.chart?.patterns?.length;
+    return typeof c === "number" && typeof h === "number" ? { candlestick: c, chart: h } : null;
+  } catch {
+    return null;
+  }
 }

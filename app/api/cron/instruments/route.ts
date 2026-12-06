@@ -1,19 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { db, isDbConfigured } from "@/lib/db";
 import { syncInstruments } from "@/lib/instruments";
 import { fail, json } from "@/lib/api";
+import { cronDecision } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
-
-function authorised(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  const given = req.headers.get("authorization") ?? "";
-  if (!secret) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(`Bearer ${secret}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * Daily instrument-master refresh (Vercel Cron, see vercel.json).
@@ -22,7 +13,7 @@ function authorised(req: Request): boolean {
  */
 export async function GET(req: Request) {
   if (!isDbConfigured()) return fail("Database not configured.", 503);
-  if (!authorised(req)) {
+  if (cronDecision("instruments", req).action === "throttled") {
     const sql = await db();
     const [recent] = await sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM instrument_syncs

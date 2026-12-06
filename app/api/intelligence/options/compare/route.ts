@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** Side-by-side comparison of contracts: strikes of one expiry and/or the same moneyness in other expiries (EOD). */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("contract", user.id);
+  const limited = await rateLimit("contract", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

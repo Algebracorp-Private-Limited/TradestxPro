@@ -25,7 +25,7 @@ export const GET = userHandler(async ({ user }) => {
 export const POST = userHandler(async ({ user, body }) => {
   const off = await requireFlag("PAPER_TRADING");
   if (off) return off;
-  const limited = rateLimit("contract", user.id);
+  const limited = await rateLimit("contract", user.id);
   if (limited) return limited;
   const r = await paperDb();
   if (r.error) return r.error;
