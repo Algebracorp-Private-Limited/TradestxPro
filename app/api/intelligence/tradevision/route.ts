@@ -5,12 +5,15 @@ import { analyzeEquity, type Horizon } from "@/lib/intelligence/equity/setup";
 import { requireFlag, symbolParam, rateLimit } from "@/lib/intelligence/http";
 import { dailyBars, resolveInstrument } from "@/lib/intelligence/market-data/data";
 import { HORIZONS } from "@/lib/intelligence/market-scan/config";
-import { gate, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
+import { gate, presentQuant, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
 import { intelligenceAI } from "@/lib/intelligence/server";
 import { acceptAnnotation, annotateChart, annotationFacts } from "@/lib/intelligence/tradevision/annotate";
 import { validateChartSpec } from "@/lib/intelligence/tradevision/spec";
 import { buildEquitySpec } from "@/lib/intelligence/tradevision/zones";
 import { listIndicators } from "@/lib/xchart-sdk/indicators/index";
+import { equityQuantEvidence } from "@/lib/intelligence/equity/quant-evidence";
+import { patternElements, quantAnalytics } from "@/lib/intelligence/tradevision/quant-elements";
+import { router } from "@/lib/quant/router";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -38,9 +41,14 @@ export const GET = userHandler(async ({ user, req }) => {
   const g = gate();
   const setup = g.research ? analyzeEquity({ symbol, name: inst.name, sector: inst.industry, bars: b, provenance: bars.provenance, horizon, constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 0 } }) : null;
   const raw = buildEquitySpec(symbol, b.slice(-300), setup);
+  // Contract 1.1 (4.1A.4.7): engine pattern overlays and analytics panels, with provenance; unavailable items listed.
+  // Pattern levels are plan levels: withheld before they become chart elements when actionable output is off.
+  const quant = presentQuant(await equityQuantEvidence(router(), `NSE:${symbol}`, b, []), g);
+  const shownTimes = b.slice(-300).map((x) => x.t);
+  const withQuant = { ...raw, elements: [...raw.elements, ...patternElements(quant, shownTimes)], analytics: quantAnalytics(quant, setup && setup.regime ? setup.regime : null) };
   const indicatorIds = listIndicators().map((d) => d.id);
   // The engine spec goes through the same validator as AI output.
-  const { spec, issues } = validateChartSpec(raw, { window: raw.window, indicatorIds });
+  const { spec, issues } = validateChartSpec(withQuant, { window: raw.window, indicatorIds });
   const notices: string[] = [];
   if (!g.actionable) {
     const before = spec.elements.length;
@@ -48,13 +56,15 @@ export const GET = userHandler(async ({ user, req }) => {
     if (spec.elements.length < before) notices.push(RESTRICTED_NOTICE);
   }
   let annotation = null;
+  let promptUsed: { id: string; version: string } | undefined;
   if (p.get("annotate") === "1" && g.research) {
     const lim = rateLimit("annotate", user.id);
     if (lim) return lim;
     const r = await annotateChart(intelligenceAI(), spec, user.id, { setupStatus: setup?.status ?? null });
     const acc = acceptAnnotation(r.value, spec, annotationFacts(spec, { setupStatus: setup?.status ?? null }), indicatorIds);
     annotation = { ...acc, source: r.source, model: r.model, prompt: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null };
+    promptUsed = { id: r.promptId, version: r.promptVersion };
   }
-  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: annotation ? "tradevision.annotate" : undefined, promptVersion: annotation ? "1" : undefined }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation } }).catch(() => null);
+  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation } }).catch(() => null);
   return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
 });

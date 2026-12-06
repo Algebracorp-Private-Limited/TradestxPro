@@ -10,6 +10,7 @@
  * Probabilities of profit are not produced.
  */
 import { greeks as modelGreeks, price as modelPrice } from "../options/pricing.ts";
+import { EXPIRY_TIME_UTC, RISK_FREE_RATE, yearsToExpiryAt } from "../../options/conventions.ts";
 
 export type PosLeg = { side: "BUY" | "SELL"; right: "CE" | "PE" | "FUT" | "CASH"; strike: number | null; expiry: string | null; qty: number; entry: number; iv: number | null };
 export type ScenarioInput = { legs: PosLeg[]; spot: number; now: Date; r?: number; q?: number; forwardBasis?: number | null; atmIv: number | null };
@@ -17,7 +18,7 @@ export type ScenarioInput = { legs: PosLeg[]; spot: number; now: Date; r?: numbe
 const DAY = 86400e3;
 const sgn = (s: "BUY" | "SELL") => (s === "BUY" ? 1 : -1);
 const r2 = (v: number) => Math.round(v * 100) / 100;
-const yrs = (expiry: string, at: Date) => Math.max(0, (Date.parse(`${expiry}T10:00:00Z`) - at.getTime()) / (365 * DAY));
+const yrs = (expiry: string, at: Date) => yearsToExpiryAt(expiry, at);
 
 /** Value of one unit of a leg at underlying S, IV shift dv (absolute, e.g. 0.05 = +5 pp), time `at`. */
 export function legValue(l: PosLeg, S: number, at: Date, dv: number, inp: Pick<ScenarioInput, "r" | "q" | "forwardBasis">): number {
@@ -25,7 +26,7 @@ export function legValue(l: PosLeg, S: number, at: Date, dv: number, inp: Pick<S
   if (l.right === "FUT") return S + (inp.forwardBasis ?? 0);
   const T = yrs(l.expiry!, at);
   const sigma = Math.max(0.01, (l.iv && l.iv > 0 ? l.iv : 0.2) + dv);
-  return modelPrice({ model: "bsm", underlying: S, K: l.strike!, T, r: inp.r ?? 0.065, sigma, q: inp.q ?? 0, right: l.right });
+  return modelPrice({ model: "bsm", underlying: S, K: l.strike!, T, r: inp.r ?? RISK_FREE_RATE, sigma, q: inp.q ?? 0, right: l.right });
 }
 
 export function pnl(inp: ScenarioInput, S: number, at: Date, dv = 0): number {
@@ -39,7 +40,7 @@ export function nearestExpiry(legs: PosLeg[]): string | null {
 
 export function payoffCurves(inp: ScenarioInput, opts: { rangePct?: number; points?: number } = {}) {
   const exp = nearestExpiry(inp.legs);
-  const end = exp ? new Date(Date.parse(`${exp}T10:00:00Z`)) : new Date(inp.now.getTime() + 30 * DAY);
+  const end = exp ? new Date(Date.parse(`${exp}T${EXPIRY_TIME_UTC}`)) : new Date(inp.now.getTime() + 30 * DAY);
   const mid = new Date((inp.now.getTime() + end.getTime()) / 2);
   const rp = opts.rangePct ?? 0.15, N = opts.points ?? 80;
   const xs = Array.from({ length: N + 1 }, (_, i) => inp.spot * (1 - rp + (2 * rp * i) / N));
@@ -65,7 +66,7 @@ export function netGreeks(inp: ScenarioInput) {
   for (const l of inp.legs) {
     const s = sgn(l.side) * l.qty;
     if (l.right === "CASH" || l.right === "FUT") { out.delta += s; continue; }
-    const g = modelGreeks({ model: "bsm", underlying: inp.spot, K: l.strike!, T: yrs(l.expiry!, inp.now), r: inp.r ?? 0.065, sigma: l.iv && l.iv > 0 ? l.iv : 0.2, q: inp.q ?? 0, right: l.right });
+    const g = modelGreeks({ model: "bsm", underlying: inp.spot, K: l.strike!, T: yrs(l.expiry!, inp.now), r: inp.r ?? RISK_FREE_RATE, sigma: l.iv && l.iv > 0 ? l.iv : 0.2, q: inp.q ?? 0, right: l.right });
     out.delta += s * g.delta; out.gamma += s * g.gamma; out.theta += s * g.theta; out.vega += s * g.vega;
   }
   return { delta: r2(out.delta), gamma: Math.round(out.gamma * 1e4) / 1e4, theta: r2(out.theta), vega: r2(out.vega) };

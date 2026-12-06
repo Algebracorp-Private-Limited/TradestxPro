@@ -1,5 +1,6 @@
 // Black-Scholes (European, continuous dividend yield q) pricing, Greeks and implied volatility.
 // Pure functions, unit tested. Time T in years, rates and vol as decimals (0.065 = 6.5%).
+import { yearsToExpiryAt } from "./conventions.ts";
 
 export type Right = "CE" | "PE";
 
@@ -118,8 +119,7 @@ export function impliedVol(price: number, i: Omit<BsInput, "sigma">): number {
 
 /** Years to expiry, assuming expiry at 15:30 IST on the expiry date. */
 export function yearsToExpiry(expiryIso: string, now = new Date()): number {
-  const exp = Date.parse(`${expiryIso}T15:30:00+05:30`);
-  return Math.max(0, (exp - now.getTime()) / (365 * 86400_000));
+  return yearsToExpiryAt(expiryIso, now);
 }
 
 export type ChainRow = { strike: number; ce?: { oi?: number | null; ltp?: number | null } | null; pe?: { oi?: number | null; ltp?: number | null } | null };

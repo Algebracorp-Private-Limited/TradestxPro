@@ -2,8 +2,9 @@
 // explanation of how each Greek helps or hurts this specific trade. Pure; unit tested.
 
 import { bsGreeks, bsPrice, cdf } from "../options/bs.ts";
+import { RISK_FREE_RATE } from "../options/conventions.ts";
 
-export const RISK_FREE = 0.065;
+export const RISK_FREE = RISK_FREE_RATE;
 type Right = "CE" | "PE";
 type Style = "intraday" | "positional";
 

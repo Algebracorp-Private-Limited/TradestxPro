@@ -1075,3 +1075,50 @@ test("browser: v0.3 benchmarks (1k / 10k / 50k / 100k candles × 5 / 10 / 20 ind
     await browser.close();
   }
 });
+
+// Package 6 (4.1A.4.7): the TradeVision renderer draws a validated contract-1.1 spec on the real XChart engine.
+test("browser: TradeVision spec (levels, zone, pattern marker, engine series) renders through XChart", async (t) => {
+  await withPage(t, async (page) => {
+    const r = await page.evaluate(`(async () => {
+      const R = await import("/lib/intelligence/tradevision/render.ts");
+      const S = await import("/lib/intelligence/tradevision/spec.ts");
+      const el = document.getElementById("a");
+      const chart = X.createChart(el, { theme: "dark" });
+      const c = chart.addCandlestickSeries({ upColor: "#00ff00", downColor: "#ff0000" });
+      const data = mk(40);
+      c.setData(data);
+      chart.setVisibleRange({ from: data[0].time, to: data[39].time });
+      const window = { from: data[0].time, to: data[39].time, low: 98, high: 142 };
+      const raw = { instrument: "TEST", notes: [], elements: [
+        { id: "s1", kind: "series", source: "engine", label: "Engine SMA", evidence: "validated", indicator: "sma", params: { length: 5 }, output: "sma", pane: "main",
+          points: data.map((d, i) => [d.time, i === 10 ? null : d.close + 15]), provenance: { engine: "python-quant-engine", validation: "cross-validated" } },
+        { id: "rsi", kind: "series", source: "engine", label: "RSI", evidence: "x", indicator: "rsi", params: {}, output: "rsi", pane: "separate", points: data.map((d, i) => [d.time, 40 + (i % 10)]), provenance: { engine: "typescript" } },
+        { id: "pat-0-db-confirmation", kind: "level", source: "engine", label: "Double bottom: confirmation", evidence: "x", role: "confirmation", price: 130, provenance: { engine: "python-quant-engine" } },
+        { id: "pat-0-db-m", kind: "marker", source: "engine", label: "Double bottom", evidence: "x", time: data[30].time, position: "belowBar", shape: "arrowUp" },
+        { id: "z", kind: "zone", source: "engine", label: "Demand", evidence: "x", role: "demand", from: data[5].time, to: data[15].time, low: 100, high: 104 },
+      ] };
+      const { spec, issues } = S.validateChartSpec(raw, { window, indicatorIds: ["sma", "rsi"] });
+      await frame();
+      const before = pixels(el).img;
+      const pink = (r, g, b) => r > 200 && g > 80 && g < 150 && b > 150;
+      const pinkBefore = count(before, pink);
+      const drawn = R.drawSpec(chart, c, spec.elements, {}, data[39].time);
+      await frame();
+      const after = pixels(el).img;
+      const res = { issues: issues.length, elements: spec.elements.length, series: drawn.series.length, lines: drawn.lines.length, skipped: drawn.skipped, pinkBefore, pinkAfter: count(after, pink), drawings: chart.getDrawings ? chart.getDrawings().length : null };
+      R.clearSpec(chart, c, drawn);
+      await frame();
+      res.pinkCleared = count(pixels(el).img, pink);
+      chart.remove();
+      return res;
+    })()`);
+    assert.equal(r.issues, 0);
+    assert.equal(r.elements, 5);
+    assert.equal(r.series, 2, "both panes");
+    assert.equal(r.lines, 1);
+    assert.deepEqual(r.skipped, []);
+    assert.equal(r.pinkBefore, 0);
+    assert.ok(r.pinkAfter > 200, `engine series drawn (${r.pinkAfter} px)`);
+    assert.ok(r.pinkCleared < r.pinkAfter / 10, `cleared (${r.pinkCleared} px left)`);
+  });
+});

@@ -11,7 +11,23 @@ The base specification is **`docs/intelligence/tradevision.md` (Phase 4F)**. It 
 
 Charts render only through the proprietary XChart engine; XChart is not replaced.
 
-This document specifies how results of the Python quant engine and the derivatives work (4.1A.1.3–4.1A.1.5) appear on TradeVision charts. **Status:** specification. The data paths exist (router, engine endpoints, Options Agent Greek tables). The TradeVision rendering of these elements is planned work, not shipped.
+This document specifies how results of the Python quant engine and the derivatives work (4.1A.1.3–4.1A.1.5) appear on TradeVision charts.
+
+**Status (Package 6, 4.1A.4.7): contract revision 1.1 IMPLEMENTED and rendered.**
+
+**Built in `lib/intelligence/tradevision/`:**
+- `spec.ts` (`CONTRACT_REVISION = "1.1"`):
+  - provenance on every element;
+  - the `series` element for precomputed indicator output;
+  - the `Analytics` block (regime, volatility, risk, statistical, Greeks, payoff, unavailable) with `validateAnalytics`.
+- `quant-elements.ts`: pattern overlays (§2) and analytics from the engine evidence.
+- `render.ts`: one renderer for every element kind. It is used by the page and by the XChart browser test.
+
+**Not built yet:**
+- Candlestick markers (§3).
+- Option-workspace Greek tiles on TradeVision (§4). Strategy AI shows engine Greeks in its own panel instead.
+
+See `QUANT_ENGINE_INTEGRATION_REPORT.md` §3.
 
 ## 1. New element sources and provenance
 

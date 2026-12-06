@@ -13,9 +13,9 @@ import type { EodFutureRow } from "../market-data/data.ts";
 import type { UnderlyingContext } from "../options/contract.ts";
 import { estimateCosts, type CostEstimate } from "../risk/costs.ts";
 import { sizePosition, type RiskConstraints, type Sizing } from "../risk/sizing.ts";
+import { daysToExpiryAt } from "../../options/conventions.ts";
 
 const r2 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
-const DAY = 86400e3;
 
 export type FuturesAnalysis = {
   underlying: string; status: SetupStatus; missing: string[];
@@ -60,7 +60,7 @@ export function analyzeFutures(
   };
   if (!n) return { ...base, missing: [...provenance.missing.filter((m) => m.includes("not configured")), "near-month futures price"] };
   const spot = spotIn ?? n.underlyingPx;
-  const dte = Math.max(0, Math.round((Date.parse(`${n.expiry}T10:00:00Z`) - now.getTime()) / DAY));
+  const dte = Math.max(0, Math.round(daysToExpiryAt(n.expiry, now)));
   const chg = n.prevClose ? r2(((n.close - n.prevClose) / n.prevClose) * 100) : null;
   const near = { expiry: n.expiry, price: n.close, lot: n.lot, daysToExpiry: dte, oi: n.oi, oiChange: n.oiChange, priceChangePct: chg };
   const basis = spot ? r2(n.close - spot) : null, basisPct = spot ? r2(((n.close - spot) / spot) * 100) : null;

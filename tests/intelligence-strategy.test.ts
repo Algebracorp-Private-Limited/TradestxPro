@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bsPrice } from "../lib/options/bs.ts";
 import { STRATEGIES, summarise, type Leg } from "../lib/options/strategy.ts";
 import { allStrategies, filterStrategies, getStrategy, registerStrategy, riskOf } from "../lib/intelligence/strategy/registry.ts";
-import { buildLegs, evaluateStrategy, pnlAt, rankStrategies, viewFit } from "../lib/intelligence/strategy/evaluate.ts";
+import { atmStrike, buildLegs, evaluateStrategy, pnlAt, rankStrategies, viewFit } from "../lib/intelligence/strategy/evaluate.ts";
 import { analyzeFutures, priceOiPattern } from "../lib/intelligence/futures/analyze.ts";
 import { parseFoFutures } from "../lib/eod-parse.ts";
 import { provenance } from "../lib/intelligence/core/freshness.ts";
@@ -128,6 +128,13 @@ test("calendar payoff uses the model for the next-expiry leg and is labelled", (
   // At the near expiry, the calendar is worth most near the strike.
   assert.ok(pnlAt(legs, 24000, NEAR, NOW) > pnlAt(legs, 22500, NEAR, NOW));
   assert.ok(pnlAt(legs, 24000, NEAR, NOW) > pnlAt(legs, 25500, NEAR, NOW));
+});
+
+test("atmStrike: the strike buildLegs anchors on, for the chain's spot or an earlier one (strategy risk check)", () => {
+  const now = atmStrike(inputs.near);
+  assert.ok(Number.isFinite(now), "the chain has an at-the-money strike");
+  assert.equal(atmStrike(inputs.near, now), now, "same spot, same anchor");
+  assert.notEqual(atmStrike(inputs.near, now! + 400), now, "a spot 400 points away anchors on another strike, so the legs would differ");
 });
 
 test("viewFit and ranking: bullish context ranks bullish structures above bearish ones; EOD noted", () => {

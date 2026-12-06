@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { impliedVol, yearsToExpiry } from "./options/bs.ts";
+import { RISK_FREE_RATE } from "./options/conventions";
 
 export type OptFilters = {
   kind?: "all" | "index" | "stock";
@@ -115,7 +116,7 @@ export async function runOptionScreener(f: OptFilters, sort: OptSort = "contract
   const needIv = f.minIv !== undefined || f.maxIv !== undefined || sort === "iv";
   const ivOf = (r: OptRow) => {
     if (!r.spot || !(r.close > 0)) return null;
-    const v = impliedVol(r.close, { S: r.spot, K: r.strike, T: yearsToExpiry(r.expiry, at), r: 0.065, right: r.opt });
+    const v = impliedVol(r.close, { S: r.spot, K: r.strike, T: yearsToExpiry(r.expiry, at), r: RISK_FREE_RATE, right: r.opt });
     return Number.isFinite(v) ? v * 100 : null;
   };
   if (needIv) {

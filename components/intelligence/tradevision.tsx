@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChartApi, IndicatorApi, PriceLineApi, SeriesApi } from "@/lib/xchart-sdk";
-import type { ChartSpec, Element } from "@/lib/intelligence/tradevision/spec";
+import type { ChartApi, SeriesApi } from "@/lib/xchart-sdk";
+import { clearSpec, drawSpec, LAYERS, type Drawn } from "@/lib/intelligence/tradevision/render";
+import type { Analytics, ChartSpec, Element } from "@/lib/intelligence/tradevision/spec";
 import { Card, Empty, FreshnessBadge, KV, Loading, Notice, fmt, inr, type Prov } from "./ui";
 
 type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
@@ -17,17 +18,6 @@ type Scn = {
   disclaimer: string; provenance: Prov;
 };
 
-/** Layer groups the workspace can toggle. */
-const LAYERS: { key: string; label: string; match: (e: Element) => boolean; color: string }[] = [
-  { key: "sr", label: "Support / resistance", match: (e) => e.kind === "level" && (e.role === "support" || e.role === "resistance"), color: "#94a3b8" },
-  { key: "zones", label: "Demand / supply zones", match: (e) => e.kind === "zone" && (e.role === "demand" || e.role === "supply"), color: "#22c55e" },
-  { key: "range", label: "Volatility range", match: (e) => e.kind === "zone" && e.role === "expected-move", color: "#38bdf8" },
-  { key: "plan", label: "Trade plan", match: (e) => e.id.startsWith("plan-"), color: "#f59e0b" },
-  { key: "ai", label: "AI levels", match: (e) => e.source === "ai", color: "#c084fc" },
-  { key: "last", label: "Last close", match: (e) => e.kind === "level" && e.role === "last-close", color: "#e2e8f0" },
-  { key: "ind", label: "Indicators", match: (e) => e.kind === "indicator", color: "#f472b6" },
-];
-const ROLE_COLOR: Record<string, string> = { support: "#22c55e", resistance: "#ef4444", stop: "#ef4444", target: "#22c55e", entry: "#f59e0b", demand: "#22c55e", supply: "#ef4444", "expected-move": "#38bdf8", "last-close": "#e2e8f0" };
 const PREF_KEY = "txp.tradevision.layers";
 
 function loadPrefs(): Record<string, boolean> {
@@ -36,7 +26,7 @@ function loadPrefs(): Record<string, boolean> {
 
 function ChartView({ bars, elements, visible }: { bars: Bar[]; elements: Element[]; visible: Record<string, boolean> }) {
   const box = useRef<HTMLDivElement>(null);
-  const ref = useRef<{ chart: ChartApi; candles: SeriesApi<"candlestick">; lines: PriceLineApi[]; indicators: IndicatorApi[] } | null>(null);
+  const ref = useRef<{ chart: ChartApi; candles: SeriesApi<"candlestick">; drawn: Drawn | null } | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let disposed = false;
@@ -46,7 +36,7 @@ function ChartView({ bars, elements, visible }: { bars: Bar[]; elements: Element
       const chart = createChart(box.current, { theme: dark ? "dark" : "light", autoSize: true, crosshair: true, priceScale: { precision: 2 } });
       const candles = chart.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444" });
       candles.setData(bars.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v })));
-      ref.current = { chart, candles, lines: [], indicators: [] };
+      ref.current = { chart, candles, drawn: null };
       setReady(true);
     });
     return () => { disposed = true; ref.current?.chart.remove(); ref.current = null; setReady(false); };
@@ -54,22 +44,8 @@ function ChartView({ bars, elements, visible }: { bars: Bar[]; elements: Element
   useEffect(() => {
     const r = ref.current;
     if (!ready || !r) return;
-    for (const l of r.lines) r.candles.removePriceLine(l);
-    r.lines = [];
-    for (const i of r.indicators) r.chart.removeIndicator(i);
-    r.indicators = [];
-    r.chart.clearDrawings();
-    const shown = elements.filter((e) => LAYERS.some((L) => L.match(e) && visible[L.key] !== false));
-    const lastT = bars.at(-1)?.t ?? 0;
-    for (const e of shown) {
-      const color = e.source === "ai" ? "#c084fc" : ROLE_COLOR["role" in e ? e.role : ""] ?? "#94a3b8";
-      if (e.kind === "level") r.lines.push(r.candles.createPriceLine({ price: e.price, title: e.label.slice(0, 32), color, lineStyle: e.role === "support" || e.role === "resistance" ? "dashed" : "solid", axisLabelVisible: true }));
-      else if (e.kind === "indicator") {
-        // Only registry ids pass the spec validator; a failing indicator must not break the chart.
-        try { r.indicators.push(r.chart.addIndicator(e.indicator, { ...e.params })); } catch { /* skipped: shown as not drawn in the evidence table */ }
-      } else if (e.kind === "zone") r.chart.addDrawing({ type: "rectangle", points: [{ time: e.from, price: e.high }, { time: e.to ?? lastT, price: e.low }], style: { color, fillColor: color, fillOpacity: 0.12, lineWidth: 1, extendRight: e.to === null }, text: e.label.slice(0, 40), locked: true });
-    }
-    r.candles.setMarkers(shown.filter((e) => e.kind === "marker").map((e) => e.kind === "marker" ? { time: e.time, position: e.position, shape: e.shape, text: e.label.slice(0, 12) } : null!).filter(Boolean));
+    clearSpec(r.chart, r.candles, r.drawn);
+    r.drawn = drawSpec(r.chart, r.candles, elements, visible, bars.at(-1)?.t ?? 0);
   }, [ready, elements, visible, bars]);
   return <div ref={box} className="h-[420px] w-full sm:h-[520px]" role="img" aria-label="Price chart with computed levels and zones" />;
 }
@@ -243,17 +219,42 @@ export function TradeVision({ initial }: { initial?: string }) {
               <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="text-muted"><tr><th className="py-1">Element</th><th>Price</th><th>Source</th><th>Evidence</th></tr></thead>
                 <tbody>{elements.filter((e) => e.kind !== "marker").map((e) => (
                   <tr key={e.id} className="border-t border-line align-top"><td className="py-1 pr-2">{e.label}</td>
-                    <td className="pr-2 font-mono">{e.kind === "level" ? fmt(e.price) : e.kind === "zone" ? `${fmt(e.low)}–${fmt(e.high)}` : e.kind === "indicator" ? "indicator" : "—"}</td>
-                    <td className="pr-2">{e.source === "ai" ? "AI (validated)" : "Engine"}</td>
+                    <td className="pr-2 font-mono">{e.kind === "level" ? fmt(e.price) : e.kind === "zone" ? `${fmt(e.low)}–${fmt(e.high)}` : e.kind === "indicator" || e.kind === "series" ? "indicator" : "—"}</td>
+                    <td className="pr-2">{e.source === "ai" ? "AI (validated)" : e.provenance?.engine === "python-quant-engine" ? "Quant engine" : "Engine"}</td>
                     <td className="text-muted">{e.evidence}{notesById.get(e.id) ? <span className="block text-soft">AI note: {notesById.get(e.id)}</span> : null}</td></tr>
                 ))}</tbody></table></div>
             )}
             {d.spec?.notes.map((n) => <p key={n} className="mt-1 text-[11px] text-muted">{n}</p>)}
             {d.specIssues.length > 0 && <p className="mt-1 text-[11px] text-gold">{d.specIssues.length} engine element(s) failed validation and were not drawn.</p>}
           </Card>
+          {d.spec?.analytics && <AnalyticsCard a={d.spec.analytics} />}
         </>
       )}
       <ScenarioLab initialU="NIFTY" />
     </div>
+  );
+}
+
+const LABELS: Record<string, string> = {
+  rv20AnnualPct: "20-day volatility (%/yr)", rv60AnnualPct: "60-day volatility (%/yr)", rv20Percentile: "Volatility percentile", garchNextAnnualPct: "GARCH next (%/yr)", garchLongRunAnnualPct: "GARCH long-run (%/yr)", markovProbability: "Markov state probability",
+  historicalVarPct: "1-day VaR (%)", historicalEsPct: "1-day ES (%)", parametricVarPct: "Normal VaR (%)", confidence: "Confidence", observations: "Days used",
+  slopePctPerYear: "Trend slope (%/yr)", tStat: "t statistic", pValue: "p-value", rSquared: "R²", sessions: "Sessions",
+};
+
+/** Contract 1.1 analytics panels: numbers with their source; unavailable items say why. */
+function AnalyticsCard({ a }: { a: Analytics }) {
+  const block = (title: string, b?: { values: Record<string, number | null>; provenance: { engine: string } }) =>
+    b ? <div><p className="mb-1 font-semibold">{title} <span className="text-[10px] font-normal text-muted">{b.provenance.engine === "python-quant-engine" ? "quant engine" : "TypeScript engine"}</span></p><KV items={Object.entries(b.values).map(([k, v]) => [LABELS[k] ?? k, fmt(v, 3)])} /></div> : null;
+  return (
+    <Card title="Analytics">
+      <div className="grid gap-4 text-xs sm:grid-cols-2" data-testid="tradevision-analytics">
+        {a.regime && <div><p className="mb-1 font-semibold">Market regime <span className="text-[10px] font-normal text-muted">TypeScript engine</span></p><p>{a.regime.label}{a.regime.confidence ? ` (${a.regime.confidence} confidence)` : ""}</p></div>}
+        {block("Volatility", a.volatility)}
+        {block("Risk", a.risk)}
+        {block("Statistical trend", a.statistical)}
+      </div>
+      {a.unavailable?.length ? <p className="mt-2 text-[11px] text-muted">Unavailable: {a.unavailable.map((u) => `${u.item} (${u.reason})`).join("; ")}.</p> : null}
+      <p className="mt-2 text-[11px] text-muted">Statistical descriptions of past prices. Not forecasts or probabilities of profit.</p>
+    </Card>
   );
 }

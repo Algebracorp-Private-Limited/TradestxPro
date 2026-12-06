@@ -14,6 +14,7 @@ import type { Provenance } from "../core/types.ts";
 import { expectedMove, metrics, yearsTo, type ChainInput, type UnderlyingContext } from "../options/contract.ts";
 import { estimateCosts } from "../risk/costs.ts";
 import type { LegSpec, StrategyDef, View } from "./registry.ts";
+import { RISK_FREE_RATE } from "../../options/conventions.ts";
 
 export type BuiltLeg = { side: "BUY" | "SELL"; right: "CE" | "PE" | "FUT"; strike: number | null; expiry: string; ratio: number; premium: number; iv: number | null; spreadPct: number | null; oi: number | null; delta: number | null; gamma: number | null; theta: number | null; vega: number | null };
 export type StrategyInputs = { near: ChainInput; next?: ChainInput | null; futures?: { price: number; expiry: string } | null };
@@ -49,6 +50,10 @@ function atmOf(c: ChainInput) {
   if (!c.spot || !c.rows.length) return null;
   return c.rows.reduce((a, r) => (Math.abs(r.strike - c.spot!) < Math.abs(a - c.spot!) ? r.strike : a), c.rows[0].strike);
 }
+/** The at-the-money strike buildLegs anchors on, for a given spot (defaults to the chain's own). */
+export function atmStrike(c: ChainInput, spot: number | null = c.spot): number | null {
+  return atmOf({ ...c, spot });
+}
 
 /** Instantiates a definition at real strikes; returns missing items when any leg cannot be priced. */
 export function buildLegs(def: StrategyDef, inp: StrategyInputs): { legs: BuiltLeg[]; missing: string[] } {
@@ -73,7 +78,7 @@ export function buildLegs(def: StrategyDef, inp: StrategyInputs): { legs: BuiltL
 }
 
 /** P&L per unit at the near expiry for underlying price S. */
-export function pnlAt(legs: BuiltLeg[], S: number, nearExpiry: string, now: Date, r = 0.065): number {
+export function pnlAt(legs: BuiltLeg[], S: number, nearExpiry: string, now: Date, r = RISK_FREE_RATE): number {
   let p = 0;
   for (const l of legs) {
     let v: number;

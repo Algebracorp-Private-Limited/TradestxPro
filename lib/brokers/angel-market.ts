@@ -4,7 +4,7 @@
  * derivative_contracts. Requests use the user's own session and API key.
  */
 import { BrokerAuthError, BrokerError, httpJson, type Creds, type Session } from "./common";
-import { angelBatches, angelExpiry, parseAngelGreeks, parseAngelQuotes, type AngelExchange, type AngelGreek, type AngelQuote } from "./angel-format.ts";
+import { angelBatches, angelExpiry, angelRefusal, parseAngelGreeks, parseAngelQuotes, type AngelExchange, type AngelGreek, type AngelQuote } from "./angel-format.ts";
 export type { AngelExchange, AngelGreek, AngelQuote };
 
 export const ANGEL = "https://apiconnect.angelone.in";
@@ -39,10 +39,9 @@ export async function angelCall<T>(session: Session, apiKey: string, what: strin
     return await httpJson<T>(`${ANGEL}${path}`, { method: "POST", headers: angelHeaders(session.jwt, apiKey), body: JSON.stringify(body) });
   } catch (e) {
     if (!(e instanceof BrokerAuthError)) throw e;
-    const alive = await httpJson<{ data?: { clientcode?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(session.jwt, apiKey) })
-      .then((p) => Boolean(p.data?.clientcode)).catch(() => false);
-    if (!alive) throw new BrokerAuthError("Angel One session expired. Log in again on the Brokers page.");
-    throw new BrokerError(`Angel One refused ${what} although your session is valid (${e.message.replace(/^[^:]*rejected the login( or session)?\.?:?\s*/i, "") || "access denied"}). Check that this data is enabled for your SmartAPI app.`);
+    const r = await angelRefusal(what, e.message, () =>
+      httpJson<{ data?: { clientcode?: string } }>(`${ANGEL}/rest/secure/angelbroking/user/v1/getProfile`, { headers: angelHeaders(session.jwt, apiKey) }).then((p) => Boolean(p.data?.clientcode)));
+    throw r.expired ? new BrokerAuthError(r.message) : new BrokerError(r.message);
   }
 }
 

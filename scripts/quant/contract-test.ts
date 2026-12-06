@@ -8,6 +8,10 @@
 import { QuantClient, quantConfigFromEnv } from "../../lib/quant/client.ts";
 import { CalcRouter, SHADOW_TOL } from "../../lib/quant/router.ts";
 import type { OptionContract } from "../../lib/quant/types.gen.ts";
+import { equityQuantEvidence } from "../../lib/intelligence/equity/quant-evidence.ts";
+import { strategyEngineRisk } from "../../lib/intelligence/strategy/engine-risk.ts";
+import { bsGreeks, bsPrice } from "../../lib/options/bs.ts";
+import { RISK_FREE_RATE, yearsToExpiryAt } from "../../lib/options/conventions.ts";
 
 const cfg = quantConfigFromEnv(process.env);
 if (!cfg) {
@@ -101,6 +105,24 @@ for (const [name, call] of statCalls) {
   }
 }
 console.log(`statistics: ${statCalls.length} endpoints answered through the typed client`);
+
+// Package 6 integrations against the real engine: Equity AI evidence and Strategy AI engine risk.
+const eqBars = bars.map((b, i) => ({ t: 1_700_000_000 + i * 86_400, o: b.open, h: b.high, l: b.low, c: b.close, v: b.volume ?? 0 }));
+const eq = await equityQuantEvidence(router, "TEST:CONTRACT", eqBars, eqBars, 15_000);
+for (const k of ["patterns", "trend", "volatility", "risk"] as const) if (!eq[k].available) problems.push(`equity evidence ${k}: ${(eq[k] as { reason: string }).reason}`);
+const now = new Date("2026-12-01T04:00:00Z");
+const legs = [{ side: "BUY" as const, right: "CE" as const, strike: 22000, expiry: "2026-12-24", ratio: 1, iv: 0.14 }, { side: "SELL" as const, right: "CE" as const, strike: 22300, expiry: "2026-12-24", ratio: 1, iv: 0.13 }];
+const risk = await strategyEngineRisk(router, { legs, underlying: "NIFTY", spot: 22050, lotSize: 75, now, budgetMs: 15_000 });
+if (!risk.available) problems.push(`strategy engine risk: ${risk.reason}`);
+else {
+  const T = yearsToExpiryAt("2026-12-24", now), sgn = (l: (typeof legs)[number]) => (l.side === "BUY" ? 75 : -75);
+  const tsDelta = legs.reduce((a, l) => a + sgn(l) * bsGreeks({ S: 22050, K: l.strike, T, r: RISK_FREE_RATE, sigma: l.iv, right: "CE" }).delta, 0);
+  const val = (S: number) => legs.reduce((a, l) => a + sgn(l) * bsPrice({ S, K: l.strike, T, r: RISK_FREE_RATE, q: 0, sigma: l.iv, right: "CE" }), 0);
+  const up = risk.scenarios.find((s) => s.spotShockPct === 2 && s.daysForward === 0 && s.volShock === 0);
+  if (Math.abs(risk.greeks.delta - tsDelta) > 1e-6) problems.push(`strategy delta: engine ${risk.greeks.delta} vs TypeScript ${tsDelta}`);
+  if (!up || Math.abs(up.pnl - (val(22050 * 1.02) - val(22050))) > 1e-4) problems.push(`strategy +2% repricing: engine ${up?.pnl} vs TypeScript ${val(22050 * 1.02) - val(22050)}`);
+}
+console.log(`integrations: equity evidence ${["patterns", "trend", "volatility", "risk"].filter((k) => eq[k as "trend"].available).length}/4, strategy risk ${risk.available ? "agrees with TypeScript" : "unavailable"}`);
 
 if (problems.length) {
   console.error(`contract test FAILED:\n${problems.join("\n")}`);
