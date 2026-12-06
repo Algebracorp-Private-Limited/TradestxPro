@@ -17,6 +17,7 @@ from app.derivatives.positions import Dividend, Position, aggregate, escrowed_sp
 from app.portfolio.optimize import PortfolioSpec, covariance, ledoit_wolf
 from app.portfolio.optimize import optimize as popt
 from app.simulation.montecarlo import SimLeg, SimSpec, portfolio, simulate_log_returns, strategy
+from app.strategy import optimize as sopt_mod
 from app.strategy.optimize import Contract, Scenario, Spec
 from app.strategy.optimize import optimize as sopt
 
@@ -475,3 +476,53 @@ def test_duplicate_asset_names_rejected(client: TestClient) -> None:
         covariance(x, names=["A", "A"])
     assert client.post("/v1/portfolio/optimize", json={"returns": x, "names": ["A", "A"]}, headers=AUTH).status_code == 400
     assert client.post("/v1/portfolio/covariance", json={"returns": x, "names": ["A", "A"]}, headers=AUTH).status_code == 400
+
+
+def test_futures_notional_is_not_upfront_cash() -> None:
+    """Review finding: a short future's quoted price was counted as cash received, offsetting margin and premium."""
+    cs = [Contract("C100", "CE", 100.0, 7, 4.0, 5.0, 0.2, 1e6), Contract("FUT", "FUT", 0.0, 7, 100.0, 101.0, None, 1e6, margin_per_lot=20.0)]
+    # Every two-leg combination needs at least 16 (short call credit 4 + margin 20) of capital.
+    tight = sopt(Spec(100, 1, cs, "minMaxLoss", max_lots=1, min_legs=2, max_legs=2, max_capital=10.0))
+    assert tight["status"] == "INFEASIBLE"
+    ok = sopt(Spec(100, 1, cs, "minMaxLoss", max_lots=1, min_legs=2, max_legs=2, max_capital=30.0, greek_bounds={"delta": (None, 0.0)}))
+    assert ok["netLots"] == {"C100": 1, "FUT": -1}
+    assert ok["netPremium"] == pytest.approx(5.0)  # the call's ask only; the future pays no premium
+    assert ok["capital"]["suppliedMargin"] == pytest.approx(20.0)
+    assert ok["capital"]["total"] >= 25.0
+    long_fut = sopt(Spec(100, 1, [cs[1]], "minMaxLoss", max_lots=1, min_legs=1, max_capital=200.0, greek_bounds={"delta": (0.5, None)}))
+    assert long_fut["capital"]["suppliedMargin"] == pytest.approx(20.0)  # long futures are margined too
+
+
+def test_out_of_range_target_is_not_a_reward_candidate() -> None:
+    """Review finding: a target outside the reward range became a maximum-reward price, advertising a ratio for
+    a spread that loses throughout the range."""
+    cs = [Contract("C130", "CE", 130.0, 7, 1.0, 1.1, 0.2, 1e6), Contract("C140", "CE", 140.0, 7, 0.1, 0.2, 0.2, 1e6)]
+    res = sopt(Spec(100, 1, cs, "maxRewardRisk", max_lots=1, targets=[(200.0, 0.0)]))
+    assert not (res.get("rewardRiskInRange") is not None and res["rewardRiskInRange"] < 0 and res["legs"])
+
+
+def test_first_stage_time_limit_is_not_reported_optimal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review finding: a time-limited first stage was reported OPTIMAL when the second stage solved."""
+    real = sopt_mod._Model.solve
+    calls = {"n": 0}
+
+    def solve(self: object, *a: object, **k: object) -> object:
+        r = real(self, *a, **k)  # type: ignore[arg-type]
+        calls["n"] += 1
+        if calls["n"] == 1:
+            r.status = 1  # the first stage stopped at its time limit with an incumbent
+        return r
+
+    monkeypatch.setattr(sopt_mod._Model, "solve", solve)
+    cs = _chain()
+    res = sopt(Spec(24000, 75, cs, "targetDelta", target=0.0, max_lots=2))
+    assert calls["n"] == 2
+    assert res["status"].startswith("FEASIBLE")
+
+
+def test_portfolio_drawdown_includes_residual_cash() -> None:
+    """Review finding: with weights summing below one, drawdowns ignored the cash and used a smaller base."""
+    spec = SimSpec("bootstrap", paths=10, steps=1, history=[[-0.10]] * 30)
+    out = portfolio(spec, [0.5], value=100.0)
+    assert out["pnl"]["mean"] == pytest.approx(-5.0)
+    assert out["maxDrawdown"]["mean"] == pytest.approx(0.05)

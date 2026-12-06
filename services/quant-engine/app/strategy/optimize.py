@@ -232,6 +232,12 @@ def optimize(spec: Spec) -> dict[str, Any]:
     pc = np.zeros(m.nv)
     pc[:n] = lot * ask + cost
     pc[n : 2 * n] = -lot * bid + cost
+    # Upfront cash: option premiums and costs only. A future's quoted price is its P&L reference, not a payment.
+    is_opt = np.array([c.right != "FUT" for c in contracts], dtype=float)
+    is_fut = 1.0 - is_opt
+    cash = np.zeros(m.nv)
+    cash[:n] = lot * ask * is_opt + cost
+    cash[n : 2 * n] = -lot * bid * is_opt + cost
     # P&L_j ≥ −L  ⇔  V_j − P − C + L ≥ 0
     for j in range(len(grid)):
         row = m.net(lot * vals[:, j]) - pc
@@ -271,17 +277,18 @@ def optimize(spec: Spec) -> dict[str, Any]:
     m.add(row, lo=float(spec.min_legs), hi=float(spec.max_legs))
     # Net debit / credit (premium only, before costs).
     prem = m.net(np.zeros(n))
-    prem[:n] = lot * ask
-    prem[n : 2 * n] = -lot * bid
+    prem[:n] = lot * ask * is_opt
+    prem[n : 2 * n] = -lot * bid * is_opt
     if spec.max_debit is not None:
         m.add(prem, hi=spec.max_debit)
     if spec.min_credit is not None:
         m.add(prem, hi=-spec.min_credit)
-    # Capital: Z ≥ debit + costs + supplied margin, and Z ≥ the maximum loss (what a defined-risk position can
+    # Capital: Z ≥ option debit + costs + supplied margin, and Z ≥ the maximum loss (what a defined-risk position can
     # lose, the usual floor of a broker's blocked amount). Exchange margin is not computed here.
     margin = np.array([c.margin_per_lot or 0.0 for c in contracts])
-    cap_row = pc.copy()
-    cap_row[n : 2 * n] += margin
+    cap_row = cash.copy()
+    cap_row[n : 2 * n] += margin  # short options and short futures
+    cap_row[:n] += margin * is_fut  # long futures are margined too
     zr = cap_row.copy()
     zr[Z] = -1.0
     m.add(zr, hi=0.0)
@@ -327,6 +334,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
     def budget() -> float:
         return spec.time_limit_s - (time.monotonic() - t0)
 
+    stage1_proven = True  # a two-stage objective is optimal only if both stages are proven
     if spec.objective == "minMaxLoss":
         c_obj[L] = 1.0
         res = m.solve(c_obj, budget())
@@ -371,6 +379,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
             c1[X] = -1.0
             c1[: 2 * n] = tiny
         r1st = m.solve(c1, budget(), first)
+        stage1_proven = r1st.status == 0
         if r1st.status == 0 or (r1st.x is not None and r1st.status == 1):
             best = float(r1st.x[X])
             tol = 1e-6 * max(1.0, abs(best))
@@ -419,7 +428,8 @@ def optimize(spec: Spec) -> dict[str, Any]:
                         "marginPerLot": c.margin_per_lot,
                     }
                 )
-    premium = float(lot * (ask @ b - bid @ s))
+    premium = float(lot * (ask @ b - bid @ s))  # entry value of every leg (futures at their price), for P&L
+    opt_premium = float(lot * ((ask * is_opt) @ b - (bid * is_opt) @ s))  # option premium actually paid / received
     costs = float(cost @ (b + s))
     pnl = lot * (vals.T @ netq) - premium - costs
     up_slope = float(slope @ netq)
@@ -431,8 +441,8 @@ def optimize(spec: Spec) -> dict[str, Any]:
             "Unlimited loss: the position loses without bound as the underlying rises (allowed because definedRisk is false "
             "and no loss or capital limit applies). maxLoss, capital and reward-to-risk are therefore not defined."
         )
-    shorts_without_margin = [c.id for i, c in enumerate(contracts) if s[i] > 0 and c.margin_per_lot is None]
-    margin_total = float(margin @ s)
+    shorts_without_margin = [c.id for i, c in enumerate(contracts) if (s[i] > 0 or (c.right == "FUT" and b[i] > 0)) and c.margin_per_lot is None]
+    margin_total = float(margin @ s + (margin * is_fut) @ b)
     net_g = {k: float(sum(lot * unit_g[i][k] * netq[i] for i in range(n))) for k in GREEKS}
     # Beyond the last knot a single-expiry payoff is linear with slope lot·upSlope: a breakeven can lie out there.
     breakevens = _breakevens(grid, pnl, lot * up_slope if single_expiry else 0.0)
@@ -443,7 +453,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
     rr_range = float(pnl[in_range].max()) / max_loss if max_loss is not None and max_loss > 0 and in_range.any() else None
     if ratio is not None:
         notes.append(f"Reward-to-risk maximised by Dinkelbach's method (ratio {ratio:.6g} at the solved price).")
-    status = "OPTIMAL" if res.status == 0 and spec.__dict__.get("_ratio_complete", True) else "FEASIBLE (time limit reached; may not be optimal)"
+    status = "OPTIMAL" if res.status == 0 and stage1_proven and spec.__dict__.get("_ratio_complete", True) else "FEASIBLE (time limit reached; may not be optimal)"
     if not legs:
         notes.append("The optimum is to hold nothing: no combination improves on it under these constraints.")
     return {
@@ -452,8 +462,8 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "legs": legs,
         "netLots": {c.id: int(netq[i]) for i, c in enumerate(contracts) if netq[i]},
         "lotSize": lot,
-        "netPremium": premium,
-        "premiumType": "debit" if premium > 0 else "credit" if premium < 0 else "none",
+        "netPremium": opt_premium,
+        "premiumType": "debit" if opt_premium > 0 else "credit" if opt_premium < 0 else "none",
         "costs": costs,
         "maxLoss": max_loss,
         "unlimitedLoss": unlimited_loss,
@@ -465,10 +475,10 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "breakevens": breakevens,
         "netGreeks": net_g,
         "capital": {
-            "premiumAndCosts": premium + costs,
+            "premiumAndCosts": opt_premium + costs,
             "suppliedMargin": margin_total,
-            "total": None if max_loss is None else max(premium + costs + margin_total, max_loss),
-            "method": "the larger of (debit + costs + supplied margin) and the maximum loss",
+            "total": None if max_loss is None else max(opt_premium + costs + margin_total, max_loss),
+            "method": "the larger of (option debit + costs + supplied margin) and the maximum loss; futures pay no premium, only margin",
             "marginVerified": False,
             "shortsWithoutMargin": shorts_without_margin,
             "note": "Margin is only what the caller supplied per lot; exchange SPAN/exposure margin is not computed or verified here.",
@@ -485,7 +495,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
         "executionChecks": {
             "quotes": "every leg uses its quoted bid (sell) or ask (buy)",
             "liquidityAtSize": "not verified (quotes may not hold for the chosen lots)",
-            "margin": "not verified" if not shorts_without_margin else f"unknown for {len(shorts_without_margin)} short leg(s)",
+            "margin": "not verified" if not shorts_without_margin else f"unknown for {len(shorts_without_margin)} margined leg(s) (short options, futures)",
             "settlement": "not verified (physical settlement of stock options, expiry-day rules)",
         },
         "excluded": excluded,
@@ -525,7 +535,7 @@ def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, l
     lo_, hi_ = spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)
     # A defined maximum profit sits at a knot of the payoff: a strike, S = 0 (long puts), a target price, or an end
     # of the reward range (the payoff is linear between knots, so its maximum over the range is at one of these).
-    cand = sorted({float(s) for s in (0.0, *strikes) if lo_ <= s <= hi_} | {p for p, _ in spec.targets} | {lo_, hi_})
+    cand = sorted({float(s) for s in (0.0, *strikes) if lo_ <= s <= hi_} | {p for p, _ in spec.targets if lo_ <= p <= hi_} | {lo_, hi_})
     best: tuple[float, Any] | None = None
     spec.__dict__["_ratio_complete"] = True
     minloss = np.zeros(m.nv)

@@ -194,7 +194,10 @@ def portfolio(spec: SimSpec, weights: list[float], value: float = 1.0, confidenc
         raise ValueError("one weight per asset is required")
     lr = simulate_log_returns(spec)
     growth = np.exp(np.cumsum(lr, axis=1))  # (paths, steps, assets), relative to the start
-    vals = value * np.concatenate([np.full((lr.shape[0], 1), w.sum()), growth @ w], axis=1)
+    # Weights need not sum to one: the remainder is cash (or borrowing, if negative) held at zero return, so the
+    # path value starts at `value` and drawdowns use the same capital base as the P&L.
+    cash = 1.0 - float(w.sum())
+    vals = value * (cash + np.concatenate([np.full((lr.shape[0], 1), w.sum()), growth @ w], axis=1))
     pnl = vals[:, -1] - vals[:, 0]
     loss = -pnl
     conf = confidence or [0.95, 0.99]
