@@ -61,6 +61,31 @@ Machine: x86_64, 4 logical CPUs, Python 3.12.3, NumPy 2.5.5
 - About 91 MB resident per worker, about 225 MB for the default 2 Uvicorn workers.
 - The container runs with a 512 MB limit in CI.
 
+### 5. Greeks, optimisation and simulation (4.1A.3C), through the API, median ms
+
+Measured on 2026-12-05 on the same development container (`uv run python -m benchmarks.run --quick`).
+
+| Workload | ms | Solver status |
+|---|---|---|
+| /v1/options/positions, 100 positions (per unit, lot, position, portfolio) | 12 | — |
+| /v1/options/scenarios, 20 positions, 84 scenarios (full revaluation + Taylor) | 15 | — |
+| /v1/strategy/optimize minMaxLoss, 18 contracts, one expiry, ≤4 legs, ≤5 lots | 41 | OPTIMAL |
+| /v1/strategy/optimize minCapital, 18 contracts, one expiry, ≤4 legs, ≤5 lots | 65 | OPTIMAL |
+| /v1/strategy/optimize maxRewardRisk, 18 contracts, one expiry, ≤4 legs, ≤5 lots | 651 | OPTIMAL |
+| /v1/strategy/optimize targetDelta, 18 contracts, one expiry, ≤4 legs, ≤5 lots | 1363 | OPTIMAL |
+| /v1/strategy/optimize minVolExposure, 18 contracts, one expiry, ≤4 legs, ≤5 lots | 218 | OPTIMAL |
+| /v1/strategy/optimize minMaxLoss, 36 contracts, two expiries | 121 | OPTIMAL |
+| /v1/portfolio/covariance, 1,000 periods × 20 assets, Ledoit-Wolf | 24 | — |
+| /v1/portfolio/optimize minVariance, 1,000 × 20 | 25 | OPTIMAL |
+| /v1/portfolio/optimize maxSharpe, 1,000 × 20 | 58 | OPTIMAL |
+| /v1/portfolio/optimize riskParity, 1,000 × 20 | 26 | OPTIMAL |
+| /v1/portfolio/optimize minExpectedShortfall, 1,000 × 20 | 58 | OPTIMAL |
+| /v1/simulation/portfolio gbm, 3 assets, 10,000 paths × 21 steps | 32 | — |
+| /v1/simulation/portfolio blockBootstrap, 3 assets, 10,000 paths × 21 steps | 22 | — |
+| /v1/simulation/strategy, iron condor, 10,000 paths, 5-day horizon | 37 | — |
+
+The strategy optimiser's time grows with the number of contracts, expiries, legs and lots. During development a 68-contract, multi-expiry universe reached the time limit; such a run is labelled `FEASIBLE (time limit reached; may not be optimal)`, never optimal. The time limit is capped at the calculation timeout minus 1 s.
+
 ## The app's TypeScript (in-process, Node)
 
 Node v22.23.5

@@ -1,4 +1,4 @@
-# Financial validation report: technical indicators, derivatives and statistics (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B)
+# Financial validation report: technical indicators, derivatives, statistics, optimisation and simulation (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B–4.1A.3C)
 
 Generated 2026-12-05 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
 
@@ -395,7 +395,7 @@ statsmodels 0.15 and arch 9.0 estimate; every result below is recomputed another
 | GARCH(1,1) parameters: arch vs the in-house estimator | app.derivatives.volatility.garch11 (the estimator behind /volatility/garch); same tolerance as the derivatives validation | 6 | 4.1e-06 | 0.002 | yes |
 | GJR-GARCH and EGARCH likelihood at the reported estimates | in-house variance recursions (arch's backcast initialisation) | 2 | 0 | 1e-09 | yes |
 | Out-of-sample volatility forecasts have no look-ahead | forecasts unchanged when later returns change; equal to arch's in-sample variance on the training window | 6 | 2.2e-16 | 1e-10 | yes |
-| Markov switching log-likelihood | in-house Hamilton filter (ergodic start) at the reported parameters | 1 | 1.9e-16 | 1e-08 | yes |
+| Markov switching log-likelihood | in-house Hamilton filter (ergodic start) at the reported parameters | 1 | 1.4e-15 | 1e-08 | yes |
 | Markov switching filtered probabilities | in-house Hamilton filter (ergodic start) at the reported parameters; the API rounds them to 6 decimals | 2 | 5e-07 | 1e-06 | yes |
 | Change-point split location | brute-force search over every split | 6 | 0 | 0 | yes |
 
@@ -409,7 +409,43 @@ Errors are relative (to max(1, |reference|)) for statistics and likelihoods, abs
 
 **Unit tests with known answers** (`tests/test_stats.py`): random walk vs AR(1) classification, hedge ratio and half-life recovery, Johansen rank and vector, beta recovery, outlier resistance, rolling windows that only use past data, AR(1) autocorrelations, ARIMA order selection on training data, seasonal ETS and STL, GARCH/GJR/EGARCH convergence, constraint checks and forecast intervals, reproducible simulations, clustering detected only when present, no over-claiming against baselines on i.i.d. data, change points found where they are and not in noise, Markov-switching state identification, and the API's validation and provenance.
 
-## 9. Not yet validated (later packages)
+## 9. Greeks, strategy and portfolio optimisation, Monte Carlo (4.1A.3C)
+
+Each result is recomputed another way on deterministic synthetic inputs (`validation/quant.py`, run in CI with `--check`; summary in `app/strategy/validation.json`). No market data are used. Agreement says the numbers are computed correctly, not that any strategy, allocation or simulation has trading value.
+
+**Result: 13 of 13 checks pass.**
+
+| Check | Reference | Cases | Worst error | Tolerance | Pass |
+|---|---|---|---|---|---|
+| epsilon (dividend rho) vs QuantLib dividendRho | QuantLib 1.44 AnalyticEuropeanEngine | 480 | 8.9e-16 | 1e-09 | yes |
+| ultima vs second difference of QuantLib analytic vega | QuantLib 1.44 vega, Richardson-extrapolated second difference (relative error) | 480 | 7.1e-07 | 0.0001 | yes |
+| near-expiry and deep ITM/OTM: finite Greeks, put-call parity | parity identity (residual / S) | 180 | 3e-16 | 1e-12 | yes |
+| scenario repricing vs Taylor for small moves | delta-gamma expansion (relative difference, ±0.05% moves) | 6 | 2.4e-05 | 0.001 | yes |
+| strategy MILP vs brute-force enumeration | exhaustive search with the existing payoff engine (relative difference) | 6 | 1.1e-16 | 1e-09 | yes |
+| minimum variance and maximum Sharpe vs closed forms | Σ⁻¹1 / 1ᵀΣ⁻¹1 and Σ⁻¹μ / 1ᵀΣ⁻¹μ (max weight difference) | 8 | 1.6e-07 | 1e-05 | yes |
+| constrained minimum variance vs trust-constr | SciPy trust-constr from another start (relative objective difference) | 5 | 1.2e-07 | 1e-06 | yes |
+| risk parity: risk contributions equal the budgets | definition (max absolute difference) | 5 | 1.8e-08 | 1e-06 | yes |
+| Ledoit-Wolf shrinkage vs scikit-learn | sklearn.covariance.ledoit_wolf 1.8.0 (relative difference) | 5 | 5e-15 | 1e-12 | yes |
+| minimum expected shortfall LP vs grid search | 4,001-point weight grid (relative excess of the LP's ES) | 5 | 0 | 1e-09 | yes |
+| GBM mean, VaR and ES vs lognormal closed forms | analytic lognormal (\|z\| in Monte Carlo standard errors) | 9 | 1.6 | 4 | yes |
+| risk-neutral Monte Carlo option value vs Black-Scholes | BSM closed form (\|z\|) | 3 | 1.7 | 4 | yes |
+| correlated simulation recovers the target correlation | target ρ (\|z\| with SE (1 − ρ²)/√n) | 3 | 0.73 | 4 | yes |
+
+Units: epsilon and vega per 1 percentage point, ultima per vol point (both checks relative where stated). Monte Carlo checks are statistical: the error is |z| in Monte Carlo standard errors, with fixed seeds so CI is deterministic.
+
+**Defects found and corrected**
+
+- *Strategy optimiser, reward-to-risk with long puts.* The prices tried as the location of the maximum profit (strikes and targets) left out S = 0, where a long put's profit is largest, so the optimiser returned a worse strategy than enumeration. S = 0 is now a candidate whenever it is inside the reward range; a regression test covers puts.
+- *Validation script, ultima units.* The script divided QuantLib's vega, which is already per vol point, by 1e6 instead of 1e4, showing a 100× gap. The engine's formula was correct (it also agrees with finite differences in `tests/test_quant.py`); the script was fixed.
+
+**Conventions, not defects**
+
+- The maximum-Sharpe closed form Σ⁻¹μ/1ᵀΣ⁻¹μ holds only when 1ᵀΣ⁻¹μ > 0 (otherwise the normalised vector is the minimum-Sharpe portfolio) and the weights fall inside the bounds; other cases are skipped.
+- The derivatives validation (§7) is unchanged: `app/derivatives/validation.json` is identical after ultima and epsilon were added.
+
+**Not validated here.** Exchange or broker margin (the optimiser uses margin only when the caller supplies it, and marks it unverified); execution, liquidity and settlement of any optimised strategy; the predictive value of expected-return estimates.
+
+## 10. Not yet validated (later packages)
 
 - The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.
 - Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.

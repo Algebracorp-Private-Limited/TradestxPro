@@ -10,6 +10,8 @@ import type {
   FuturesRequest, GarchRequest, HalfLifeRequest, JohansenRequest, MarketModelRequest, OptionsRequest, PayoffRequest,
   RealizedRequest, RegressionRequest, ReturnsRequest, RollingRegressionRequest, StationarityRequest, StatisticalRegimeRequest,
   SurfaceRequest, VarRequest, VolatilityModelRequest, VolatilityModelsRequest, VolRegimeRequest,
+  PositionsRequest, ScenarioRequest, StrategyOptimizeRequest, CovarianceRequest, PortfolioOptimizeRequest,
+  SimulatePortfolioRequest, SimulateStrategyRequest,
 } from "./types.gen.ts";
 
 export type QuantConfig = { baseUrl: string; token: string; timeoutMs: number; clientId: string; fetch?: typeof fetch };
@@ -153,4 +155,15 @@ export class QuantClient {
   volatilityRegime(body: VolRegimeRequest) { return this.stat("/v1/volatility/regime", body); }
   statisticalRegime(body: StatisticalRegimeRequest) { return this.stat("/v1/regime/statistical", body); }
   changePoints(body: ChangePointRequest) { return this.stat("/v1/regime/change-points", body); }
+
+  // Higher-order Greeks and positions, scenarios, strategy and portfolio optimisation, Monte Carlo (Phase 4.1A.3C).
+  // Strategy results are never marked executable; simulation results carry `simulated: true`, the seed and
+  // standard errors. Shapes are documented in ANALYTICS_API_REFERENCE.md.
+  optionPositions(body: PositionsRequest) { return this.stat("/v1/options/positions", body); }
+  optionScenarios(body: ScenarioRequest) { return this.stat("/v1/options/scenarios", body); }
+  optimizeStrategy(body: StrategyOptimizeRequest) { return this.stat("/v1/strategy/optimize", body); }
+  covariance(body: CovarianceRequest) { return this.stat("/v1/portfolio/covariance", body); }
+  optimizePortfolio(body: PortfolioOptimizeRequest) { return this.stat("/v1/portfolio/optimize", body); }
+  simulatePortfolio(body: SimulatePortfolioRequest) { return this.stat("/v1/simulation/portfolio", body); }
+  simulateStrategy(body: SimulateStrategyRequest) { return this.stat("/v1/simulation/strategy", body); }
 }

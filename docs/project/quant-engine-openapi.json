@@ -537,6 +537,165 @@
     "title": "ChartPatternRequest",
     "type": "object"
    },
+   "ContractIn": {
+    "additionalProperties": false,
+    "properties": {
+     "ask": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ask"
+     },
+     "bid": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bid"
+     },
+     "days": {
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "id": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+     },
+     "iv": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 10.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Iv"
+     },
+     "marginPerLot": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Caller-supplied margin per short lot (e.g. from the broker); not verified",
+      "title": "Marginperlot"
+     },
+     "oi": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oi"
+     },
+     "right": {
+      "enum": [
+       "CE",
+       "PE",
+       "FUT"
+      ],
+      "title": "Right",
+      "type": "string"
+     },
+     "strike": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "right",
+     "days"
+    ],
+    "title": "ContractIn",
+    "type": "object"
+   },
+   "CovarianceRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "method": {
+      "default": "ledoitWolf",
+      "enum": [
+       "sample",
+       "ledoitWolf"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "names": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Names"
+     },
+     "periods": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periods",
+      "type": "number"
+     },
+     "returns": {
+      "description": "Rows = periods (oldest first), columns = assets",
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "Returns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "CovarianceRequest",
+    "type": "object"
+   },
    "DecomposeRequest": {
     "additionalProperties": false,
     "properties": {
@@ -573,6 +732,54 @@
      "period"
     ],
     "title": "DecomposeRequest",
+    "type": "object"
+   },
+   "Dividend": {
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "description": "Rupees per share",
+      "exclusiveMinimum": 0.0,
+      "title": "Amount",
+      "type": "number"
+     },
+     "days": {
+      "description": "Calendar days to the ex-date",
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     }
+    },
+    "required": [
+     "days",
+     "amount"
+    ],
+    "title": "Dividend",
+    "type": "object"
+   },
+   "DividendIn": {
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "description": "Rupees per share",
+      "exclusiveMinimum": 0.0,
+      "title": "Amount",
+      "type": "number"
+     },
+     "days": {
+      "description": "Calendar days from today to the ex-date",
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     }
+    },
+    "required": [
+     "days",
+     "amount"
+    ],
+    "title": "DividendIn",
     "type": "object"
    },
    "EngleGrangerRequest": {
@@ -961,6 +1168,30 @@
     "title": "FuturesRequest",
     "type": "object"
    },
+   "GapIn": {
+    "additionalProperties": false,
+    "properties": {
+     "gap": {
+      "description": "Price gap as a fraction (\u22120.1 = a 10% gap down)",
+      "exclusiveMinimum": -1.0,
+      "maximum": 10.0,
+      "title": "Gap",
+      "type": "number"
+     },
+     "probability": {
+      "default": 1.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Probability",
+      "type": "number"
+     }
+    },
+    "required": [
+     "gap"
+    ],
+    "title": "GapIn",
+    "type": "object"
+   },
    "GarchRequest": {
     "additionalProperties": false,
     "properties": {
@@ -993,6 +1224,35 @@
      "returns"
     ],
     "title": "GarchRequest",
+    "type": "object"
+   },
+   "GreekBound": {
+    "additionalProperties": false,
+    "properties": {
+     "max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     }
+    },
+    "title": "GreekBound",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -1161,6 +1421,15 @@
       "minimum": 0.0,
       "title": "Days",
       "type": "number"
+     },
+     "dividends": {
+      "description": "Discrete dividends before expiry (bsm only; escrowed-dividend model)",
+      "items": {
+       "$ref": "#/components/schemas/Dividend"
+      },
+      "maxItems": 24,
+      "title": "Dividends",
+      "type": "array"
      },
      "model": {
       "default": "bsm",
@@ -1363,6 +1632,364 @@
      "days"
     ],
     "title": "PayoffRequest",
+    "type": "object"
+   },
+   "PortfolioOptimizeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "budget": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 10.0,
+      "title": "Budget",
+      "type": "number"
+     },
+     "costBps": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "default": 0.0,
+      "title": "Costbps"
+     },
+     "covMethod": {
+      "default": "ledoitWolf",
+      "enum": [
+       "sample",
+       "ledoitWolf"
+      ],
+      "title": "Covmethod",
+      "type": "string"
+     },
+     "current": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current"
+     },
+     "esConfidence": {
+      "default": 0.95,
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.5,
+      "title": "Esconfidence",
+      "type": "number"
+     },
+     "expectedReturns": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annualised; required with returnMethod 'supplied'",
+      "title": "Expectedreturns"
+     },
+     "lower": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "default": 0.0,
+      "title": "Lower"
+     },
+     "maxTurnover": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxturnover"
+     },
+     "names": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Names"
+     },
+     "objective": {
+      "default": "minVariance",
+      "enum": [
+       "minVariance",
+       "meanVariance",
+       "maxSharpe",
+       "riskParity",
+       "minExpectedShortfall"
+      ],
+      "title": "Objective",
+      "type": "string"
+     },
+     "periods": {
+      "default": 252,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000.0,
+      "title": "Periods",
+      "type": "number"
+     },
+     "returnMethod": {
+      "default": "historical",
+      "enum": [
+       "supplied",
+       "historical",
+       "shrunk"
+      ],
+      "title": "Returnmethod",
+      "type": "string"
+     },
+     "returns": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "title": "Returns",
+      "type": "array"
+     },
+     "riskAversion": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 1000.0,
+      "title": "Riskaversion",
+      "type": "number"
+     },
+     "riskBudget": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Riskbudget"
+     },
+     "riskFree": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Riskfree",
+      "type": "number"
+     },
+     "sectorBounds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/GreekBound"
+      },
+      "title": "Sectorbounds",
+      "type": "object"
+     },
+     "sectors": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sectors"
+     },
+     "upper": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "default": 1.0,
+      "title": "Upper"
+     }
+    },
+    "required": [
+     "returns"
+    ],
+    "title": "PortfolioOptimizeRequest",
+    "type": "object"
+   },
+   "PositionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "default": 0.0,
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Days",
+      "type": "number"
+     },
+     "dividends": {
+      "description": "Discrete dividends (bsm only; escrowed-dividend model)",
+      "items": {
+       "$ref": "#/components/schemas/DividendIn"
+      },
+      "maxItems": 24,
+      "title": "Dividends",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "CE",
+       "PE",
+       "FUT"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "lotSize": {
+      "exclusiveMinimum": 0.0,
+      "title": "Lotsize",
+      "type": "number"
+     },
+     "lots": {
+      "description": "+ long, \u2212 short",
+      "title": "Lots",
+      "type": "number"
+     },
+     "model": {
+      "default": "bsm",
+      "enum": [
+       "bsm",
+       "black76"
+      ],
+      "title": "Model",
+      "type": "string"
+     },
+     "q": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "sigma": {
+      "default": 0.0,
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Sigma",
+      "type": "number"
+     },
+     "spot": {
+      "description": "Spot (bsm), or the futures price (black76 options and FUT positions)",
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     },
+     "strike": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     },
+     "underlying": {
+      "description": "Underlying symbol (groups per-\u20b91 Greeks)",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Underlying",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "underlying",
+     "spot",
+     "lots",
+     "lotSize"
+    ],
+    "title": "PositionIn",
+    "type": "object"
+   },
+   "PositionsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/PositionIn"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Positions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions"
+    ],
+    "title": "PositionsRequest",
     "type": "object"
    },
    "Provenance": {
@@ -1654,6 +2281,131 @@
     "title": "RollingRegressionRequest",
     "type": "object"
    },
+   "ScenarioIn": {
+    "additionalProperties": false,
+    "properties": {
+     "daysForward": {
+      "default": 0.0,
+      "maximum": 3650.0,
+      "minimum": 0.0,
+      "title": "Daysforward",
+      "type": "number"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "spotPct": {
+      "exclusiveMinimum": -100.0,
+      "maximum": 1000.0,
+      "title": "Spotpct",
+      "type": "number"
+     },
+     "volShift": {
+      "default": 0.0,
+      "maximum": 5.0,
+      "minimum": -5.0,
+      "title": "Volshift",
+      "type": "number"
+     },
+     "weight": {
+      "default": 1.0,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "spotPct"
+    ],
+    "title": "ScenarioIn",
+    "type": "object"
+   },
+   "ScenarioRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "daysForward": {
+      "default": [
+       0.0
+      ],
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 31,
+      "minItems": 1,
+      "title": "Daysforward",
+      "type": "array"
+     },
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/PositionIn"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Positions",
+      "type": "array"
+     },
+     "rateShocks": {
+      "default": [
+       0.0
+      ],
+      "description": "Absolute rate change (0.01 = +1 percentage point)",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 11,
+      "minItems": 1,
+      "title": "Rateshocks",
+      "type": "array"
+     },
+     "spotShocksPct": {
+      "default": [
+       -10,
+       -5,
+       -2,
+       0,
+       2,
+       5,
+       10
+      ],
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 101,
+      "minItems": 1,
+      "title": "Spotshockspct",
+      "type": "array"
+     },
+     "volShocks": {
+      "default": [
+       -0.05,
+       0.0,
+       0.05
+      ],
+      "description": "Absolute volatility change (0.05 = +5 vol points)",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 21,
+      "minItems": 1,
+      "title": "Volshocks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions"
+    ],
+    "title": "ScenarioRequest",
+    "type": "object"
+   },
    "Series": {
     "additionalProperties": false,
     "description": "OHLCV columns of equal length, oldest first. `null` marks a missing value.",
@@ -1804,6 +2556,449 @@
     "title": "Series",
     "type": "object"
    },
+   "SimLegIn": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "anyOf": [
+       {
+        "maximum": 3650.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Calendar days to expiry. Options: omitted = 0 (expires today). Futures: omitted = held to the horizon; earlier than the horizon = settled at expiry",
+      "title": "Days"
+     },
+     "entry": {
+      "minimum": 0.0,
+      "title": "Entry",
+      "type": "number"
+     },
+     "kind": {
+      "enum": [
+       "CE",
+       "PE",
+       "FUT"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "qty": {
+      "description": "Units of the underlying (lots \u00d7 lot size), + long / \u2212 short",
+      "title": "Qty",
+      "type": "number"
+     },
+     "sigma": {
+      "default": 0.0,
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Sigma",
+      "type": "number"
+     },
+     "strike": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Strike",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind",
+     "qty",
+     "entry"
+    ],
+    "title": "SimLegIn",
+    "type": "object"
+   },
+   "SimulatePortfolioRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "block": {
+      "default": 5,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Block",
+      "type": "integer"
+     },
+     "confidence": {
+      "default": [
+       0.95,
+       0.99
+      ],
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Confidence",
+      "type": "array"
+     },
+     "corr": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corr"
+     },
+     "dt": {
+      "default": 0.003968253968253968,
+      "description": "Years per step (gbm)",
+      "exclusiveMinimum": 0.0,
+      "maximum": 1.0,
+      "title": "Dt",
+      "type": "number"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/GapIn"
+      },
+      "maxItems": 10,
+      "title": "Gaps",
+      "type": "array"
+     },
+     "history": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Historical periodic simple returns (bootstrap methods)",
+      "title": "History"
+     },
+     "method": {
+      "default": "gbm",
+      "enum": [
+       "gbm",
+       "bootstrap",
+       "blockBootstrap"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "mu": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annual drift per asset (gbm); a real-world assumption",
+      "title": "Mu"
+     },
+     "paths": {
+      "default": 10000,
+      "maximum": 200000.0,
+      "minimum": 100.0,
+      "title": "Paths",
+      "type": "integer"
+     },
+     "seed": {
+      "default": 12345,
+      "maximum": 9.223372036854776e+18,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sigma": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annual volatility per asset (gbm), at most 100 assets",
+      "title": "Sigma"
+     },
+     "steps": {
+      "default": 21,
+      "maximum": 2520.0,
+      "minimum": 1.0,
+      "title": "Steps",
+      "type": "integer"
+     },
+     "value": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Value",
+      "type": "number"
+     },
+     "volMultiplier": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 10.0,
+      "title": "Volmultiplier",
+      "type": "number"
+     },
+     "weights": {
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Weights",
+      "type": "array"
+     }
+    },
+    "required": [
+     "weights"
+    ],
+    "title": "SimulatePortfolioRequest",
+    "type": "object"
+   },
+   "SimulateStrategyRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "block": {
+      "default": 5,
+      "maximum": 250.0,
+      "minimum": 1.0,
+      "title": "Block",
+      "type": "integer"
+     },
+     "confidence": {
+      "default": [
+       0.95,
+       0.99
+      ],
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Confidence",
+      "type": "array"
+     },
+     "corr": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corr"
+     },
+     "dt": {
+      "default": 0.003968253968253968,
+      "description": "Years per step (gbm)",
+      "exclusiveMinimum": 0.0,
+      "maximum": 1.0,
+      "title": "Dt",
+      "type": "number"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/GapIn"
+      },
+      "maxItems": 10,
+      "title": "Gaps",
+      "type": "array"
+     },
+     "history": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Historical periodic simple returns (bootstrap methods)",
+      "title": "History"
+     },
+     "horizonDays": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 3650.0,
+      "title": "Horizondays",
+      "type": "number"
+     },
+     "ivShift": {
+      "default": 0.0,
+      "maximum": 5.0,
+      "minimum": -5.0,
+      "title": "Ivshift",
+      "type": "number"
+     },
+     "legs": {
+      "items": {
+       "$ref": "#/components/schemas/SimLegIn"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Legs",
+      "type": "array"
+     },
+     "method": {
+      "default": "gbm",
+      "enum": [
+       "gbm",
+       "bootstrap",
+       "blockBootstrap"
+      ],
+      "title": "Method",
+      "type": "string"
+     },
+     "mu": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annual drift per asset (gbm); a real-world assumption",
+      "title": "Mu"
+     },
+     "paths": {
+      "default": 10000,
+      "maximum": 200000.0,
+      "minimum": 100.0,
+      "title": "Paths",
+      "type": "integer"
+     },
+     "q": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "rateShift": {
+      "default": 0.0,
+      "maximum": 0.5,
+      "minimum": -0.5,
+      "title": "Rateshift",
+      "type": "number"
+     },
+     "seed": {
+      "default": 12345,
+      "maximum": 9.223372036854776e+18,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sigma": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Annual volatility per asset (gbm), at most 100 assets",
+      "title": "Sigma"
+     },
+     "spot": {
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     },
+     "steps": {
+      "default": 21,
+      "maximum": 2520.0,
+      "minimum": 1.0,
+      "title": "Steps",
+      "type": "integer"
+     },
+     "volMultiplier": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 10.0,
+      "title": "Volmultiplier",
+      "type": "number"
+     }
+    },
+    "required": [
+     "spot",
+     "legs",
+     "horizonDays"
+    ],
+    "title": "SimulateStrategyRequest",
+    "type": "object"
+   },
    "StationarityRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1945,6 +3140,275 @@
     "title": "StatisticalRegimeRequest",
     "type": "object"
    },
+   "StrategyOptimizeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "contracts": {
+      "items": {
+       "$ref": "#/components/schemas/ContractIn"
+      },
+      "maxItems": 80,
+      "minItems": 1,
+      "title": "Contracts",
+      "type": "array"
+     },
+     "costPctPremium": {
+      "default": 0.0,
+      "description": "Cost as % of the lot's premium per side",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Costpctpremium",
+      "type": "number"
+     },
+     "costPerLot": {
+      "default": 0.0,
+      "description": "Flat cost per lot per side (\u20b9)",
+      "minimum": 0.0,
+      "title": "Costperlot",
+      "type": "number"
+     },
+     "definedRisk": {
+      "default": true,
+      "title": "Definedrisk",
+      "type": "boolean"
+     },
+     "greekBounds": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/GreekBound"
+      },
+      "propertyNames": {
+       "enum": [
+        "delta",
+        "gamma",
+        "theta",
+        "vega"
+       ]
+      },
+      "title": "Greekbounds",
+      "type": "object"
+     },
+     "lotSize": {
+      "exclusiveMinimum": 0.0,
+      "title": "Lotsize",
+      "type": "number"
+     },
+     "maxCapital": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxcapital"
+     },
+     "maxDebit": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxdebit"
+     },
+     "maxLegs": {
+      "default": 4,
+      "maximum": 8.0,
+      "minimum": 1.0,
+      "title": "Maxlegs",
+      "type": "integer"
+     },
+     "maxLoss": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxloss"
+     },
+     "maxLots": {
+      "default": 10,
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Maxlots",
+      "type": "integer"
+     },
+     "maxOiParticipation": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 1.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxoiparticipation"
+     },
+     "maxSpreadPct": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxspreadpct"
+     },
+     "maxStressLoss": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxstressloss"
+     },
+     "minCredit": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mincredit"
+     },
+     "minLegs": {
+      "default": 1,
+      "maximum": 8.0,
+      "minimum": 0.0,
+      "title": "Minlegs",
+      "type": "integer"
+     },
+     "minOi": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minoi"
+     },
+     "objective": {
+      "default": "minMaxLoss",
+      "enum": [
+       "minMaxLoss",
+       "minCapital",
+       "maxRewardRisk",
+       "targetDelta",
+       "targetVega",
+       "targetTheta",
+       "minVolExposure",
+       "maxScenario"
+      ],
+      "title": "Objective",
+      "type": "string"
+     },
+     "q": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "Q",
+      "type": "number"
+     },
+     "r": {
+      "default": 0.065,
+      "maximum": 1.0,
+      "minimum": -0.5,
+      "title": "R",
+      "type": "number"
+     },
+     "rewardRangePct": {
+      "default": 20.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 100.0,
+      "title": "Rewardrangepct",
+      "type": "number"
+     },
+     "scenarios": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioIn"
+      },
+      "maxItems": 20,
+      "title": "Scenarios",
+      "type": "array"
+     },
+     "spot": {
+      "exclusiveMinimum": 0.0,
+      "title": "Spot",
+      "type": "number"
+     },
+     "stress": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioIn"
+      },
+      "maxItems": 20,
+      "title": "Stress",
+      "type": "array"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For target* objectives: delta in underlying units, theta \u20b9/day, vega \u20b9 per vol point (whole position)",
+      "title": "Target"
+     },
+     "targets": {
+      "items": {
+       "$ref": "#/components/schemas/TargetIn"
+      },
+      "maxItems": 10,
+      "title": "Targets",
+      "type": "array"
+     },
+     "timeLimitS": {
+      "default": 8.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 60.0,
+      "title": "Timelimits",
+      "type": "number"
+     },
+     "volShift": {
+      "default": 0.05,
+      "exclusiveMinimum": 0.0,
+      "maximum": 1.0,
+      "title": "Volshift",
+      "type": "number"
+     }
+    },
+    "required": [
+     "spot",
+     "lotSize",
+     "contracts"
+    ],
+    "title": "StrategyOptimizeRequest",
+    "type": "object"
+   },
    "SurfaceRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1975,6 +3439,27 @@
      "expiries"
     ],
     "title": "SurfaceRequest",
+    "type": "object"
+   },
+   "TargetIn": {
+    "additionalProperties": false,
+    "properties": {
+     "minPnl": {
+      "default": 0.0,
+      "description": "Minimum P&L (\u20b9) at this price on the evaluation date",
+      "title": "Minpnl",
+      "type": "number"
+     },
+     "price": {
+      "exclusiveMinimum": 0.0,
+      "title": "Price",
+      "type": "number"
+     }
+    },
+    "required": [
+     "price"
+    ],
+    "title": "TargetIn",
     "type": "object"
    },
    "ValidationError": {
@@ -2486,6 +3971,50 @@
     ]
    }
   },
+  "/v1/options/positions": {
+   "post": {
+    "description": "Greeks per option unit, per lot, per position and per portfolio, with rupee cash measures.",
+    "operationId": "options_positions_v1_options_positions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PositionsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Options Positions V1 Options Positions Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Options Positions",
+    "tags": [
+     "derivatives"
+    ]
+   }
+  },
   "/v1/options/price": {
    "post": {
     "description": "Price, Greeks (first and second order) and implied volatility for European options.",
@@ -2525,6 +4054,50 @@
      }
     },
     "summary": "Options Price",
+    "tags": [
+     "derivatives"
+    ]
+   }
+  },
+  "/v1/options/scenarios": {
+   "post": {
+    "description": "Full-revaluation P&L over spot, volatility, time and rate shocks, beside the Taylor (Greeks) estimate.",
+    "operationId": "options_scenarios_v1_options_scenarios_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScenarioRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Options Scenarios V1 Options Scenarios Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Options Scenarios",
     "tags": [
      "derivatives"
     ]
@@ -2682,6 +4255,94 @@
     ]
    }
   },
+  "/v1/portfolio/covariance": {
+   "post": {
+    "description": "Annualised covariance (sample or Ledoit-Wolf shrinkage), correlation and volatility.",
+    "operationId": "portfolio_covariance_v1_portfolio_covariance_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CovarianceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Portfolio Covariance V1 Portfolio Covariance Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Covariance",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/v1/portfolio/optimize": {
+   "post": {
+    "description": "Minimum variance, mean-variance, maximum Sharpe, risk parity or minimum expected shortfall under bounds,\nsector, turnover and cost constraints.",
+    "operationId": "portfolio_optimize_v1_portfolio_optimize_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioOptimizeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Portfolio Optimize V1 Portfolio Optimize Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Optimize",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
   "/v1/readiness": {
    "get": {
     "description": "Readiness: libraries load and a reference calculation matches its known value.",
@@ -2833,6 +4494,94 @@
     "summary": "Risk Var",
     "tags": [
      "risk"
+    ]
+   }
+  },
+  "/v1/simulation/portfolio": {
+   "post": {
+    "description": "SIMULATED loss distribution, VaR/ES with standard errors and drawdowns of a buy-and-hold portfolio.",
+    "operationId": "simulation_portfolio_v1_simulation_portfolio_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulatePortfolioRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Simulation Portfolio V1 Simulation Portfolio Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Simulation Portfolio",
+    "tags": [
+     "simulation"
+    ]
+   }
+  },
+  "/v1/simulation/strategy": {
+   "post": {
+    "description": "SIMULATED P&L distribution of an option strategy at a horizon, with IV and rate scenarios.",
+    "operationId": "simulation_strategy_v1_simulation_strategy_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulateStrategyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Simulation Strategy V1 Simulation Strategy Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Simulation Strategy",
+    "tags": [
+     "simulation"
     ]
    }
   },
@@ -3360,6 +5109,50 @@
     "summary": "Stats Stationarity",
     "tags": [
      "statistics"
+    ]
+   }
+  },
+  "/v1/strategy/optimize": {
+   "post": {
+    "description": "Whole-lot strategy optimisation over the supplied quoted contracts (mixed-integer programme).",
+    "operationId": "strategy_optimize_v1_strategy_optimize_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StrategyOptimizeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Strategy Optimize V1 Strategy Optimize Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Strategy Optimize",
+    "tags": [
+     "strategy"
     ]
    }
   },

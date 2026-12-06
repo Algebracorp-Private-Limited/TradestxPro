@@ -176,9 +176,24 @@ async def options_price(body: OptionsRequest, request: Request) -> dict[str, Any
 
     def run() -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
+        from ..derivatives.positions import Dividend, escrowed_spot
+
         for c in body.contracts:
-            base = opt.OptionInput(c.model, c.underlying, c.strike, c.days / 365.0, c.r, c.sigma or 0.0, c.right, c.q)
             item: dict[str, Any] = {"input": c.model_dump()}
+            und = c.underlying
+            if c.dividends:
+                if c.model != "bsm":
+                    item["error"] = "discrete dividends apply to bsm (spot) pricing only"
+                    out.append(item)
+                    continue
+                try:
+                    und, pv = escrowed_spot(c.underlying, [Dividend(d.days, d.amount) for d in c.dividends], c.days, c.r)
+                except ValueError as e:
+                    item["error"] = str(e)
+                    out.append(item)
+                    continue
+                item["dividends"] = {"presentValue": pv, "adjustedSpot": und, "model": "escrowed dividends: S − PV(dividends before expiry); Greeks hold that PV fixed"}
+            base = opt.OptionInput(c.model, und, c.strike, c.days / 365.0, c.r, c.sigma or 0.0, c.right, c.q)
             try:
                 sigma = c.sigma
                 if c.premium is not None:
@@ -191,7 +206,7 @@ async def options_price(body: OptionsRequest, request: Request) -> dict[str, Any
                 if sigma is None:
                     item["error"] = "give sigma, or a premium with time value"
                 else:
-                    i = opt.OptionInput(c.model, c.underlying, c.strike, c.days / 365.0, c.r, sigma, c.right, c.q)
+                    i = opt.OptionInput(c.model, und, c.strike, c.days / 365.0, c.r, sigma, c.right, c.q)
                     item.update({"sigma": sigma, "price": opt.price(i), "greeks": opt.greeks(i).as_dict(), "bounds": opt.bounds(i)})
             except ValueError as e:
                 item["error"] = str(e)
@@ -201,7 +216,10 @@ async def options_price(body: OptionsRequest, request: Request) -> dict[str, Any
     res = await run_calc(run, request.app.state.settings.calc_timeout_s)
     return {
         "results": res,
-        "conventions": "T = days/365; theta per calendar day; vega, rho per 1 percentage point; vanna, volga, zomma per vol point; charm, color, veta per day passing; Black-76 delta/gamma w.r.t. the futures price.",
+        "conventions": (
+            "Per option unit (multiply by lot size for per lot). T = days/365; theta per calendar day; vega, rho, epsilon per 1 percentage point; "
+            "vanna, volga, zomma, ultima per vol point; charm, color, veta per day passing; Black-76 delta/gamma w.r.t. the futures price."
+        ),
         "provenance": _prov(request, validated="QuantLib 1.44 (see FINANCIAL_VALIDATION_REPORT.md)"),
     }
 

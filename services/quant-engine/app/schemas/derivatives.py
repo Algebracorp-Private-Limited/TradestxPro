@@ -11,6 +11,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class Dividend(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    days: float = Field(ge=0, le=3650, description="Calendar days to the ex-date")
+    amount: float = Field(gt=0, description="Rupees per share")
+
+
 class OptionContract(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: Literal["bsm", "black76"] = "bsm"
@@ -22,6 +28,7 @@ class OptionContract(BaseModel):
     right: Literal["CE", "PE"]
     sigma: float | None = Field(default=None, ge=0, le=10, description="Volatility; give this or premium")
     premium: float | None = Field(default=None, gt=0, description="Market premium; implied volatility is solved from it")
+    dividends: list[Dividend] = Field(default_factory=list, max_length=24, description="Discrete dividends before expiry (bsm only; escrowed-dividend model)")
 
 
 class OptionsRequest(BaseModel):

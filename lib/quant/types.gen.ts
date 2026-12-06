@@ -93,10 +93,45 @@ export type ChartPatternRequest = {
   tolerancePct?: number;
 };
 
+export type ContractIn = {
+  ask?: number | null;
+  bid?: number | null;
+  days: number;
+  id: string;
+  iv?: number | null;
+  /** Caller-supplied margin per short lot (e.g. from the broker); not verified */
+  marginPerLot?: number | null;
+  oi?: number | null;
+  right: "CE" | "PE" | "FUT";
+  strike?: number;
+};
+
+export type CovarianceRequest = {
+  method?: "sample" | "ledoitWolf";
+  names?: string[] | null;
+  periods?: number;
+  /** Rows = periods (oldest first), columns = assets */
+  returns: ((number | null)[])[];
+};
+
 export type DecomposeRequest = {
   period: number;
   robust?: boolean;
   values: (number | null)[];
+};
+
+export type Dividend = {
+  /** Rupees per share */
+  amount: number;
+  /** Calendar days to the ex-date */
+  days: number;
+};
+
+export type DividendIn = {
+  /** Rupees per share */
+  amount: number;
+  /** Calendar days from today to the ex-date */
+  days: number;
 };
 
 export type EngleGrangerRequest = {
@@ -156,11 +191,22 @@ export type FuturesRequest = {
   spot: number;
 };
 
+export type GapIn = {
+  /** Price gap as a fraction (−0.1 = a 10% gap down) */
+  gap: number;
+  probability?: number;
+};
+
 export type GarchRequest = {
   horizon?: number;
   periodsPerYear?: number;
   /** Periodic returns as decimals, oldest first */
   returns: number[];
+};
+
+export type GreekBound = {
+  max?: number | null;
+  min?: number | null;
 };
 
 export type HalfLifeRequest = {
@@ -195,6 +241,8 @@ export type MarketModelRequest = {
 export type OptionContract = {
   /** Calendar days to expiry */
   days: number;
+  /** Discrete dividends before expiry (bsm only; escrowed-dividend model) */
+  dividends?: Dividend[];
   model?: "bsm" | "black76";
   /** Market premium; implied volatility is solved from it */
   premium?: number | null;
@@ -230,6 +278,53 @@ export type PayoffRequest = {
   q?: number;
   r?: number;
   spot: number;
+};
+
+export type PortfolioOptimizeRequest = {
+  budget?: number;
+  costBps?: number[] | number;
+  covMethod?: "sample" | "ledoitWolf";
+  current?: number[] | null;
+  esConfidence?: number;
+  /** Annualised; required with returnMethod 'supplied' */
+  expectedReturns?: number[] | null;
+  lower?: number[] | number;
+  maxTurnover?: number | null;
+  names?: string[] | null;
+  objective?: "minVariance" | "meanVariance" | "maxSharpe" | "riskParity" | "minExpectedShortfall";
+  periods?: number;
+  returnMethod?: "supplied" | "historical" | "shrunk";
+  returns: ((number | null)[])[];
+  riskAversion?: number;
+  riskBudget?: number[] | null;
+  riskFree?: number;
+  sectorBounds?: Record<string, GreekBound>;
+  sectors?: string[] | null;
+  upper?: number[] | number;
+};
+
+export type PositionIn = {
+  days?: number;
+  /** Discrete dividends (bsm only; escrowed-dividend model) */
+  dividends?: DividendIn[];
+  kind: "CE" | "PE" | "FUT";
+  label?: string | null;
+  lotSize: number;
+  /** + long, − short */
+  lots: number;
+  model?: "bsm" | "black76";
+  q?: number;
+  r?: number;
+  sigma?: number;
+  /** Spot (bsm), or the futures price (black76 options and FUT positions) */
+  spot: number;
+  strike?: number;
+  /** Underlying symbol (groups per-₹1 Greeks) */
+  underlying: string;
+};
+
+export type PositionsRequest = {
+  positions: PositionIn[];
 };
 
 export type Provenance = {
@@ -270,6 +365,24 @@ export type RollingRegressionRequest = {
   y: (number | null)[];
 };
 
+export type ScenarioIn = {
+  daysForward?: number;
+  name?: string | null;
+  spotPct: number;
+  volShift?: number;
+  weight?: number;
+};
+
+export type ScenarioRequest = {
+  daysForward?: number[];
+  positions: PositionIn[];
+  /** Absolute rate change (0.01 = +1 percentage point) */
+  rateShocks?: number[];
+  spotShocksPct?: number[];
+  /** Absolute volatility change (0.05 = +5 vol points) */
+  volShocks?: number[];
+};
+
 /** OHLCV columns of equal length, oldest first. `null` marks a missing value. */
 export type Series = {
   /** Benchmark closes aligned to the bars (beta, alpha, correlation, covariance) */
@@ -281,6 +394,66 @@ export type Series = {
   /** Optional bar times (epoch seconds), strictly increasing */
   time?: number[] | null;
   volume?: (number | null)[] | null;
+};
+
+export type SimLegIn = {
+  /** Calendar days to expiry. Options: omitted = 0 (expires today). Futures: omitted = held to the horizon; earlier than the horizon = settled at expiry */
+  days?: number | null;
+  entry: number;
+  kind: "CE" | "PE" | "FUT";
+  /** Units of the underlying (lots × lot size), + long / − short */
+  qty: number;
+  sigma?: number;
+  strike?: number;
+};
+
+export type SimulatePortfolioRequest = {
+  block?: number;
+  confidence?: number[];
+  corr?: number[][] | null;
+  /** Years per step (gbm) */
+  dt?: number;
+  gaps?: GapIn[];
+  /** Historical periodic simple returns (bootstrap methods) */
+  history?: ((number | null)[])[] | null;
+  method?: "gbm" | "bootstrap" | "blockBootstrap";
+  /** Annual drift per asset (gbm); a real-world assumption */
+  mu?: number[] | null;
+  paths?: number;
+  seed?: number;
+  /** Annual volatility per asset (gbm), at most 100 assets */
+  sigma?: number[] | null;
+  steps?: number;
+  value?: number;
+  volMultiplier?: number;
+  weights: number[];
+};
+
+export type SimulateStrategyRequest = {
+  block?: number;
+  confidence?: number[];
+  corr?: number[][] | null;
+  /** Years per step (gbm) */
+  dt?: number;
+  gaps?: GapIn[];
+  /** Historical periodic simple returns (bootstrap methods) */
+  history?: ((number | null)[])[] | null;
+  horizonDays: number;
+  ivShift?: number;
+  legs: SimLegIn[];
+  method?: "gbm" | "bootstrap" | "blockBootstrap";
+  /** Annual drift per asset (gbm); a real-world assumption */
+  mu?: number[] | null;
+  paths?: number;
+  q?: number;
+  r?: number;
+  rateShift?: number;
+  seed?: number;
+  /** Annual volatility per asset (gbm), at most 100 assets */
+  sigma?: number[] | null;
+  spot: number;
+  steps?: number;
+  volMultiplier?: number;
 };
 
 export type StationarityRequest = {
@@ -303,10 +476,50 @@ export type StatisticalRegimeRequest = {
   returns: (number | null)[];
 };
 
+export type StrategyOptimizeRequest = {
+  contracts: ContractIn[];
+  /** Cost as % of the lot's premium per side */
+  costPctPremium?: number;
+  /** Flat cost per lot per side (₹) */
+  costPerLot?: number;
+  definedRisk?: boolean;
+  greekBounds?: Record<string, GreekBound>;
+  lotSize: number;
+  maxCapital?: number | null;
+  maxDebit?: number | null;
+  maxLegs?: number;
+  maxLoss?: number | null;
+  maxLots?: number;
+  maxOiParticipation?: number | null;
+  maxSpreadPct?: number | null;
+  maxStressLoss?: number | null;
+  minCredit?: number | null;
+  minLegs?: number;
+  minOi?: number | null;
+  objective?: "minMaxLoss" | "minCapital" | "maxRewardRisk" | "targetDelta" | "targetVega" | "targetTheta" | "minVolExposure" | "maxScenario";
+  q?: number;
+  r?: number;
+  rewardRangePct?: number;
+  scenarios?: ScenarioIn[];
+  spot: number;
+  stress?: ScenarioIn[];
+  /** For target* objectives: delta in underlying units, theta ₹/day, vega ₹ per vol point (whole position) */
+  target?: number | null;
+  targets?: TargetIn[];
+  timeLimitS?: number;
+  volShift?: number;
+};
+
 export type SurfaceRequest = {
   expiries: Expiry[];
   r?: number;
   spot: number;
+};
+
+export type TargetIn = {
+  /** Minimum P&L (₹) at this price on the evaluation date */
+  minPnl?: number;
+  price: number;
 };
 
 export type ValidationError = {

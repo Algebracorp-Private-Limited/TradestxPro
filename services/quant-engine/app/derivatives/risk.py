@@ -50,6 +50,17 @@ def var_es(returns: np.ndarray, confidence: float = 0.99, horizon: int = 1) -> d
     return out
 
 
+def worst_tail_mean(loss: np.ndarray, alpha: float) -> tuple[float, float]:
+    """Mean of the worst α of an empirical loss sample (losses positive), the boundary observation at its fractional
+    weight: the Rockafellar-Uryasev value min_ζ ζ + E[(L − ζ)⁺]/α. Returns (ES, the boundary loss ζ*); ζ* is an
+    observed loss, so ES never exceeds the largest loss and ties at the boundary are not over-averaged."""
+    lo = np.sort(np.asarray(loss, dtype=float))[::-1]
+    k = alpha * len(lo)
+    m = min(math.floor(k), len(lo) - 1)
+    b = float(lo[m])
+    return float(lo[:m].sum() + (k - m) * b) / k, b
+
+
 def portfolio_greeks(positions: list[dict[str, float]]) -> dict[str, float]:
     """Sums quantity × Greek over positions: [{qty, delta, gamma, theta, vega, rho}]."""
     keys = ("delta", "gamma", "theta", "vega", "rho")

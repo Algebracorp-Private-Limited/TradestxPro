@@ -23,6 +23,7 @@ dev = [
   "mypy==2.4.1",
   "pip-audit==2.10.1",
   "quantlib==1.44",
+  "scikit-learn==1.8.0",
 ]
 
 [tool.uv]
@@ -41,6 +42,11 @@ ignore = ["S101", "N818"]
 "validation/report.py" = ["E501"]  # generated document text
 "validation/derivatives.py" = ["B023", "N813"]  # finite-difference lambdas are called immediately; `import QuantLib as ql` is the standard alias
 "tests/*" = ["S105", "S106", "E501"]
+"tests/test_quant.py" = ["S105", "S106", "E501", "B023"]  # lambdas are called within the loop iteration that defines them
+"validation/quant.py" = ["B023"]  # as in validation/derivatives.py: closures are evaluated immediately
+"app/strategy/optimize.py" = ["N803", "N806"]  # L, X, Z name the max-loss and auxiliary variables as in the model's equations
+"app/portfolio/optimize.py" = ["N806"]  # A is the constraint matrix
+"app/derivatives/positions.py" = ["N806"]  # dS is the spot change, as in the Taylor formula
 "app/schemas/*" = ["N815"]  # camelCase is the JSON contract shared with the TypeScript client
 
 [tool.mypy]
