@@ -6,6 +6,7 @@ import { validateChartSpec, CONTRACT_REVISION } from "../lib/intelligence/tradev
 import { patternElements, quantAnalytics } from "../lib/intelligence/tradevision/quant-elements.ts";
 import { clearSpec, drawSpec } from "../lib/intelligence/tradevision/render.ts";
 import type { EquityQuantEvidence } from "../lib/intelligence/equity/quant-evidence.ts";
+import { presentQuant } from "../lib/intelligence/present.ts";
 
 const T0 = 1_767_225_600, D = 86_400;
 const window = { from: T0, to: T0 + 99 * D, low: 90, high: 130 };
@@ -90,6 +91,18 @@ test("pattern overlays are anchored on drawn bars only, with provenance, and pas
   assert.deepEqual(issues, []);
   assert.equal(spec.elements.length, 4);
   assert.deepEqual(patternElements(q({ patterns: { available: false, reason: "off" } }), times), []);
+});
+
+test("with ACTIONABLE_RECOMMENDATIONS off, pattern levels are withheld from the evidence and never drawn", () => {
+  const times = Array.from({ length: 100 }, (_, i) => T0 + i * D);
+  const off = { actionable: false, personalized: false, research: true };
+  const gated = presentQuant(q(), off);
+  assert.ok(gated.patterns.available);
+  if (gated.patterns.available) for (const d of gated.patterns.recent) assert.deepEqual([d.confirmationLevel, d.invalidationLevel, d.target], [null, null, null]);
+  assert.equal(gated.patterns.available && gated.patterns.recent[0].pattern, "Double bottom", "pattern, direction and status are kept");
+  assert.deepEqual(patternElements(gated, times).map((e) => e.kind), ["marker"], "no confirmation, invalidation or target lines");
+  const on = presentQuant(q(), { ...off, actionable: true }).patterns;
+  assert.equal(on.available && on.recent[0].target, 128, "unchanged when actionable output is on");
 });
 
 test("analytics list what is unavailable instead of drawing placeholders", () => {

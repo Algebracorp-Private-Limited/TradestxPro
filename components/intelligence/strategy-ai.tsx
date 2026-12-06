@@ -100,7 +100,7 @@ export function StrategyAI({ initial }: { initial?: string }) {
                     <span className="text-[11px] text-muted">{s.family} · {s.view} · {s.risk === "defined" ? "defined risk" : "undefined risk"}</span>
                     <span className="ml-auto font-mono text-xs">score {s.score}</span>
                   </button>
-                  {open === s.id && <div className="pb-3"><StrategyDetail s={s} spot={d.spot} /><EngineRiskPanel u={d.underlying} id={s.id} expiry={d.expiry} /></div>}
+                  {open === s.id && <div className="pb-3"><StrategyDetail s={s} spot={d.spot} /><EngineRiskPanel u={d.underlying} id={s.id} expiry={d.expiry} spot={d.spot} /></div>}
                 </li>
               ))}
             </ul>

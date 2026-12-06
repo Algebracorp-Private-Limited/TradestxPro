@@ -5,7 +5,7 @@ import { analyzeEquity, type Horizon } from "@/lib/intelligence/equity/setup";
 import { requireFlag, symbolParam, rateLimit } from "@/lib/intelligence/http";
 import { dailyBars, resolveInstrument } from "@/lib/intelligence/market-data/data";
 import { HORIZONS } from "@/lib/intelligence/market-scan/config";
-import { gate, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
+import { gate, presentQuant, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
 import { intelligenceAI } from "@/lib/intelligence/server";
 import { acceptAnnotation, annotateChart, annotationFacts } from "@/lib/intelligence/tradevision/annotate";
 import { validateChartSpec } from "@/lib/intelligence/tradevision/spec";
@@ -42,7 +42,8 @@ export const GET = userHandler(async ({ user, req }) => {
   const setup = g.research ? analyzeEquity({ symbol, name: inst.name, sector: inst.industry, bars: b, provenance: bars.provenance, horizon, constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 0 } }) : null;
   const raw = buildEquitySpec(symbol, b.slice(-300), setup);
   // Contract 1.1 (4.1A.4.7): engine pattern overlays and analytics panels, with provenance; unavailable items listed.
-  const quant = await equityQuantEvidence(router(), `NSE:${symbol}`, b, []);
+  // Pattern levels are plan levels: withheld before they become chart elements when actionable output is off.
+  const quant = presentQuant(await equityQuantEvidence(router(), `NSE:${symbol}`, b, []), g);
   const shownTimes = b.slice(-300).map((x) => x.t);
   const withQuant = { ...raw, elements: [...raw.elements, ...patternElements(quant, shownTimes)], analytics: quantAnalytics(quant, setup && setup.regime ? setup.regime : null) };
   const indicatorIds = listIndicators().map((d) => d.id);

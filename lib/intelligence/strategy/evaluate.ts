@@ -50,6 +50,10 @@ function atmOf(c: ChainInput) {
   if (!c.spot || !c.rows.length) return null;
   return c.rows.reduce((a, r) => (Math.abs(r.strike - c.spot!) < Math.abs(a - c.spot!) ? r.strike : a), c.rows[0].strike);
 }
+/** The at-the-money strike buildLegs anchors on, for a given spot (defaults to the chain's own). */
+export function atmStrike(c: ChainInput, spot: number | null = c.spot): number | null {
+  return atmOf({ ...c, spot });
+}
 
 /** Instantiates a definition at real strikes; returns missing items when any leg cannot be priced. */
 export function buildLegs(def: StrategyDef, inp: StrategyInputs): { legs: BuiltLeg[]; missing: string[] } {
