@@ -111,12 +111,32 @@ export function statusUpgrade(text: string, status: string | null | undefined): 
 
 /** Topics the model may only discuss when the facts contain them (otherwise it is inventing them). */
 const TOPICS: { name: string; text: RegExp; facts: RegExp }[] = [
-  { name: "margin requirement", text: /\bmargin (required|requirement|blocked|needed)\b|\bSPAN\b/i, facts: /"margin/i },
-  { name: "probability of profit", text: /\b(probability of profit|chance of profit|win rate|success rate|hit rate)\b/i, facts: /"(pop|probabilityOfProfit|winRate)"/i },
-  { name: "financial statements", text: /\b(revenue|net profit|EBITDA|earnings per share|EPS|order book)\b/i, facts: /"(revenue|netProfit|ebitda|eps|quality|latestPeriod|multiples)"/i },
-  { name: "historical returns", text: /\b(returned|has returned|gave a return of|CAGR)\b/i, facts: /"(ret|return|cagr|historical|stockReturnPct|slopePctPerYear)/i },
-  { name: "Greeks", text: /\b(delta|gamma|theta|vega|vanna|volga|charm)\s+(of|is|was|at)\s+-?\d/i, facts: /"(delta|gamma|theta|vega|greeks|metrics)"/i },
+  { name: "margin requirement", text: /\bmargin (required|requirement|blocked|needed)\b|\bSPAN\b/i, facts: /^(?!marginOfSafety)margin|^requiredMargin$|^span/i },
+  { name: "probability of profit", text: /\b(probability of profit|chance of profit|win rate|success rate|hit rate)\b/i, facts: /^(pop|probabilityOfProfit|winRate)$/i },
+  { name: "financial statements", text: /\b(revenue|net profit|EBITDA|earnings per share|EPS|order book)\b/i, facts: /^(revenue|netProfit|ebitda|eps|quality|latestPeriod|multiples)$/i },
+  { name: "historical returns", text: /\b(returned|has returned|gave a return of|CAGR)\b/i, facts: /^(ret|return|cagr|historical|stockReturnPct|slopePctPerYear)/i },
+  { name: "Greeks", text: /\b(delta|gamma|theta|vega|vanna|volga|charm)\s+(of|is|was|at)\s+-?\d/i, facts: /^(delta|gamma|theta|vega|greeks|metrics)$/i },
 ];
+
+/** True when a value carries data: a non-null primitive, or an array/object with at least one such value inside. */
+function populated(v: unknown): boolean {
+  if (v === null || v === undefined || v === "") return false;
+  if (Array.isArray(v)) return v.some(populated);
+  if (typeof v === "object") return Object.values(v).some(populated);
+  return typeof v !== "number" || Number.isFinite(v);
+}
+
+/** Keys of the facts (at any depth) whose values carry data; a key present only with null or empty values is absent. */
+function populatedKeys(facts: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(facts)) facts.forEach((x) => populatedKeys(x, out));
+  else if (facts && typeof facts === "object") {
+    for (const [k, v] of Object.entries(facts)) {
+      if (populated(v)) out.add(k);
+      populatedKeys(v, out);
+    }
+  }
+  return out;
+}
 /** A negation shortly before the mention ("not a probability of profit", "no margin requirement is given"). */
 const NEGATED_BEFORE = /\b(not|no|never|without|cannot|can't|isn't|aren't|wasn't|weren't|nor)\b(\W+[\w'-]+){0,5}\W*$/i;
 /** Unavailability stated right after the mention ("the margin requirement is unavailable / not provided"). */
@@ -144,9 +164,9 @@ function onlyDisclaimed(sentence: string, topic: RegExp): boolean {
  * any number in it is still checked against the facts by `ungroundedNumbers`.
  */
 export function unsupportedTopics(text: string, facts: unknown): string[] {
-  const f = JSON.stringify(facts) ?? "";
+  const keys = [...populatedKeys(facts)];
   const sentences = text.split(/(?<=[.!?;])\s+|\n+/);
-  return TOPICS.filter((t) => !t.facts.test(f) && sentences.some((s) => t.text.test(s) && !onlyDisclaimed(s, t.text))).map((t) => `${t.name} is not in the verified facts`);
+  return TOPICS.filter((t) => !keys.some((k) => t.facts.test(k)) && sentences.some((s) => t.text.test(s) && !onlyDisclaimed(s, t.text))).map((t) => `${t.name} is not in the verified facts`);
 }
 
 /** Full grounding check for an AI answer: numbers, certainty claims, status upgrades and invented topics. */
