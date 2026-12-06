@@ -1,7 +1,7 @@
 // 4.1A.4.10: the acceptance summary measures what ai_usage recorded; the spending cap refuses before overspending.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyRejection, SpendCap, summarize, verdict } from "../lib/intelligence/ai-providers/acceptance.ts";
+import { classifyRejection, inputTokenUpperBound, PROVIDER_OVERHEAD_TOKENS, SpendCap, summarize, verdict } from "../lib/intelligence/ai-providers/acceptance.ts";
 import type { UsageRecord } from "../lib/intelligence/ai-providers/types.ts";
 
 const rec = (o: Partial<UsageRecord>): UsageRecord => ({ at: "2026-11-30T10:00:00Z", userId: 1, provider: "anthropic", model: "claude-opus-5-5", promptId: "options.contract", promptVersion: "1", inputTokens: 1000, outputTokens: 500, costUsd: 0.014, latencyMs: 16000, outcome: "ok", ...o });
@@ -60,6 +60,15 @@ test("acceptance: the verdict judges the current prompt version alone (older suc
   assert.equal(verdict(summarize([])).pass, false);
 });
 const round2 = (x: number) => Math.round(x * 1e4) / 1e4;
+
+test("acceptance: the input-token bound counts every byte of the request, schema included", () => {
+  const schema = { type: "object", properties: { summary: { type: "string" } } };
+  const base = inputTokenUpperBound({ system: "abc", user: "de", schema });
+  assert.equal(base, 5 + JSON.stringify(schema).length + PROVIDER_OVERHEAD_TOKENS);
+  // Multi-byte text counts by bytes (₹ is 3 bytes in UTF-8), never by characters.
+  assert.equal(inputTokenUpperBound({ system: "₹", user: "", schema: {} }), 3 + 2 + PROVIDER_OVERHEAD_TOKENS);
+  assert.ok(inputTokenUpperBound({ system: "abc", user: "de", schema: { ...schema, extra: "x".repeat(100) } }) > base);
+});
 
 test("acceptance: the spending cap refuses a call whose worst case would cross it", () => {
   assert.throws(() => new SpendCap(0));
