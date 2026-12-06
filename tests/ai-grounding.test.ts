@@ -1,7 +1,7 @@
 // 4.1A.4.9: every AI prompt receives the grounding envelope, and answers are checked against it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkGrounded, missingGrounding, statusUpgrade, unsupportedTopics, withGrounding, GROUNDING_SECTIONS } from "../lib/intelligence/validation/grounding.ts";
+import { checkGrounded, forbiddenClaims, missingGrounding, statusUpgrade, unsupportedTopics, withGrounding, GROUNDING_SECTIONS } from "../lib/intelligence/validation/grounding.ts";
 import { annotationFacts } from "../lib/intelligence/tradevision/annotate.ts";
 import { investmentFacts } from "../lib/intelligence/fundamentals/explain.ts";
 import type { InvestmentAnalysis } from "../lib/intelligence/fundamentals/analysis.ts";
@@ -64,6 +64,19 @@ test("grounding: a fact key with only null or empty values does not support the 
   const a = { symbol: "TCS", name: "TCS", status: "INSUFFICIENT DATA", asOf: "2026-12-04", price: 3500, latestPeriod: null, reportingDates: [], quality: null, multiples: null, historical: [], peers: null, dcf: null, marginOfSafety: null, reasonsToAvoid: [], missing: ["income statement"] } as unknown as InvestmentAnalysis;
   const bad = checkGrounded({ thesis: "Revenue grew strongly and EBITDA is healthy." }, investmentFacts(a));
   assert.ok(bad.some((p) => /financial statements is not in the verified facts/.test(p)), bad.join("|"));
+});
+
+test("grounding: the risk-free rate is a pricing input, a risk-free trade is a forbidden claim", () => {
+  assert.deepEqual(forbiddenClaims("Greeks and fair values come from Black-Scholes with a flat risk-free rate; real premiums include skew and liquidity effects."), []);
+  assert.deepEqual(forbiddenClaims("Priced at a 6.5% risk free interest rate and the risk-free yield curve is flat."), []);
+  assert.equal(forbiddenClaims("This spread is risk-free.").length, 1);
+  assert.equal(forbiddenClaims("A risk free trade with the risk-free rate at 6.5%.").length, 1);
+  // The platform's own disclaimers pass when repeated; claims still fail.
+  for (const ok of ["Stop-loss execution is not guaranteed; prices can gap through stops.", "A stop is a planned exit, not a guaranteed fill.", "No strategy guarantees profits, and a good backtest does not guarantee future results.", "This position is not risk-free."]) assert.deepEqual(forbiddenClaims(ok), [], ok);
+  assert.equal(forbiddenClaims("Profit is guaranteed.").length, 1);
+  assert.equal(forbiddenClaims("You won't lose, it's guaranteed.").length, 1);
+  assert.equal(forbiddenClaims("Stops are not guaranteed fills, but this target is guaranteed.").length, 1);
+  assert.equal(forbiddenClaims("Not 70% probability of a move.").length, 1, "numeric probability claims are not excused by a negation");
 });
 
 test("grounding: checkGrounded combines number, status and topic checks", () => {

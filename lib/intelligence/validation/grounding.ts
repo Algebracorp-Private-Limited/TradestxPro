@@ -44,10 +44,25 @@ export function ungroundedNumbers(text: string, facts: unknown, relTol = 0.005):
   return bad;
 }
 
-/** Phrases that present scores or setups as certainties/probabilities. */
-const FORBIDDEN = [/\bguarantee[sd]?\b/i, /\brisk[- ]free\b/i, /\bsure[- ]shot\b/i, /\bcertain(ly)? (to|profit)/i, /\b\d{1,3}\s*%\s*(probability|chance|likely)/i, /\bprobability of (profit|success) (is|of)\b/i];
+/** Phrases that present scores or setups as certainties/probabilities. "Risk-free rate" (a pricing input) is not a claim. */
+const FORBIDDEN: { re: RegExp; negatable: boolean }[] = [
+  { re: /\bguarantee[sd]?\b/gi, negatable: true },
+  { re: /\brisk[- ]free\b(?![- ](interest[- ])?(rate|return|yield)s?\b)/gi, negatable: true },
+  { re: /\bsure[- ]shot\b/gi, negatable: true },
+  { re: /\bcertain(ly)? (to|profit)/gi, negatable: true },
+  { re: /\b\d{1,3}\s*%\s*(probability|chance|likely)/gi, negatable: false },
+  { re: /\bprobability of (profit|success) (is|of)\b/gi, negatable: false },
+];
+/**
+ * A negation directly governing the phrase, at most two plain words before it with no punctuation in between:
+ * "not guaranteed", "does not guarantee", "no strategy guarantees", "is not risk-free". Punctuation breaks the link, so
+ * "you won't lose, it's guaranteed" is still a claim.
+ */
+const GOVERNING_NEGATION = /\b(not|no|never|cannot|can't|isn't|aren't|wasn't|don't|doesn't|won't|nothing)\s+([\w'-]+\s+){0,2}$/i;
 export function forbiddenClaims(text: string): string[] {
-  return FORBIDDEN.filter((re) => re.test(text)).map((re) => re.source);
+  return FORBIDDEN.filter(({ re, negatable }) =>
+    [...text.matchAll(re)].some((m) => !negatable || !GOVERNING_NEGATION.test(text.slice(Math.max(0, (m.index ?? 0) - 60), m.index))),
+  ).map(({ re }) => re.source);
 }
 
 /** Combined check for an explanation object (all string fields). */
