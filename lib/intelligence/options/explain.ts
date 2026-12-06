@@ -2,7 +2,7 @@
 import { facts, registerPrompt, SHARED_RULES } from "../ai-providers/prompts.ts";
 import type { AIClient, AIResult } from "../ai-providers/client.ts";
 import type { JsonSchema } from "../core/schema.ts";
-import { checkGrounded, withGrounding } from "../validation/grounding.ts";
+import { checkGrounded, statusUpgrade, withGrounding } from "../validation/grounding.ts";
 import type { ContractAnalysis } from "./contract.ts";
 
 export type ContractExplanation = { buyAssessment: string; sellAssessment: string; strikeChoice: string; expiryChoice: string; risks: string[]; waitOrAvoid: string };
@@ -50,7 +50,25 @@ export function deterministicContractExplanation(a: ContractAnalysis): ContractE
   };
 }
 
+/**
+ * Grounding for a contract explanation. Buying and selling have separate plans, so each assessment is held to its own
+ * status, and the shared fields (strike, expiry, risks, wait-or-avoid) to both: neither plan may be turned into a call
+ * to act where its status forbids it.
+ */
+export function checkContractExplanation(v: ContractExplanation, f: unknown, buyStatus: string, sellStatus: string): string[] {
+  const problems = checkGrounded(v, f);
+  const shared = [v.strikeChoice, v.expiryChoice, ...v.risks, v.waitOrAvoid].join("\n");
+  const up = [
+    ...statusUpgrade(v.buyAssessment, buyStatus),
+    ...statusUpgrade(v.sellAssessment, sellStatus),
+    ...statusUpgrade(shared, buyStatus),
+    ...statusUpgrade(shared, sellStatus),
+  ];
+  if (up.length) problems.push(`status upgraded: ${[...new Set(up)].join("; ")}`);
+  return problems;
+}
+
 export async function explainContract(ai: AIClient, a: ContractAnalysis, userId: number | null): Promise<AIResult<ContractExplanation>> {
   const f = contractFacts(a);
-  return ai.generate<ContractExplanation>({ prompt: CONTRACT_EXPLAIN, vars: f, userId, fallback: () => deterministicContractExplanation(a), check: (v) => checkGrounded(v, f, a.buy.status) });
+  return ai.generate<ContractExplanation>({ prompt: CONTRACT_EXPLAIN, vars: f, userId, fallback: () => deterministicContractExplanation(a), check: (v) => checkContractExplanation(v, f, a.buy.status, a.sell.status) });
 }
