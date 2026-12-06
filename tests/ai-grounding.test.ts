@@ -79,6 +79,15 @@ test("grounding: the risk-free rate is a pricing input, a risk-free trade is a f
   assert.equal(forbiddenClaims("Not 70% probability of a move.").length, 1, "numeric probability claims are not excused by a negation");
 });
 
+test("grounding: advising against an action is not a status upgrade", () => {
+  for (const ok of ["Do not buy now; wait for confirmation.", "Don't enter now, the setup is invalidated.", "Avoid buy now orders until volume confirms.", "Wait for a close above 105 rather than buy now."]) assert.deepEqual(statusUpgrade(ok, "NO TRADE"), [], ok);
+  assert.equal(statusUpgrade("Strong buy here.", "NO TRADE").length, 1);
+  assert.equal(statusUpgrade("Do not wait, buy now.", "WAIT").length, 1);
+  assert.equal(statusUpgrade("Don't sell now; buy now instead.", "AVOID").length, 1);
+  const f = withGrounding({ price: 100 }, env);
+  assert.deepEqual(checkGrounded({ summary: "Do not buy now; wait for confirmation." }, f, "NO TRADE"), []);
+});
+
 test("grounding: checkGrounded combines number, status and topic checks", () => {
   const f = withGrounding({ price: 100, stop: 95 }, env);
   assert.deepEqual(checkGrounded({ summary: "Price 100, stop 95. No trade." }, f, "NO TRADE"), []);

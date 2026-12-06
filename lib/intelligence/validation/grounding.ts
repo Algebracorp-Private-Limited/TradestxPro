@@ -115,13 +115,19 @@ export function missingGrounding(facts: unknown): string[] {
 
 /** Statuses that must not be presented as an instruction to trade. */
 const NON_ACTIONABLE = /^(NO TRADE|AVOID|INSUFFICIENT DATA|INVALIDATED|WATCHLIST|WAIT|RESTRICTED)/i;
-const ACTION_WORDS = /\b(buy now|sell now|enter now|strong buy|strong sell|must buy|must sell|go long now|go short now|load up|accumulate aggressively)\b/i;
+const ACTION_WORDS = /\b(buy now|sell now|enter now|strong buy|strong sell|must buy|must sell|go long now|go short now|load up|accumulate aggressively)\b/gi;
+/** "Do not buy now", "avoid going long now", "wait instead of entering now" advise against acting; they are not upgrades. */
+const ADVISES_AGAINST = /\b(avoid|instead of|rather than)\s+$/i;
 
 /** The model may explain a non-actionable status but not turn it into a call to act. */
 export function statusUpgrade(text: string, status: string | null | undefined): string[] {
   if (!status || !NON_ACTIONABLE.test(status)) return [];
-  const m = text.match(ACTION_WORDS);
-  return m ? [`"${m[0]}" contradicts the computed status ${status}`] : [];
+  for (const m of text.matchAll(ACTION_WORDS)) {
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 60), m.index);
+    if (GOVERNING_NEGATION.test(before) || ADVISES_AGAINST.test(before)) continue;
+    return [`"${m[0]}" contradicts the computed status ${status}`];
+  }
+  return [];
 }
 
 /** Topics the model may only discuss when the facts contain them (otherwise it is inventing them). */
