@@ -420,7 +420,7 @@ export type SimulatePortfolioRequest = {
   mu?: number[] | null;
   paths?: number;
   seed?: number;
-  /** Annual volatility per asset (gbm) */
+  /** Annual volatility per asset (gbm), at most 100 assets */
   sigma?: number[] | null;
   steps?: number;
   value?: number;
@@ -448,7 +448,7 @@ export type SimulateStrategyRequest = {
   r?: number;
   rateShift?: number;
   seed?: number;
-  /** Annual volatility per asset (gbm) */
+  /** Annual volatility per asset (gbm), at most 100 assets */
   sigma?: number[] | null;
   spot: number;
   steps?: number;

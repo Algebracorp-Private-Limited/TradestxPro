@@ -432,3 +432,22 @@ def test_scenarios_move_dividend_dates_forward() -> None:
     past = scenarios([p], [0.0], [0.0], [11.0])["scenarios"][0]["pnl"]
     plain = Position("CE", "X", 100.0, 1, 1, strike=100.0, days=1, sigma=0.2, r=0.065)
     assert past == pytest.approx(plain.value_per_unit() - p.value_per_unit(), abs=1e-12)
+
+
+def test_simulation_bounds_assets_before_allocating(client: TestClient) -> None:
+    """Review finding: 50,000 sigmas with 100 paths × 1 step passed the cell limit and allocated a 50,000² matrix."""
+    with pytest.raises(ValueError, match="assets"):
+        simulate_log_returns(SimSpec("gbm", paths=100, steps=1, sigma=[0.2] * 50_000))
+    with pytest.raises(ValueError, match="weight"):  # wrong weights are refused before any simulation
+        portfolio(SimSpec("gbm", paths=100, steps=1, sigma=[0.2] * 3), [1.0])
+    with pytest.raises(ValueError, match="one underlying"):
+        strategy(SimSpec("gbm", paths=100, steps=1, sigma=[0.2, 0.2]), 100, [SimLeg("FUT", 1, 100.0)], 7)
+    big = client.post("/v1/simulation/portfolio", json={"sigma": [0.2] * 5000, "weights": [1.0], "paths": 100, "steps": 1}, headers=AUTH)
+    assert big.status_code == 422
+
+
+def test_breakeven_beyond_the_last_strike() -> None:
+    """Review finding: a long 130 call (premium 5) has its breakeven at 135, beyond every grid knot."""
+    r = sopt(Spec(100, 1, [Contract("C130", "CE", 130.0, 7, 4.0, 5.0, 0.5, 1e6)], "maxScenario", max_lots=1, scenarios=[Scenario(50.0)]))
+    assert r["legs"][0]["side"] == "BUY"
+    assert r["breakevens"] == [pytest.approx(135.0)]

@@ -194,14 +194,21 @@ class SimulationBase(_Base):
     steps: int = Field(default=21, ge=1, le=2520)
     seed: int = Field(default=12345, ge=0, le=2**63 - 1)
     dt: float = Field(default=1 / 252, gt=0, le=1, description="Years per step (gbm)")
-    mu: list[float] | None = Field(default=None, description="Annual drift per asset (gbm); a real-world assumption")
-    sigma: list[float] | None = Field(default=None, description="Annual volatility per asset (gbm)")
-    corr: list[list[float]] | None = None
+    mu: list[float] | None = Field(default=None, max_length=100, description="Annual drift per asset (gbm); a real-world assumption")
+    sigma: list[float] | None = Field(default=None, min_length=1, max_length=100, description="Annual volatility per asset (gbm), at most 100 assets")
+    corr: list[list[float]] | None = Field(default=None, max_length=100)
     history: Table | None = Field(default=None, description="Historical periodic simple returns (bootstrap methods)")
     block: int = Field(default=5, ge=1, le=250)
     volMultiplier: float = Field(default=1.0, gt=0, le=10)
     gaps: list[GapIn] = Field(default_factory=list, max_length=10)
     confidence: list[float] = Field(default=[0.95, 0.99], min_length=1, max_length=5)
+
+    @field_validator("history")
+    @classmethod
+    def _hist(cls, v: Table | None) -> Table | None:
+        if v is not None and (not v or len(v) > 20000 or not 1 <= len(v[0]) <= 100 or any(len(r) != len(v[0]) for r in v)):
+            raise ValueError("history needs 1–20,000 rows with the same number of assets (1–100) in each")
+        return v
 
     @field_validator("confidence")
     @classmethod

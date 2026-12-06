@@ -434,7 +434,8 @@ def optimize(spec: Spec) -> dict[str, Any]:
     shorts_without_margin = [c.id for i, c in enumerate(contracts) if s[i] > 0 and c.margin_per_lot is None]
     margin_total = float(margin @ s)
     net_g = {k: float(sum(lot * unit_g[i][k] * netq[i] for i in range(n))) for k in GREEKS}
-    breakevens = _breakevens(grid, pnl)
+    # Beyond the last knot a single-expiry payoff is linear with slope lot·upSlope: a breakeven can lie out there.
+    breakevens = _breakevens(grid, pnl, lot * up_slope if single_expiry else 0.0)
     stress_out = [{"name": sc.name, "spotPct": sc.spot_pct, "volShift": sc.vol_shift, "daysForward": sc.days_forward, "pnl": float(scen_coef(sc) @ netq - premium - costs)} for sc in spec.stress]
     rr_val = (max_profit / max_loss) if (max_profit is not None and max_loss is not None and max_loss > 0) else None
     lo_r, hi_r = spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)
@@ -503,13 +504,18 @@ def _iv_from_mid(c: Contract, spec: Spec, t: float, mid: float) -> float | None:
     return implied_vol(mid, OptionInput("bsm", spec.spot, c.strike, t, spec.r, 0.2, c.right, spec.q))
 
 
-def _breakevens(grid: np.ndarray, pnl: np.ndarray) -> list[float]:
+def _breakevens(grid: np.ndarray, pnl: np.ndarray, tail_slope: float = 0.0) -> list[float]:
     out: list[float] = []
     for a, b, va, vb in zip(grid[:-1], grid[1:], pnl[:-1], pnl[1:], strict=False):
         if va == 0 and a > 0:
             out.append(float(a))
         elif va * vb < 0:
             out.append(float(a - va * (b - a) / (vb - va)))
+    last, v_last = float(grid[-1]), float(pnl[-1])
+    if v_last == 0 and last > 0:
+        out.append(last)
+    elif tail_slope != 0 and v_last * tail_slope < 0:  # P&L heads back through zero beyond the last knot
+        out.append(last - v_last / tail_slope)
     return sorted(set(round(x, 8) for x in out))
 
 

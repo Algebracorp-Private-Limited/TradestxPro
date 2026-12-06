@@ -90,8 +90,10 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Minimum-ES memory.** The Rockafellar-Uryasev LP built a dense T × T block. At the 20,000-row limit, peak memory was 9.3 GB and the solve took 7.3 s; with sparse matrices it is 148 MB and 1.4 s (measured).
 - **Reward-to-risk ignored the ends of the reward range** (second review). With every strike outside the range and no targets, there was no candidate price and the result was `NOT SOLVED`, although a bounded-risk spread existed. The range ends are now grid points and candidates (the payoff is linear between knots, so a range maximum sits at a knot or an end).
 - **Forward scenarios kept dividend ex-dates fixed** (second review). Moving the valuation date shortened the maturity but not the time to each ex-date, so dividends still ahead were dropped too early (a 12-day call with a ₹5 dividend in 10 days showed +₹1.02 after five days instead of −₹0.10). Ex-dates now move with the valuation date, and dividends already past drop out.
+- **Unbounded asset count in simulations** (third review). The path-cell limit allowed 50,000 assets with 100 paths and 1 step, and the correlation set-up would then allocate about 20 GB. Simulations now take at most 100 assets, checked (with the weights or the single underlying) before anything is allocated, and the schema bounds `sigma`, `mu`, `corr` and `history`.
+- **Breakevens beyond the last strike** (third review). A long 130 call bought at 5 reported no breakeven; its breakeven is 135. For single-expiry positions, the known slope beyond the last knot now places such breakevens.
 
-**Tests.** `tests/test_quant.py`: 59 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
+**Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
 ## 5. Edge cases (brief 3.14)
 
@@ -142,7 +144,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 590 passed (after both rounds of review fixes).
+- `uv run pytest`: 592 passed (after three rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

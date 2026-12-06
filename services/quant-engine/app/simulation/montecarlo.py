@@ -32,6 +32,7 @@ from ..derivatives.options import OptionInput, price
 
 Method = Literal["gbm", "bootstrap", "blockBootstrap"]
 MAX_CELLS = 5_000_000  # paths × steps × assets
+MAX_ASSETS = 100  # bounds the k × k correlation work independently of the path-cell limit
 
 
 @dataclass
@@ -50,6 +51,18 @@ class SimSpec:
     gaps: list[tuple[float, float]] = field(default_factory=list)  # (gap as a fraction, probability per path)
 
 
+def asset_count(spec: SimSpec) -> int:
+    """Number of simulated assets, checked against MAX_ASSETS before anything is allocated."""
+    if spec.method == "gbm":
+        k = len(spec.sigma or [])
+    else:
+        h = spec.history or []
+        k = len(h[0]) if h and isinstance(h[0], (list, tuple)) else (1 if h else 0)
+    if not 1 <= k <= MAX_ASSETS:
+        raise ValueError(f"simulations take 1–{MAX_ASSETS} assets")
+    return k
+
+
 def _rng(seed: int) -> np.random.Generator:
     return np.random.Generator(np.random.PCG64(seed))
 
@@ -58,6 +71,11 @@ def simulate_log_returns(spec: SimSpec) -> np.ndarray:
     """Array (paths, steps, assets) of simulated log returns."""
     if not 1 <= spec.paths <= 200_000 or not 1 <= spec.steps <= 2520:
         raise ValueError("paths must be 1–200,000 and steps 1–2,520")
+    if spec.method == "gbm" and spec.sigma is None:
+        raise ValueError("gbm needs sigma (annual volatility per asset)")
+    if spec.method != "gbm" and not spec.history:
+        raise ValueError("bootstrap methods need historical returns")
+    asset_count(spec)
     rng = _rng(spec.seed)
     if spec.method == "gbm":
         if spec.sigma is None:
@@ -169,10 +187,10 @@ def _meta(spec: SimSpec) -> dict[str, Any]:
 
 def portfolio(spec: SimSpec, weights: list[float], value: float = 1.0, confidence: list[float] | None = None) -> dict[str, Any]:
     """Loss distribution of a buy-and-hold portfolio (initial weights, no rebalancing) over the horizon."""
-    lr = simulate_log_returns(spec)
     w = np.asarray(weights, dtype=float)
-    if w.shape != (lr.shape[2],):
+    if w.shape != (asset_count(spec),):  # checked before simulating
         raise ValueError("one weight per asset is required")
+    lr = simulate_log_returns(spec)
     growth = np.exp(np.cumsum(lr, axis=1))  # (paths, steps, assets), relative to the start
     vals = value * np.concatenate([np.full((lr.shape[0], 1), w.sum()), growth @ w], axis=1)
     pnl = vals[:, -1] - vals[:, 0]
@@ -213,6 +231,8 @@ def strategy(
         raise ValueError("a positive spot and at least one leg are required")
     if horizon_days <= 0:
         raise ValueError("horizon days must be positive")
+    if asset_count(spec) != 1:  # checked before simulating
+        raise ValueError("strategy simulation takes one underlying")
     # The simulated path must span exactly the valuation horizon.
     if spec.method == "gbm":
         spec = replace(spec, dt=horizon_days / 365.0 / spec.steps)  # calendar time, as the BSM repricing uses

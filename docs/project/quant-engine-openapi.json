@@ -2639,6 +2639,7 @@
          },
          "type": "array"
         },
+        "maxItems": 100,
         "type": "array"
        },
        {
@@ -2704,6 +2705,7 @@
         "items": {
          "type": "number"
         },
+        "maxItems": 100,
         "type": "array"
        },
        {
@@ -2733,13 +2735,15 @@
         "items": {
          "type": "number"
         },
+        "maxItems": 100,
+        "minItems": 1,
         "type": "array"
        },
        {
         "type": "null"
        }
       ],
-      "description": "Annual volatility per asset (gbm)",
+      "description": "Annual volatility per asset (gbm), at most 100 assets",
       "title": "Sigma"
      },
      "steps": {
@@ -2810,6 +2814,7 @@
          },
          "type": "array"
         },
+        "maxItems": 100,
         "type": "array"
        },
        {
@@ -2897,6 +2902,7 @@
         "items": {
          "type": "number"
         },
+        "maxItems": 100,
         "type": "array"
        },
        {
@@ -2947,13 +2953,15 @@
         "items": {
          "type": "number"
         },
+        "maxItems": 100,
+        "minItems": 1,
         "type": "array"
        },
        {
         "type": "null"
        }
       ],
-      "description": "Annual volatility per asset (gbm)",
+      "description": "Annual volatility per asset (gbm), at most 100 assets",
       "title": "Sigma"
      },
      "spot": {
