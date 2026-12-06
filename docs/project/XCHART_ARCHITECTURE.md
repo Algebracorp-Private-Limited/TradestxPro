@@ -62,3 +62,22 @@ an overlay record; they never mutate charts directly.
 Feature flags (`lib/flags.ts`: `ACTIONABLE_RECOMMENDATIONS`, `PERSONALIZED_RECOMMENDATIONS`) are preserved; drawing
 and analytical tools are research illustrations, not recommendations. Imports are schema-validated and size-bounded;
 ownership is enforced on server persistence when introduced (B.16).
+
+## B.03 — Universal drawing and analytical architecture (implemented)
+
+| Area | Module | Notes |
+|---|---|---|
+| Single drawing engine | `lib/xchart-sdk/drawings/manager.ts` (existing, reused) | /charts now renders and edits drawings with the SDK DrawingManager via `lib/xchart-pro/drawing-host.ts` + `components/chart/pro/use-chart-drawings.ts`. The legacy 5-tool /charts drawing path is no longer used for drawings (its saved drawings are migrated). No second engine was created. |
+| Registry (B.03.1) | `lib/xchart-pro/registry.ts` | One definition per engine tool (27): name, category, icon, anchors, coordinate system, geometry, editing, serialization (v2), default style, style keys, scale semantics, supported scales, data requirements, alert capabilities, version, render/hit-test. Load-time check that every engine tool has metadata and vice versa. |
+| Primitives (B.03.2) | `lib/xchart-pro/primitives.ts` | 24 declarative primitives (time/price coordinates) with validation, Canvas render and hit-test. Observed-data primitives (histogram/heatmap cells, trade markers, profile bars) require provenance. |
+| Layers (B.03.3) | `lib/xchart-pro/layers.ts` | 18 ordered layers with origin (observed/manual/model/ai/frozen), visibility, opacity, pane clipping; origins carry distinct dash + label prefix. |
+| Interaction (B.03.4) | SDK manager + hook | Create, preview, select, anchor edit, drag, undo/redo (100 steps), keyboard (Esc, Del, Ctrl+Z/Y, Ctrl+D, Shift+L), mouse/touch (pointer events), magnet (Ctrl bypass), stay-in-drawing, lock/hide all (single undo step), object tree, properties. Locked drawings refuse drag/delete; hidden drawings are not hit-tested. Pan/zoom/pane resize/high-DPI are the engine's. |
+| Coordinates (B.03.5) | `lib/xchart-pro/time-axis.ts` | Anchors are UTC times + prices (never pixels); fractional bar index with median-step extrapolation (same as the SDK store). Scale semantics per tool; `unsupportedScale()` flags screen-space constructions on log/percent scales. |
+| Market data (B.03.6) | `contracts/market-data.ts`, `contracts/provenance.ts` | Typed OHLCV/trade/quote/depth/order/OI/chain/Greeks/IV/basis/VAP/classified-volume/session contracts. Verified capabilities: OHLCV, volume, OI only. Missing data → explicit `unavailable(missing, blocker, reason)`. |
+| Footprint readiness (B.03.7) | primitives + layers | Canvas 2D retained (no WebGL/Worker introduced without a measured need; benchmarks run at the B.07 milestone). |
+| Overlay contract (B.03.8) | `contracts/overlay.ts` | Lifecycle FORMING→CONFIRMED→TESTED→WEAKENED→INVALIDATED/EXPIRED with legal transitions only and time order; strength 0–100 is a documented score, never a probability. |
+| XGamma (B.03.9) | `contracts/xgamma.ts` | Units, sign assumption, model inputs, provenance; dealer-positioning and bullish/bearish labels refused unless source is verified-participant. |
+| Patterns/strategies (B.03.10) | `contracts/rules.ts` | Declarative rules (≤64 nodes, depth 8, past-bar offsets only); evaluation uses data ≤ t and returns unavailable when a capability is missing. |
+| XFreeze (B.03.11) | `contracts/snapshot.ts` | Snapshot references data by checksum (FNV-1a) and range; permanently frozen. |
+| Persistence (B.03.12) | `lib/xchart-pro/instance.ts` | DrawingInstance schemaVersion 2 (owner, instrument, chart, pane, anchors, style, visibility, lock, layer order, group, timeframe visibility, timestamps). Legacy v0 `{kind,a,b}` and v1 SDK data migrate; safe import (1 MB, 500 drawings, schema validation, ownership rewritten to the importer, id de-duplication). Local storage only; server sync is B.16/B.67. No database migration. |
+| AI drawings (B.03.13) | `contracts/ai-drawing.ts` | 12 declarative actions; evidence required; code-like content refused; evidence after the last bar refused; depth/chain-dependent actions unavailable until verified data exists. |

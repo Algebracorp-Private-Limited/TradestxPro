@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 72 |
-| IMPLEMENTED | 13 |
+| NOT STARTED | 71 |
+| IMPLEMENTED | 14 |
 | INTEGRATED | 12 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -72,21 +72,21 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
-| NOT_STARTED → NOT STARTED | 70 |
 | IN_PROGRESS → VALIDATED | 69 |
+| NOT_STARTED → NOT STARTED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
+| NOT_STARTED → IMPLEMENTED | 3 |
 | IN_PROGRESS → NOT STARTED | 2 |
-| NOT_STARTED → IMPLEMENTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 155 |
-| NOT STARTED | 79 |
+| DONE | 156 |
+| NOT STARTED | 78 |
 
 | Integration | Requirements |
 |---|---|
@@ -284,7 +284,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | CLOSE-001 | Phase 4.1A final acceptance: 30 acceptance criteria, final documents, shadow period of at least 14 days and 10 NSE sessions, owner decisions | Phase 4.1A.5 / 4.1A.5 | DONE | BLOCKED | NOT_APPLICABLE | NONE | NOT DEPLOYED | NOT VERIFIED: Engine not deployed; shadow period not started | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | this PR (not merged) | see PR | PY-003, AI-002, SEC-004, FV-002; Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3 | Unblock: PY-003, AI-002, SEC-004, FV-002 | **BLOCKED** |
 | XP-B01 | B.01 — Audit and feasibility | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B02 | B.02 — Premium workspace and navigation | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
-| XP-B03 | B.03 — Universal drawing and analytical architecture | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B03 | B.03 — Universal drawing and analytical architecture | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/contracts/<br>lib/xchart-pro/drawing-host.ts<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/layers.ts<br>lib/xchart-pro/primitives.ts<br>lib/xchart-pro/registry.ts<br>lib/xchart-pro/time-axis.ts<br>tests/xchart-pro-drawing-architecture.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B04 | B.04 — Trendline tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B05 | B.05 — Channel tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B06 | B.06 — Fibonacci tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
@@ -893,7 +893,7 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | XP-B01 | B.01 — Audit and feasibility | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.01; Section 6 tests; Section 9 report |
 | XP-B02 | B.02 — Premium workspace and navigation | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.02; Section 6 tests; Section 9 report |
-| XP-B03 | B.03 — Universal drawing and analytical architecture | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.03; Section 6 tests; Section 9 report |
+| XP-B03 | B.03 — Universal drawing and analytical architecture | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.03; Section 6 tests; Section 9 report |
 | XP-B04 | B.04 — Trendline tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.04; Section 6 tests; Section 9 report |
 | XP-B05 | B.05 — Channel tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.05; Section 6 tests; Section 9 report |
 | XP-B06 | B.06 — Fibonacci tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.06; Section 6 tests; Section 9 report |
@@ -1132,7 +1132,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | CLOSE-001 | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | — | — | — | — | 4.1A.5 (Package 7, this PR): Final documents written; acceptance assessed criterion by criterion (PHASE_4_1A_FINAL_ACCEPTANCE.md). Phase 4.1A is NOT complete. | PY-003<br>AI-002<br>SEC-004<br>FV-002 |
 | XP-B01 | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | — | — | — | Per package (Section 6 acceptance tests) | B.01: 12 documents written (audit, TradingView/DeepCharts assessments from search-summary evidence, Dhan feasibility — all fields NOT TESTED pending owner session, capability matrix, library assessment, architecture, register). | — |
 | XP-B02 | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.02: workspace definition (22 menus, 24 drawing groups + 13 controls, 22-item quick toolbar, 22 right-panel sections, 15 bottom tabs, 15 layout presets) with active-only-when-implemented rule; colour tokens; indicator menu (14 categories, favourites, recents, descriptions, data requirements, remove, templates); tests/xchart-pro-workspace.test.ts (9 tests); npm test 547/536 pass/0 fail/11 skipped (browser tests need next start). | — |
-| XP-B03 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B03 | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/contracts/<br>lib/xchart-pro/drawing-host.ts<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/layers.ts<br>lib/xchart-pro/primitives.ts<br>lib/xchart-pro/registry.ts<br>lib/xchart-pro/time-axis.ts<br>tests/xchart-pro-drawing-architecture.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.03: single SDK drawing engine bound to /charts (drawing-host + use-chart-drawings); registry (27 tools), 24 primitives, 18 layers, provenance/market-data/overlay/xgamma/rules/snapshot/AI contracts, v2 instances with legacy migration and safe import; tests/xchart-pro-drawing-architecture.test.ts 15/15; full suite 562 tests, 551 pass, 0 fail, 11 skipped (browser/bench gated) | — |
 | XP-B04 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B05 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B06 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

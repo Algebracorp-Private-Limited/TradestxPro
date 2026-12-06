@@ -1,0 +1,118 @@
+/**
+ * Drawing tool registry (B.03.1). One definition per DISTINCT tool, layered over the single SDK drawing engine
+ * (lib/xchart-sdk/drawings): render and hit-test come from the engine's TOOLS table; this file adds the
+ * metadata the workspace, persistence, alerts and AI contracts need. Aliases and presets are not registered
+ * as separate tools.
+ */
+import { TOOLS, type ToolSpec } from "../xchart-sdk/drawings/tools.ts";
+import type { DrawingStyle } from "../xchart-sdk/drawings/types.ts";
+import type { DataCapability } from "./contracts/market-data.ts";
+
+export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
+
+/**
+ * How a tool's meaning depends on the price scale:
+ *  - "price-time": anchors are prices and times only; identical meaning on linear, log and percent scales.
+ *  - "screen-geometry": the drawn shape (circle, arc, angle) is a screen-space construction from price/time anchors;
+ *    its visual angle changes with zoom/scale, so it is documented as visual, not analytical.
+ *  - "log-aware": computes levels from prices and offers a log calculation option.
+ *  - "price-per-bar": uses an explicit stored price-to-time ratio (Gann) so its meaning does not change on zoom.
+ */
+export type ScaleSemantics = "price-time" | "screen-geometry" | "log-aware" | "price-per-bar";
+export type AlertCapability = "cross" | "touch" | "enter-zone" | "exit-zone" | "breakout" | "breakdown" | "retest";
+
+export type ToolDefinition = {
+  id: string;
+  name: string;
+  category: ToolCategory;
+  /** Icon id in components/chart/pro/icons.tsx (original artwork). */
+  icon: string;
+  anchors: number | "multi";
+  coordinateSystem: "time-price";
+  geometry: string;
+  editing: { move: boolean; anchorEdit: boolean; rotate: false | "via-anchors"; text: boolean };
+  serialization: { schema: "xchart.drawing"; version: 2 };
+  defaultStyle: DrawingStyle;
+  styleKeys: (keyof DrawingStyle)[];
+  scale: ScaleSemantics;
+  supportedScales: ("linear" | "log" | "percent")[];
+  requires: DataCapability[];
+  alerts: AlertCapability[];
+  version: number;
+  /** Package that delivered it. */
+  package: string;
+  render: ToolSpec["render"];
+  hitTest: ToolSpec["hit"];
+};
+
+type Meta = Omit<ToolDefinition, "id" | "anchors" | "coordinateSystem" | "serialization" | "render" | "hitTest" | "editing" | "version" | "supportedScales" | "styleKeys"> &
+  Partial<Pick<ToolDefinition, "editing" | "supportedScales" | "styleKeys" | "version">>;
+
+const LINE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "extendLeft", "extendRight", "showLabels"];
+const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
+const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
+const LEVEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "extendLeft", "extendRight", "showLabels", "fillOpacity"];
+const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
+
+/** Metadata for the 27 built-in engine tools (B.03 baseline). Later packages add theirs via `defineTools`. */
+const BUILTIN_META: Record<string, Meta> = {
+  trendline: { name: "Trend line", category: "lines", icon: "trendline", geometry: "segment between two anchors", defaultStyle: { lineWidth: 1.5 }, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "horizontal-line": { name: "Horizontal line", category: "lines", icon: "horizontal-line", geometry: "constant price across the pane", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "vertical-line": { name: "Vertical line", category: "lines", icon: "vertical-line", geometry: "constant time across the pane", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "horizontal-ray": { name: "Horizontal ray", category: "lines", icon: "horizontal-ray", geometry: "constant price from an anchor to the right", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  ray: { name: "Ray", category: "lines", icon: "ray", geometry: "half-line through two anchors", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "extended-line": { name: "Extended line", category: "lines", icon: "extended-line", geometry: "infinite line through two anchors", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  arrow: { name: "Arrow", category: "annotations", icon: "arrow", geometry: "segment with arrow head", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "parallel-channel": { name: "Parallel channel", category: "channels", icon: "parallel-channel", geometry: "base segment plus parallel offset through a third anchor", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...LINE_KEYS, "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown", "enter-zone", "exit-zone"], package: "SDK" },
+  "regression-channel": { name: "Regression channel", category: "channels", icon: "regression-channel", geometry: "OLS fit of closes between anchors ± 2 population standard deviations", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...LINE_KEYS, "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "SDK" },
+  pitchfork: { name: "Andrews pitchfork", category: "pitchfork", icon: "pitchfork", geometry: "median line from pivot to midpoint of two reaction anchors, with parallels", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "fib-retracement": { name: "Fib retracement", category: "fibonacci", icon: "fib-retracement", geometry: "price levels b − (b − a)·r", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "fib-extension": { name: "Trend-based Fib extension", category: "fibonacci", icon: "fib-extension", geometry: "levels c + (b − a)·r from three anchors", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "fib-timezones": { name: "Fib time zones", category: "fibonacci", icon: "fib-timezones", geometry: "vertical lines at Fibonacci bar counts from an anchor", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "fib-fan": { name: "Fib speed resistance fan", category: "fibonacci", icon: "fib-fan", geometry: "rays from an anchor through Fibonacci price fractions at the second anchor's time", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "fib-channel": { name: "Fib channel", category: "fibonacci", icon: "fib-channel", geometry: "base segment with parallels at Fibonacci multiples of the third anchor's offset", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  rectangle: { name: "Rectangle", category: "shapes", icon: "rectangle", geometry: "time-price box", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["enter-zone", "exit-zone"], package: "SDK" },
+  ellipse: { name: "Ellipse", category: "shapes", icon: "ellipse", geometry: "ellipse inscribed in a time-price box", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  triangle: { name: "Triangle", category: "shapes", icon: "triangle", geometry: "three-anchor polygon", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  polygon: { name: "Polygon", category: "shapes", icon: "polygon", geometry: "3–64 anchor polygon", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  text: { name: "Text", category: "annotations", icon: "text", geometry: "text at an anchor", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK", editing: { move: true, anchorEdit: true, rotate: false, text: true } },
+  "price-label": { name: "Price label", category: "annotations", icon: "price-label", geometry: "boxed price at an anchor", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  callout: { name: "Callout", category: "annotations", icon: "callout", geometry: "text box with a pointer", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK", editing: { move: true, anchorEdit: true, rotate: false, text: true } },
+  "price-range": { name: "Price range", category: "measurement", icon: "price-range", geometry: "price difference and percent between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "date-range": { name: "Date range", category: "measurement", icon: "date-range", geometry: "bar count and duration between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "date-price-range": { name: "Date and price range", category: "measurement", icon: "date-price-range", geometry: "price and time difference between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "long-position": { name: "Long position", category: "position", icon: "long-position", geometry: "entry, target and stop with risk/reward (illustration; no orders)", defaultStyle: {}, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "short-position": { name: "Short position", category: "position", icon: "short-position", geometry: "entry, target and stop with risk/reward (illustration; no orders)", defaultStyle: {}, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+};
+
+const DEFAULT_EDITING: ToolDefinition["editing"] = { move: true, anchorEdit: true, rotate: "via-anchors", text: false };
+
+export function defineTool(id: string, spec: ToolSpec, meta: Meta): ToolDefinition {
+  return {
+    id, anchors: spec.anchors, coordinateSystem: "time-price", serialization: { schema: "xchart.drawing", version: 2 }, render: spec.render, hitTest: spec.hit,
+    editing: meta.editing ?? DEFAULT_EDITING, supportedScales: meta.supportedScales ?? ALL_SCALES, styleKeys: meta.styleKeys ?? LINE_KEYS, version: meta.version ?? 1, ...meta,
+  };
+}
+
+/** Registry of every tool the engine can render. Throws at load time if a tool lacks metadata (or vice versa). */
+export function buildRegistry(tools: Readonly<Record<string, ToolSpec>> = TOOLS, meta: Record<string, Meta> = BUILTIN_META): Record<string, ToolDefinition> {
+  const out: Record<string, ToolDefinition> = {};
+  for (const id of Object.keys(tools)) {
+    const m = meta[id];
+    if (!m) throw new Error(`Drawing tool "${id}" has no registry metadata`);
+    out[id] = defineTool(id, tools[id], m);
+  }
+  for (const id of Object.keys(meta)) if (!tools[id]) throw new Error(`Registry metadata for "${id}" has no engine tool`);
+  return out;
+}
+
+export const REGISTRY_META = BUILTIN_META;
+export const TOOL_REGISTRY: Readonly<Record<string, ToolDefinition>> = buildRegistry();
+export const REGISTERED_TOOL_IDS: ReadonlySet<string> = new Set(Object.keys(TOOL_REGISTRY));
+
+/** True when the combination is unsupported and must be refused or flagged (B.03.4). */
+export function unsupportedScale(def: ToolDefinition, scale: "linear" | "log" | "percent"): string | null {
+  if (!def.supportedScales.includes(scale)) return `${def.name} is not supported on a ${scale} price scale`;
+  if (def.scale === "screen-geometry" && scale !== "linear") return `${def.name} is a screen-space construction; its shape on a ${scale} scale is visual only`;
+  return null;
+}

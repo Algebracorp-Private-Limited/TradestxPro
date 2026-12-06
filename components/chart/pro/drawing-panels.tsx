@@ -1,0 +1,122 @@
+"use client";
+
+/** Object tree and per-drawing properties for the single drawing engine (B.03.4 style modification). */
+import { TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
+import type { DrawingInstance } from "@/lib/xchart-pro/instance";
+import type { DrawingData, DrawingStyle } from "@/lib/xchart-sdk/drawings/types";
+import { fmtPrice } from "../engine";
+import type { DrawingsApi } from "./use-chart-drawings";
+
+const nameOf = (t: string) => TOOL_REGISTRY[t]?.name ?? t;
+const TF_CHOICES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"];
+
+export function DrawingObjectTree({ api, onProperties }: { api: DrawingsApi; onProperties(): void }) {
+  const list = api.list();
+  const m = api.manager;
+  if (!list.length) return <p className="text-muted">No drawings on this chart.</p>;
+  return (
+    <ul className="space-y-0.5" aria-label="Drawings">
+      {[...list].reverse().map((d) => (
+        <li key={d.id} className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/[0.04] ${api.selected === d.id ? "bg-white/[0.06]" : ""}`}>
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.style.color ?? "#2563EB" }} aria-hidden />
+          <button className={`min-w-0 flex-1 truncate text-left ${d.visible ? "" : "text-muted line-through"}`} disabled={!d.visible} title={d.visible ? "Select" : "Hidden drawings cannot be selected"} onClick={() => { m?.select(d.id); onProperties(); }}>
+            {nameOf(d.type)} <span className="font-mono text-[10px] text-muted">{fmtPrice(d.points[0].price)}{d.points[1] ? ` → ${fmtPrice(d.points[1].price)}` : ""}</span>
+          </button>
+          <button aria-label={`${d.visible ? "Hide" : "Show"} ${nameOf(d.type)}`} aria-pressed={!d.visible} onClick={() => { if (!d.visible || api.selected !== d.id) m?.patch(d.id, { visible: !d.visible }); else { m?.select(null); m?.patch(d.id, { visible: false }); } }} className="px-1 text-[11px] text-muted hover:text-white">{d.visible ? "👁" : "◌"}</button>
+          <button aria-label={`${d.locked ? "Unlock" : "Lock"} ${nameOf(d.type)}`} aria-pressed={d.locked} onClick={() => m?.patch(d.id, { locked: !d.locked })} className="px-1 text-[11px] text-muted hover:text-white">{d.locked ? "🔒" : "🔓"}</button>
+          <button aria-label={`Delete ${nameOf(d.type)}`} disabled={d.locked} title={d.locked ? "Unlock to delete" : "Delete"} onClick={() => m?.remove(d.id)} className="px-1 text-muted hover:text-rose-300 disabled:opacity-30">✕</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function DrawingProperties({ api, instances, onInstance }: { api: DrawingsApi; instances: DrawingInstance[]; onInstance(i: DrawingInstance): void }) {
+  const m = api.manager;
+  if (!m || !api.selected) return <p className="text-muted">Select a drawing on the chart or in the object tree to edit its properties.</p>;
+  let d: DrawingData;
+  try {
+    d = m.dataOf(api.selected);
+  } catch {
+    return null;
+  }
+  const def = TOOL_REGISTRY[d.type];
+  const keys = new Set<keyof DrawingStyle>(def?.styleKeys ?? ["color", "lineWidth", "lineStyle"]);
+  const inst = instances.find((i) => i.id === d.id);
+  const locked = d.locked;
+  const style = (s: Partial<DrawingStyle>) => {
+    try {
+      m.patch(d.id, { style: s });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  const row = "flex items-center justify-between gap-2 py-1";
+  return (
+    <div className="space-y-1">
+      <p className="font-medium">{def?.name ?? d.type} {locked && <span className="text-[10px] text-gold">· locked</span>}</p>
+      {def && <p className="text-[11px] text-muted">{def.geometry}{def.scale === "screen-geometry" ? " · visual shape depends on the price scale" : ""}</p>}
+      <fieldset disabled={locked} className="space-y-0.5 disabled:opacity-60">
+        {keys.has("color") && <label className={row}><span>Colour</span><input type="color" value={toHex(d.style.color) ?? "#2563eb"} onChange={(e) => style({ color: e.target.value })} aria-label="Line colour" /></label>}
+        {keys.has("lineWidth") && <label className={row}><span>Thickness</span><input type="range" min={0.5} max={6} step={0.5} value={d.style.lineWidth ?? 1.5} onChange={(e) => style({ lineWidth: Number(e.target.value) })} /></label>}
+        {keys.has("lineStyle") && (
+          <label className={row}><span>Line style</span>
+            <select value={d.style.lineStyle ?? "solid"} onChange={(e) => style({ lineStyle: e.target.value as DrawingStyle["lineStyle"] })} className="rounded border border-line bg-ink px-1 text-xs">
+              <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option>
+            </select>
+          </label>
+        )}
+        {keys.has("fillOpacity") && <label className={row}><span>Fill opacity</span><input type="range" min={0} max={1} step={0.05} value={d.style.fillOpacity ?? 0.12} onChange={(e) => style({ fillOpacity: Number(e.target.value) })} /></label>}
+        {keys.has("extendLeft") && <label className={row}><span>Extend left</span><input type="checkbox" checked={!!d.style.extendLeft} onChange={(e) => style({ extendLeft: e.target.checked })} /></label>}
+        {keys.has("extendRight") && <label className={row}><span>Extend right</span><input type="checkbox" checked={!!d.style.extendRight} onChange={(e) => style({ extendRight: e.target.checked })} /></label>}
+        {keys.has("showLabels") && <label className={row}><span>Labels</span><input type="checkbox" checked={d.style.showLabels !== false} onChange={(e) => style({ showLabels: e.target.checked })} /></label>}
+        {(def?.editing.text || d.text !== undefined) && (
+          <label className="block py-1"><span className="text-muted">Text</span>
+            <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
+          </label>
+        )}
+        <div className="py-1">
+          <p className="text-muted">Anchors (time UTC · price)</p>
+          {d.points.map((p, i) => (
+            <div key={i} className="mt-0.5 flex items-center gap-1 font-mono text-[11px]">
+              <span className="w-28 truncate text-muted">{new Date(p.time * 1000).toISOString().slice(0, 16).replace("T", " ")}</span>
+              <input type="number" step="any" aria-label={`Anchor ${i + 1} price`} defaultValue={p.price} key={`${d.id}-${i}-${p.price}`} onBlur={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v) && v !== p.price) m.patch(d.id, { points: d.points.map((q, j) => (j === i ? { ...q, price: v } : q)) });
+              }} className="h-6 min-w-0 flex-1 rounded border border-line bg-ink px-1" />
+            </div>
+          ))}
+        </div>
+      </fieldset>
+      <label className={row}><span>Locked</span><input type="checkbox" checked={locked} onChange={(e) => m.patch(d.id, { locked: e.target.checked })} /></label>
+      <label className={row}><span>Visible</span><input type="checkbox" checked={d.visible} onChange={(e) => { if (!e.target.checked) m.select(null); m.patch(d.id, { visible: e.target.checked }); }} /></label>
+      {inst && (
+        <div className="py-1">
+          <p className="text-muted">Show on timeframes <span className="text-[10px]">(none selected = all)</span></p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {TF_CHOICES.map((tf) => {
+              const on = !!inst.timeframes?.includes(tf);
+              return (
+                <button key={tf} aria-pressed={on} disabled={locked} onClick={() => {
+                  const next = on ? (inst.timeframes ?? []).filter((x) => x !== tf) : [...(inst.timeframes ?? []), tf];
+                  onInstance({ ...inst, timeframes: next.length ? next : undefined, modifiedAt: Math.max(inst.createdAt, Date.now()) });
+                }} className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${on ? "bg-accent/20 text-accent" : "bg-white/5 text-muted"}`}>{tf}</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div className="flex gap-2 pt-1">
+        <button onClick={() => m.duplicate(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Duplicate</button>
+        <button disabled={locked} onClick={() => m.remove(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5 disabled:opacity-40">Delete</button>
+      </div>
+    </div>
+  );
+}
+
+function toHex(c?: string): string | undefined {
+  if (!c) return undefined;
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + [...c.slice(1)].map((x) => x + x).join("");
+  return undefined;
+}

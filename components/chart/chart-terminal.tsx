@@ -7,7 +7,7 @@ import { useBars } from "./use-bars";
 import { SymbolSearch } from "./symbol-search";
 import { IndicatorPicker } from "./indicator-picker";
 import { XScriptLab, type AppliedScript } from "./xscript-lab";
-import type { ChartEngine, CrosshairInfo, Drawing, DrawingTool } from "./engine";
+import type { ChartEngine, CrosshairInfo } from "./engine";
 import { fmtPrice } from "./engine";
 import { newIndicator } from "@/lib/ta/indicator-settings";
 import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
@@ -16,6 +16,10 @@ import { LAYOUT_PRESETS, TOOL_SHORTCUTS, type WorkspaceAction } from "@/lib/xcha
 import { MODULE_COLORS, tint } from "@/lib/xchart-pro/tokens";
 import { BottomPanel, DrawingRail, QuickToolbar, SidePanel, TopMenuBar, type DrawingControlState } from "./pro/workspace-ui";
 import { ThemeToggle } from "../theme-toggle";
+import { useChartDrawings } from "./pro/use-chart-drawings";
+import { DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
+import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
+import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
 const EOD_TFS = ["1D", "1W", "1M"];
 const LIVE_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"];
@@ -27,11 +31,24 @@ const STYLES: { id: ChartStyle; label: string }[] = [
   { id: "area", label: "Area" },
 ];
 
-/** Drawing tools of the /charts engine, by registry id (legacy engine kinds until B.03). */
-const LEGACY_TOOL: Record<string, DrawingTool> = { cursor: "none", trendline: "trend", ray: "ray", "horizontal-line": "hline", rectangle: "rect", "fib-retracement": "fib" };
-const LEGACY_LABEL: Record<string, string> = { trend: "Trend line", ray: "Ray", hline: "Horizontal line", rect: "Rectangle", fib: "Fibonacci retracement" };
+/** Drawings are v2 instances rendered by the single SDK drawing engine (B.03); legacy saves are migrated on load. */
+type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle };
+const CHART_ID = "charts-main";
+const instrumentOf = (symbol: string) => ({ exchange: symbol.split(":")[0], symbol: symbol.split(":").slice(1).join(":") || symbol });
+/** Local (browser) drawings are owned by the local workspace; server ownership arrives with B.16/B.67 sync. */
+const ctxOf = (symbol: string): InstanceContext => ({ owner: "local", instrument: instrumentOf(symbol), chartId: CHART_ID });
 
-type Layout = { indicators: ActiveIndicator[]; drawings: Drawing[]; style: ChartStyle };
+/** Saved drawings → v2 instances: v2 kept when valid, legacy {kind,a,b} migrated, anything else dropped. */
+export function restoreDrawings(raw: unknown, symbol: string, now = Math.floor(Date.now() / 1000)): DrawingInstance[] {
+  if (!Array.isArray(raw)) return [];
+  const ctx = ctxOf(symbol);
+  const out: DrawingInstance[] = [];
+  raw.slice(0, 500).forEach((d, i) => {
+    const inst = isLegacyDrawing(d) ? migrateLegacy(d, i, ctx, now) : (d as DrawingInstance);
+    if (!validateInstance(inst).length && !out.some((x) => x.id === inst.id)) out.push(inst);
+  });
+  return out;
+}
 const DEFAULT_LAYOUT: Layout = {
   indicators: [
     { uid: "d1", id: "ema", params: { length: 20 } },
@@ -48,20 +65,10 @@ function loadLayout(symbol: string): Layout {
     const raw = localStorage.getItem(`txp.layout.${symbol}`) ?? localStorage.getItem("txp.layout.default");
     if (raw) {
       const l = JSON.parse(raw) as Partial<Layout>;
-      return { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: localStorage.getItem(`txp.layout.${symbol}`) ? l.drawings ?? [] : [], style: l.style ?? "candles" };
+      return { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: localStorage.getItem(`txp.layout.${symbol}`) ? restoreDrawings(l.drawings, symbol) : [], style: l.style ?? "candles" };
     }
   } catch {}
   return DEFAULT_LAYOUT;
-}
-
-/** Validates a legacy drawing from an imported file (anchors are time/price; no pixels). */
-function isLegacyDrawing(d: unknown): d is Drawing {
-  if (!d || typeof d !== "object") return false;
-  const o = d as Record<string, unknown>;
-  const pt = (p: unknown) => !!p && typeof p === "object" && Number.isFinite((p as { t: unknown }).t) && Number.isFinite((p as { p: unknown }).p);
-  if (typeof o.color !== "string" || o.color.length > 64) return false;
-  if (o.kind === "hline") return Number.isFinite(o.p);
-  return ["trend", "fib", "rect", "ray"].includes(o.kind as string) && pt(o.a) && pt(o.b);
 }
 
 type Template = { name: string; indicators: { id: string; params: Record<string, number> }[] };
@@ -93,7 +100,6 @@ export function ChartTerminal() {
 
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [tool, setToolRaw] = useState<string>("cursor");
   const [picker, setPicker] = useState(false);
   const [lab, setLab] = useState(false);
   const [applied, setApplied] = useState<AppliedScript[]>([]);
@@ -159,8 +165,23 @@ export function ChartTerminal() {
   }, [applied, data.bars]);
 
   const setIndicators = (indicators: ActiveIndicator[]) => setLayout((l) => ({ ...l, indicators }));
-  const registered = useMemo(() => new Set(Object.keys(LEGACY_TOOL).filter((k) => k !== "cursor")), []);
-  const setTool = useCallback((id: string) => setToolRaw((cur) => (id !== "cursor" && cur === id ? "cursor" : id in LEGACY_TOOL ? id : "cursor")), []);
+  const registered = REGISTERED_TOOL_IDS;
+  const chartReady = data.status === "ready" && data.bars.length > 0;
+  const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => ({ ...l, drawings })), []);
+  const ctx = useMemo(() => ctxOf(symbol), [symbol]);
+  const dr = useChartDrawings({
+    engineRef,
+    mounted: chartReady,
+    bars: data.bars,
+    timeframe: tf,
+    drawings: layout.drawings,
+    onDrawings: setDrawings,
+    ctx,
+    paneKey: `${layout.indicators.map((i) => i.uid + (i.placement ?? "")).join(",")}|${results.length}`,
+  });
+  const tool = dr.tool ?? "cursor";
+  const drSetTool = dr.setTool;
+  const setTool = useCallback((id: string) => drSetTool(id === "cursor" || id === tool || !REGISTERED_TOOL_IDS.has(id) ? null : id), [drSetTool, tool]);
 
   // Tool keyboard shortcuts (Alt+key); ignored while typing in a field.
   useEffect(() => {
@@ -202,7 +223,7 @@ export function ChartTerminal() {
       if (url) download(`${symbol.replace(/[^A-Za-z0-9]+/g, "_")}_${tf}.png`, url);
     },
     "export-drawings": () => {
-      const blob = new Blob([JSON.stringify({ format: "xchart-drawings", version: 1, symbol, drawings: layout.drawings }, null, 1)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(exportDrawings(layout.drawings, instrumentOf(symbol)), null, 1)], { type: "application/json" });
       download(`${symbol.replace(/[^A-Za-z0-9]+/g, "_")}_drawings.json`, URL.createObjectURL(blob));
     },
     "import-drawings": () => fileRef.current?.click(),
@@ -213,11 +234,22 @@ export function ChartTerminal() {
     if (!f) return;
     if (f.size > 1_000_000) return note("Import refused: file larger than 1 MB");
     try {
-      const j = JSON.parse(await f.text()) as { format?: unknown; drawings?: unknown };
+      const text = await f.text();
+      const j = JSON.parse(text) as { format?: unknown; drawings?: unknown };
       if (j.format !== "xchart-drawings" || !Array.isArray(j.drawings)) return note("Import refused: not an XChart drawings file");
-      const ok = j.drawings.filter(isLegacyDrawing).slice(0, 500);
-      setLayout((l) => ({ ...l, drawings: [...l.drawings, ...ok] }));
-      note(`Imported ${ok.length} drawing(s)${ok.length < j.drawings.length ? `, skipped ${j.drawings.length - ok.length} invalid` : ""}`);
+      const r = importDrawings(j, ctx, undefined, data.bars[data.bars.length - 1]?.t ?? Math.floor(Date.now() / 1000));
+      if (!r.ok.length && r.rejected.length && r.rejected[0].index < 0) return note(`Import refused: ${r.rejected[0].reason}`);
+      setLayout((l) => {
+        const taken = new Set(l.drawings.map((d) => d.id));
+        const added = r.ok.slice(0, Math.max(0, 500 - l.drawings.length)).map((d, i) => {
+          let id = d.id;
+          for (let k = 2; taken.has(id); k++) id = `${d.id}-${k}`.slice(0, 64);
+          taken.add(id);
+          return { ...d, id, layerOrder: l.drawings.length + i };
+        });
+        return { ...l, drawings: [...l.drawings, ...added] };
+      });
+      note(`Imported ${r.ok.length} drawing(s)${r.migrated ? ` (${r.migrated} migrated)` : ""}${r.rejected.length ? `, skipped ${r.rejected.length} invalid` : ""}`);
     } catch {
       note("Import refused: invalid JSON");
     }
@@ -227,16 +259,29 @@ export function ChartTerminal() {
     registered,
     tool,
     setTool,
-    supports: { "zoom-in": true, "zoom-out": true, "reset-zoom": true, undo: layout.drawings.length > 0, delete: true, "delete-all": layout.drawings.length > 0, "object-tree": true },
-    pressed: { "object-tree": panel && panelTab === "object-tree" },
+    supports: {
+      magnet: true, stay: true, "zoom-in": true, "zoom-out": true, "reset-zoom": true, "lock-all": true, "hide-all": true,
+      undo: dr.canUndo, redo: dr.canRedo, delete: !!dr.selected, "delete-all": layout.drawings.length > 0, "object-tree": true,
+    },
+    pressed: { magnet: dr.magnet, stay: dr.stay, "lock-all": dr.allLocked, "hide-all": dr.allHidden, "object-tree": panel && panelTab === "object-tree" },
     run: (c) => {
       const e = engineRef.current;
       if (c === "zoom-in") e?.zoom(1.25);
       else if (c === "zoom-out") e?.zoom(0.8);
       else if (c === "reset-zoom") e?.fit();
-      else if (c === "undo") setLayout((l) => ({ ...l, drawings: l.drawings.slice(0, -1) }));
-      else if (c === "delete") e?.deleteSelected();
-      else if (c === "delete-all") { if (confirm("Remove all drawings on this chart?")) setLayout((l) => ({ ...l, drawings: [] })); }
+      else if (c === "magnet") dr.setMagnet(!dr.magnet);
+      else if (c === "stay") dr.setStay(!dr.stay);
+      else if (c === "lock-all") dr.lockAll();
+      else if (c === "hide-all") dr.hideAll();
+      else if (c === "undo") dr.undo();
+      else if (c === "redo") dr.redo();
+      else if (c === "delete") dr.deleteSelected();
+      else if (c === "delete-all") {
+        if (confirm("Remove all unlocked drawings on this chart? Locked drawings are kept.")) {
+          const n = dr.deleteAllUnlocked();
+          note(n ? `Removed ${n} drawing(s)` : "All drawings are locked");
+        }
+      }
       else if (c === "object-tree") togglePanel(!(panel && panelTab === "object-tree"), "object-tree");
     },
   };
@@ -276,16 +321,7 @@ export function ChartTerminal() {
       return (
         <div>
           <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Drawings ({layout.drawings.length})</p>
-          {layout.drawings.length === 0 && <p className="text-muted">No drawings on this chart.</p>}
-          <ul className="space-y-0.5">
-            {layout.drawings.map((d, i) => (
-              <li key={i} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-white/[0.04]">
-                <span className="h-2 w-2 rounded-full" style={{ background: d.color }} aria-hidden />
-                <span className="flex-1">{LEGACY_LABEL[d.kind]} {d.kind === "hline" ? fmtPrice(d.p) : `${fmtPrice(d.a.p)} → ${fmtPrice(d.b.p)}`}</span>
-                <button aria-label={`Delete ${LEGACY_LABEL[d.kind]}`} onClick={() => setLayout((l) => ({ ...l, drawings: l.drawings.filter((_, j) => j !== i) }))} className="text-muted hover:text-rose-300">✕</button>
-              </li>
-            ))}
-          </ul>
+          <DrawingObjectTree api={dr} onProperties={() => setPanelTab("properties")} />
           <p className="mb-1 mt-3 text-[10px] uppercase tracking-wider text-muted">Indicators ({layout.indicators.length})</p>
           <ul className="space-y-0.5">
             {layout.indicators.map((x) => (
@@ -298,11 +334,9 @@ export function ChartTerminal() {
         </div>
       );
     }
-    if (id === "properties") return <p className="text-muted">Per-drawing properties (style, anchors, lock, visibility) arrive with the universal drawing engine (B.03).</p>;
+    if (id === "properties") return <DrawingProperties api={dr} instances={layout.drawings} onInstance={(i) => setLayout((l) => ({ ...l, drawings: l.drawings.map((x) => (x.id === i.id ? i : x)) }))} />;
     return null;
   };
-
-  const legacyTool = (LEGACY_TOOL[tool] ?? "none") as DrawingTool;
 
   return (
     <div ref={rootRef} className="-m-4 flex h-[calc(100dvh-53px-64px)] flex-col bg-ink sm:-m-6 lg:h-[calc(100dvh-53px)]">
@@ -360,7 +394,11 @@ export function ChartTerminal() {
         <span className={`rounded px-1.5 py-0.5 text-[10px] ${data.delayed ? "bg-gold/15 text-gold" : "bg-up/15 text-up"}`}>{data.delayed ?? "Live · refreshes 30s"}</span>
         <span className="hidden text-[11px] text-muted sm:inline">Click an indicator name on the chart for its settings.</span>
         {data.notice && <span className="text-xs text-gold">{data.notice}</span>}
-        {legacyTool !== "none" && <span className="text-xs text-gold">{legacyTool === "hline" ? "Click the chart to place a line" : "Click two points on the chart · Esc to cancel"}</span>}
+        {tool !== "cursor" && (
+          <span className="text-xs text-gold">
+            {TOOL_REGISTRY[tool]?.name}: {TOOL_REGISTRY[tool]?.anchors === "multi" ? "click points, double-click to finish" : `click ${TOOL_REGISTRY[tool]?.anchors} point${TOOL_REGISTRY[tool]?.anchors === 1 ? "" : "s"}`} · Esc to cancel{dr.magnet ? " · magnet on (hold Ctrl to bypass)" : ""}{dr.stay ? " · stay-in-drawing" : ""}
+          </span>
+        )}
         {savedNote && <span role="status" className="text-xs text-up">{savedNote}</span>}
       </div>
 
@@ -378,10 +416,6 @@ export function ChartTerminal() {
                   tf={tf}
                   scripts={results}
                   intraday={!["1D", "1W", "1M"].includes(tf)}
-                  tool={legacyTool}
-                  onToolDone={() => setToolRaw("cursor")}
-                  drawings={layout.drawings}
-                  onDrawingsChange={(d) => setLayout((l) => ({ ...l, drawings: d }))}
                   engineRef={engineRef}
                   onCrosshair={setCross}
                   className="h-full"
@@ -415,7 +449,7 @@ export function ChartTerminal() {
       </div>
 
       <p className="border-t border-line bg-panel px-3 py-1 text-[10px] text-muted">
-        Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll the price axis to stretch it · double-click to reset. Select a drawing to move it; Del removes it. Research tool only, not investment advice.
+        Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll the price axis to stretch it · double-click to reset. Select a drawing to move it or drag its handles; Del removes it, Ctrl+Z / Ctrl+Y undo and redo, Shift+L locks it. Research tool only, not investment advice.
       </p>
 
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
