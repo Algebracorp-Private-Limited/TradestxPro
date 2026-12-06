@@ -38,6 +38,8 @@ export type AcceptanceSummary = {
   /** Requests served by the deterministic fallback or the cache, per prompt. */
   fallback: Record<string, { count: number; reasons: Record<string, number> }>;
   cache: Record<string, number>;
+  /** The version each prompt used most recently in the period: the cohort the verdict judges. */
+  current: Record<string, string>;
   totals: { attempts: number; accepted: number; rejected: number; errors: number; costUsd: number; wastedUsd: number; acceptanceRate: number | null };
 };
 
@@ -51,10 +53,13 @@ export function summarize(records: UsageRecord[]): AcceptanceSummary {
   const groups = new Map<string, Group & { lat: number[] }>();
   const fallback: AcceptanceSummary["fallback"] = {};
   const cache: Record<string, number> = {};
+  const latest: Record<string, { at: string; version: string }> = {};
   let from: string | null = null, to: string | null = null;
   for (const r of records) {
     if (!from || r.at < from) from = r.at;
     if (!to || r.at > to) to = r.at;
+    const l = latest[r.promptId];
+    if (!l || r.at >= l.at) latest[r.promptId] = { at: r.at, version: r.promptVersion };
     const pk = `${r.promptId}@${r.promptVersion}`;
     if (r.provider === "fallback") {
       const f = (fallback[pk] ??= { count: 0, reasons: {} });
@@ -82,21 +87,33 @@ export function summarize(records: UsageRecord[]): AcceptanceSummary {
   }
   const out = [...groups.values()].map(({ lat, ...g }) => ({ ...g, costUsd: round(g.costUsd), wastedUsd: round(g.wastedUsd), latencyMs: { p50: pct(lat, 50), p95: pct(lat, 95), max: lat.length ? Math.max(...lat) : null }, acceptanceRate: g.attempts ? round(g.accepted / g.attempts, 4) : null }));
   const t = out.reduce((a, g) => ({ attempts: a.attempts + g.attempts, accepted: a.accepted + g.accepted, rejected: a.rejected + g.rejected, errors: a.errors + g.errors, costUsd: a.costUsd + g.costUsd, wastedUsd: a.wastedUsd + g.wastedUsd }), { attempts: 0, accepted: 0, rejected: 0, errors: 0, costUsd: 0, wastedUsd: 0 });
-  return { from, to, records: records.length, groups: out.sort((a, b) => b.attempts - a.attempts), fallback, cache, totals: { ...t, costUsd: round(t.costUsd), wastedUsd: round(t.wastedUsd), acceptanceRate: t.attempts ? round(t.accepted / t.attempts, 4) : null } };
+  const current = Object.fromEntries(Object.entries(latest).map(([id, l]) => [id, l.version]));
+  return { from, to, records: records.length, groups: out.sort((a, b) => b.attempts - a.attempts), fallback, cache, current, totals: { ...t, costUsd: round(t.costUsd), wastedUsd: round(t.wastedUsd), acceptanceRate: t.attempts ? round(t.accepted / t.attempts, 4) : null } };
 }
 const round = (x: number, d = 6) => Math.round(x * 10 ** d) / 10 ** d;
 
 /** Acceptance thresholds agreed for production (the run passes only when every one holds). */
 export const THRESHOLDS = { minAttempts: 20, minAcceptanceRate: 0.9, maxFallbackShare: 0.1, maxP95LatencyMs: 30_000 } as const;
+/**
+ * The verdict judges each prompt's current version (the one it used most recently) on its own, so successes on an
+ * older version can never approve a new one. Every threshold must hold for every current version.
+ */
 export function verdict(s: AcceptanceSummary): { pass: boolean; failures: string[] } {
   const failures: string[] = [];
-  const t = s.totals;
-  if (t.attempts < THRESHOLDS.minAttempts) failures.push(`only ${t.attempts} paid attempts; at least ${THRESHOLDS.minAttempts} needed`);
-  if (t.acceptanceRate !== null && t.acceptanceRate < THRESHOLDS.minAcceptanceRate) failures.push(`acceptance ${(t.acceptanceRate * 100).toFixed(1)}% < ${THRESHOLDS.minAcceptanceRate * 100}%`);
-  const fb = Object.values(s.fallback).reduce((a, f) => a + f.count, 0);
-  const served = t.accepted + fb;
-  if (served && fb / served > THRESHOLDS.maxFallbackShare) failures.push(`fallback served ${fb} of ${served} requests`);
-  for (const g of s.groups) if (g.latencyMs.p95 !== null && g.latencyMs.p95 > THRESHOLDS.maxP95LatencyMs) failures.push(`${g.provider}/${g.model} ${g.promptId}: p95 latency ${g.latencyMs.p95} ms`);
+  const cohorts = Object.entries(s.current);
+  if (!cohorts.length) failures.push(`only 0 paid attempts; at least ${THRESHOLDS.minAttempts} needed`);
+  for (const [promptId, version] of cohorts) {
+    const pk = `${promptId}@${version}`;
+    const gs = s.groups.filter((g) => g.promptId === promptId && g.promptVersion === version);
+    const attempts = gs.reduce((a, g) => a + g.attempts, 0);
+    const accepted = gs.reduce((a, g) => a + g.accepted, 0);
+    if (attempts < THRESHOLDS.minAttempts) failures.push(`${pk}: only ${attempts} paid attempts; at least ${THRESHOLDS.minAttempts} needed`);
+    if (attempts && accepted / attempts < THRESHOLDS.minAcceptanceRate) failures.push(`${pk}: acceptance ${((accepted / attempts) * 100).toFixed(1)}% < ${THRESHOLDS.minAcceptanceRate * 100}%`);
+    const fb = s.fallback[pk]?.count ?? 0;
+    const served = accepted + fb;
+    if (served && fb / served > THRESHOLDS.maxFallbackShare) failures.push(`${pk}: fallback served ${fb} of ${served} requests`);
+    for (const g of gs) if (g.latencyMs.p95 !== null && g.latencyMs.p95 > THRESHOLDS.maxP95LatencyMs) failures.push(`${pk} ${g.provider}/${g.model}: p95 latency ${g.latencyMs.p95} ms`);
+  }
   return { pass: failures.length === 0, failures };
 }
 
