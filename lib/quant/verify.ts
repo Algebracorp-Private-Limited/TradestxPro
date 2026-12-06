@@ -187,8 +187,17 @@ export async function verifyEngine(cfg: QuantConfig, opts: { now?: () => number 
   const maxLen = limits.maxSeriesLen ?? 20_000;
   await refused("oversized", `POST /v1/indicators/calculate with ${maxLen + 1} bars`, 413, () => client.calculate({ indicator: "sma", data: { close: Array.from({ length: maxLen + 1 }, (_, i) => 100 + (i % 7)) } }));
 
-  // ---- the app's resilience (no engine change: a client with a 1 ms budget)
-  const slow: QuantConfig = { ...cfg, timeoutMs: 1 };
+  // ---- the app's resilience (no engine change: a client with a 1 ms budget). The request is held back 50 ms before
+  // it reaches the engine, so the budget always runs out first: a fast local engine cannot answer within 1 ms and
+  // turn the timeout and circuit checks into a race.
+  const base = cfg.fetch ?? fetch;
+  const delayed: typeof fetch = (input, init) =>
+    new Promise<Response>((resolve, reject) => {
+      const signal = init?.signal;
+      const t = setTimeout(() => { base(input, init).then(resolve, reject); }, 50);
+      signal?.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason); }, { once: true });
+    });
+  const slow: QuantConfig = { ...cfg, timeoutMs: 1, fetch: delayed };
   await check("client-timeout", "app client: 1 ms budget", async () => {
     try {
       await new QuantClient(slow).calculate({ indicator: "sma", data });
