@@ -51,7 +51,7 @@ Engine-only analytics return `{ available: false, reason }` when the engine is n
 **Batches:** `router.indicators(items)` computes several indicators over several instruments in one call.
 - Identical items (same instrument, data version, indicator and parameters) are computed once.
 - Results are reused from the cache.
-- Items routed to the engine go in as few `/v1/indicators/batch` requests as its limits allow (500 items; values per call).
+- Items routed to the engine go in as few `/v1/indicators/batch` requests as its limits allow (500 items; output values, bars × outputs, per call). A chunk the engine still finds too large (413) is halved and retried.
 - If the engine fails, only that chunk falls back to TypeScript, and each of its items says so.
 - An item the engine rejects reports the error; no value is substituted.
 
@@ -84,7 +84,7 @@ Engine-only analytics return `{ available: false, reason }` when the engine is n
 - **Bounded:** LRU, `QUANT_CACHE_MAX_ENTRIES` (default 5,000).
 - **Monitoring:** hit rate, shared in-flight requests, misses, evictions and refused unscoped writes are shown on `/admin/readiness` ("Calculation routing and cache").
 - **Users today:**
-  - market-scan chart-pattern evidence: EOD, public, keyed by instrument and bar set;
+  - market-scan chart-pattern evidence: EOD, public, keyed by instrument and a hash of every bar;
   - the batch indicator path.
 - **Not cached:** futures analytics. They use live quotes, and the page already bounds the engine call to 3 s.
 

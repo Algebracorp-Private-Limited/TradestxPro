@@ -83,7 +83,7 @@ The full table is in `CALCULATION_OWNERSHIP_MATRIX.md`.
 
 | Suite | Result |
 |---|---|
-| `npm test` | 433 pass (13 new: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
+| `npm test` | 436 pass (16 new, including 3 review regressions: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
 | `pytest` | 615 pass (1 new: the vectorised windows equal the per-bar loop exactly, with gaps and ties) |
 | `validation.compare --check` | All indicators match the TypeScript engine on complete data. `app/indicators/validation.json` is unchanged. |
 | `validation.derivatives`, `validation.statistics`, `validation.quant` | Pass; their summaries are unchanged. |
@@ -102,6 +102,16 @@ Development container, 2026-12-06, in-process (no network).
 | Tail Ratio, 20,000 bars | 1,119–1,150 ms | 87–109 ms | ~10×, identical output |
 | Fibonacci retracement, 20,000 bars | 536 ms | 11–14 ms | ~45×, identical output |
 | Router batch, 300 items (TypeScript) | 31 ms cold | 1.5 ms warm cache | |
+
+## 3a. Defects found in review and fixed
+
+Each fix has a regression test that fails on the previous code.
+
+| Round | Defect | Fix | Test |
+|---|---|---|---|
+| 1 | Batch dedupe ignored timeframe, source and freshness. Two items with the same instrument and caller data version on different timeframes (daily `[1,2,3]`, weekly `[10,20,30]`) shared one result. | The dedupe identity holds every field of the cache key. A broker item without a user scope is now computed but not cached, instead of failing the batch. | `batch: same instrument and data version on different timeframes or sources are not merged` |
+| 1 | Pattern-cache data version was the last bar's time, the bar count and the last close. A corrected historical candle, or a corrected latest high/low with the same close, kept the old key for up to six hours. | The data version hashes every bar's time and OHLCV. | `pattern evidence: the cache key changes when any candle is corrected` |
+| 1 | Batch chunks were sized by input values, but the engine limits a batch by output values (bars × outputs). Multi-output indicators could exceed it, and the engine's 413 failed every item. | Chunks are sized by bars × outputs. A 413 on a multi-item chunk halves it and retries. | `batch: chunks are sized by the values the engine returns` |
 
 ## 4. Governance
 

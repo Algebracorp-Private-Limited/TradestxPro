@@ -212,3 +212,56 @@ test("batch: an engine-only call with a cache key is shared by concurrent caller
   assert.ok(a.available && b.available);
   assert.equal((b as { cached?: boolean }).cached, true);
 });
+
+// ------------------------------------------------------------------ review fixes (PR #47)
+test("batch: same instrument and data version on different timeframes or sources are not merged", async () => {
+  const r = new CalcRouter(null, "off", silent, Date.now, {}, new CalcCache());
+  const base = { id: "sma", params: { length: 2 }, instrument: "NSE:TCS", dataVersion: "3:t" };
+  const out = await r.indicators([
+    { ...base, key: "d", series: { close: [1, 2, 3] }, timeframe: "1D", source: "eod" },
+    { ...base, key: "w", series: { close: [10, 20, 30] }, timeframe: "1W", source: "eod" },
+    { ...base, key: "n", series: { close: [100, 200, 300] }, timeframe: "1D", source: "nse" },
+    // broker data without a user scope: computed, never cached, and the batch does not fail
+    { ...base, key: "b", series: { close: [5, 6, 7] }, timeframe: "1D", source: "dhan" },
+  ]);
+  const v = (k: string) => (out.get(k) as unknown as { value: { sma: (number | null)[] } }).value.sma;
+  assert.deepEqual(v("d"), [null, 1.5, 2.5]);
+  assert.deepEqual(v("w"), [null, 15, 25]);
+  assert.deepEqual(v("n"), [null, 150, 250]);
+  assert.deepEqual(v("b"), [null, 5.5, 6.5]);
+});
+
+test("batch: chunks are sized by the values the engine returns (bars × outputs); a 413 splits the chunk", async () => {
+  const { outputPoints } = await import("../lib/quant/router.ts");
+  const hl = { high: Array.from({ length: 100 }, (_, i) => 110 + i), low: Array.from({ length: 100 }, (_, i) => 90 + i) };
+  const fib = (i: number) => ({ key: `f${i}`, id: "fibretrace", params: { length: 10 + i }, series: hl, instrument: "X", dataVersion: "v" });
+  const outs = outputPoints(fib(0));
+  assert.ok(outs >= 600, `fibretrace has several outputs (${outs})`);
+  const ok = (b: Body) => ({ status: 200, json: { results: b.items.map((it) => ({ key: it.key, ok: true, result: { indicator: it.indicator, outputs: {}, params: {} } })), succeeded: b.items.length, failed: 0 } });
+  const sized = engine((_u, b) => ok(b));
+  // 1,000 input values per call would admit all four (800 inputs), but they return 4 × outs values
+  await new CalcRouter(sized.client, "primary", silent, Date.now, { primaryOps: ["*"], maxPointsPerCall: outs * 2 }).indicators([0, 1, 2, 3].map(fib));
+  assert.deepEqual(sized.calls.map((c) => c.body.items.length), [2, 2]);
+
+  // The engine still says too large (its own count): the chunk is halved and retried; nothing fails.
+  const strict = engine((_u, b) => (b.items.length > 1 ? { status: 413, json: { error: { code: "payload_too_large", message: "too large" } } } : ok(b)));
+  const out = await new CalcRouter(strict.client, "primary", silent, Date.now, { primaryOps: ["*"] }).indicators([0, 1, 2].map(fib));
+  assert.deepEqual([...out.values()].map((x) => x.ok), [true, true, true]);
+  assert.deepEqual(strict.calls.map((c) => c.body.items.length), [3, 2, 1, 1, 1]);
+});
+
+test("pattern evidence: the cache key changes when any candle is corrected, not only the last close", async () => {
+  const { patternEvidence } = await import("../lib/intelligence/market-scan/patterns.ts");
+  const { client, calls } = engine(() => ({ status: 200, json: { result: { detections: [] }, provenance: {} } }));
+  const r = new CalcRouter(client, "primary", silent, Date.now, {}, new CalcCache());
+  const bars = Array.from({ length: 80 }, (_, i) => ({ t: 1_700_000_000 + i * 86400, o: 100 + i, h: 102 + i, l: 99 + i, c: 101 + i, v: 1000 }));
+  await patternEvidence(r, bars, 20, "NSE:TCS");
+  await patternEvidence(r, bars, 20, "NSE:TCS");
+  assert.equal(calls.length, 1, "unchanged bars reuse the cached result");
+  const corrected = bars.map((b, i) => (i === 30 ? { ...b, h: b.h + 5 } : b));
+  await patternEvidence(r, corrected, 20, "NSE:TCS");
+  assert.equal(calls.length, 2, "a corrected historical high is a new data version");
+  const lastHigh = bars.map((b, i) => (i === 79 ? { ...b, h: b.h + 1 } : b));
+  await patternEvidence(r, lastHigh, 20, "NSE:TCS");
+  assert.equal(calls.length, 3, "a corrected latest high with the same close is a new data version");
+});

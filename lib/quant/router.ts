@@ -35,7 +35,7 @@ import { bsGreeks, bsPrice } from "../options/bs.ts";
 import { black76Greeks, black76Price } from "../intelligence/options/pricing.ts";
 import { QuantClient, QuantError, quantConfigFromEnv, type GreeksOut, type OptionResult } from "./client.ts";
 import { INDICATOR_INPUTS, type OptionContract, type Series } from "./types.gen.ts";
-import { calcCache, contentVersion, stableJson, type CacheKey, type CalcCache, type Freshness, type Scope } from "./cache.ts";
+import { CacheScopeError, calcCache, contentVersion, stableJson, type CacheKey, type CalcCache, type Freshness, type Scope } from "./cache.ts";
 
 export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
@@ -287,10 +287,12 @@ export class CalcRouter {
   async indicators(items: BatchItemIn[], ctx: RouteContext & { scope?: Scope } = {}): Promise<Map<string, BatchItemOut>> {
     const out = new Map<string, BatchItemOut>();
     const stamp = () => new Date(this.now()).toISOString();
-    // 1. dedupe identical work
+    // 1. dedupe identical work: the identity holds everything the cache key does (instrument, data version,
+    //    timeframe, source, freshness, indicator, parameters), so different calculations never share a result.
+    const sigOf = (it: BatchItemIn) => stableJson([it.instrument, it.dataVersion ?? contentVersion(it.series), it.timeframe ?? null, (it.source ?? "unknown").toLowerCase(), it.freshness ?? "eod", it.id, it.params ?? {}]);
     const groups = new Map<string, BatchItemIn[]>();
     for (const it of items) {
-      const sig = `${it.instrument}|${it.dataVersion ?? contentVersion(it.series)}|${it.id}|${stableJson(it.params ?? {})}`;
+      const sig = sigOf(it);
       (groups.get(sig) ?? groups.set(sig, []).get(sig)!).push(it);
     }
     const reps = [...groups.values()].map((g) => g[0]);
@@ -299,7 +301,23 @@ export class CalcRouter {
       engine, source: it.source ?? "unknown", scope: ctx.scope ?? "public", freshness: it.freshness ?? "eod",
     });
     const put = (rep: BatchItemIn, r: BatchItemOut) => {
-      for (const it of groups.get(`${rep.instrument}|${rep.dataVersion ?? contentVersion(rep.series)}|${rep.id}|${stableJson(rep.params ?? {})}`)!) out.set(it.key, r);
+      for (const it of groups.get(sigOf(rep))!) out.set(it.key, r);
+    };
+    // A key the cache refuses (broker data without a user scope) is computed but never cached.
+    const cacheGet = (it: BatchItemIn, engine: Source) => {
+      try {
+        return this.cache?.get<Record<string, (number | null)[]>>(cacheKey(it, engine));
+      } catch (e) {
+        if (e instanceof CacheScopeError) return undefined;
+        throw e;
+      }
+    };
+    const cacheSet = (it: BatchItemIn, engine: Source, v: Record<string, (number | null)[]>) => {
+      try {
+        this.cache?.set(cacheKey(it, engine), v);
+      } catch (e) {
+        if (!(e instanceof CacheScopeError)) throw e;
+      }
     };
     // 2. route each distinct item; serve cache hits
     const toEngine: BatchItemIn[] = [];
@@ -308,21 +326,23 @@ export class CalcRouter {
       // Locality is judged on the whole request (a chart redraw); the per-call limit per item (chunks split the rest).
       const d = this.decide(`indicator.${it.id}`, { ...ctx, points: ctx.interactive ? totalPoints : seriesPoints(it.series) });
       const engine: Source = d.engine;
-      const hit = this.cache?.get<Record<string, (number | null)[]>>(cacheKey(it, engine));
+      const hit = cacheGet(it, engine);
       if (hit) {
         put(it, { ok: true, value: hit.value, source: engine, decision: d.reason, cached: true, computedAt: hit.computedAt });
         continue;
       }
       if (engine === "python") toEngine.push(it);
-      else put(it, this.localItem(it, d.reason, stamp, (v) => this.cache?.set(cacheKey(it, "typescript"), v)));
+      else put(it, this.localItem(it, d.reason, stamp, (v) => cacheSet(it, "typescript", v)));
     }
     // 3. engine items in chunks within the engine's limits (items and output values)
     if (toEngine.length && this.client) {
+      // The engine bounds a batch by the values it will return (bars × outputs), not by its input size.
+      const limit = Math.min(this.policy.maxPointsPerCall, ENGINE_MAX_BATCH_POINTS);
       const chunks: BatchItemIn[][] = [];
       let cur: BatchItemIn[] = [], pts = 0;
       for (const it of toEngine) {
-        const p = seriesPoints(it.series);
-        if (cur.length && (cur.length >= ENGINE_MAX_BATCH || pts + p > this.policy.maxPointsPerCall)) {
+        const p = outputPoints(it);
+        if (cur.length && (cur.length >= ENGINE_MAX_BATCH || pts + p > limit)) {
           chunks.push(cur);
           cur = [];
           pts = 0;
@@ -331,7 +351,8 @@ export class CalcRouter {
         pts += p;
       }
       if (cur.length) chunks.push(cur);
-      for (const chunk of chunks) {
+      while (chunks.length) {
+        const chunk = chunks.shift()!;
         try {
           const r = await this.client.batch({ items: chunk.map((it) => ({ key: it.key, indicator: it.id, params: it.params ?? {}, data: it.series })) });
           this.ok();
@@ -339,11 +360,17 @@ export class CalcRouter {
           for (const it of chunk) {
             const x = byKey.get(it.key);
             if (x?.ok && x.result) {
-              this.cache?.set(cacheKey(it, "python"), x.result.outputs);
+              cacheSet(it, "python", x.result.outputs);
               put(it, { ok: true, value: x.result.outputs, source: "python", decision: `indicator.${it.id} approved for Python primary`, computedAt: stamp() });
             } else put(it, { ok: false, error: String((x?.error as { message?: string } | undefined)?.message ?? "no result from the engine"), source: "python", decision: "engine rejected the item" });
           }
         } catch (e) {
+          // Still too large by the engine's own count (its outputs can differ from the estimate): split and retry.
+          if (e instanceof QuantError && e.status === 413 && chunk.length > 1) {
+            const half = Math.ceil(chunk.length / 2);
+            chunks.unshift(chunk.slice(0, half), chunk.slice(half));
+            continue;
+          }
           if (!this.failed(e, "indicators.batch")) {
             for (const it of chunk) put(it, { ok: false, error: (e as Error).message, source: "python", decision: "engine rejected the batch" });
             continue;
@@ -385,6 +412,15 @@ export type BatchItemOut =
 
 /** The engine's default maximum items per /v1/indicators/batch request (QUANT_ENGINE_MAX_BATCH). */
 const ENGINE_MAX_BATCH = 500;
+/** The engine's default maximum output values per batch (QUANT_ENGINE_MAX_BATCH_POINTS). */
+const ENGINE_MAX_BATCH_POINTS = 2_000_000;
+
+/** Values the engine will return for an item: bars × the indicator's outputs (as the engine counts a batch). */
+export function outputPoints(it: { id: string; series: Series }): number {
+  const s = it.series;
+  const bars = [s.close, s.high, s.low, s.open, s.volume, s.time, s.benchmark].find((a) => a != null)?.length ?? 0;
+  return bars * Math.max(1, DEFS.get(it.id)?.outputs.length ?? 1);
+}
 
 /** Input size: values across the supplied columns. */
 export function seriesPoints(s: Series): number {
