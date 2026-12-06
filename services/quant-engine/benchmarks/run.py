@@ -155,6 +155,37 @@ def main() -> None:
 
         out(f"| {name} | {median_ms(call, n):.0f} | {status or '—'} |")
 
+    out("")
+    out("## 6. Batching (4.1A.4.4): one request against one request per calculation, median ms")
+    out("")
+    out("| Workload | Separate requests | One request | Speed-up |")
+    out("|---|---|---|---|")
+    items = [{"key": f"S{i}|{ind}", "indicator": ind, "data": bars250[i]} for i in range(50) for ind in SCAN_IND]
+
+    def singles() -> None:
+        for it in items:
+            r = client.post("/v1/indicators/calculate", json={"indicator": it["indicator"], "data": it["data"]}, headers=AUTH)
+            assert r.status_code == 200, r.text[:200]
+
+    def batched() -> None:
+        r = client.post("/v1/indicators/batch", json={"items": items}, headers=AUTH)
+        assert r.status_code == 200 and r.json()["failed"] == 0, r.text[:200]
+
+    a, b = median_ms(singles, 3), median_ms(batched, 3)
+    out(f"| {len(SCAN_IND)} indicators × 50 instruments, 250 bars ({len(items)} calculations) | {a:.0f} | {b:.0f} | {a / b:.1f}× |")
+    chain = contracts[:200]
+
+    def chain_singles() -> None:
+        for c in chain:
+            assert client.post("/v1/options/price", json={"contracts": [c]}, headers=AUTH).status_code == 200
+
+    a, b = median_ms(chain_singles, 3), median_ms(lambda: client.post("/v1/options/price", json={"contracts": chain}, headers=AUTH), 3)
+    out(f"| option chain, 200 contracts with implied volatility and Greeks | {a:.0f} | {b:.0f} | {a / b:.1f}× |")
+    s20 = series(20_000)
+    for ind in ["tailratio", "fibretrace"]:
+        d = REGISTRY[ind]
+        out(f"| {ind} formula, 20,000 bars (vectorised windows; see MILESTONE_4_1A_4A_REPORT.md for before) | — | {median_ms(lambda d=d: d.compute(s20, resolve_params(d, {})), 3):.0f} | — |")
+
     text = "\n".join(lines)
     print(text)
     if "--md" in sys.argv:

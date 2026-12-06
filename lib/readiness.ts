@@ -19,7 +19,7 @@ import { providerStatus } from "./intelligence/ai-providers/config.ts";
 import { lastCompletedSession } from "./intelligence/core/freshness.ts";
 import { TradingCalendar } from "./xchart-sdk/calendar/index.ts";
 import { FLAGS, isEnabled, type Flag } from "./flags.ts";
-import { engineChecks, validationChecks } from "./readiness-quant.ts";
+import { engineChecks, routingCheck, validationChecks } from "./readiness-quant.ts";
 import { evaluateShadow, shadowStats } from "./quant/shadow-report.ts";
 import { quantMode } from "./quant/router.ts";
 
@@ -280,6 +280,7 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
   for (const c of validationChecks()) add(c);
   await guard("quant-engine", "Analytics engines", "Python quant engine", async () => {
     for (const c of await engineChecks(env, o.fetch, now)) add(c);
+    add(routingCheck(env, undefined, now));
   });
   await guard("quant-shadow", "Analytics engines", "Shadow validation (TypeScript vs Python, production inputs)", async () => {
     const name = "Shadow validation (TypeScript vs Python, production inputs)";

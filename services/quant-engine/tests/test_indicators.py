@@ -347,3 +347,46 @@ def test_bandpass_rejects_unstable_parameters() -> None:
     assert np.isnan(FORMULAS["bandpass"][0]({"close": c}, {"length": 2, "bandwidth": 0.75})["bp"]).all()
     ok = FORMULAS["bandpass"][0]({"close": c}, {"length": 20, "bandwidth": 0.3})["bp"]
     assert np.isfinite(ok).all() and np.abs(ok).max() < 5
+
+
+def test_vectorised_rolling_windows_match_the_per_bar_loop() -> None:
+    """Package 5: Tail Ratio and Fibonacci retracement compute on 2-D windows; the bars, windows and values
+    must be exactly those of the per-bar loop, including around gaps."""
+    from app.indicators import formulas_ext as fx
+
+    rng = np.random.default_rng(3)
+    n = 900
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+    h = c * (1 + np.abs(rng.normal(0, 0.004, n)))
+    lo = c * (1 - np.abs(rng.normal(0, 0.004, n)))
+    h[::41] = np.round(h[::41])  # ties for the "most recent extreme" rule
+    lo[[150, 151, 600]] = np.nan
+    c[[400]] = np.nan
+
+    ret = fx.returns(c)
+    for w in (20, 100):
+
+        def tail(x: np.ndarray) -> float:
+            left = abs(np.percentile(x, 5))
+            return math.nan if left == 0 else float(abs(np.percentile(x, 95)) / left)
+
+        want = fx._roll([ret], w, tail)
+        got = REGISTRY["tailratio"].compute({"close": c}, {"length": w})["tail"]
+        np.testing.assert_array_equal(np.isnan(got), np.isnan(want))
+        np.testing.assert_allclose(got[~np.isnan(want)], want[~np.isnan(want)], rtol=0, atol=1e-12)
+
+        def level(r: float | None):  # the previous per-bar implementation
+            def f(hw: np.ndarray, lw: np.ndarray) -> float:
+                hh, ll = hw.max(), lw.min()
+                ih = len(hw) - 1 - int(np.argmax(hw[::-1] == hh))
+                il = len(lw) - 1 - int(np.argmax(lw[::-1] == ll))
+                up = ih >= il
+                return (1.0 if up else -1.0) if r is None else float(hh - r * (hh - ll) if up else ll + r * (hh - ll))
+
+            return f
+
+        fib = REGISTRY["fibretrace"].compute({"high": h, "low": lo}, {"length": w})
+        for k, r in {"l236": 0.236, "l382": 0.382, "l500": 0.5, "l618": 0.618, "l786": 0.786, "dir": None}.items():
+            want = fx._roll([h, lo], w, level(r))
+            assert np.isfinite(want).sum() > 0
+            np.testing.assert_array_equal(fib[k], want)

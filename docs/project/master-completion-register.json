@@ -5154,6 +5154,136 @@
     "PY-003"
    ],
    "finalStatus": "IN_PROGRESS"
+  },
+  {
+   "phase": "Phase 4.1A.4A",
+   "status": "IMPLEMENTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4A",
+   "finalStatus": "IN_PROGRESS",
+   "id": "CALC-001",
+   "module": "Calculation ownership",
+   "requirement": "Calculation call-site audit across XChart, Equity, Investment, MarketScan, Options, Option Chain, Options Agent, Equity Agent, Strategy, Futures, TradeVision, paper trading, backtesting and risk: direct TS, Python-routed, duplicates, inconsistent conventions, unvalidated calculations, missing provenance; ownership matrix",
+   "sourceFiles": [
+    "docs/project/CALCULATION_OWNERSHIP_MATRIX.md"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "Reconciling open findings F-1 (beta convention), F-2(b) (stdev estimator), F-3 (risk-free constant) changes displayed values: Package 6",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not applicable (audit)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.1; the most appropriate validated engine is retained per use case",
+   "evidence": [
+    "4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6"
+   ],
+   "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4A",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4A",
+   "finalStatus": "IN_PROGRESS",
+   "id": "ROUTE-001",
+   "module": "Calculation routing",
+   "requirement": "Unified calculation router: TypeScript only, Python shadow, Python primary for approved calculations only (QUANT_PRIMARY_OPS), controlled TypeScript fallback, explicit unavailable status; routing by calculation type, data volume, latency budget, engine availability, validation status (QUANT_BLOCKED_OPS), user entitlement and per-call resource limit; every result records the decision and computation time",
+   "sourceFiles": [
+    "lib/quant/router.ts",
+    "lib/readiness-quant.ts"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/quant-router.test.ts",
+    "tests/quant-cache.test.ts",
+    "tests/readiness-quant.test.ts",
+    "scripts/quant/verify-engine.ts (25 checks)",
+    "scripts/quant/contract-test.ts"
+   ],
+   "missingTests": "Production shadow evidence per calculation (≥14 days, ≥10 NSE sessions) before any approval",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.2; never silently returns outdated or fabricated results",
+   "evidence": [
+    "4.1A.4A: nothing approved for primary by default; blocked beats approved; engine-only analytics report available:false with a reason (not configured, withdrawn, not entitled, too large, circuit open); contract test and 25/25 verification checks pass against a local engine"
+   ],
+   "blockingDependencies": [
+    "PY-003"
+   ]
+  },
+  {
+   "phase": "Phase 4.1A.4A",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4A",
+   "finalStatus": "IN_PROGRESS",
+   "id": "CACHE-001",
+   "module": "Calculation cache",
+   "requirement": "Safe calculation cache: keys by instrument, data version, timeframe, parameters, engine and engine version, model version, entitlement scope, market-data source and as-of time; expiry, data-version invalidation, in-flight duplicate suppression, batch reuse, shared intermediates, hit-rate monitoring; broker-derived data cached per user only; live results capped at 10 s and always labelled cached with their computation time",
+   "sourceFiles": [
+    "lib/quant/cache.ts",
+    "lib/quant/router.ts",
+    "lib/intelligence/market-scan/patterns.ts"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/quant-cache.test.ts",
+    "tests/readiness-quant.test.ts"
+   ],
+   "missingTests": "Hit rate under production traffic (in-process cache per server instance)",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.3; no private broker data shared between users; stale data never returned as live",
+   "evidence": [
+    "4.1A.4A: unscoped broker-data keys refused; another user's scope misses; failures not cached; three concurrent identical requests run one computation; warm-cache rerun of 300 indicator items 1.5 ms vs 31 ms cold"
+   ],
+   "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4A",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4A",
+   "finalStatus": "IN_PROGRESS",
+   "id": "BATCH-001",
+   "module": "Batch processing and performance",
+   "requirement": "Batch processing: several indicators per instrument, one indicator across instruments, both; option-chain pricing and Greeks in one request; chunking within engine limits; per-chunk fallback; vectorisation where justified; interactive chart calculations kept local",
+   "sourceFiles": [
+    "lib/quant/router.ts",
+    "services/quant-engine/app/indicators/formulas_ext.py",
+    "services/quant-engine/benchmarks/run.py",
+    "scripts/quant/bench-ts.ts"
+   ],
+   "apiEndpoints": [
+    "POST /v1/indicators/batch",
+    "POST /v1/options/price"
+   ],
+   "externalDependencies": [
+    "NumPy 2.5.5"
+   ],
+   "existingTests": [
+    "tests/quant-cache.test.ts",
+    "services/quant-engine/tests/test_indicators.py",
+    "services/quant-engine/validation/compare.py (CI --check)"
+   ],
+   "missingTests": "Benchmarks on the production host (development container only)",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.4; results identical before and after optimisation",
+   "evidence": [
+    "4.1A.4A (development container, in-process, no network): 300 indicator calculations 2,626 ms as separate requests vs 577 ms as one batch (4.5x); 200-contract chain 1,228 ms vs 15 ms (81x); Tail Ratio 1.12 s -> 0.11 s and Fibonacci retracement 0.54 s -> 0.011 s on 20,000 bars with identical output (validation.json unchanged)"
+   ],
+   "blockingDependencies": []
   }
  ],
  "historicalBaseline": {

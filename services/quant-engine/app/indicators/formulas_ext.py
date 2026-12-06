@@ -77,6 +77,26 @@ def _roll(cols: Sequence[A], n: int, fn: Callable[..., float]) -> A:
     return out
 
 
+def _roll_rows(cols: Sequence[A], n: int, fn: Callable[..., A], chunk: int = 2048) -> A:
+    """Vectorised _roll: fn(*windows) takes 2-D windows (one row per bar, oldest → newest) and returns one
+    value per row. Same bars and the same windows as _roll; rows are processed in chunks to bound memory."""
+    m = _valid(*cols)
+    out = nan_like(cols[0])
+    if len(m) < n:
+        return out
+    # run length of consecutive valid bars ending at each bar
+    idx = np.arange(len(m))
+    last_bad = np.maximum.accumulate(np.where(m, -1, idx))
+    ends = np.flatnonzero(idx - last_bad >= n)
+    if not len(ends):
+        return out
+    views = [np.lib.stride_tricks.sliding_window_view(np.asarray(c, dtype=float), n) for c in cols]
+    for k in range(0, len(ends), chunk):
+        e = ends[k : k + chunk]
+        out[e] = fn(*[v[e - n + 1] for v in views])
+    return out
+
+
 def _nanmap(fn: Callable[..., A], *cols: A) -> A:
     """Element-wise function that has no value where any input is missing."""
     with np.errstate(all="ignore"):
@@ -941,11 +961,13 @@ def f_relstrength(d: Data, p: dict[str, float]) -> dict[str, A]:
 
 @formula("tailratio", length=250)
 def f_tailratio(d: Data, p: dict[str, float]) -> dict[str, A]:
-    def f(w: A) -> float:
-        left = abs(np.percentile(w, 5))
-        return NAN if left == 0 else float(abs(np.percentile(w, 95)) / left)
+    def f(w: A) -> A:  # one row per window; both percentiles in one partition
+        q = np.percentile(w, [5, 95], axis=1)
+        left = np.abs(q[0])
+        with np.errstate(all="ignore"):
+            return np.where(left == 0, NAN, np.abs(q[1]) / left)
 
-    return {"tail": _roll([returns(d["close"])], _n(p, "length"), f)}
+    return {"tail": _roll_rows([returns(d["close"])], _n(p, "length"), f)}
 
 
 @formula("gainpain", length=252)
@@ -1056,23 +1078,29 @@ def f_fibretrace(d: Data, p: dict[str, float]) -> dict[str, A]:
     n = _n(p, "length")
     ratios = {"l236": 0.236, "l382": 0.382, "l500": 0.5, "l618": 0.618, "l786": 0.786}
 
-    def level(r: float | None) -> Callable[[A, A], float]:
-        def f(hw: A, lw: A) -> float:
-            hh, ll = hw.max(), lw.min()
-            # positions of the most recent occurrence of each extreme (larger = more recent)
-            ih = len(hw) - 1 - int(np.argmax(hw[::-1] == hh))
-            il = len(lw) - 1 - int(np.argmax(lw[::-1] == ll))
-            up = ih >= il
-            if r is None:
-                return 1.0 if up else -1.0
-            return float(hh - r * (hh - ll) if up else ll + r * (hh - ll))
+    # One pass: the window extremes and where they last occurred are found once for every level.
+    state: dict[str, list[A]] = {k: [] for k in ratios}
 
-        return f
+    def f(hw: A, lw: A) -> A:
+        hh, ll = hw.max(axis=1), lw.min(axis=1)
+        # positions of the most recent occurrence of each extreme (larger = more recent)
+        ih = n - 1 - np.argmax(hw[:, ::-1] == hh[:, None], axis=1)
+        il = n - 1 - np.argmax(lw[:, ::-1] == ll[:, None], axis=1)
+        up = ih >= il
+        rng = hh - ll
+        for k, r in ratios.items():
+            state[k].append(np.where(up, hh - r * rng, ll + r * rng))
+        return np.where(up, 1.0, -1.0)
 
     cols = [d["high"], d["low"]]
-    out = {k: _roll(cols, n, level(r)) for k, r in ratios.items()}
-    out["dir"] = _roll(cols, n, level(None))
-    return out
+    out = {"dir": _roll_rows(cols, n, f)}
+    m = np.isfinite(out["dir"])
+    for k in ratios:
+        lv = nan_like(cols[0])
+        if state[k]:
+            lv[m] = np.concatenate(state[k])
+        out[k] = lv
+    return {**{k: out[k] for k in ratios}, "dir": out["dir"]}
 
 
 @formula("vprofile", length=50, bins=24, area=70)

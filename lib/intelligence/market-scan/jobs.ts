@@ -296,7 +296,7 @@ export async function advanceScan(sql: Sql, jobId: number, userId: number | null
           const { bars } = await loadBars(sql, top.map((t) => t.symbol));
           const outOfTime = { available: false as const, reason: "time budget for pattern evidence ran out in this scan" };
           for (const t of top) {
-            const ev = await withDeadline(() => patternEvidence(quant, bars.get(t.symbol) ?? []), deadline - Date.now(), outOfTime);
+            const ev = await withDeadline(() => patternEvidence(quant, bars.get(t.symbol) ?? [], 20, `NSE:${t.symbol}`), deadline - Date.now(), outOfTime);
             await sql`UPDATE scan_results SET payload = payload || ${sql.json({ patterns: ev } as never)} WHERE job_id = ${jobId} AND key = ${t.key}`;
           }
         }
