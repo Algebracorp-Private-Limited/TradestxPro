@@ -56,13 +56,15 @@ export const GET = userHandler(async ({ user, req }) => {
     if (spec.elements.length < before) notices.push(RESTRICTED_NOTICE);
   }
   let annotation = null;
+  let promptUsed: { id: string; version: string } | undefined;
   if (p.get("annotate") === "1" && g.research) {
     const lim = await rateLimit("annotate", user.id);
     if (lim) return lim;
     const r = await annotateChart(intelligenceAI(), spec, user.id, { setupStatus: setup?.status ?? null });
     const acc = acceptAnnotation(r.value, spec, annotationFacts(spec, { setupStatus: setup?.status ?? null }), indicatorIds);
     annotation = { ...acc, source: r.source, model: r.model, prompt: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null };
+    promptUsed = { id: r.promptId, version: r.promptVersion };
   }
-  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: annotation ? "tradevision.annotate" : undefined, promptVersion: annotation ? "1" : undefined }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation } }).catch(() => null);
+  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation } }).catch(() => null);
   return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
 });

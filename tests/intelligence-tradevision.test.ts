@@ -208,3 +208,13 @@ test("indicator selection: per setup, at most 4, each with a reason, all in the 
   assert.equal(validateChartSpec(spec, { window: spec.window, indicatorIds: IDS }).issues.length, 0);
   assert.equal(spec.elements.filter((e) => e.kind === "indicator").length, 3);
 });
+
+test("analysis history stores the prompt version actually used, never a literal", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name === "route.ts" ? [join(d, e.name)] : []));
+  const offenders = walk("app/api").filter((f) => /recordAnalysis\([^;]*promptVersion:[^,}]*["'`]\d/.test(readFileSync(f, "utf8")));
+  assert.deepEqual(offenders, []);
+  const tv = readFileSync("app/api/intelligence/tradevision/route.ts", "utf8");
+  assert.match(tv, /promptVersion: promptUsed\?\.version/);
+});
