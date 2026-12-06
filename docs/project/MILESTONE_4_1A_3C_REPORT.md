@@ -107,6 +107,8 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Mixed-expiry reward measured only at strikes** (eighth review). Later expiries are repriced with BSM, so the payoff is curved and its maximum can lie between strikes (near 122 in the reviewer's example). With more than one expiry, every in-range valuation-grid point is now a candidate. In that example the solved ratio rises from 0.394 to 0.498, the best on the grid. Cost, measured in this container: two expiries, 36 contracts, ≤4 legs, ≤5 lots, `maxRewardRisk` takes about 6.5 s and is `OPTIMAL` within the default 8 s limit; one expiry is unchanged (about 0.7 s).
 - **Block bootstrap allocated beyond the horizon** (ninth review). With `paths: 200000`, `steps: 1` and `block: 250`, 50 million indices were built and then cut to one step (about 400 MB per temporary array, more than the 512 MiB container). The block length is now capped at the number of steps, which draws the same paths with only the indices used.
 - **Drawdown capped at 100% for leveraged portfolios** (ninth review). Path values were clipped at a tiny positive number, so weights `[3]` and a −50% return showed a 100% drawdown while the P&L was −150. Equity is now measured as it is; the running peak starts at `value` > 0, so the ratio stays defined, and the drawdown here is 150%.
+- **An excluded contract set the evaluation date** (tenth review). The horizon was the nearest expiry among all contracts, so an unquoted 1-day contract set a 1-day horizon and then excluded a quoted 7-day call for lacking IV. The horizon is now the nearest expiry among the usable contracts, and the IV requirement is applied after it.
+- **ES standard error understated** (tenth review). It was the standard error of the tail mean, ignoring the error of estimating VaR from the same paths. Over 1,000 samples of 2,000 normal losses at 95%, the observed spread of ES was 0.055 against a reported 0.037. It now uses the ES influence function, sd((L − VaR)⁺) / (α√n), which reports 0.055.
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -159,7 +161,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 604 passed (after nine rounds of review fixes).
+- `uv run pytest`: 606 passed (after ten rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

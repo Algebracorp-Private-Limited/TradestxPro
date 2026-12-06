@@ -146,7 +146,9 @@ def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float | None]:
         var_se = math.sqrt(a * (1 - a) / n) / f if f > 0 else None
     else:
         var_se = 0.0
-    es_se = float(tail.std(ddof=1) / math.sqrt(len(tail))) if len(tail) > 1 else None
+    # ES standard error from its influence function, VaR + (L − VaR)⁺/α − ES: it includes the error of estimating
+    # the tail boundary from the same paths. Too few tail observations: not estimated.
+    es_se = float(np.maximum(loss - var, 0.0).std(ddof=1) / (a * math.sqrt(n))) if len(tail) > 1 else None
     return {"var": var, "varStdError": var_se, "es": es, "esStdError": es_se}
 
 

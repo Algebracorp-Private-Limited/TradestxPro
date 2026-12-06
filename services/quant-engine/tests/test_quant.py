@@ -606,3 +606,27 @@ def test_leveraged_portfolio_drawdown_can_exceed_100_percent() -> None:
     out = portfolio(SimSpec("bootstrap", paths=10, steps=1, history=[[-0.5]] * 30), [3.0], value=100.0)
     assert out["pnl"]["mean"] == pytest.approx(-150.0)
     assert out["maxDrawdown"]["mean"] == pytest.approx(1.5)
+
+
+def test_es_standard_error_includes_quantile_estimation() -> None:
+    """Review finding: the ES standard error ignored the error of estimating VaR from the same paths, so it understated
+    the spread of ES across independent samples (≈ 0.037 reported against ≈ 0.054 observed)."""
+    from app.simulation.montecarlo import _var_es_se
+
+    rng = np.random.default_rng(0)
+    runs = [_var_es_se(rng.standard_normal(2000), 0.95) for _ in range(400)]
+    observed = float(np.std([r["es"] for r in runs]))
+    reported = float(np.mean([r["esStdError"] for r in runs]))
+    assert reported == pytest.approx(observed, rel=0.12)
+
+
+def test_excluded_contract_does_not_set_the_horizon() -> None:
+    """Review finding: an unquoted 1-day contract set a 1-day horizon, which then excluded a quoted 7-day call for
+    lacking IV although that call is valued at its own expiry."""
+    call = Contract("C100", "CE", 100.0, 7, 4.0, 5.0, None, 1e6)
+    unquoted = Contract("C101-1d", "CE", 101.0, 1, None, None, None, 1e6)
+    res = sopt(Spec(100, 1, [call, unquoted], "minMaxLoss", max_lots=1))
+    assert res["status"] != "NO ELIGIBLE CONTRACTS"
+    assert res["eligible"] == 1
+    assert [e["id"] for e in res["excluded"]] == ["C101-1d"]
+    assert res["evaluation"]["days"] == 7

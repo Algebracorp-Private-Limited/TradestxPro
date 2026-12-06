@@ -105,15 +105,12 @@ def _value(c: Contract, s: float, t_years: float, r: float, q: float, sigma: flo
 def _exclusions(spec: Spec) -> tuple[list[Contract], list[dict[str, str]]]:
     keep: list[Contract] = []
     out: list[dict[str, str]] = []
-    horizon = min((c.days for c in spec.contracts), default=0.0)
     for c in spec.contracts:
         why = None
         if c.bid is None or c.ask is None or c.bid <= 0 or c.ask <= 0 or c.ask < c.bid:
             why = "no two-sided quote (bid and ask): an executable entry price is unknown"
         elif c.right != "FUT" and c.strike <= 0:
             why = "option without a positive strike"
-        elif c.right != "FUT" and c.days > horizon and (c.iv is None or c.iv <= 0):
-            why = "later expiry without an implied volatility: it cannot be valued at the evaluation date"
         elif spec.max_spread_pct is not None and (c.ask - c.bid) / ((c.ask + c.bid) / 2) * 100 > spec.max_spread_pct:
             why = f"bid-ask spread above {spec.max_spread_pct}%"
         elif spec.min_oi is not None and (c.oi is None or c.oi < spec.min_oi):
@@ -124,7 +121,13 @@ def _exclusions(spec: Spec) -> tuple[list[Contract], list[dict[str, str]]]:
             out.append({"id": c.id, "reason": why})
         else:
             keep.append(c)
-    return keep, out
+    # The evaluation date is the nearest expiry among the usable contracts (an excluded one does not set it); later
+    # expiries must then be valued there, which needs an implied volatility. This pass cannot move the horizon.
+    horizon = min((c.days for c in keep), default=0.0)
+    later_without_iv = [c for c in keep if c.right != "FUT" and c.days > horizon and (c.iv is None or c.iv <= 0)]
+    for c in later_without_iv:
+        out.append({"id": c.id, "reason": "later expiry without an implied volatility: it cannot be valued at the evaluation date"})
+    return [c for c in keep if c not in later_without_iv], out
 
 
 class _Model:
