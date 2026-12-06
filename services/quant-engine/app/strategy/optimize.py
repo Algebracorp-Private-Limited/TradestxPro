@@ -189,17 +189,23 @@ def optimize(spec: Spec) -> dict[str, Any]:
         return {"status": "NO ELIGIBLE CONTRACTS", "excluded": excluded}
     if min(c.days for c in contracts) < 0:
         raise ValueError("contract days must be zero or positive")
-    # Volatility for the Greeks: supplied IV, else implied from the mid. An option before expiry whose volatility
-    # can be neither is not given zero-volatility Greeks: when a Greek bound or target needs them it is excluded,
-    # otherwise any Greek it contributes to is reported as unknown (null).
+    # Volatility for Greeks and scenario repricing: supplied IV, else implied from the mid. An option whose
+    # volatility can be neither is never valued at zero volatility. It is excluded when a Greek bound or target needs
+    # its Greeks, or when a scenario, stress test or vol-exposure objective would reprice it before its expiry;
+    # otherwise it stays tradable and any net Greek it contributes to is reported as unknown (null).
     sigmas = {c.id: _sigma(c, spec) for c in contracts}
-    if spec.greek_bounds or spec.objective in ("targetDelta", "targetVega", "targetTheta"):
-        no_vol = [c for c in contracts if c.right != "FUT" and c.days > 0 and sigmas[c.id] is None]
-        for c in no_vol:
-            excluded.append({"id": c.id, "reason": "no implied volatility (none supplied and none implied by the mid): its Greeks are unknown"})
-        contracts = [c for c in contracts if c not in no_vol]
-        if not contracts:
-            return {"status": "NO ELIGIBLE CONTRACTS", "excluded": excluded}
+    needs_greeks = bool(spec.greek_bounds) or spec.objective in ("targetDelta", "targetVega", "targetTheta")
+    reprice_days = [sc.days_forward for sc in spec.stress]
+    if spec.objective == "maxScenario":
+        reprice_days += [sc.days_forward for sc in spec.scenarios]
+    if spec.objective == "minVolExposure":
+        reprice_days.append(0.0)
+    no_vol = [c for c in contracts if c.right != "FUT" and c.days > 0 and sigmas[c.id] is None and (needs_greeks or any(d < c.days for d in reprice_days))]
+    for c in no_vol:
+        excluded.append({"id": c.id, "reason": "no implied volatility (none supplied and none implied by the mid): it cannot be repriced and its Greeks are unknown"})
+    contracts = [c for c in contracts if c not in no_vol]
+    if not contracts:
+        return {"status": "NO ELIGIBLE CONTRACTS", "excluded": excluded}
     n, lot = len(contracts), spec.lot_size
     horizon_days = min(c.days for c in contracts)
 
@@ -332,10 +338,12 @@ def optimize(spec: Spec) -> dict[str, Any]:
         if sc.days_forward > horizon_days:
             raise ValueError("scenario days forward must not pass the nearest expiry")
         out = []
-        for i, c in enumerate(contracts):
+        for c in contracts:
             tl = (c.days - sc.days_forward) / 365.0
-            sig = (c.iv or _iv_from_mid(c, spec, t_now[i], float(mid[i])) or 0.0) + sc.vol_shift
-            out.append(_value(c, s1, tl, spec.r, spec.q, sig))
+            base = sigmas[c.id]
+            if base is None and c.right != "FUT" and tl > 0:  # excluded above; never price at an assumed volatility
+                raise RuntimeError(f"{c.id}: repricing needs a volatility")
+            out.append(_value(c, s1, tl, spec.r, spec.q, (base or 0.0) + sc.vol_shift))
         return lot * np.array(out)
 
     for sc in spec.stress:

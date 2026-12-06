@@ -114,6 +114,7 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Sector bounds ignored without sector labels** (twelfth review). A request with `sectorBounds` but no `sectors` skipped every sector constraint and returned `OPTIMAL` with `sectorExposure: null`. It is now rejected ("sector bounds need a sector for every asset"). Test: `test_sector_bounds_without_sectors_rejected`.
 - **Simulated ES could exceed the largest loss** (thirteenth review). The excess-loss term was measured from NumPy's interpolated quantile, which is not an empirical tail boundary when α·paths is not a whole number: 100 paths of losses 0…99 at 99.9% gave ES 99.891 although the worst 0.1% is entirely at 99. Simulation ES now uses the same worst-α mean (boundary path at its fractional weight, measured from an observed loss) as the portfolio optimiser, from one shared helper `derivatives.risk.worst_tail_mean`; the ES standard error is measured from that boundary and is not estimated when α·paths ≤ 1. Test: `test_es_uses_empirical_tail_boundary`.
 - **Unknown volatility treated as zero volatility** (fourteenth review). An option with no supplied IV whose mid implies none (e.g. ATM 7-day call quoted 0.01/0.02) had its Greeks computed at σ = 0, so vega and gamma read as zero and a `targetVega: 0` request returned `OPTIMAL`. Such options are now excluded ("no implied volatility … its Greeks are unknown") when a Greek bound or Greek target needs them; otherwise they stay tradable and any net Greek they contribute to is reported as null. Test: `test_unknown_vol_is_not_zero_vol_greeks`.
+- **Unknown volatility in scenario repricing** (fifteenth review). The same zero-volatility substitution remained in scenario repricing, feeding `maxScenario`, `minVolExposure` and stress-loss constraints. Scenario repricing now uses the per-contract volatility resolved once for the Greeks; an option with unknown volatility is excluded whenever a requested scenario or stress test would reprice it before its expiry (a scenario at the expiry uses intrinsic value and needs no volatility), and the repricer refuses to run on an unknown volatility. Test: `test_unknown_vol_is_not_zero_vol_greeks` (extended).
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -166,7 +167,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 611 passed (after fourteen rounds of review fixes).
+- `uv run pytest`: 611 passed (after fifteen rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.
