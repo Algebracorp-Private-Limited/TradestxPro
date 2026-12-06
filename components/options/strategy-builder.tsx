@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { STRATEGIES, payoffAtExpiry, payoffNow, priceLevels, strikeStep, summarise, type Leg, type StrategyTemplate } from "@/lib/options/strategy";
 import { yearsToExpiry } from "@/lib/options/bs";
 import { Info } from "./info";
+import { RISK_FREE_RATE } from "@/lib/options/conventions";
 
 type ChainLeg = { ltp: number | null; bid: number | null; ask: number | null; iv: number | null } | null;
 type Chain = { underlying: string; name: string; expiries: string[]; expiry: string | null; lotSize: number | null; spot: number | null; spotSource: string; broker: string | null; atm: number | null; rows: { strike: number; ce: ChainLeg; pe: ChainLeg }[] };
@@ -16,7 +17,7 @@ const VIEW_TONE: Record<string, string> = { Bullish: "text-up", Bearish: "text-d
 const f = (v: number | null | undefined, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const rupee = (v: number | null | undefined) => (v === null || v === undefined ? "Unlimited" : `${v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`);
 const fd = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
-const R = 0.065;
+const R = RISK_FREE_RATE;
 
 function premiumOf(l: ChainLeg): number | null {
   if (!l) return null;

@@ -8,6 +8,7 @@ import {
   normaliseDaily, pad, parseIstTime, sortBars, toBar, type Adapter, type Tf,
 } from "./common";
 import { ANGEL, angelCall, angelHeaders } from "./angel-market";
+import { ANGEL_LOGIN_PATH, angelLoginBody } from "./angel-format.ts";
 import { dhanAppHeaders, dhanConsentUrl, dhanConsumeUrl, dhanLoginUrl, dhanSessionFrom, type DhanConsumed } from "./dhan-auth";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -286,12 +287,12 @@ const angelLoginHeaders = (apiKey: string) => {
 const angel: Adapter = {
   async formLogin(f) {
     const apiKey = key(f, "apiKey", "ANGEL_API_KEY", "Angel One API key").trim();
-    const clientcode = need(f.clientCode?.trim().toUpperCase(), "Client ID");
-    const password = need(f.pin?.replace(/\D/g, ""), "PIN");
-    const totp = need(f.totp?.replace(/\D/g, ""), "TOTP");
+    const body = angelLoginBody(f);
+    if ("missing" in body) need(undefined, body.missing);
+    const { clientcode } = body as { clientcode: string };
     const r = await httpJson<{ status?: boolean; message?: string; errorcode?: string; data?: { jwtToken?: string; refreshToken?: string; feedToken?: string } }>(
-      `${ANGEL}/rest/auth/angelbroking/user/v1/loginByPassword`,
-      { method: "POST", headers: angelLoginHeaders(apiKey), body: JSON.stringify({ clientcode, password, totp }) },
+      `${ANGEL}${ANGEL_LOGIN_PATH}`,
+      { method: "POST", headers: angelLoginHeaders(apiKey), body: JSON.stringify(body) },
     );
     const jwt = r.data?.jwtToken?.replace(/^Bearer\s+/i, "");
     if (!jwt) throw new BrokerAuthError(`Angel One login failed${r.message ? `: ${r.message}` : ""}${r.errorcode ? ` (${r.errorcode})` : ""}. Check the client ID, PIN, TOTP and API key.`);

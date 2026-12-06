@@ -2,7 +2,7 @@
 import { facts, registerPrompt, SHARED_RULES, untrusted } from "../ai-providers/prompts.ts";
 import type { AIClient, AIResult } from "../ai-providers/client.ts";
 import type { JsonSchema } from "../core/schema.ts";
-import { checkExplanation } from "../validation/grounding.ts";
+import { checkGrounded, withGrounding } from "../validation/grounding.ts";
 import type { InvestmentAnalysis } from "./analysis.ts";
 
 export type Thesis = { thesis: string; qualityAssessment: string; valuationAssessment: string; growthDrivers: string[]; risks: string[]; avoidIf: string[] };
@@ -17,16 +17,26 @@ const SCHEMA: JsonSchema = {
 
 export const INVESTMENT_EXPLAIN = registerPrompt({
   id: "investment.explain",
-  version: "1",
+  version: "2",
   system: `${SHARED_RULES}
-Task: write an investment research summary from computed fundamentals (ratios, multiples, DCF scenarios). Growth drivers may only cite trends visible in the numbers or in the company profile provided as untrusted data. Do not use technical indicators. State clearly when the margin of safety is negative or data is missing.`,
+Task: write an investment research summary from computed fundamentals (ratios, multiples, DCF scenarios). Growth drivers may only cite trends visible in the numbers or in the company profile provided as untrusted data. Do not use technical indicators. State clearly when the margin of safety is negative or data is missing.\nThe grounding section states the data date, sources and limitations; repeat the limitations that matter. Never state financial figures or returns that are not in the facts.`,
   render: (v) => `${facts(v.facts)}${v.profile ? `\n\n${untrusted("company profile", String(v.profile))}` : ""}`,
   schema: SCHEMA,
   maxTokens: 2000,
 });
 
 export function investmentFacts(a: InvestmentAnalysis) {
-  return { symbol: a.symbol, name: a.name, asOf: a.asOf, price: a.price, latestPeriod: a.latestPeriod, quality: a.quality, multiples: a.multiples, historical: a.historical, peers: a.peers, dcf: a.dcf, marginOfSafety: a.marginOfSafety, reasonsToAvoid: a.reasonsToAvoid, missing: a.missing };
+  return withGrounding({ symbol: a.symbol, name: a.name, asOf: a.asOf, price: a.price, latestPeriod: a.latestPeriod, quality: a.quality, multiples: a.multiples, historical: a.historical, peers: a.peers, dcf: a.dcf, marginOfSafety: a.marginOfSafety, reasonsToAvoid: a.reasonsToAvoid, missing: a.missing }, {
+    instrument: { id: a.symbol, name: a.name, kind: "equity" },
+    dataFreshness: { freshness: "eod", asOf: a.asOf, source: "reported financial statements" },
+    provenance: { engines: ["typescript-fundamentals"], versions: { prompt: INVESTMENT_EXPLAIN.version } },
+    limitations: [
+      "DCF values depend on the stated growth and discount assumptions; small changes move them materially.",
+      "Ratios use the latest reported period; later results are not reflected.",
+      ...(a.missing.length ? [`Missing data: ${a.missing.slice(0, 5).join(", ")}.`] : []),
+    ],
+    riskConstraints: { notApplicable: "an investment summary sizes no position" },
+  });
 }
 
 export function deterministicThesis(a: InvestmentAnalysis): Thesis {
@@ -44,5 +54,5 @@ export function deterministicThesis(a: InvestmentAnalysis): Thesis {
 
 export async function explainInvestment(ai: AIClient, a: InvestmentAnalysis, profile: string | null, userId: number | null): Promise<AIResult<Thesis>> {
   const f = investmentFacts(a);
-  return ai.generate<Thesis>({ prompt: INVESTMENT_EXPLAIN, vars: { facts: f, profile }, userId, fallback: () => deterministicThesis(a), check: (v) => checkExplanation(v, { f, profile }) });
+  return ai.generate<Thesis>({ prompt: INVESTMENT_EXPLAIN, vars: { facts: f, profile }, userId, fallback: () => deterministicThesis(a), check: (v) => checkGrounded(v, { f, profile }, a.status) });
 }

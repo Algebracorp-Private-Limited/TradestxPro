@@ -12,6 +12,7 @@ import type { Provenance, SetupStatus } from "../core/types.ts";
 import { estimateCosts, type CostEstimate } from "../risk/costs.ts";
 import { sizePosition, type RiskConstraints, type Sizing } from "../risk/sizing.ts";
 import { greeks as modelGreeks, iv as modelIv, price as modelPrice, type Model, type Right } from "./pricing.ts";
+import { RISK_FREE_RATE, yearsToExpiryAt } from "../../options/conventions.ts";
 
 export type LegIn = {
   ltp: number | null; bid: number | null; ask: number | null; oi: number | null; oiChange: number | null; volume: number | null;
@@ -35,8 +36,7 @@ export type ChainInput = {
 };
 export type UnderlyingContext = { direction: number | null; regime: string | null; atr: number | null; flags?: string[] };
 
-const DAY = 86_400_000;
-export const yearsTo = (expiry: string, now: Date) => Math.max(0, (Date.parse(`${expiry}T10:00:00Z`) - now.getTime()) / (365 * DAY));
+export const yearsTo = (expiry: string, now: Date) => yearsToExpiryAt(expiry, now);
 const r2 = (v: number | null) => (v === null || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
 const r4 = (v: number | null) => (v === null || !Number.isFinite(v) ? null : Math.round(v * 1e4) / 1e4);
 const mid = (l: LegIn) => (l.bid !== null && l.ask !== null && l.bid > 0 && l.ask >= l.bid ? (l.bid + l.ask) / 2 : l.ltp);
@@ -76,7 +76,7 @@ export function metrics(c: ChainInput, strike: number, right: Right): ContractMe
   const und = c.forward ?? spot;
   let iv = l.iv, ivSource: ContractMetrics["ivSource"] = l.iv !== null ? "broker" : null;
   if (iv === null && p !== null && p > 0 && und && T > 0) {
-    const v = modelIv(p, { model, underlying: und, K: strike, T, r: c.r ?? 0.065, q: c.q ?? 0, right });
+    const v = modelIv(p, { model, underlying: und, K: strike, T, r: c.r ?? RISK_FREE_RATE, q: c.q ?? 0, right });
     if (Number.isFinite(v)) {
       iv = v;
       ivSource = "model";
@@ -85,7 +85,7 @@ export function metrics(c: ChainInput, strike: number, right: Right): ContractMe
   let g = { delta: l.delta, gamma: l.gamma, theta: l.theta, vega: l.vega, rho: l.rho ?? null };
   let gs = l.greeksSource;
   if ((g.delta === null || gs !== "broker") && iv !== null && und && T > 0) {
-    const m = modelGreeks({ model, underlying: und, K: strike, T, r: c.r ?? 0.065, sigma: iv, q: c.q ?? 0, right });
+    const m = modelGreeks({ model, underlying: und, K: strike, T, r: c.r ?? RISK_FREE_RATE, sigma: iv, q: c.q ?? 0, right });
     g = { delta: m.delta, gamma: m.gamma, theta: m.theta, vega: m.vega, rho: m.rho };
     gs = "model";
   }
@@ -185,7 +185,7 @@ export type ContractAnalysis = {
 function reprice(c: ChainInput, strike: number, right: Right, S: number, iv: number, days: number) {
   const now = c.now ?? new Date();
   const T = Math.max(0, yearsTo(c.expiry, now) - days / 365);
-  return modelPrice({ model: "bsm", underlying: S, K: strike, T, r: c.r ?? 0.065, sigma: iv, q: c.q ?? 0, right });
+  return modelPrice({ model: "bsm", underlying: S, K: strike, T, r: c.r ?? RISK_FREE_RATE, sigma: iv, q: c.q ?? 0, right });
 }
 
 export function analyzeContract(c: ChainInput, strike: number, right: Right, ctx: UnderlyingContext, constraints: RiskConstraints & { maxSpreadPct?: number; holdingDays?: number; definedRiskOnly?: boolean }): ContractAnalysis | null {

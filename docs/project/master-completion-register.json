@@ -5172,12 +5172,13 @@
    "apiEndpoints": [],
    "externalDependencies": [],
    "existingTests": [],
-   "missingTests": "Reconciling open findings F-1 (beta convention), F-2(b) (stdev estimator), F-3 (risk-free constant) changes displayed values: Package 6",
+   "missingTests": "Open findings F-1 (beta convention) and F-2(b) (stdev estimator) change displayed values: owner decision needed. F-3 (risk-free constant) resolved in Package 6",
    "financialValidation": "NOT_APPLICABLE",
    "productionVerification": "Not applicable (audit)",
    "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.1; the most appropriate validated engine is retained per use case",
    "evidence": [
-    "4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6"
+    "4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6",
+    "Package 6: F-3 resolved (lib/options/conventions.ts, 15 modules); F-1 and F-2(b) still open, awaiting the owner because they change displayed values"
    ],
    "blockingDependencies": []
   },
@@ -5284,6 +5285,280 @@
     "4.1A.4A (development container, in-process, no network): 300 indicator calculations 2,626 ms as separate requests vs 577 ms as one batch (4.5x); 200-contract chain 1,228 ms vs 15 ms (81x); Tail Ratio 1.12 s -> 0.11 s and Fibonacci retracement 0.54 s -> 0.011 s on 20,000 bars with identical output (validation.json unchanged)"
    ],
    "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "INT-001",
+   "module": "Equity / Investment AI integration",
+   "requirement": "Equity AI receives quant-engine evidence (chart patterns, statistical trend, volatility/regime, VaR/ES, relative strength) beside the existing setup, archived and given to the explanation; existing selection, multi-stock analysis, checklist, archive, charts and gates unchanged",
+   "sourceFiles": [
+    "lib/intelligence/equity/quant-evidence.ts",
+    "app/api/intelligence/equity/analyze/route.ts",
+    "components/intelligence/quant-evidence.tsx"
+   ],
+   "apiEndpoints": [
+    "GET /api/intelligence/equity/analyze"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/equity-quant-evidence.test.ts",
+    "scripts/quant/contract-test.ts"
+   ],
+   "missingTests": "Production data after deployment",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.5",
+   "evidence": [
+    "Local engine: 4/4 evidence items available, 679 ms"
+   ],
+   "blockingDependencies": [
+    "PY-003"
+   ]
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "F-1 and F-2(b) await the owner's decision",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "INT-002",
+   "module": "Options and futures integration",
+   "requirement": "Shared derivatives conventions (rate, day counts, expiry time); Strategy AI engine risk: 14 position Greeks with units, cash measures, full-revaluation scenarios; entitlement and feature gates respected",
+   "sourceFiles": [
+    "lib/options/conventions.ts",
+    "lib/intelligence/strategy/engine-risk.ts",
+    "app/api/intelligence/strategy/risk/route.ts",
+    "components/intelligence/engine-risk.tsx"
+   ],
+   "apiEndpoints": [
+    "GET /api/intelligence/strategy/risk",
+    "POST /v1/options/positions",
+    "POST /v1/options/scenarios"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/derivatives-conventions.test.ts",
+    "tests/strategy-engine-risk.test.ts",
+    "scripts/quant/contract-test.ts"
+   ],
+   "missingTests": "Production data after deployment",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.6",
+   "evidence": [
+    "Local engine vs TypeScript Black-Scholes: net delta difference 0, +2% repricing difference 1e-10"
+   ],
+   "blockingDependencies": [
+    "PY-003"
+   ]
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "TV-002",
+   "module": "TradeVision analytical contract",
+   "requirement": "Contract 1.1: provenance on every element, precomputed series, analytics block (regime, volatility, risk, statistical, Greeks, payoff, unavailable), engine pattern overlays; one renderer consumes every kind; no AI code executed",
+   "sourceFiles": [
+    "lib/intelligence/tradevision/spec.ts",
+    "lib/intelligence/tradevision/render.ts",
+    "lib/intelligence/tradevision/quant-elements.ts",
+    "components/intelligence/tradevision.tsx"
+   ],
+   "apiEndpoints": [
+    "GET /api/intelligence/tradevision"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/tradevision-contract.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Candlestick markers and option Greek tiles on TradeVision not built",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Deployed with the site once merged; engine elements need PY-003",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.7",
+   "evidence": [
+    "Browser test draws every element kind through XChart"
+   ],
+   "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "XC-001",
+   "module": "XChart indicator integration contract",
+   "requirement": "Per-indicator contract generated from the registry: params, outputs, pane, scale, warm-up, TypeScript/Python/streaming availability, validation, rendering support; XChart not replaced",
+   "sourceFiles": [
+    "lib/xchart-sdk/indicators/contract.ts",
+    "scripts/xchart/indicator-contract.ts",
+    "docs/project/xchart-indicator-contract.json"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xchart-indicator-contract.test.ts",
+    "CI: indicator-contract.ts --check"
+   ],
+   "missingTests": "",
+   "financialValidation": "VALIDATED",
+   "productionVerification": "Not applicable",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.8",
+   "evidence": [
+    "203 indicators; 202 in Python, all cross-validated match; 1 TypeScript-only (volume); 203 renderable; 63 overlay, 140 separate"
+   ],
+   "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "AI-001",
+   "module": "AI financial grounding",
+   "requirement": "Grounding envelope (instrument, freshness, provenance, limitations, risk constraints) on all four prompts; responses rejected for unknown numbers, certainty claims, status upgrades and claims about margin, PoP, financials, returns or Greeks absent from the facts",
+   "sourceFiles": [
+    "lib/intelligence/validation/grounding.ts",
+    "lib/intelligence/equity/explain.ts",
+    "lib/intelligence/options/explain.ts",
+    "lib/intelligence/fundamentals/explain.ts",
+    "lib/intelligence/tradevision/annotate.ts"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/ai-grounding.test.ts"
+   ],
+   "missingTests": "Rejection rates on production calls",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Deployed with the site once merged",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.9",
+   "evidence": [
+    "Prompt versions: equity.explain 2, options.contract 2, investment.explain 2, tradevision.annotate 2"
+   ],
+   "blockingDependencies": []
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "BLOCKED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "BLOCKED",
+   "id": "AI-002",
+   "module": "AI production acceptance",
+   "requirement": "Measured acceptance per provider/model/prompt version: calls, accepted, rejected with classified reasons, tokens, cost, wasted cost, latency, fallback; hard spending cap for paid samples; mocks are not acceptance",
+   "sourceFiles": [
+    "lib/intelligence/ai-providers/acceptance.ts",
+    "scripts/ai/acceptance.ts",
+    "docs/project/AI_PRODUCTION_ACCEPTANCE.md"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/ai-acceptance.test.ts"
+   ],
+   "missingTests": "A paid sample or 14 days of production usage on the current prompt versions",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "No paid run; 2026-11-30 baseline was 1 of 10 accepted (fixed in PR #19, not yet re-measured)",
+   "acceptanceCriteria": "At least 20 attempts, acceptance at least 90%, fallback at most 10%, p95 at most 30 s (proposed)",
+   "evidence": [
+    "Harness replays the 2026-11-30 pattern and reports FAIL (10%, USD 0.423 wasted)"
+   ],
+   "blockingDependencies": [
+    "Owner agrees sample and spending cap"
+   ]
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "BRK-001",
+   "module": "Broker regression",
+   "requirement": "Regression tests for Angel One PRs #35 (direct login), #37 (market data, multi-broker fallback), #38 (refusal keeps session); seven brokers catalogued; PIN/TOTP/password fields never stored; owner-operated live verification workflow",
+   "sourceFiles": [
+    "lib/brokers/angel-format.ts",
+    "lib/brokers/angel-market.ts",
+    "lib/brokers/adapters.ts",
+    "docs/project/BROKER_VERIFICATION.md"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/broker-regression.test.ts",
+    "tests/angel-market.test.ts",
+    "tests/dhan-auth.test.ts",
+    "tests/brokers.test.ts"
+   ],
+   "missingTests": "Live verification with the owner's accounts",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Owner-operated, not yet run",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.11",
+   "evidence": [
+    "4 regression tests pass"
+   ],
+   "blockingDependencies": [
+    "Owner's broker accounts"
+   ]
+  },
+  {
+   "phase": "Phase 4.1A.4B",
+   "status": "TESTED",
+   "databaseDependencies": [],
+   "priority": "P1",
+   "correctiveAction": "",
+   "milestone": "4.1A.4B",
+   "finalStatus": "IN_PROGRESS",
+   "id": "ITEST-001",
+   "module": "Quant integration tests",
+   "requirement": "TS-only, shadow and primary modes; unavailable, auth failure, invalid response, discrepancy, timeout, circuit breaker and recovery; cache invalidation, stale and missing data; unauthorised user; broker isolation; user-facing rendering",
+   "sourceFiles": [
+    "tests/quant-integration-failures.test.ts"
+   ],
+   "apiEndpoints": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/quant-integration-failures.test.ts",
+    "tests/quant-router.test.ts",
+    "tests/quant-shadow.test.ts",
+    "tests/quant-cache.test.ts",
+    "tests/app-browser.test.ts",
+    "tests/xchart-sdk-browser.test.ts"
+   ],
+   "missingTests": "Signed-in browser journeys (4.1A.5.7); deployed engine",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not deployed (Package 1 hosting decision pending)",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.4.12",
+   "evidence": [
+    "Coverage matrix: QUANT_ENGINE_INTEGRATION_REPORT.md §5; 12 new tests pass"
+   ],
+   "blockingDependencies": [
+    "PY-003"
+   ]
   }
  ],
  "historicalBaseline": {

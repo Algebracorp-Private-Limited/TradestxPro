@@ -16,6 +16,7 @@ import { TradingCalendar } from "../xchart-sdk/calendar/index.ts";
 import { compareOptions, compareSeries, localIndicator, localOption, router as sharedRouter, type CalcRouter, type ShadowResult } from "./router.ts";
 import { type OptionResult, type QuantClient } from "./client.ts";
 import type { OptionContract, Series } from "./types.gen.ts";
+import { daysToExpiryAt, RISK_FREE_RATE } from "../options/conventions.ts";
 
 export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
 export type Observation = ShadowResult & {
@@ -25,7 +26,7 @@ export type Observation = ShadowResult & {
 export type MarketPhase = "pre-open" | "opening" | "session" | "closing" | "after-close" | "closed-day";
 
 const NSE = new TradingCalendar("NSE");
-const RISK_FREE = 0.065;
+const RISK_FREE = RISK_FREE_RATE;
 
 /** NSE session date and phase at an instant: opening = first 30 minutes, closing = last 30. */
 export function marketPhase(now: Date): { sessionD: string; phase: MarketPhase } {
@@ -141,7 +142,7 @@ type ChainLike = { underlying: string; expiry: string; spot: number; rows: { str
 
 /** The contracts compared on a chain: three strikes either side of the money and the two farthest at each end. */
 export function shadowContracts(ch: ChainLike, now: Date): OptionContract[] {
-  const days = (Date.parse(`${ch.expiry}T10:00:00Z`) - now.getTime()) / 86_400_000; // to 15:30 IST on expiry
+  const days = daysToExpiryAt(ch.expiry, now); // to 15:30 IST on expiry
   if (!(days > 0) || !(ch.spot > 0)) return [];
   const rows = [...ch.rows].sort((a, b) => a.strike - b.strike);
   const atm = rows.reduce((best, r, i) => (Math.abs(r.strike - ch.spot) < Math.abs(rows[best].strike - ch.spot) ? i : best), 0);

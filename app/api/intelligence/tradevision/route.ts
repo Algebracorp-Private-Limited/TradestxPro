@@ -11,6 +11,9 @@ import { acceptAnnotation, annotateChart, annotationFacts } from "@/lib/intellig
 import { validateChartSpec } from "@/lib/intelligence/tradevision/spec";
 import { buildEquitySpec } from "@/lib/intelligence/tradevision/zones";
 import { listIndicators } from "@/lib/xchart-sdk/indicators/index";
+import { equityQuantEvidence } from "@/lib/intelligence/equity/quant-evidence";
+import { patternElements, quantAnalytics } from "@/lib/intelligence/tradevision/quant-elements";
+import { router } from "@/lib/quant/router";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -38,9 +41,13 @@ export const GET = userHandler(async ({ user, req }) => {
   const g = gate();
   const setup = g.research ? analyzeEquity({ symbol, name: inst.name, sector: inst.industry, bars: b, provenance: bars.provenance, horizon, constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 0 } }) : null;
   const raw = buildEquitySpec(symbol, b.slice(-300), setup);
+  // Contract 1.1 (4.1A.4.7): engine pattern overlays and analytics panels, with provenance; unavailable items listed.
+  const quant = await equityQuantEvidence(router(), `NSE:${symbol}`, b, []);
+  const shownTimes = b.slice(-300).map((x) => x.t);
+  const withQuant = { ...raw, elements: [...raw.elements, ...patternElements(quant, shownTimes)], analytics: quantAnalytics(quant, setup && setup.regime ? setup.regime : null) };
   const indicatorIds = listIndicators().map((d) => d.id);
   // The engine spec goes through the same validator as AI output.
-  const { spec, issues } = validateChartSpec(raw, { window: raw.window, indicatorIds });
+  const { spec, issues } = validateChartSpec(withQuant, { window: raw.window, indicatorIds });
   const notices: string[] = [];
   if (!g.actionable) {
     const before = spec.elements.length;

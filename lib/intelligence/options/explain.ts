@@ -2,7 +2,7 @@
 import { facts, registerPrompt, SHARED_RULES } from "../ai-providers/prompts.ts";
 import type { AIClient, AIResult } from "../ai-providers/client.ts";
 import type { JsonSchema } from "../core/schema.ts";
-import { checkExplanation } from "../validation/grounding.ts";
+import { checkGrounded, withGrounding } from "../validation/grounding.ts";
 import type { ContractAnalysis } from "./contract.ts";
 
 export type ContractExplanation = { buyAssessment: string; sellAssessment: string; strikeChoice: string; expiryChoice: string; risks: string[]; waitOrAvoid: string };
@@ -16,16 +16,27 @@ const SCHEMA: JsonSchema = {
 
 export const CONTRACT_EXPLAIN = registerPrompt({
   id: "options.contract",
-  version: "1",
+  version: "2",
   system: `${SHARED_RULES}
-Task: explain an option-contract analysis. Answer: is it suitable for buying, for selling, should the user wait for the stated underlying confirmation or avoid it, is another strike or expiry preferable (only those listed in the facts) and why, and the principal risks. Keep underlying price levels, option premium levels and expiry payoff clearly separate. Keep each plan's status exactly as given. Never describe short options as low risk.`,
+Task: explain an option-contract analysis. Answer: is it suitable for buying, for selling, should the user wait for the stated underlying confirmation or avoid it, is another strike or expiry preferable (only those listed in the facts) and why, and the principal risks. Keep underlying price levels, option premium levels and expiry payoff clearly separate. Keep each plan's status exactly as given. Never describe short options as low risk.
+The grounding section states data freshness, sources, limitations and the risk constraints; respect them and repeat the limitations that matter. Do not state margin, probability of profit or Greeks that are not in the facts.`,
   render: (v) => facts(v),
   schema: SCHEMA,
   maxTokens: 1800,
 });
 
 export function contractFacts(a: ContractAnalysis) {
-  return { contract: `${a.underlying} ${a.expiry} ${a.strike} ${a.right}`, spot: a.spot, lotSize: a.lotSize, metrics: a.metrics, expectedMove: a.expectedMove, view: a.view, buy: a.buy, sell: a.sell, alternatives: a.alternatives.slice(0, 4), preferred: a.preferred, ivRankNote: a.ivRankNote, dataFreshness: a.provenance.freshness, labels: a.labels };
+  return withGrounding({ contract: `${a.underlying} ${a.expiry} ${a.strike} ${a.right}`, spot: a.spot, lotSize: a.lotSize, metrics: a.metrics, expectedMove: a.expectedMove, view: a.view, buy: a.buy, sell: a.sell, alternatives: a.alternatives.slice(0, 4), preferred: a.preferred, ivRankNote: a.ivRankNote, dataFreshness: a.provenance.freshness, labels: a.labels }, {
+    instrument: { id: `${a.underlying} ${a.expiry} ${a.strike} ${a.right}`, kind: "option" },
+    dataFreshness: { freshness: a.provenance.freshness, asOf: a.provenance.exchangeTime, source: a.provenance.source },
+    provenance: { engines: ["typescript-options-analytics"], versions: { prompt: CONTRACT_EXPLAIN.version } },
+    limitations: [
+      "Greeks and fair values come from Black-Scholes with a flat risk-free rate; real premiums include skew and liquidity effects.",
+      "Expected move is one standard deviation from implied volatility, not a forecast range.",
+      ...(a.provenance.freshness === "real-time" ? [] : ["Prices are not live; confirm the quote before acting."]),
+    ],
+    riskConstraints: { lotSize: a.lotSize, buyStatus: a.buy.status, sellStatus: a.sell.status },
+  });
 }
 
 export function deterministicContractExplanation(a: ContractAnalysis): ContractExplanation {
@@ -41,5 +52,5 @@ export function deterministicContractExplanation(a: ContractAnalysis): ContractE
 
 export async function explainContract(ai: AIClient, a: ContractAnalysis, userId: number | null): Promise<AIResult<ContractExplanation>> {
   const f = contractFacts(a);
-  return ai.generate<ContractExplanation>({ prompt: CONTRACT_EXPLAIN, vars: f, userId, fallback: () => deterministicContractExplanation(a), check: (v) => checkExplanation(v, f) });
+  return ai.generate<ContractExplanation>({ prompt: CONTRACT_EXPLAIN, vars: f, userId, fallback: () => deterministicContractExplanation(a), check: (v) => checkGrounded(v, f, a.buy.status) });
 }

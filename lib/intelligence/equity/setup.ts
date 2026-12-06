@@ -28,6 +28,9 @@ export type EquityInput = {
   costs?: CostAssumptions;
   /** Scheduled events in the horizon (results etc.), when known. */
   event?: string | null;
+  /** Statistical regime evidence from the quant engine. Passed only when the owner has approved
+   *  "regime.statistical" for primary use (QUANT_PRIMARY_OPS); otherwise the classification is unchanged. */
+  statistical?: NonNullable<NonNullable<Parameters<typeof detectRegime>[0]["context"]>["statistical"]> | null;
   today?: string;
 };
 
@@ -88,7 +91,7 @@ export function analyzeEquity(i: EquityInput): EquitySetup {
   if (!g.ok) return empty(i, "INSUFFICIENT DATA", [g.reason!], ["current end-of-day data"]);
 
   const h = i.bars.map((b) => b.h), l = i.bars.map((b) => b.l), c = i.bars.map((b) => b.c), v = i.bars.map((b) => b.v);
-  const reg = detectRegime({ high: h, low: l, close: c, volume: v, context: { event: i.event ?? null, minTradedValue: i.constraints.minLiquidity } });
+  const reg = detectRegime({ high: h, low: l, close: c, volume: v, context: { event: i.event ?? null, minTradedValue: i.constraints.minLiquidity, statistical: i.statistical ?? null } });
   if (isInsufficient(reg)) return empty(i, "INSUFFICIENT DATA", reg.reasons, reg.missing);
   const n = c.length, close = c[n - 1];
   const atr = ta.atr(h, l, c, 14)[n - 1];

@@ -1,9 +1,10 @@
 // Futures analytics for the F&O underlying page, from the Python quant engine (engine-only).
 // Nothing is computed locally: when the engine is off, slow or failing the page simply omits the panel.
 import type { CalcRouter } from "./router.ts";
+import { daysToExpiryAt, RISK_FREE_RATE } from "../options/conventions.ts";
 
-/** Same risk-free rate as the option chain (lib/options/chain.ts RISK_FREE). */
-export const RISK_FREE = 0.065;
+/** Same risk-free rate as the option chain (lib/options/conventions.ts). */
+export const RISK_FREE = RISK_FREE_RATE;
 
 export type FuturesAnalytics = {
   basis: number; basisPct: number; state: string;
@@ -16,7 +17,7 @@ type Leg = { price: number; expiry: string; oi: number | null };
 
 /** Calendar days to a contract's expiry at 15:30 IST (10:00 UTC). */
 export function daysToExpiry(expiry: string, now: Date): number {
-  return (Date.parse(`${expiry}T10:00:00Z`) - now.getTime()) / 86_400_000;
+  return daysToExpiryAt(expiry, now);
 }
 
 export async function futuresAnalytics(router: CalcRouter | null, spot: number | null, legs: Leg[], now = new Date(), budgetMs = 3000): Promise<FuturesPanel | null> {

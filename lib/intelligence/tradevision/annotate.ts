@@ -9,7 +9,7 @@
 import type { AIClient, AIResult } from "../ai-providers/client.ts";
 import { facts, registerPrompt, SHARED_RULES } from "../ai-providers/prompts.ts";
 import type { JsonSchema } from "../core/schema.ts";
-import { checkExplanation, factNumbers } from "../validation/grounding.ts";
+import { checkGrounded, withGrounding, factNumbers } from "../validation/grounding.ts";
 import { LEVEL_ROLES, validateChartSpec, type ChartSpec, type LevelEl } from "./spec.ts";
 
 export type Annotation = { summary: string; notes: { elementId: string; text: string }[]; proposals: { role: string; price: number; label: string; evidence: string }[] };
@@ -25,16 +25,22 @@ const SCHEMA: JsonSchema = {
 
 export const TRADEVISION_ANNOTATE = registerPrompt({
   id: "tradevision.annotate",
-  version: "1",
+  version: "2",
   system: `${SHARED_RULES}
-Task: annotate a price chart whose levels and zones were computed by TradestXPro. Write a short summary of what the chart shows, and optional notes attached to existing element ids (use ids from the facts only). You may propose at most 4 extra horizontal levels, but only at prices that already appear in the facts, each with the evidence from the facts. Never output code, markup or instructions. Describe zones as areas of past activity, not predictions.`,
+Task: annotate a price chart whose levels and zones were computed by TradestXPro. Write a short summary of what the chart shows, and optional notes attached to existing element ids (use ids from the facts only). You may propose at most 4 extra horizontal levels, but only at prices that already appear in the facts, each with the evidence from the facts. Never output code, markup or instructions. Describe zones as areas of past activity, not predictions. Respect the limitations in the grounding section.`,
   render: (v) => facts(v),
   schema: SCHEMA,
   maxTokens: 1200,
 });
 
 export function annotationFacts(spec: ChartSpec, extra: Record<string, unknown> = {}) {
-  return { instrument: spec.instrument, window: spec.window, elements: spec.elements.map((e) => ({ ...e })), ...extra };
+  return withGrounding({ instrument: spec.instrument, window: spec.window, elements: spec.elements.map((e) => ({ ...e })), ...extra }, {
+    instrument: { id: spec.instrument, kind: "chart" },
+    dataFreshness: { freshness: "eod", asOf: new Date(spec.window.to * 1000).toISOString().slice(0, 10), source: "daily bars" },
+    provenance: { engines: [...new Set(spec.elements.map((e) => e.provenance?.engine ?? (e.source === "engine" ? "typescript" : e.source)))], versions: { prompt: TRADEVISION_ANNOTATE.version, spec: String(spec.version) } },
+    limitations: ["Levels and zones describe past prices; price may pass through them."],
+    riskConstraints: { notApplicable: "a chart annotation sizes no position" },
+  });
 }
 
 export function deterministicAnnotation(spec: ChartSpec): Annotation {
@@ -61,5 +67,5 @@ export function acceptAnnotation(a: Annotation, spec: ChartSpec, f: unknown, ind
 
 export async function annotateChart(ai: AIClient, spec: ChartSpec, userId: number | null, extra: Record<string, unknown> = {}): Promise<AIResult<Annotation>> {
   const f = annotationFacts(spec, extra);
-  return ai.generate<Annotation>({ prompt: TRADEVISION_ANNOTATE, vars: f, userId, fallback: () => deterministicAnnotation(spec), check: (v) => checkExplanation({ summary: v.summary, notes: v.notes.map((n) => n.text) }, f) });
+  return ai.generate<Annotation>({ prompt: TRADEVISION_ANNOTATE, vars: f, userId, fallback: () => deterministicAnnotation(spec), check: (v) => checkGrounded({ summary: v.summary, notes: v.notes.map((n) => n.text) }, f) });
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { EquityQuantEvidence } from "@/lib/intelligence/equity/quant-evidence";
+import { QuantEvidence } from "./quant-evidence";
 import { InstrumentSearch } from "@/components/instrument-search";
 import { IndexStockPicker, type PickerSelection } from "@/components/index-stock-picker";
 import { SetupDetail, type SetupView } from "./setup-detail";
@@ -19,7 +21,7 @@ export function EquityAI() {
   const [capital, setCapital] = useState(500000);
   const [maxRisk, setMaxRisk] = useState(5000);
   const [explain, setExplain] = useState(true);
-  const [res, setRes] = useState<{ setup: SetupView; provenance: Prov; analysisId: number | null; archived?: { id: number; savedAt: string; analysedAt: string; note: string } } | null>(null);
+  const [res, setRes] = useState<{ setup: SetupView; provenance: Prov; analysisId: number | null; quant?: EquityQuantEvidence | null; archived?: { id: number; savedAt: string; analysedAt: string; note: string } } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [track, setTrack] = useState<string | null>(null);
@@ -206,6 +208,7 @@ export function EquityAI() {
         </Card>
       )}
       {res && !busy && <EquityInsights s={res.setup} />}
+      {res && !busy && !res.archived && <QuantEvidence q={res.quant} />}
       <ArchiveList items={archive} current={res?.archived?.id ?? null} onOpen={openArchived} onDelete={deleteArchived} />
       <p className="text-[11px] leading-5 text-muted">Conditional setups from end-of-day data. A setup is not a prediction or a recommendation: act only after the stated confirmation, and only after confirming prices with your broker. Stops are not guaranteed fills; gaps can exceed the planned risk.</p>
     </div>

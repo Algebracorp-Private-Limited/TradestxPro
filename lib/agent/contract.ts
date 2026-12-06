@@ -13,6 +13,7 @@ import { tradeMath, type TradeMath } from "./payoff.ts";
 import { conviction } from "./scanplan.ts";
 import { greekPnl, type GreekPnl } from "./opportunities.ts";
 import { cdf } from "../options/bs.ts";
+import { CALENDAR_DAYS_PER_YEAR, daysToExpiryAt, RISK_FREE_RATE } from "../options/conventions.ts";
 
 export type Side = "BUY" | "SELL";
 export type Verdict = "FAVOURABLE" | "NEUTRAL" | "UNFAVOURABLE";
@@ -122,7 +123,7 @@ export function sellView(tm: TradeMath, levels: ContractLevels, expiry: string, 
   const g = { delta: neg(tm.greeks.delta), gamma: neg(tm.greeks.gamma), theta: neg(tm.greeks.theta), vega: neg(tm.greeks.vega) };
   const dir = tm.right === "CE" ? "up" : "down";
   const d = tm.explain;
-  const days = Math.max(0, (Date.parse(`${expiry}T10:00:00Z`) - now.getTime()) / 86_400_000);
+  const days = Math.max(0, daysToExpiryAt(expiry, now));
   return {
     ...tm,
     side: "SELL",
@@ -152,8 +153,8 @@ export function sellView(tm: TradeMath, levels: ContractLevels, expiry: string, 
 }
 
 /** Probability (%) that a buyer at `premium` is in profit at expiry (lognormal at the leg's IV). */
-export function buyPop(spot: number, strike: number, right: Right, premium: number, iv: number | null, expiry: string, now: Date, r = 0.065): number | null {
-  const T = (Date.parse(`${expiry}T10:00:00Z`) - now.getTime()) / (365 * 86_400_000);
+export function buyPop(spot: number, strike: number, right: Right, premium: number, iv: number | null, expiry: string, now: Date, r = RISK_FREE_RATE): number | null {
+  const T = daysToExpiryAt(expiry, now) / CALENDAR_DAYS_PER_YEAR;
   if (!(T > 0) || !iv || !(iv > 0) || !(premium > 0)) return null;
   const be = right === "CE" ? strike + premium : strike - premium;
   if (!(be > 0)) return null;

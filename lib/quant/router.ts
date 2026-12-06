@@ -36,6 +36,7 @@ import { black76Greeks, black76Price } from "../intelligence/options/pricing.ts"
 import { QuantClient, QuantError, quantConfigFromEnv, type GreeksOut, type OptionResult } from "./client.ts";
 import { INDICATOR_INPUTS, type OptionContract, type Series } from "./types.gen.ts";
 import { CacheScopeError, calcCache, contentVersion, stableJson, type CacheKey, type CalcCache, type Freshness, type Scope } from "./cache.ts";
+import { RISK_FREE_RATE } from "../options/conventions.ts";
 
 export type Mode = "off" | "shadow" | "primary";
 export type Source = "typescript" | "python";
@@ -509,7 +510,7 @@ function solveIv(premium: number, priceAt: (sig: number) => number): number {
 
 export function localOption(c: OptionContract): OptionResult {
   const model = c.model ?? "bsm";
-  const T = c.days / 365, r = c.r ?? 0.065, q = c.q ?? 0;
+  const T = c.days / 365, r = c.r ?? RISK_FREE_RATE, q = c.q ?? 0;
   const input = { ...c } as Record<string, unknown>;
   let sigma = c.sigma ?? null;
   const out: OptionResult = { input };

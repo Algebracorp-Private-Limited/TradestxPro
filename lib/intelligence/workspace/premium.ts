@@ -7,13 +7,14 @@
  * null values: gaps are shown as gaps.
  */
 import { impliedVol } from "../../options/bs.ts";
+import { RISK_FREE_RATE } from "../../options/conventions.ts";
 
 export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
 export type PremiumPoint = { t: number; premium: number; underlying: number | null; intrinsic: number | null; extrinsic: number | null; iv: number | null };
 
 const EXPIRY_CLOSE_UTC = "T10:00:00Z"; // 15:30 IST
 
-export function premiumAnalytics(premium: Bar[], underlying: Bar[], strike: number, right: "CE" | "PE", expiry: string, r = 0.065): { points: PremiumPoint[]; matched: number; ivSolved: number } {
+export function premiumAnalytics(premium: Bar[], underlying: Bar[], strike: number, right: "CE" | "PE", expiry: string, r = RISK_FREE_RATE): { points: PremiumPoint[]; matched: number; ivSolved: number } {
   const byT = new Map(underlying.map((b) => [b.t, b.c]));
   const expMs = Date.parse(`${expiry}${EXPIRY_CLOSE_UTC}`);
   let matched = 0, ivSolved = 0;

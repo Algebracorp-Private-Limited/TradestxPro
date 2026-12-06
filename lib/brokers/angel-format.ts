@@ -64,3 +64,28 @@ export function angelBatches(byExchange: Partial<Record<AngelExchange, string[]>
   }
   return out;
 }
+
+/**
+ * Login request for a personal SmartAPI app (PR #35): client ID, PIN and TOTP go to loginByPassword. The PIN and
+ * TOTP are only placed in this request body; nothing returned here is stored. Missing fields name the field only.
+ */
+export function angelLoginBody(f: { clientCode?: string; pin?: string; totp?: string }): { clientcode: string; password: string; totp: string } | { missing: string } {
+  const clientcode = f.clientCode?.trim().toUpperCase() ?? "";
+  const password = f.pin?.replace(/\D/g, "") ?? "";
+  const totp = f.totp?.replace(/\D/g, "") ?? "";
+  if (!clientcode) return { missing: "Client ID" };
+  if (!password) return { missing: "PIN" };
+  if (!totp) return { missing: "TOTP" };
+  return { clientcode, password, totp };
+}
+export const ANGEL_LOGIN_PATH = "/rest/auth/angelbroking/user/v1/loginByPassword";
+
+/**
+ * Angel One answers 401/403 both for an expired session and for data this API key may not use (PR #38). Only a
+ * failed profile check means the session is gone; otherwise the refusal applies to this kind of data alone.
+ */
+export async function angelRefusal(what: string, message: string, profileAlive: () => Promise<boolean>): Promise<{ expired: boolean; message: string }> {
+  const alive = await profileAlive().catch(() => false);
+  if (!alive) return { expired: true, message: "Angel One session expired. Log in again on the Brokers page." };
+  return { expired: false, message: `Angel One refused ${what} although your session is valid (${message.replace(/^[^:]*rejected the login( or session)?\.?:?\s*/i, "") || "access denied"}). Check that this data is enabled for your SmartAPI app.` };
+}

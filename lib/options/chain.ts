@@ -10,10 +10,11 @@ import { recordError } from "../brokers/store";
 import { angelOptionGreeks, angelQuotes } from "../brokers/angel-market";
 import { atmStrike, bsGreeks, impliedVol, maxPain, pcr, yearsToExpiry } from "./bs";
 
-export const RISK_FREE = 0.065;
+export const RISK_FREE = RISK_FREE_RATE;
 
 export { UNDERLYING_INDEX } from "./underlyings.ts";
 import { UNDERLYING_INDEX } from "./underlyings.ts";
+import { RISK_FREE_RATE } from "./conventions";
 
 export type Leg = {
   token: string;

@@ -14,6 +14,7 @@ import type { AgentChain, AgentLeg, Right, Style } from "./engine.ts";
 import type { TradeMath } from "./payoff.ts";
 
 import { IDEA_MIN_CONVICTION } from "./scanplan.ts";
+import { RISK_FREE_RATE } from "../options/conventions.ts";
 
 export { IDEA_MIN_CONVICTION };
 
@@ -132,7 +133,7 @@ function toLegIn(l: AgentLeg | null): LegIn | null {
 
 /** The agent's live chain in the strategy engine's format. */
 export function toChainInput(ch: AgentChain, kind: "index" | "stock", prov: Provenance, now: Date): ChainInput {
-  return { underlying: ch.underlying, kind, spot: ch.spot, expiry: ch.expiry, lotSize: ch.lotSize, rows: ch.rows.map((r) => ({ strike: r.strike, ce: toLegIn(r.ce), pe: toLegIn(r.pe) })), provenance: prov, now, r: 0.065, q: 0 };
+  return { underlying: ch.underlying, kind, spot: ch.spot, expiry: ch.expiry, lotSize: ch.lotSize, rows: ch.rows.map((r) => ({ strike: r.strike, ce: toLegIn(r.ce), pe: toLegIn(r.pe) })), provenance: prov, now, r: RISK_FREE_RATE, q: 0 };
 }
 
 /** Strategy conviction: 60% the directional conviction of the underlying, 40% the strategy's own rank score

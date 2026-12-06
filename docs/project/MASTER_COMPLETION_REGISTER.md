@@ -11,10 +11,10 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Final status | Requirements |
 |---|---|
 | NOT_STARTED | 2 |
-| IN_PROGRESS | 132 |
+| IN_PROGRESS | 139 |
 | COMPLETED | 1 |
-| BLOCKED | 18 |
-| **Total** | **153** |
+| BLOCKED | 19 |
+| **Total** | **161** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -29,6 +29,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1A.3B | 2 |
 | 4.1A.3C | 4 |
 | 4.1A.4A | 4 |
+| 4.1A.4B | 8 |
 | 4.1B | 49 |
 | 4.1C | 18 |
 | 4.1D | 4 |
@@ -46,7 +47,7 @@ Audit date: 2026-12-01. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 18 |
-| P1 | 63 |
+| P1 | 71 |
 | P2 | 72 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -101,6 +102,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | ACC-002 | Live-market acceptance during NSE sessions (quotes, chains, intraday candles, scans of every universe, monitoring, alerts, paper trading) | BLOCKED | Broker session; DATA-001/002 — Scheduled acceptance session with the owner's broker connected |
 | PY-003 | Python engine production activation: Cloud Run deployment, authenticated production verification of every endpoint, Vercel connectivity, monitoring and cost controls (4.1A.2.1–2.5, 2.7, 2.9) | BLOCKED | Owner: Google Cloud setup and deploy approval — Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness |
 | PY-004 | Shadow calculation mode on production inputs with a persistent shadow-validation register (≥14 days, ≥10 NSE sessions, coverage of trend/range, high/low volatility, timeframes, opening/closing, expiry, deep ITM/OTM, missing data) (4.1A.2.6, 4.1A.2.8) | BLOCKED | PY-003 — Owner: migration 008 — Owner: apply migration 008, set QUANT_ENGINE_MODE=shadow; observe ≥14 days / ≥10 sessions; resolve any mismatch; approve primary mode per calculation |
+| AI-002 | Measured acceptance per provider/model/prompt version: calls, accepted, rejected with classified reasons, tokens, cost, wasted cost, latency, fallback; hard spending cap for paid samples; mocks are not acceptance | BLOCKED | Owner agrees sample and spending cap |
 
 ## Register
 
@@ -512,6 +514,54 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | BATCH-001 | Batch processing: several indicators per instrument, one indicator across instruments, both; option-chain pricing and Greeks in one request; chunking within engine limits; per-chunk fallback; vectorisation where justified; interactive chart calculations kept local | TESTED | IN_PROGRESS | P1 | 4.1A.4A | Not deployed (Package 1 hosting decision pending) | VALIDATED | — | As specified in the Phase 4.1A brief 4.1A.4.4; results identical before and after optimisation |
 
+### Phase 4.1A.4B · Equity / Investment AI integration
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| INT-001 | Equity AI receives quant-engine evidence (chart patterns, statistical trend, volatility/regime, VaR/ES, relative strength) beside the existing setup, archived and given to the explanation; existing selection, multi-stock analysis, checklist, archive, charts and gates unchanged | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Not deployed (Package 1 hosting decision pending) | VALIDATED | — | As specified in the Phase 4.1A brief 4.1A.4.5 |
+
+### Phase 4.1A.4B · Options and futures integration
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| INT-002 | Shared derivatives conventions (rate, day counts, expiry time); Strategy AI engine risk: 14 position Greeks with units, cash measures, full-revaluation scenarios; entitlement and feature gates respected | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Not deployed (Package 1 hosting decision pending) | VALIDATED | F-1 and F-2(b) await the owner's decision | As specified in the Phase 4.1A brief 4.1A.4.6 |
+
+### Phase 4.1A.4B · TradeVision analytical contract
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| TV-002 | Contract 1.1: provenance on every element, precomputed series, analytics block (regime, volatility, risk, statistical, Greeks, payoff, unavailable), engine pattern overlays; one renderer consumes every kind; no AI code executed | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Deployed with the site once merged; engine elements need PY-003 | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.7 |
+
+### Phase 4.1A.4B · XChart indicator integration contract
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| XC-001 | Per-indicator contract generated from the registry: params, outputs, pane, scale, warm-up, TypeScript/Python/streaming availability, validation, rendering support; XChart not replaced | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Not applicable | VALIDATED | — | As specified in the Phase 4.1A brief 4.1A.4.8 |
+
+### Phase 4.1A.4B · AI financial grounding
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| AI-001 | Grounding envelope (instrument, freshness, provenance, limitations, risk constraints) on all four prompts; responses rejected for unknown numbers, certainty claims, status upgrades and claims about margin, PoP, financials, returns or Greeks absent from the facts | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Deployed with the site once merged | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.9 |
+
+### Phase 4.1A.4B · AI production acceptance
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| AI-002 | Measured acceptance per provider/model/prompt version: calls, accepted, rejected with classified reasons, tokens, cost, wasted cost, latency, fallback; hard spending cap for paid samples; mocks are not acceptance | BLOCKED | BLOCKED | P1 | 4.1A.4B | No paid run; 2026-11-30 baseline was 1 of 10 accepted (fixed in PR #19, not yet re-measured) | NOT_APPLICABLE | — | At least 20 attempts, acceptance at least 90%, fallback at most 10%, p95 at most 30 s (proposed) |
+
+### Phase 4.1A.4B · Broker regression
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| BRK-001 | Regression tests for Angel One PRs #35 (direct login), #37 (market data, multi-broker fallback), #38 (refusal keeps session); seven brokers catalogued; PIN/TOTP/password fields never stored; owner-operated live verification workflow | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Owner-operated, not yet run | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.11 |
+
+### Phase 4.1A.4B · Quant integration tests
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| ITEST-001 | TS-only, shadow and primary modes; unavailable, auth failure, invalid response, discrepancy, timeout, circuit breaker and recovery; cache invalidation, stale and missing data; unauthorised user; broker isolation; user-facing rendering | TESTED | IN_PROGRESS | P1 | 4.1A.4B | Not deployed (Package 1 hosting decision pending) | NOT_APPLICABLE | — | As specified in the Phase 4.1A brief 4.1A.4.12 |
+
 ## Evidence, sources and tests
 
 | ID | Source files | API | Database | External | Existing tests | Missing tests | Evidence | Blocking |
@@ -665,7 +715,15 @@ Requirements added in this reconciliation (missing from the original register): 
 | SOPT-001 | services/quant-engine/app/strategy/optimize.py<br>services/quant-engine/app/api/quant.py<br>lib/intelligence/strategy/optimize.ts<br>app/api/intelligence/strategy/optimize/route.ts<br>components/intelligence/optimizer.tsx<br>lib/quant/client.ts | POST /v1/strategy/optimize<br>/api/intelligence/strategy/optimize (extended) | — | SciPy 1.18.1 milp/linprog (HiGHS) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check)<br>tests/intelligence-paper.test.ts | Verified exchange/broker margin (DATA-006); live chain acceptance | 4.1A.3C: MILP (HiGHS) equals brute-force enumeration on 6 cases (worst 1.1e-16); two defects found by validation and fixed (long puts' maximum profit at S=0 missing from the reward-risk candidates; validation-script ultima scaling) | PY-003<br>DATA-006 |
 | POPT-001 | services/quant-engine/app/portfolio/optimize.py<br>services/quant-engine/app/api/quant.py<br>lib/quant/client.ts | POST /v1/portfolio/covariance<br>POST /v1/portfolio/optimize | — | SciPy 1.18.1 (SLSQP, L-BFGS-B, linprog)<br>scikit-learn 1.8.0 (dev-only Ledoit-Wolf reference) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check) | Application callers behind ACTIONABLE_RECOMMENDATIONS gates (Package 6) | 4.1A.3C: closed-form minimum variance and maximum Sharpe (1.6e-7), constrained minimum variance vs trust-constr (1.2e-7), risk contributions equal budgets (1.8e-8), Ledoit-Wolf vs scikit-learn (5e-15), minimum ES LP vs grid (0); singular covariance and infeasible constraints tested | PY-003 |
 | MC-001 | services/quant-engine/app/simulation/montecarlo.py<br>services/quant-engine/app/api/quant.py<br>lib/quant/client.ts | POST /v1/simulation/portfolio<br>POST /v1/simulation/strategy | — | NumPy 2.5.5 (PCG64) | services/quant-engine/tests/test_quant.py<br>services/quant-engine/validation/quant.py (CI --check) | User-facing workspaces belong to QuantLab (future programme) | 4.1A.3C: GBM mean/VaR/ES vs lognormal closed forms within 1.63 standard errors; risk-neutral option value vs Black-Scholes within 1.68; target correlation recovered within 0.73; same seed reproduces identical results | PY-003 |
-| CALC-001 | docs/project/CALCULATION_OWNERSHIP_MATRIX.md | — | — | — | — | Reconciling open findings F-1 (beta convention), F-2(b) (stdev estimator), F-3 (risk-free constant) changes displayed values: Package 6 | 4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6 | — |
+| CALC-001 | docs/project/CALCULATION_OWNERSHIP_MATRIX.md | — | — | — | — | Open findings F-1 (beta convention) and F-2(b) (stdev estimator) change displayed values: owner decision needed. F-3 (risk-free constant) resolved in Package 6 | 4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6<br>Package 6: F-3 resolved (lib/options/conventions.ts, 15 modules); F-1 and F-2(b) still open, awaiting the owner because they change displayed values | — |
 | ROUTE-001 | lib/quant/router.ts<br>lib/readiness-quant.ts | — | — | — | tests/quant-router.test.ts<br>tests/quant-cache.test.ts<br>tests/readiness-quant.test.ts<br>scripts/quant/verify-engine.ts (25 checks)<br>scripts/quant/contract-test.ts | Production shadow evidence per calculation (≥14 days, ≥10 NSE sessions) before any approval | 4.1A.4A: nothing approved for primary by default; blocked beats approved; engine-only analytics report available:false with a reason (not configured, withdrawn, not entitled, too large, circuit open); contract test and 25/25 verification checks pass against a local engine | PY-003 |
 | CACHE-001 | lib/quant/cache.ts<br>lib/quant/router.ts<br>lib/intelligence/market-scan/patterns.ts | — | — | — | tests/quant-cache.test.ts<br>tests/readiness-quant.test.ts | Hit rate under production traffic (in-process cache per server instance) | 4.1A.4A: unscoped broker-data keys refused; another user's scope misses; failures not cached; three concurrent identical requests run one computation; warm-cache rerun of 300 indicator items 1.5 ms vs 31 ms cold | — |
 | BATCH-001 | lib/quant/router.ts<br>services/quant-engine/app/indicators/formulas_ext.py<br>services/quant-engine/benchmarks/run.py<br>scripts/quant/bench-ts.ts | POST /v1/indicators/batch<br>POST /v1/options/price | — | NumPy 2.5.5 | tests/quant-cache.test.ts<br>services/quant-engine/tests/test_indicators.py<br>services/quant-engine/validation/compare.py (CI --check) | Benchmarks on the production host (development container only) | 4.1A.4A (development container, in-process, no network): 300 indicator calculations 2,626 ms as separate requests vs 577 ms as one batch (4.5x); 200-contract chain 1,228 ms vs 15 ms (81x); Tail Ratio 1.12 s -> 0.11 s and Fibonacci retracement 0.54 s -> 0.011 s on 20,000 bars with identical output (validation.json unchanged) | — |
+| INT-001 | lib/intelligence/equity/quant-evidence.ts<br>app/api/intelligence/equity/analyze/route.ts<br>components/intelligence/quant-evidence.tsx | GET /api/intelligence/equity/analyze | — | — | tests/equity-quant-evidence.test.ts<br>scripts/quant/contract-test.ts | Production data after deployment | Local engine: 4/4 evidence items available, 679 ms | PY-003 |
+| INT-002 | lib/options/conventions.ts<br>lib/intelligence/strategy/engine-risk.ts<br>app/api/intelligence/strategy/risk/route.ts<br>components/intelligence/engine-risk.tsx | GET /api/intelligence/strategy/risk<br>POST /v1/options/positions<br>POST /v1/options/scenarios | — | — | tests/derivatives-conventions.test.ts<br>tests/strategy-engine-risk.test.ts<br>scripts/quant/contract-test.ts | Production data after deployment | Local engine vs TypeScript Black-Scholes: net delta difference 0, +2% repricing difference 1e-10 | PY-003 |
+| TV-002 | lib/intelligence/tradevision/spec.ts<br>lib/intelligence/tradevision/render.ts<br>lib/intelligence/tradevision/quant-elements.ts<br>components/intelligence/tradevision.tsx | GET /api/intelligence/tradevision | — | — | tests/tradevision-contract.test.ts<br>tests/xchart-sdk-browser.test.ts | Candlestick markers and option Greek tiles on TradeVision not built | Browser test draws every element kind through XChart | — |
+| XC-001 | lib/xchart-sdk/indicators/contract.ts<br>scripts/xchart/indicator-contract.ts<br>docs/project/xchart-indicator-contract.json | — | — | — | tests/xchart-indicator-contract.test.ts<br>CI: indicator-contract.ts --check | — | 203 indicators; 202 in Python, all cross-validated match; 1 TypeScript-only (volume); 203 renderable; 63 overlay, 140 separate | — |
+| AI-001 | lib/intelligence/validation/grounding.ts<br>lib/intelligence/equity/explain.ts<br>lib/intelligence/options/explain.ts<br>lib/intelligence/fundamentals/explain.ts<br>lib/intelligence/tradevision/annotate.ts | — | — | — | tests/ai-grounding.test.ts | Rejection rates on production calls | Prompt versions: equity.explain 2, options.contract 2, investment.explain 2, tradevision.annotate 2 | — |
+| AI-002 | lib/intelligence/ai-providers/acceptance.ts<br>scripts/ai/acceptance.ts<br>docs/project/AI_PRODUCTION_ACCEPTANCE.md | — | — | — | tests/ai-acceptance.test.ts | A paid sample or 14 days of production usage on the current prompt versions | Harness replays the 2026-11-30 pattern and reports FAIL (10%, USD 0.423 wasted) | Owner agrees sample and spending cap |
+| BRK-001 | lib/brokers/angel-format.ts<br>lib/brokers/angel-market.ts<br>lib/brokers/adapters.ts<br>docs/project/BROKER_VERIFICATION.md | — | — | — | tests/broker-regression.test.ts<br>tests/angel-market.test.ts<br>tests/dhan-auth.test.ts<br>tests/brokers.test.ts | Live verification with the owner's accounts | 4 regression tests pass | Owner's broker accounts |
+| ITEST-001 | tests/quant-integration-failures.test.ts | — | — | — | tests/quant-integration-failures.test.ts<br>tests/quant-router.test.ts<br>tests/quant-shadow.test.ts<br>tests/quant-cache.test.ts<br>tests/app-browser.test.ts<br>tests/xchart-sdk-browser.test.ts | Signed-in browser journeys (4.1A.5.7); deployed engine | Coverage matrix: QUANT_ENGINE_INTEGRATION_REPORT.md §5; 12 new tests pass | PY-003 |

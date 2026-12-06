@@ -67,3 +67,75 @@ export function checkExplanation(value: unknown, facts: unknown): string[] {
   if (f.length) problems.push(`forbidden certainty/probability claims: ${f.join(", ")}`);
   return problems;
 }
+
+// ---------------------------------------------------------------- grounding envelope (4.1A.4.9)
+/**
+ * What every AI explanation receives beside its computed values, so it can say how fresh, where from and how far
+ * the numbers can be trusted. Deterministic code fills it before any model call; "not applicable" is stated, not
+ * left out.
+ */
+export type GroundingEnvelope = {
+  instrument: { id: string; name?: string | null; kind: "equity" | "index" | "option" | "future" | "strategy" | "chart"; sector?: string | null };
+  dataFreshness: { freshness: string | null; asOf: string | null; source: string | null };
+  provenance: { engines: string[]; versions: Record<string, string> };
+  limitations: string[];
+  riskConstraints: Record<string, number | string | null> | { notApplicable: string };
+};
+export const GROUNDING_SECTIONS = ["instrument", "dataFreshness", "provenance", "limitations", "riskConstraints"] as const;
+export const COMMON_LIMITATIONS = [
+  "Scores and setups rank evidence; they are not probabilities of profit.",
+  "All figures describe past or current data; none is a forecast.",
+];
+
+export function withGrounding<T extends object>(facts: T, g: GroundingEnvelope): T & { grounding: GroundingEnvelope } {
+  return { ...facts, grounding: { ...g, limitations: [...COMMON_LIMITATIONS, ...g.limitations] } };
+}
+
+/** Required envelope sections missing from a facts object (empty = complete). */
+export function missingGrounding(facts: unknown): string[] {
+  const g = (facts as { grounding?: Record<string, unknown> } | null)?.grounding;
+  if (!g || typeof g !== "object") return [...GROUNDING_SECTIONS];
+  return GROUNDING_SECTIONS.filter((k) => g[k] === undefined || g[k] === null);
+}
+
+/** Statuses that must not be presented as an instruction to trade. */
+const NON_ACTIONABLE = /^(NO TRADE|AVOID|INSUFFICIENT DATA|INVALIDATED|WATCHLIST|WAIT|RESTRICTED)/i;
+const ACTION_WORDS = /\b(buy now|sell now|enter now|strong buy|strong sell|must buy|must sell|go long now|go short now|load up|accumulate aggressively)\b/i;
+
+/** The model may explain a non-actionable status but not turn it into a call to act. */
+export function statusUpgrade(text: string, status: string | null | undefined): string[] {
+  if (!status || !NON_ACTIONABLE.test(status)) return [];
+  const m = text.match(ACTION_WORDS);
+  return m ? [`"${m[0]}" contradicts the computed status ${status}`] : [];
+}
+
+/** Topics the model may only discuss when the facts contain them (otherwise it is inventing them). */
+const TOPICS: { name: string; text: RegExp; facts: RegExp }[] = [
+  { name: "margin requirement", text: /\bmargin (required|requirement|blocked|needed)\b|\bSPAN\b/i, facts: /"margin/i },
+  { name: "probability of profit", text: /\b(probability of profit|chance of profit|win rate|success rate|hit rate)\b/i, facts: /"(pop|probabilityOfProfit|winRate)"/i },
+  { name: "financial statements", text: /\b(revenue|net profit|EBITDA|earnings per share|EPS|order book)\b/i, facts: /"(revenue|netProfit|ebitda|eps|quality|latestPeriod|multiples)"/i },
+  { name: "historical returns", text: /\b(returned|has returned|gave a return of|CAGR)\b/i, facts: /"(ret|return|cagr|historical|stockReturnPct|slopePctPerYear)/i },
+  { name: "Greeks", text: /\b(delta|gamma|theta|vega|vanna|volga|charm)\s+(of|is|was|at)\s+-?\d/i, facts: /"(delta|gamma|theta|vega|greeks|metrics)"/i },
+];
+export function unsupportedTopics(text: string, facts: unknown): string[] {
+  const f = JSON.stringify(facts) ?? "";
+  return TOPICS.filter((t) => t.text.test(text) && !t.facts.test(f)).map((t) => `${t.name} is not in the verified facts`);
+}
+
+/** Full grounding check for an AI answer: numbers, certainty claims, status upgrades and invented topics. */
+export function checkGrounded(value: unknown, facts: unknown, status?: string | null): string[] {
+  const texts: string[] = [];
+  const walk = (x: unknown) => {
+    if (typeof x === "string") texts.push(x);
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === "object") Object.values(x).forEach(walk);
+  };
+  walk(value);
+  const all = texts.join("\n");
+  const problems = checkExplanation(value, facts);
+  const up = statusUpgrade(all, status);
+  if (up.length) problems.push(`status upgraded: ${up.join("; ")}`);
+  const topics = unsupportedTopics(all, facts);
+  if (topics.length) problems.push(`unsupported claims: ${topics.join("; ")}`);
+  return problems;
+}

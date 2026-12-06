@@ -17,6 +17,7 @@ import { greeks as modelGreeks, type Model } from "../options/pricing.ts";
 import { yearsTo } from "../options/contract.ts";
 import type { Evaluation, StrategyInputs } from "../strategy/evaluate.ts";
 import { pnlAt } from "../strategy/evaluate.ts";
+import { RISK_FREE_RATE } from "../../options/conventions.ts";
 
 export type Validation = { ok: boolean; issues: string[] };
 const ENTRY_STATUSES = new Set(["ENTER IF CONFIRMED", "WAIT FOR CONFIRMATION"]);
@@ -85,7 +86,7 @@ export function validateContractAnalysis(a: ContractAnalysis, c: ChainInput, con
   if (m.greeksSource !== "broker" && m.greeksSource !== "model" && m.delta !== null) ci.push("Greeks without a declared source");
   if (m.greeksSource === "model" && m.iv && c.spot) {
     const model: Model = c.forward ? "black76" : "bsm";
-    const g = modelGreeks({ model, underlying: c.forward ?? c.spot, K: a.strike, T: yearsTo(a.expiry, now), r: c.r ?? 0.065, sigma: m.iv, q: c.q ?? 0, right: a.right });
+    const g = modelGreeks({ model, underlying: c.forward ?? c.spot, K: a.strike, T: yearsTo(a.expiry, now), r: c.r ?? RISK_FREE_RATE, sigma: m.iv, q: c.q ?? 0, right: a.right });
     if (m.delta !== null && !close(m.delta, g.delta, 0.005)) ci.push(`model delta ${m.delta} does not recompute (${g.delta.toFixed(4)})`);
     if (m.theta !== null && !close(m.theta, g.theta, Math.max(0.02, Math.abs(g.theta) * 0.02))) ci.push(`model theta ${m.theta} does not recompute`);
   }
