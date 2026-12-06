@@ -93,6 +93,27 @@ test("pattern overlays are anchored on drawn bars only, with provenance, and pas
   assert.deepEqual(patternElements(q({ patterns: { available: false, reason: "off" } }), times), []);
 });
 
+test("pattern overlays: long names keep valid ids, and neutral formations draw both boundaries", () => {
+  const times = Array.from({ length: 100 }, (_, i) => T0 + i * D);
+  const date = new Date((T0 + 90 * D) * 1000).toISOString().slice(0, 10);
+  const longName = q({ patterns: { available: true, source: "python-quant-engine", lookbackBars: 20, note: "", recent: [
+    { pattern: "Inverse head and shoulders", direction: "bullish", status: "confirmed", date, confirmationLevel: 118, invalidationLevel: 96, target: 128 },
+  ] } });
+  const a = patternElements(longName, times);
+  assert.ok(a.every((e) => e.id.length <= 41), a.map((e) => e.id).join(", "));
+  const va = validateChartSpec({ instrument: "X", elements: a, notes: [] }, ctx);
+  assert.deepEqual(va.issues, []);
+  assert.equal(va.spec.elements.length, 4, "marker, confirmation, invalidation and target all drawn");
+  const neutral = q({ patterns: { available: true, source: "python-quant-engine", lookbackBars: 20, note: "", recent: [
+    { pattern: "Symmetrical triangle", direction: "neutral", status: "forming", date, confirmationLevel: { bullish: 118, bearish: 100 }, invalidationLevel: null, target: { bullish: 126, bearish: 92 } },
+  ] } });
+  const n = patternElements(neutral, times);
+  const vn = validateChartSpec({ instrument: "X", elements: n, notes: [] }, ctx);
+  assert.deepEqual(vn.issues, []);
+  assert.deepEqual(vn.spec.elements.map((e) => ("price" in e ? `${e.role}@${e.price}` : e.kind)), ["marker", "confirmation@118", "confirmation@100", "target@126", "target@92"]);
+  assert.ok(vn.spec.elements.some((e) => /upper confirmation/.test(e.label)) && vn.spec.elements.some((e) => /lower measured move/.test(e.label)));
+});
+
 test("with ACTIONABLE_RECOMMENDATIONS off, pattern levels are withheld from the evidence and never drawn", () => {
   const times = Array.from({ length: 100 }, (_, i) => T0 + i * D);
   const off = { actionable: false, personalized: false, research: true };

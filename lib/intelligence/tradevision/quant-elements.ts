@@ -8,6 +8,7 @@ import type { Analytics, Element, ElementProvenance } from "./spec.ts";
 const PY = (computedAt?: string | null): ElementProvenance => ({ engine: "python-quant-engine", validation: "cross-validated", ...(computedAt ? { computedAt } : {}) });
 const TS: ElementProvenance = { engine: "typescript", validation: "cross-validated" };
 const MAX_PATTERNS = 3;
+const ROLE_ID = { confirmation: "conf", invalidation: "inv", target: "tgt" } as const;
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "pattern";
 
@@ -24,8 +25,18 @@ export function patternElements(q: EquityQuantEvidence, barTimes: number[]): Ele
     const evidence = "Rule-based pattern from the quant engine; supporting evidence, not a trade signal.";
     const bullish = p.direction === "bullish";
     out.push({ id: `${base}-m`, kind: "marker", source: "engine", label: p.pattern.slice(0, 12), evidence, time: t, position: bullish ? "belowBar" : "aboveBar", shape: bullish ? "arrowUp" : p.direction === "bearish" ? "arrowDown" : "circle", provenance: PY() });
+    // Ids stay within the validator's 41 characters: base is at most 30 ("pat-N-" + a 24-character slug), suffixes at
+    // most 8. A neutral formation (rectangle, symmetrical triangle, broadening) has no direction until it breaks, so the
+    // engine gives both boundaries as { bullish, bearish }; both are drawn.
     const line = (role: "confirmation" | "invalidation" | "target", v: unknown, what: string) => {
-      if (finite(v)) out.push({ id: `${base}-${role}`, kind: "level", source: "engine", role, price: v, label: `${name}: ${what}`, evidence, provenance: PY() });
+      const id = `${base}-${ROLE_ID[role]}`;
+      const level = (suffix: string, price: number, label: string) => out.push({ id: id + suffix, kind: "level", source: "engine", role, price, label, evidence, provenance: PY() });
+      if (finite(v)) level("", v, `${name}: ${what}`);
+      else if (v && typeof v === "object") {
+        const b = v as { bullish?: unknown; bearish?: unknown };
+        if (finite(b.bullish)) level("-up", b.bullish, `${name}: upper ${what}`);
+        if (finite(b.bearish)) level("-dn", b.bearish, `${name}: lower ${what}`);
+      }
     };
     line("confirmation", p.confirmationLevel, "confirmation");
     line("invalidation", p.invalidationLevel, "invalidation");
