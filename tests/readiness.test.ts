@@ -60,6 +60,9 @@ test("readiness: live checks against a database", { skip: noDbReason }, async ()
     assert.equal(byId(cs, "ai-anthropic").status, "operational", "an accepted answer in 7 days");
     assert.equal(byId(cs, "ai-acceptance").status, "blocked", "4 attempts are too few to accept");
     assert.match(byId(cs, "ai-acceptance").detail, /4 paid attempts: 1 accepted, 3 rejected/);
+    cs = await runReadiness(sql, { env: { ...env, CRON_SECRET: "s" }, now, aiAcceptanceMaxRecords: 3 });
+    assert.equal(byId(cs, "ai-acceptance").status, "degraded", "a capped window is not judged");
+    assert.match(byId(cs, "ai-acceptance").detail, /More than 3 AI usage records.*not judged/);
 
     // An applied migration edited in code is flagged.
     await sql`UPDATE schema_migrations SET checksum = 'x' WHERE id = ${MIGRATIONS[0].id}`;

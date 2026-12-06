@@ -83,6 +83,8 @@ export type ReadinessOptions = {
   constituentIndexCount?: number;
   /** Injected fetch for the quant-engine probe (tests). */
   fetch?: typeof fetch;
+  /** Most ai_usage records the acceptance row reads (tests lower it). Beyond it the verdict is withheld. */
+  aiAcceptanceMaxRecords?: number;
 };
 
 /** Runs every check. Individual failures become an "unavailable" check instead of failing the dashboard. */
@@ -219,10 +221,21 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
       action: !p.configured ? `Optional: ${p.reason}.` : last ? null : "Run an explanation, or the agreed AI acceptance sample (AI_PRODUCTION_ACCEPTANCE.md).",
     });
   }
+  const maxAi = o.aiAcceptanceMaxRecords ?? 50_000;
   await guard("ai-acceptance", "AI", "AI production acceptance (14 days)", async () => {
     if (!(await tableExists(sql, "ai_usage"))) return;
     const rows = await sql<{ at: Date; provider: string; model: string | null; prompt_id: string; prompt_version: string; input_tokens: number; output_tokens: number; cost_usd: number | null; latency_ms: number; outcome: string; error: string | null }[]>`
-      SELECT at, provider, model, prompt_id, prompt_version, input_tokens, output_tokens, cost_usd::float AS cost_usd, latency_ms, outcome, error FROM ai_usage WHERE at > ${new Date(now.getTime() - 14 * 86_400_000)} ORDER BY at LIMIT 50000`;
+      SELECT at, provider, model, prompt_id, prompt_version, input_tokens, output_tokens, cost_usd::float AS cost_usd, latency_ms, outcome, error FROM ai_usage WHERE at > ${new Date(now.getTime() - 14 * 86_400_000)} ORDER BY at DESC LIMIT ${maxAi + 1}`;
+    // Newest first, so a cap never drops the current prompt versions. Over the cap the totals would be partial, so the
+    // row reports the window as incomplete instead of judging it.
+    if (rows.length > maxAi) {
+      add({
+        id: "ai-acceptance", group: "AI", name: "AI production acceptance (14 days)", status: "degraded",
+        detail: `More than ${maxAi.toLocaleString("en-US")} AI usage records in 14 days; the dashboard does not read them all, so acceptance is not judged here. Use the full report: scripts/ai/acceptance.ts report --days 14.`,
+        lastVerified: iso(rows[0].at), action: "Run the acceptance report over the full window.",
+      });
+      return;
+    }
     const s = summarizeAi(rows.map((r): UsageRecord => ({ at: r.at.toISOString(), userId: null, provider: r.provider as UsageRecord["provider"], model: r.model, promptId: r.prompt_id, promptVersion: r.prompt_version, inputTokens: r.input_tokens, outputTokens: r.output_tokens, costUsd: r.cost_usd, latencyMs: r.latency_ms, outcome: r.outcome as UsageRecord["outcome"], ...(r.error ? { error: r.error } : {}) })));
     const v = aiVerdict(s), t = s.totals;
     const reasons: Record<string, number> = {};
