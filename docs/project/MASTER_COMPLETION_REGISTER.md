@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 73 |
-| IMPLEMENTED | 12 |
+| NOT STARTED | 72 |
+| IMPLEMENTED | 13 |
 | INTEGRATED | 12 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -72,7 +72,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
-| NOT_STARTED → NOT STARTED | 71 |
+| NOT_STARTED → NOT STARTED | 70 |
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
@@ -80,13 +80,13 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
+| NOT_STARTED → IMPLEMENTED | 2 |
 | COMPLETED → COMPLETED | 1 |
-| NOT_STARTED → IMPLEMENTED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 154 |
-| NOT STARTED | 80 |
+| DONE | 155 |
+| NOT STARTED | 79 |
 
 | Integration | Requirements |
 |---|---|
@@ -283,7 +283,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | APP-001 | Signed-in browser tests in Chromium, Firefox and WebKit: login, admin authorisation, readiness, analytics pages, unavailable states, user isolation, session expiry; no real credentials | Phase 4.1A.5 / 4.1A.5 | DONE | DONE | NOT_APPLICABLE | 2 test files; missing: Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7) | NOT DEPLOYED | NOT VERIFIED: Not run against production (no production access, and production must not receive synthetic users) | tests/app-browser-signed-in.test.ts<br>.github/workflows/xchart-ci.yml<br>app/(terminal)/agent/page.tsx<br>app/(terminal)/agent/contract/page.tsx<br>app/(terminal)/admin/waitlist/page.tsx | tests/app-browser-signed-in.test.ts<br>tests/app-browser.test.ts | this PR (not merged) | see PR | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **VALIDATED** |
 | CLOSE-001 | Phase 4.1A final acceptance: 30 acceptance criteria, final documents, shadow period of at least 14 days and 10 NSE sessions, owner decisions | Phase 4.1A.5 / 4.1A.5 | DONE | BLOCKED | NOT_APPLICABLE | NONE | NOT DEPLOYED | NOT VERIFIED: Engine not deployed; shadow period not started | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | this PR (not merged) | see PR | PY-003, AI-002, SEC-004, FV-002; Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3 | Unblock: PY-003, AI-002, SEC-004, FV-002 | **BLOCKED** |
 | XP-B01 | B.01 — Audit and feasibility | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
-| XP-B02 | B.02 — Premium workspace and navigation | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B02 | B.02 — Premium workspace and navigation | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B03 | B.03 — Universal drawing and analytical architecture | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B04 | B.04 — Trendline tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B05 | B.05 — Channel tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
@@ -892,7 +892,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
 |---|---|---|---|---|---|---|---|---|---|
 | XP-B01 | B.01 — Audit and feasibility | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.01; Section 6 tests; Section 9 report |
-| XP-B02 | B.02 — Premium workspace and navigation | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.02; Section 6 tests; Section 9 report |
+| XP-B02 | B.02 — Premium workspace and navigation | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.02; Section 6 tests; Section 9 report |
 | XP-B03 | B.03 — Universal drawing and analytical architecture | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.03; Section 6 tests; Section 9 report |
 | XP-B04 | B.04 — Trendline tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.04; Section 6 tests; Section 9 report |
 | XP-B05 | B.05 — Channel tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.05; Section 6 tests; Section 9 report |
@@ -1131,7 +1131,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | APP-001 | tests/app-browser-signed-in.test.ts<br>.github/workflows/xchart-ci.yml<br>app/(terminal)/agent/page.tsx<br>app/(terminal)/agent/contract/page.tsx<br>app/(terminal)/admin/waitlist/page.tsx | — | — | — | tests/app-browser-signed-in.test.ts<br>tests/app-browser.test.ts | Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7) | 4.1A.5 (Package 7, this PR): 6 tests against `next start` on a scratch database seeded with synthetic users (SHA-256 session tokens, no passwords): admin readiness with measured rows; admin-only pages invisible to non-admins (404 page, no title, noindex) and agent API 404; dashboard, charts, MarketScan, Equity AI, F&O and watchlists render without script errors; gated APIs refuse; watchlists isolated between users (read and delete); expired, unknown and tampered sessions sent to /login. Found and fixed: admin page titles were visible to non-admins. Local run: Chromium 6/6. New CI job runs Chromium, Firefox and WebKit. | — |
 | CLOSE-001 | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | — | — | — | — | 4.1A.5 (Package 7, this PR): Final documents written; acceptance assessed criterion by criterion (PHASE_4_1A_FINAL_ACCEPTANCE.md). Phase 4.1A is NOT complete. | PY-003<br>AI-002<br>SEC-004<br>FV-002 |
 | XP-B01 | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | — | — | — | Per package (Section 6 acceptance tests) | B.01: 12 documents written (audit, TradingView/DeepCharts assessments from search-summary evidence, Dhan feasibility — all fields NOT TESTED pending owner session, capability matrix, library assessment, architecture, register). | — |
-| XP-B02 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B02 | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.02: workspace definition (22 menus, 24 drawing groups + 13 controls, 22-item quick toolbar, 22 right-panel sections, 15 bottom tabs, 15 layout presets) with active-only-when-implemented rule; colour tokens; indicator menu (14 categories, favourites, recents, descriptions, data requirements, remove, templates); tests/xchart-pro-workspace.test.ts (9 tests); npm test 547/536 pass/0 fail/11 skipped (browser tests need next start). | — |
 | XP-B03 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B04 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B05 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

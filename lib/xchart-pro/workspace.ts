@@ -1,0 +1,368 @@
+/**
+ * XChart PRO workspace definition (Phase 4.1B.02): top menus, drawing toolbar groups, quick analytical
+ * toolbar, right panel, bottom panel and layout presets, as data.
+ *
+ * Honesty rule: an entry is ACTIVE only when it has a working implementation — a handled `action`, a link
+ * to an existing route, or (drawing tools / quick toolbar) a tool the drawing engine has registered. Every
+ * other entry is PLANNED with the package that will deliver it and why it is not available, and the UI
+ * renders it without an actionable control. Planned entries never show market data.
+ */
+import type { ModuleName } from "./tokens.ts";
+
+/** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
+export const WORKSPACE_ACTIONS = [
+  "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab",
+] as const;
+export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
+
+type Planned = { status: "planned"; package: string; reason: string };
+type Active = { status: "active"; action?: WorkspaceAction; href?: string };
+export type Availability = Active | Planned;
+
+export type MenuItem = { id: string; label: string; description?: string } & Availability;
+export type TopMenu = { id: string; label: string; module: ModuleName; items: MenuItem[] } & Availability;
+
+const planned = (pkg: string, reason: string): Planned => ({ status: "planned", package: pkg, reason });
+const act = (action: WorkspaceAction): Active => ({ status: "active", action });
+const link = (href: string): Active => ({ status: "active", href });
+
+const DATA_N = "Requires individual executed trades with aggressor side — not found in the Dhan public documentation (see XCHART_DHAN_FEASIBILITY_REPORT.md)";
+const DATA_DEPTH = "Requires a market-depth feed integration (Dhan depth WebSocket, owner-tested) and recording";
+const DATA_GEX = "Requires the XGamma exposure engine (modelled from option-chain OI and Greeks)";
+
+/** The 22 top-toolbar menus (B.02.2), in order. */
+export const TOP_MENUS: TopMenu[] = [
+  { id: "symbol", label: "Symbol", module: "XChart PRO", ...act("symbol-search"), items: [] },
+  { id: "exchange", label: "Exchange", module: "XChart PRO", ...act("instrument-info"), items: [] },
+  { id: "instrument", label: "Instrument", module: "XChart PRO", ...act("instrument-info"), items: [] },
+  { id: "timeframe", label: "Timeframe", module: "XChart PRO", ...act("timeframe"), items: [] },
+  { id: "chart-type", label: "Chart type", module: "XChart PRO", ...act("chart-type"), items: [] },
+  { id: "compare", label: "Compare", module: "XChart PRO", ...planned("B.26", "Comparison series on /charts (the SDK supports compare series; terminal integration pending)"), items: [] },
+  { id: "indicators", label: "Indicators", module: "XIndicators", ...act("indicators"), items: [] },
+  {
+    id: "strategies", label: "Strategies", module: "XStrategy", status: "active",
+    items: [
+      { id: "algo-examples", label: "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)", ...link("/algo-trading") },
+      { id: "options-strategies", label: "Options strategy builder (260 structures)", ...link("/ai-intelligence/strategy") },
+      { id: "technical-library", label: "Technical strategy library on the chart", ...planned("B.19–B.20", "Strategy registry and execution engine") },
+    ],
+  },
+  {
+    id: "patterns", label: "Patterns", module: "XPattern", status: "active",
+    items: [
+      { id: "pattern-scan", label: "Candlestick (61) and chart (24) pattern scans", ...link("/ai-intelligence/market-scan") },
+      { id: "chart-markers", label: "Pattern markers on this chart", ...planned("B.17–B.18", "Detector results as chart overlays") },
+      { id: "harmonic", label: "Harmonic patterns", ...planned("B.18", "No harmonic detectors exist yet") },
+      { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative custom pattern rules") },
+    ],
+  },
+  { id: "advanced-studies", label: "Advanced Studies", module: "XFrame", ...planned("B.52–B.64", "Original studies use the shared overlay architecture (B.03); engines are later packages"), items: [] },
+  {
+    id: "volume-oi", label: "Volume & OI", module: "XVolume", status: "active",
+    items: [
+      { id: "volume-indicators", label: "Volume indicators", ...act("indicators") },
+      { id: "volume-profile", label: "Volume profiles", ...planned("B.11, B.23", "Volume-at-price (true or labelled approximation)") },
+      { id: "oi", label: "Open Interest analytics", ...planned("B.24", "Per-contract OI history not stored yet") },
+    ],
+  },
+  { id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.34–B.36", DATA_N), items: [] },
+  { id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH), items: [] },
+  {
+    id: "gamma", label: "Gamma Exposure", module: "XGamma", status: "active",
+    items: [
+      { id: "option-chain", label: "OptionVision option chain (observed OI, computed Greeks)", ...link("/ai-intelligence/option-chain") },
+      { id: "gex", label: "Modelled gamma exposure on the chart", ...planned("B.42–B.44", DATA_GEX) },
+    ],
+  },
+  { id: "ai", label: "AI Analysis", module: "XChart AI", ...link("/ai-intelligence/tradevision"), items: [] },
+  {
+    id: "alerts", label: "Alerts", module: "XChart PRO", status: "active",
+    items: [
+      { id: "monitor", label: "Trade monitoring alerts", ...link("/ai-intelligence/monitor") },
+      { id: "drawing-alerts", label: "Drawing and price alerts", ...planned("B.15", "Alert capability is declared per tool in the registry (B.03)") },
+    ],
+  },
+  { id: "replay", label: "Replay", module: "XReplay", ...planned("B.27, B.68", "Bar replay without future-bar visibility"), items: [] },
+  { id: "layouts", label: "Layouts", module: "XTemplates", ...act("layout-presets"), items: [] },
+  { id: "templates", label: "Templates", module: "XTemplates", ...act("indicator-templates"), items: [] },
+  { id: "settings", label: "Settings", module: "XChart PRO", ...act("settings"), items: [] },
+  { id: "fullscreen", label: "Fullscreen", module: "XChart PRO", ...act("fullscreen"), items: [] },
+  {
+    id: "export", label: "Screenshot & export", module: "XChart PRO", status: "active",
+    items: [
+      { id: "png", label: "Save chart as PNG", ...act("screenshot") },
+      { id: "drawings-json", label: "Export drawings (JSON)", ...act("export-drawings") },
+      { id: "drawings-import", label: "Import drawings (validated JSON)", ...act("import-drawings") },
+    ],
+  },
+];
+
+/** Indicator taxonomy (B.02.3). Membership is computed from the catalogue; empty categories stay visible as planned. */
+export const INDICATOR_CATEGORIES = [
+  "Trend", "Moving averages", "Momentum", "Oscillators", "Volatility", "Volume", "Market breadth", "Statistical", "Cycles",
+  "Open Interest", "Futures", "Options and Greeks", "Order flow", "Custom indicators",
+] as const;
+export type IndicatorCategory = (typeof INDICATOR_CATEGORIES)[number];
+export const INDICATOR_CATEGORY_PLANNED: Partial<Record<IndicatorCategory, Planned>> = {
+  "Market breadth": planned("B.23", "Breadth needs constituent-level series on the chart"),
+  "Open Interest": planned("B.24", "Per-contract OI series not stored yet"),
+  Futures: planned("B.24", "Basis and rollover series"),
+  "Options and Greeks": planned("B.28", "OptionVision integration on the chart"),
+  "Order flow": planned("B.34–B.36", DATA_N),
+};
+
+const MA = /(^|[^a-z])(sma|ema|wma|dema|tema|hma|vwma|kama|alma|t3|trima|zlema|smma|rma|lsma|mcginley|frama|vidya|jma|ma)([^a-z]|$)|moving average/i;
+const OSC = /oscillator|stoch|williams|cci|%r|ultimate|awesome|detrend|dpo|trix|fisher|rvi|smi|kst|coppock|ppo|apo|cmo/i;
+const CYCLE = /cycle|hilbert|sine|hurst|schaff|fourier|wave|dpo/i;
+
+/** Categories an indicator belongs to (at least one). `custom` marks XScript user scripts. */
+export function indicatorCategories(d: { id: string; name: string; category: string }, custom = false): IndicatorCategory[] {
+  if (custom) return ["Custom indicators"];
+  const out = new Set<IndicatorCategory>();
+  const text = `${d.id} ${d.name}`;
+  if (d.category === "Trend" || d.category === "Structure") out.add("Trend");
+  if (d.category === "Momentum") out.add("Momentum");
+  if (d.category === "Volatility") out.add("Volatility");
+  if (d.category === "Volume") out.add("Volume");
+  if (d.category === "Statistics") out.add("Statistical");
+  if (MA.test(text)) out.add("Moving averages");
+  if (OSC.test(text)) out.add("Oscillators");
+  if (CYCLE.test(text)) out.add("Cycles");
+  if (!out.size) out.add("Trend");
+  return [...out];
+}
+
+/** Strategy categories (B.02.4); the library itself is B.19–B.20. */
+export const STRATEGY_CATEGORIES = [
+  "Moving Average", "Trend Following", "Bollinger Bands", "MACD", "RSI and Momentum", "Supertrend", "Channels", "Keltner Channels",
+  "Donchian Channels", "Breakout", "Mean Reversion", "Volatility", "Volume", "Open Interest", "Candlestick", "Chart Pattern", "Intraday",
+  "Multi-timeframe", "Statistical", "Futures and Basis", "Options Technical", "Order Flow", "Liquidity", "Gamma Exposure", "Advanced Studies",
+  "User-defined strategies",
+] as const;
+
+/** Pattern categories (B.02.5). */
+export const PATTERN_CATEGORIES: MenuItem[] = [
+  { id: "candle-all", label: "All Candlestick Patterns", ...link("/ai-intelligence/market-scan") },
+  { id: "candle-bull", label: "Bullish Candlestick Patterns", ...link("/ai-intelligence/market-scan") },
+  { id: "candle-bear", label: "Bearish Candlestick Patterns", ...link("/ai-intelligence/market-scan") },
+  { id: "continuation", label: "Continuation Patterns", ...planned("B.17", "Category view of detector results") },
+  { id: "indecision", label: "Indecision Patterns", ...planned("B.17", "Category view of detector results") },
+  { id: "chart", label: "Chart Patterns", ...link("/ai-intelligence/market-scan") },
+  { id: "harmonic", label: "Harmonic Patterns", ...planned("B.18", "No harmonic detectors yet") },
+  { id: "elliott", label: "Elliott Wave Patterns", ...planned("B.09", "Elliott Wave tools") },
+  { id: "structure", label: "Market Structure Patterns", ...planned("B.18", "Swing structure detectors") },
+  { id: "volume", label: "Volume Patterns", ...planned("B.23", "XVolume Intelligence") },
+  { id: "oi", label: "OI Patterns", ...planned("B.24", "XInterest Intelligence") },
+  { id: "order-flow", label: "Order Flow Patterns", ...planned("B.36", DATA_N) },
+  { id: "liquidity", label: "Liquidity Patterns", ...planned("B.41", DATA_DEPTH) },
+  { id: "custom", label: "Custom Patterns", ...planned("B.60", "XPattern Builder") },
+  { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative rule builder") },
+];
+
+/** Advanced Studies navigation (B.02.6): all planned; they will publish overlays through the B.03 contract. */
+export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
+  { id: "xframe", label: "XFrame Intelligence", module: "XFrame", ...planned("B.52", "Statistical market framing") },
+  { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", ...planned("B.53", "Potential reversal detection") },
+  { id: "xradar", label: "XMarket Radar", module: "XMarket Radar", ...planned("B.54", "Multi-dimensional scanning") },
+  { id: "xvtracker", label: "XVolume Tracker", module: "XVolume Tracker", ...planned("B.55", "Volume-zone tracking") },
+  { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", ...planned("B.56", DATA_N) },
+  { id: "xsmartzones", label: "XSmart Zones", module: "XSmart Zones", ...planned("B.57", "Multi-factor zones") },
+  { id: "xeffort", label: "XEffort Intelligence", module: "XEffort", ...planned("B.58", "Effort-versus-result analysis") },
+  { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", ...planned("B.38, B.59", DATA_N) },
+  { id: "xgamma-chain", label: "XGamma Chain", module: "XGamma", ...planned("B.62", DATA_GEX) },
+  { id: "xgamma-prime", label: "XGamma Prime", module: "XGamma", ...planned("B.63", DATA_GEX) },
+  { id: "xgamma-inst", label: "XGamma Institutional", module: "XGamma", ...planned("B.64", DATA_GEX) },
+];
+
+/** A drawing tool slot: active when the drawing engine has registered `tool`. */
+export type ToolSlot = { tool: string; label: string; package: string };
+export type DrawingGroup = { id: string; label: string; module: ModuleName; tools: ToolSlot[]; reason?: string };
+
+const t = (tool: string, label: string, pkg: string): ToolSlot => ({ tool, label, package: pkg });
+
+/** The 24 drawing toolbar groups (B.02.7). Tools not yet registered render as planned. */
+export const DRAWING_GROUPS: DrawingGroup[] = [
+  { id: "cursor", label: "Cursor tools", module: "XDraw", tools: [t("cursor", "Cursor (select and move)", "existing")] },
+  {
+    id: "trendlines", label: "Trendlines", module: "XDraw",
+    tools: [
+      t("trendline", "Trend line", "existing"), t("ray", "Ray", "existing"), t("info-line", "Information line", "B.04"), t("extended-line", "Extended line", "B.04"),
+      t("trend-angle", "Trend angle", "B.04"), t("horizontal-line", "Horizontal line", "existing"), t("horizontal-ray", "Horizontal ray", "B.04"),
+      t("vertical-line", "Vertical line", "B.04"), t("cross-line", "Cross line", "B.04"), t("arrow", "Directional arrow line", "B.04"),
+      t("price-zone", "Support / resistance / supply / demand zone", "B.04"),
+    ],
+  },
+  {
+    id: "channels", label: "Channels", module: "XDraw",
+    tools: [t("parallel-channel", "Parallel channel", "B.05"), t("regression-channel", "Regression trend channel", "B.05"), t("flat-channel", "Flat top/bottom channel", "B.05"), t("disjoint-channel", "Disjoint channel", "B.05"), t("quantile-channel", "Quantile regression channel", "B.05"), t("donchian-range", "Donchian range", "B.05")],
+  },
+  {
+    id: "fibonacci", label: "Fibonacci", module: "XDraw",
+    tools: [
+      t("fib-retracement", "Fibonacci retracement", "existing"), t("fib-extension", "Trend-based Fibonacci extension", "B.06"), t("fib-channel", "Fibonacci channel", "B.06"),
+      t("fib-timezones", "Fibonacci time zone", "B.06"), t("fib-fan", "Fibonacci speed resistance fan", "B.06"), t("fib-trend-time", "Trend-based Fibonacci time", "B.06"),
+      t("fib-circles", "Fibonacci circles", "B.06"), t("fib-spiral", "Fibonacci spiral", "B.06"), t("fib-arcs", "Fibonacci speed resistance arcs", "B.06"), t("fib-wedge", "Fibonacci wedge", "B.06"),
+    ],
+  },
+  { id: "pitchfork", label: "Pitchfork", module: "XDraw", tools: [t("pitchfork", "Andrews pitchfork", "B.07"), t("schiff-pitchfork", "Schiff pitchfork", "B.07"), t("modified-schiff-pitchfork", "Modified Schiff pitchfork", "B.07"), t("inside-pitchfork", "Inside pitchfork", "B.07"), t("pitchfan", "Pitchfan", "B.07")] },
+  { id: "gann", label: "Gann", module: "XDraw", tools: [t("gann-box", "Gann box", "B.07"), t("gann-square-fixed", "Gann square fixed", "B.07"), t("gann-square", "Gann square", "B.07"), t("gann-fan", "Gann fan", "B.07"), t("gann-grid", "Gann grid", "B.07")] },
+  { id: "patterns", label: "Patterns", module: "XPattern", tools: [t("xabcd", "XABCD pattern", "B.08"), t("head-shoulders", "Head and shoulders", "B.08")] },
+  { id: "elliott", label: "Elliott Waves", module: "XDraw", tools: [t("elliott-impulse", "Elliott impulse wave", "B.09")] },
+  { id: "cycles", label: "Cycles", module: "XDraw", tools: [t("cyclic-lines", "Cyclic lines", "B.09")] },
+  { id: "forecasting", label: "Forecasting", module: "XForecast", tools: [t("forecast", "Forecast", "B.10")] },
+  { id: "projections", label: "Projections", module: "XForecast", tools: [t("projection", "Projection", "B.10")] },
+  { id: "volume-tools", label: "Volume-based tools", module: "XVolume", tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11")] },
+  { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "OI profile", "B.24")], reason: "Per-contract OI series not stored yet" },
+  { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.34")], reason: DATA_N },
+  { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },
+  { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level", "B.44")], reason: DATA_GEX },
+  { id: "position", label: "Position and risk tools", module: "XRisk", tools: [t("long-position", "Long position", "B.03"), t("short-position", "Short position", "B.03")] },
+  { id: "measurement", label: "Measurement tools", module: "XDraw", tools: [t("price-range", "Price range", "B.03"), t("date-range", "Date range", "B.03"), t("date-price-range", "Date and price range", "B.03")] },
+  { id: "shapes", label: "Geometric shapes", module: "XDraw", tools: [t("rectangle", "Rectangle", "existing"), t("ellipse", "Ellipse", "B.03"), t("triangle", "Triangle", "B.03"), t("polygon", "Polygon", "B.03")] },
+  { id: "brushes", label: "Brushes", module: "XDraw", tools: [t("brush", "Brush", "B.13"), t("highlighter", "Highlighter", "B.13")] },
+  { id: "arrows", label: "Arrows", module: "XDraw", tools: [t("arrow-marker", "Arrow marker", "B.13")] },
+  { id: "annotations", label: "Annotations", module: "XDraw", tools: [t("text", "Text", "B.03"), t("price-label", "Price label", "B.03"), t("callout", "Callout", "B.03")] },
+  { id: "icons", label: "Icons and emojis", module: "XDraw", tools: [t("icon", "Icon", "B.14")] },
+  { id: "ai", label: "AI Smart Drawings", module: "XChart AI", tools: [t("ai-drawing", "AI smart drawing (validated declarative objects)", "B.29")] },
+];
+
+/** Controls below the drawing groups (B.02.7). */
+export const DRAWING_CONTROLS = [
+  { id: "magnet", label: "Magnet mode", shortcut: "M" },
+  { id: "stay", label: "Stay in drawing mode", shortcut: "S" },
+  { id: "zoom-in", label: "Zoom in", shortcut: "+" },
+  { id: "zoom-out", label: "Zoom out", shortcut: "-" },
+  { id: "box-zoom", label: "Box zoom", shortcut: "", planned: planned("B.15", "Drag-rectangle zoom on the engine") },
+  { id: "reset-zoom", label: "Reset zoom", shortcut: "R" },
+  { id: "lock-all", label: "Lock all drawings", shortcut: "" },
+  { id: "hide-all", label: "Hide all drawings", shortcut: "" },
+  { id: "undo", label: "Undo", shortcut: "Ctrl+Z" },
+  { id: "redo", label: "Redo", shortcut: "Ctrl+Y" },
+  { id: "delete", label: "Delete selected drawing", shortcut: "Del" },
+  { id: "delete-all", label: "Delete all drawings", shortcut: "" },
+  { id: "object-tree", label: "Object tree", shortcut: "" },
+] as const;
+
+/** Keyboard shortcuts for frequently used tools (Alt+key avoids clashing with typing and browser shortcuts). */
+export const TOOL_SHORTCUTS: Record<string, string> = {
+  cursor: "Escape", trendline: "Alt+T", "horizontal-line": "Alt+H", "vertical-line": "Alt+V", ray: "Alt+R", "fib-retracement": "Alt+F",
+  rectangle: "Alt+B", "parallel-channel": "Alt+C", pitchfork: "Alt+P", text: "Alt+X", "price-range": "Alt+M", "cross-line": "Alt+L",
+};
+
+/** Quick analytical toolbar (B.02.8): an entry is active only when its backing tool/overlay is registered. */
+export type QuickItem = { id: string; label: string; module: ModuleName; backing: string; package: string; reason: string };
+const q = (id: string, label: string, module: ModuleName, backing: string, pkg: string, reason: string): QuickItem => ({ id, label, module, backing, package: pkg, reason });
+export const QUICK_TOOLBAR: QuickItem[] = [
+  q("footprint", "Footprint", "XFlow", "overlay:footprint", "B.34", DATA_N),
+  q("bid-ask", "Bid/Ask", "XFlow", "overlay:bid-ask", "B.34", DATA_N),
+  q("delta", "Delta", "XFlow", "overlay:delta", "B.35", DATA_N),
+  q("cvd", "Cumulative Delta", "XFlow", "overlay:cvd", "B.35", DATA_N),
+  q("vp-daily", "Daily Volume Profile", "XVolume", "overlay:vp-daily", "B.23", "Volume-at-price overlay engine"),
+  q("vp-weekly", "Weekly Volume Profile", "XVolume", "overlay:vp-weekly", "B.23", "Volume-at-price overlay engine"),
+  q("vp-monthly", "Monthly Volume Profile", "XVolume", "overlay:vp-monthly", "B.23", "Volume-at-price overlay engine"),
+  q("vp-session", "Session Profile", "XVolume", "overlay:vp-session", "B.23", "Needs intraday NSE bars"),
+  q("vp-composite", "Composite Profile", "XVolume", "overlay:vp-composite", "B.46", "Volume-at-price overlay engine"),
+  q("avwap", "Anchored VWAP", "XVolume", "tool:anchored-vwap", "B.11", "Anchored VWAP drawing tool"),
+  q("oi", "OI", "XInterest", "overlay:oi", "B.24", "Per-contract OI series"),
+  q("oi-change", "OI Change", "XInterest", "overlay:oi-change", "B.24", "Per-contract OI series"),
+  q("gex", "GEX", "XGamma", "overlay:gex", "B.42", DATA_GEX),
+  q("dex", "DEX", "XGamma", "overlay:dex", "B.43", DATA_GEX),
+  q("big-trades", "Big Trades", "XTrade Intelligence", "overlay:big-trades", "B.38", DATA_N),
+  q("absorption", "Absorption", "XFlow", "overlay:absorption", "B.36", DATA_N),
+  q("imbalance", "Imbalance", "XFlow", "overlay:imbalance", "B.36", DATA_N),
+  q("liquidity", "Liquidity", "XLiquidity", "overlay:liquidity", "B.40", DATA_DEPTH),
+  q("dom", "DOM", "XLiquidity", "overlay:dom", "B.39", DATA_DEPTH),
+  q("xframe", "XFrame", "XFrame", "overlay:xframe", "B.52", "XFrame engine"),
+  q("xsmartzones", "XSmart Zones", "XSmart Zones", "overlay:xsmartzones", "B.57", "XSmart Zones engine"),
+  q("xfreeze", "XFreeze", "XFreeze", "overlay:xfreeze", "B.66", "Snapshot contract exists (B.03); freeze workflow pending"),
+];
+
+/** Right-side panel sections (B.02.9). */
+export const RIGHT_PANEL: MenuItem[] = [
+  { id: "watchlist", label: "Watchlist", ...link("/watchlists") },
+  { id: "instrument", label: "Instrument details", ...act("instrument-info") },
+  { id: "technical-summary", label: "Technical summary", ...planned("B.19", "Strategy/indicator summary from the strategy engine") },
+  { id: "strategy-signals", label: "Strategy signals", ...planned("B.19", "Strategy engine") },
+  { id: "pattern-detection", label: "Pattern detection", ...planned("B.17–B.18", "Detector results on the chart") },
+  { id: "advanced-studies", label: "Advanced Studies", ...planned("B.52–B.58", "Study engines") },
+  { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
+  { id: "volume", label: "Volume Intelligence", ...planned("B.23", "XVolume") },
+  { id: "oi", label: "Open Interest Intelligence", ...planned("B.24", "XInterest") },
+  { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.34–B.36", DATA_N) },
+  { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
+  { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
+  { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
+  { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
+  { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
+  { id: "optionvision", label: "OptionVision AI", ...link("/ai-intelligence/option-chain") },
+  { id: "consensus", label: "Multi-AI Consensus", ...planned("B.29 / 4.1G-O", "Shared consensus engine; paid providers need authorisation") },
+  { id: "alerts", label: "Alerts", ...link("/ai-intelligence/monitor") },
+  { id: "object-tree", label: "Object tree", status: "active" },
+  { id: "properties", label: "Drawing properties", status: "active" },
+  { id: "data-window", label: "Data window", status: "active" },
+  { id: "research-history", label: "Research history", ...planned("B.29", "Saved AI research context") },
+];
+
+/** Bottom workspace tabs (B.02.10). Existing features link to their routes (no duplicate routes). */
+export const BOTTOM_PANEL: MenuItem[] = [
+  { id: "tester", label: "Strategy Tester", ...planned("B.22", "Generalised tester on the strategy engine") },
+  { id: "builder", label: "Strategy Builder", ...planned("B.21", "No-code builder") },
+  { id: "pattern-builder", label: "Pattern Builder", ...planned("B.60", "XPattern Builder") },
+  { id: "pattern-backtester", label: "Pattern Backtester", ...planned("B.61", "Automatic pattern backtesting") },
+  { id: "optimizer", label: "Strategy Optimizer", ...planned("B.22", "XOptimizer") },
+  { id: "journal", label: "Trade Journal", ...planned("B.65", "Journal on paper/broker trades") },
+  { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
+  { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
+  { id: "volume-oi", label: "Volume and OI Analytics", ...planned("B.23–B.24", "XVolume and XInterest") },
+  { id: "order-flow", label: "Order Flow Analytics", ...planned("B.34–B.36", DATA_N) },
+  { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
+  { id: "risk-sim", label: "Risk Simulator", ...planned("B.25", "XRisk entry, exit and stop-loss engine") },
+  { id: "replay", label: "Bar Replay", ...planned("B.27", "XReplay") },
+  { id: "ai", label: "AI Analysis", ...link("/ai-intelligence/tradevision") },
+  { id: "reports", label: "Research Reports", ...planned("B.29", "AI research reports") },
+];
+
+/** Layout presets (B.02.11): operational presets carry a configuration; the rest are planned. */
+export type PresetConfig = { indicators: { id: string; params: Record<string, number> }[]; style: "candles" | "heikin" | "bars" | "line" | "area" };
+export type LayoutPreset = { id: string; label: string; config?: PresetConfig } & Availability;
+export const LAYOUT_PRESETS: LayoutPreset[] = [
+  { id: "standard", label: "Standard Technical Analysis", status: "active", config: { style: "candles", indicators: [{ id: "ema", params: { length: 20 } }, { id: "ema", params: { length: 50 } }, { id: "volume", params: { length: 20 } }, { id: "rsi", params: { length: 14 } }] } },
+  { id: "intraday", label: "Intraday Trading", ...planned("B.32", "NSE intraday bars are not stored (Dhan intraday integration pending)") },
+  { id: "swing", label: "Swing Trading", status: "active", config: { style: "candles", indicators: [{ id: "ema", params: { length: 20 } }, { id: "ema", params: { length: 50 } }, { id: "macd", params: { fast: 12, slow: 26, signal: 9 } }, { id: "rsi", params: { length: 14 } }] } },
+  { id: "positional", label: "Positional Research", status: "active", config: { style: "candles", indicators: [{ id: "sma", params: { length: 50 } }, { id: "sma", params: { length: 200 } }, { id: "volume", params: { length: 20 } }] } },
+  { id: "options", label: "Options Research", ...planned("B.28", "OptionVision panel on the chart") },
+  { id: "futures", label: "Futures Research", ...planned("B.24", "Basis and OI series") },
+  { id: "volume-profile", label: "Volume Profile", ...planned("B.23", "Volume profile overlays") },
+  { id: "order-flow", label: "Order Flow", ...planned("B.34", DATA_N) },
+  { id: "footprint", label: "Footprint", ...planned("B.34", DATA_N) },
+  { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
+  { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
+  { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Multi-chart layouts on /charts") },
+  { id: "strategy-dev", label: "Strategy Development", ...planned("B.21–B.22", "Builder and tester") },
+  { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
+  { id: "custom", label: "Custom Workspace", status: "active" },
+];
+
+/** Status of a drawing slot given the tools the engine has registered. */
+export function slotStatus(slot: ToolSlot, registered: ReadonlySet<string>): Availability {
+  if (slot.tool === "cursor" || registered.has(slot.tool)) return { status: "active" };
+  return planned(slot.package, "Not implemented yet");
+}
+
+/** Status of a quick-toolbar item given registered tools and operational overlays. */
+export function quickStatus(item: QuickItem, registered: ReadonlySet<string>, overlays: ReadonlySet<string> = new Set()): Availability {
+  const [kind, id] = item.backing.split(":");
+  if ((kind === "tool" && registered.has(id)) || (kind === "overlay" && overlays.has(id))) return { status: "active" };
+  return planned(item.package, item.reason);
+}
+
+/** Persisted quick-toolbar customisation: order and hidden ids, sanitised against the known items. */
+export function sanitizeQuickPrefs(raw: unknown): { order: string[]; hidden: string[] } {
+  const ids = QUICK_TOOLBAR.map((i) => i.id);
+  const o = raw && typeof raw === "object" ? (raw as { order?: unknown; hidden?: unknown }) : {};
+  const order = Array.isArray(o.order) ? o.order.filter((x): x is string => typeof x === "string" && ids.includes(x)) : [];
+  for (const id of ids) if (!order.includes(id)) order.push(id);
+  const hidden = Array.isArray(o.hidden) ? o.hidden.filter((x): x is string => typeof x === "string" && ids.includes(x)) : [];
+  return { order: [...new Set(order)], hidden: [...new Set(hidden)] };
+}

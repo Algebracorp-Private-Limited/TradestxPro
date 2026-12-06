@@ -25,6 +25,8 @@ type Props = {
   onDrawingsChange?: (d: Drawing[]) => void;
   className?: string;
   engineRef?: React.MutableRefObject<ChartEngine | null>;
+  /** Crosshair position (data window). */
+  onCrosshair?: (c: CrosshairInfo) => void;
 };
 
 const fmt = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? fmtPrice(v) : "—");
@@ -32,22 +34,25 @@ const fmtLegend = (v: number | undefined, precision?: number) => (v !== undefine
 
 type Group = { uid: string; title: string; series: PlotSeries[]; pane: string; indicator?: ActiveIndicator };
 
-export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef }: Props) {
+export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const [cross, setCross] = useState<CrosshairInfo>(null);
   const [panes, setPanes] = useState<PaneBox[]>([]);
   const [scale, setScale] = useState<ScaleState>({ auto: true, log: false });
   const [editing, setEditing] = useState<string | null>(null);
-  const cb = useRef({ onToolDone, onDrawingsChange });
+  const cb = useRef({ onToolDone, onDrawingsChange, onCrosshair });
   useEffect(() => {
-    cb.current = { onToolDone, onDrawingsChange };
+    cb.current = { onToolDone, onDrawingsChange, onCrosshair };
   });
 
   useEffect(() => {
     if (!box.current) return;
     const e = new ChartEngine(box.current, {
-      onCrosshair: setCross,
+      onCrosshair: (c) => {
+        setCross(c);
+        cb.current.onCrosshair?.(c);
+      },
       onDrawingsChange: (d) => cb.current.onDrawingsChange?.(d),
       onToolDone: () => cb.current.onToolDone?.(),
       onLayout: setPanes,

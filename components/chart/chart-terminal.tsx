@@ -1,15 +1,21 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PriceChart, type ActiveIndicator, type ChartStyle } from "./price-chart";
 import { useBars } from "./use-bars";
 import { SymbolSearch } from "./symbol-search";
 import { IndicatorPicker } from "./indicator-picker";
 import { XScriptLab, type AppliedScript } from "./xscript-lab";
-import type { ChartEngine, Drawing, DrawingTool } from "./engine";
+import type { ChartEngine, CrosshairInfo, Drawing, DrawingTool } from "./engine";
+import { fmtPrice } from "./engine";
 import { newIndicator } from "@/lib/ta/indicator-settings";
+import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { runXScript, XScriptError, type XInput, type XResult } from "@/lib/xscript/xscript";
+import { LAYOUT_PRESETS, TOOL_SHORTCUTS, type WorkspaceAction } from "@/lib/xchart-pro/workspace";
+import { MODULE_COLORS, tint } from "@/lib/xchart-pro/tokens";
+import { BottomPanel, DrawingRail, QuickToolbar, SidePanel, TopMenuBar, type DrawingControlState } from "./pro/workspace-ui";
+import { ThemeToggle } from "../theme-toggle";
 
 const EOD_TFS = ["1D", "1W", "1M"];
 const LIVE_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"];
@@ -20,14 +26,10 @@ const STYLES: { id: ChartStyle; label: string }[] = [
   { id: "line", label: "Line" },
   { id: "area", label: "Area" },
 ];
-const TOOLS: { id: DrawingTool; label: string; icon: string }[] = [
-  { id: "none", label: "Cursor (select / move drawings)", icon: "✛" },
-  { id: "trend", label: "Trend line", icon: "╱" },
-  { id: "ray", label: "Ray", icon: "↗" },
-  { id: "hline", label: "Horizontal line", icon: "―" },
-  { id: "rect", label: "Rectangle", icon: "▭" },
-  { id: "fib", label: "Fibonacci retracement", icon: "≡" },
-];
+
+/** Drawing tools of the /charts engine, by registry id (legacy engine kinds until B.03). */
+const LEGACY_TOOL: Record<string, DrawingTool> = { cursor: "none", trendline: "trend", ray: "ray", "horizontal-line": "hline", rectangle: "rect", "fib-retracement": "fib" };
+const LEGACY_LABEL: Record<string, string> = { trend: "Trend line", ray: "Ray", hline: "Horizontal line", rect: "Rectangle", fib: "Fibonacci retracement" };
 
 type Layout = { indicators: ActiveIndicator[]; drawings: Drawing[]; style: ChartStyle };
 const DEFAULT_LAYOUT: Layout = {
@@ -52,6 +54,34 @@ function loadLayout(symbol: string): Layout {
   return DEFAULT_LAYOUT;
 }
 
+/** Validates a legacy drawing from an imported file (anchors are time/price; no pixels). */
+function isLegacyDrawing(d: unknown): d is Drawing {
+  if (!d || typeof d !== "object") return false;
+  const o = d as Record<string, unknown>;
+  const pt = (p: unknown) => !!p && typeof p === "object" && Number.isFinite((p as { t: unknown }).t) && Number.isFinite((p as { p: unknown }).p);
+  if (typeof o.color !== "string" || o.color.length > 64) return false;
+  if (o.kind === "hline") return Number.isFinite(o.p);
+  return ["trend", "fib", "rect", "ray"].includes(o.kind as string) && pt(o.a) && pt(o.b);
+}
+
+type Template = { name: string; indicators: { id: string; params: Record<string, number> }[] };
+const TEMPLATES_KEY = "txp.xpro.templates";
+function readTemplates(): Template[] {
+  try {
+    const t = JSON.parse(localStorage.getItem(TEMPLATES_KEY) ?? "[]");
+    return Array.isArray(t) ? t.filter((x) => x && typeof x.name === "string" && Array.isArray(x.indicators)).slice(0, 50) : [];
+  } catch {
+    return [];
+  }
+}
+
+function download(name: string, href: string) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.click();
+}
+
 export function ChartTerminal() {
   const router = useRouter();
   const params = useSearchParams();
@@ -63,24 +93,36 @@ export function ChartTerminal() {
 
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [tool, setTool] = useState<DrawingTool>("none");
+  const [tool, setToolRaw] = useState<string>("cursor");
   const [picker, setPicker] = useState(false);
   const [lab, setLab] = useState(false);
   const [applied, setApplied] = useState<AppliedScript[]>([]);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<null | "presets" | "templates" | "settings">(null);
+  const [panel, setPanel] = useState(false);
+  const [panelTab, setPanelTab] = useState("object-tree");
+  const [bottom, setBottom] = useState(false);
+  const [cross, setCross] = useState<CrosshairInfo>(null);
+  const [colorBlind, setColorBlind] = useState(false);
   const engineRef = useRef<ChartEngine | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const l = loadLayout(symbol);
-    let labOpen = false;
+    let labOpen = false, panelOpen = false, cb = false;
     try {
       localStorage.setItem("txp.chart.last", symbol);
       labOpen = localStorage.getItem("txp.lab.open") === "1";
+      panelOpen = localStorage.getItem("txp.xpro.panel") === "1";
+      cb = localStorage.getItem("txp.xpro.colorblind") === "1";
     } catch {}
     Promise.resolve().then(() => {
       setLayout(l);
       setLoadedFor(symbol);
       setLab(labOpen);
+      setPanel(panelOpen && window.innerWidth >= 768);
+      setColorBlind(cb);
     });
   }, [symbol]);
 
@@ -88,6 +130,11 @@ export function ChartTerminal() {
     if (loadedFor !== symbol) return;
     try { localStorage.setItem(`txp.layout.${symbol}`, JSON.stringify(layout)); } catch {}
   }, [layout, symbol, loadedFor]);
+
+  const note = (s: string) => {
+    setSavedNote(s);
+    setTimeout(() => setSavedNote(null), 2500);
+  };
 
   const nav = (next: { symbol?: string; tf?: string }) => {
     const q = new URLSearchParams({ symbol: next.symbol ?? symbol, tf: next.tf ?? tf });
@@ -112,14 +159,158 @@ export function ChartTerminal() {
   }, [applied, data.bars]);
 
   const setIndicators = (indicators: ActiveIndicator[]) => setLayout((l) => ({ ...l, indicators }));
+  const registered = useMemo(() => new Set(Object.keys(LEGACY_TOOL).filter((k) => k !== "cursor")), []);
+  const setTool = useCallback((id: string) => setToolRaw((cur) => (id !== "cursor" && cur === id ? "cursor" : id in LEGACY_TOOL ? id : "cursor")), []);
+
+  // Tool keyboard shortcuts (Alt+key); ignored while typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const hit = Object.entries(TOOL_SHORTCUTS).find(([, k]) => k.toLowerCase() === `alt+${e.key.toLowerCase()}`);
+      if (hit && registered.has(hit[0])) {
+        e.preventDefault();
+        setTool(hit[0]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [registered, setTool]);
+
+  const togglePanel = (open: boolean, tab?: string) => {
+    setPanel(open);
+    if (tab) setPanelTab(tab);
+    try { localStorage.setItem("txp.xpro.panel", open ? "1" : "0"); } catch {}
+  };
+
+  const handlers: Record<WorkspaceAction, () => void> = {
+    "symbol-search": () => document.getElementById("xpro-symbol-button")?.click(),
+    "instrument-info": () => togglePanel(true, "instrument"),
+    timeframe: () => (document.querySelector("[data-xpro=timeframe] button") as HTMLButtonElement | null)?.focus(),
+    "chart-type": () => document.getElementById("chart-style")?.focus(),
+    indicators: () => setPicker(true),
+    "layout-presets": () => setDialog("presets"),
+    "indicator-templates": () => setDialog("templates"),
+    settings: () => setDialog("settings"),
+    fullscreen: () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void rootRef.current?.requestFullscreen?.();
+    },
+    screenshot: () => {
+      const url = engineRef.current?.toDataURL();
+      if (url) download(`${symbol.replace(/[^A-Za-z0-9]+/g, "_")}_${tf}.png`, url);
+    },
+    "export-drawings": () => {
+      const blob = new Blob([JSON.stringify({ format: "xchart-drawings", version: 1, symbol, drawings: layout.drawings }, null, 1)], { type: "application/json" });
+      download(`${symbol.replace(/[^A-Za-z0-9]+/g, "_")}_drawings.json`, URL.createObjectURL(blob));
+    },
+    "import-drawings": () => fileRef.current?.click(),
+    "xscript-lab": () => setLab((v) => !v),
+  };
+
+  const importFile = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 1_000_000) return note("Import refused: file larger than 1 MB");
+    try {
+      const j = JSON.parse(await f.text()) as { format?: unknown; drawings?: unknown };
+      if (j.format !== "xchart-drawings" || !Array.isArray(j.drawings)) return note("Import refused: not an XChart drawings file");
+      const ok = j.drawings.filter(isLegacyDrawing).slice(0, 500);
+      setLayout((l) => ({ ...l, drawings: [...l.drawings, ...ok] }));
+      note(`Imported ${ok.length} drawing(s)${ok.length < j.drawings.length ? `, skipped ${j.drawings.length - ok.length} invalid` : ""}`);
+    } catch {
+      note("Import refused: invalid JSON");
+    }
+  };
+
+  const drawingState: DrawingControlState = {
+    registered,
+    tool,
+    setTool,
+    supports: { "zoom-in": true, "zoom-out": true, "reset-zoom": true, undo: layout.drawings.length > 0, delete: true, "delete-all": layout.drawings.length > 0, "object-tree": true },
+    pressed: { "object-tree": panel && panelTab === "object-tree" },
+    run: (c) => {
+      const e = engineRef.current;
+      if (c === "zoom-in") e?.zoom(1.25);
+      else if (c === "zoom-out") e?.zoom(0.8);
+      else if (c === "reset-zoom") e?.fit();
+      else if (c === "undo") setLayout((l) => ({ ...l, drawings: l.drawings.slice(0, -1) }));
+      else if (c === "delete") e?.deleteSelected();
+      else if (c === "delete-all") { if (confirm("Remove all drawings on this chart?")) setLayout((l) => ({ ...l, drawings: [] })); }
+      else if (c === "object-tree") togglePanel(!(panel && panelTab === "object-tree"), "object-tree");
+    },
+  };
+
+  const exchange = symbol.split(":")[0];
+  const last = data.bars[data.bars.length - 1];
+  const panelContent = (id: string) => {
+    if (id === "instrument") {
+      return (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dt className="text-muted">Symbol</dt><dd className="font-mono">{symbol.split(":").slice(1).join(":")}</dd>
+          <dt className="text-muted">Name</dt><dd>{data.name || "—"}</dd>
+          <dt className="text-muted">Exchange / feed</dt><dd>{exchange}</dd>
+          <dt className="text-muted">Timeframe</dt><dd>{tf}</dd>
+          <dt className="text-muted">Bars loaded</dt><dd>{data.bars.length}</dd>
+          <dt className="text-muted">Last bar</dt><dd>{last ? new Date(last.t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—"}</dd>
+          <dt className="text-muted">Source</dt><dd>{data.source || "—"}</dd>
+          <dt className="text-muted">Freshness</dt><dd>{data.delayed ?? "Live · refreshes 30s"}</dd>
+        </dl>
+      );
+    }
+    if (id === "data-window") {
+      const b = cross?.bar;
+      if (!b) return <p className="text-muted">Move the crosshair over the chart.</p>;
+      return (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono">
+          <dt className="text-muted">Time</dt><dd>{new Date(b.t * 1000).toISOString().slice(0, 16).replace("T", " ")}</dd>
+          <dt className="text-muted">Open</dt><dd>{fmtPrice(b.o)}</dd>
+          <dt className="text-muted">High</dt><dd>{fmtPrice(b.h)}</dd>
+          <dt className="text-muted">Low</dt><dd>{fmtPrice(b.l)}</dd>
+          <dt className="text-muted">Close</dt><dd>{fmtPrice(b.c)}</dd>
+          <dt className="text-muted">Volume</dt><dd>{b.v ? b.v.toLocaleString("en-IN") : "—"}</dd>
+        </dl>
+      );
+    }
+    if (id === "object-tree") {
+      return (
+        <div>
+          <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Drawings ({layout.drawings.length})</p>
+          {layout.drawings.length === 0 && <p className="text-muted">No drawings on this chart.</p>}
+          <ul className="space-y-0.5">
+            {layout.drawings.map((d, i) => (
+              <li key={i} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-white/[0.04]">
+                <span className="h-2 w-2 rounded-full" style={{ background: d.color }} aria-hidden />
+                <span className="flex-1">{LEGACY_LABEL[d.kind]} {d.kind === "hline" ? fmtPrice(d.p) : `${fmtPrice(d.a.p)} → ${fmtPrice(d.b.p)}`}</span>
+                <button aria-label={`Delete ${LEGACY_LABEL[d.kind]}`} onClick={() => setLayout((l) => ({ ...l, drawings: l.drawings.filter((_, j) => j !== i) }))} className="text-muted hover:text-rose-300">✕</button>
+              </li>
+            ))}
+          </ul>
+          <p className="mb-1 mt-3 text-[10px] uppercase tracking-wider text-muted">Indicators ({layout.indicators.length})</p>
+          <ul className="space-y-0.5">
+            {layout.indicators.map((x) => (
+              <li key={x.uid} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-white/[0.04]">
+                <span className="flex-1">{CHART_INDICATOR_BY_ID[x.id]?.name ?? x.id}</span>
+                <button aria-label={`Remove ${x.id}`} onClick={() => setIndicators(layout.indicators.filter((y) => y.uid !== x.uid))} className="text-muted hover:text-rose-300">✕</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    if (id === "properties") return <p className="text-muted">Per-drawing properties (style, anchors, lock, visibility) arrive with the universal drawing engine (B.03).</p>;
+    return null;
+  };
+
+  const legacyTool = (LEGACY_TOOL[tool] ?? "none") as DrawingTool;
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-53px-64px)] flex-col sm:-m-6 lg:h-[calc(100dvh-53px)]">
-      {/* Toolbar */}
+    <div ref={rootRef} className="-m-4 flex h-[calc(100dvh-53px-64px)] flex-col bg-ink sm:-m-6 lg:h-[calc(100dvh-53px)]">
+      {/* Main toolbar (existing controls retained) */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-3 [&>*]:shrink-0">
         <SymbolSearch symbol={symbol} name={data.name} onPick={(s) => nav({ symbol: s })} />
         <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />
-        <div role="group" aria-label="Timeframe" className="flex rounded-md bg-ink/60 p-0.5">
+        <div role="group" aria-label="Timeframe" data-xpro="timeframe" className="flex rounded-md bg-ink/60 p-0.5">
           {tfs.map((t) => (
             <button key={t} onClick={() => nav({ tf: t })} aria-pressed={tf === t} className={`h-7 rounded px-2 font-mono text-xs transition-colors ${tf === t ? "bg-accent/20 font-semibold text-accent" : "text-soft hover:bg-white/5 hover:text-white"}`}>{t}</button>
           ))}
@@ -129,7 +320,7 @@ export function ChartTerminal() {
         <select id="chart-style" value={layout.style} onChange={(e) => setLayout((l) => ({ ...l, style: e.target.value as ChartStyle }))} className="h-8 rounded-md border border-line bg-ink px-2 text-xs text-soft hover:border-white/20">
           {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <button onClick={() => setPicker(true)} className="h-8 rounded-md border border-line px-2.5 text-xs font-medium hover:border-white/20 hover:bg-white/5"><span className="font-serif italic text-accent">ƒx</span> Indicators{layout.indicators.length ? <span className="ml-1 rounded bg-white/10 px-1 text-[10px] text-muted">{layout.indicators.length}</span> : null}</button>
+        <button onClick={() => setPicker(true)} className="h-8 rounded-md border px-2.5 text-xs font-medium hover:bg-white/5" style={{ borderColor: tint(MODULE_COLORS.XIndicators, 0.45), background: tint(MODULE_COLORS.XIndicators, 0.08) }}><span className="font-serif italic" style={{ color: MODULE_COLORS.XIndicators }}>ƒx</span> Indicators{layout.indicators.length ? <span className="ml-1 rounded bg-white/10 px-1 text-[10px] text-muted">{layout.indicators.length}</span> : null}</button>
         <button
           onClick={() => {
             setLab((v) => {
@@ -150,63 +341,61 @@ export function ChartTerminal() {
             onClick={() => {
               try {
                 localStorage.setItem("txp.layout.default", JSON.stringify({ indicators: layout.indicators, style: layout.style }));
-                setSavedNote("Saved as default layout");
-                setTimeout(() => setSavedNote(null), 2000);
+                note("Saved as default layout");
               } catch {}
             }}
             className="h-7 rounded-md px-2 text-xs text-soft hover:bg-white/5"
           >
             Save layout
           </button>
+          <button aria-label={panel ? "Hide analytical panel" : "Show analytical panel"} aria-pressed={panel} onClick={() => togglePanel(!panel)} className="hidden h-7 rounded-md px-2 text-xs text-soft hover:bg-white/5 md:block">Panel</button>
+          <button aria-label={bottom ? "Hide workspace panel" : "Show workspace panel"} aria-pressed={bottom} onClick={() => setBottom((v) => !v)} className="h-7 rounded-md px-2 text-xs text-soft hover:bg-white/5">Workspace</button>
         </div>
       </div>
+
+      <TopMenuBar onAction={(a) => handlers[a]()} />
 
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-ink px-3 py-1">
         <span className="max-w-[40ch] truncate text-xs text-soft" title={data.name}>{data.name}</span>
         <span className={`rounded px-1.5 py-0.5 text-[10px] ${data.delayed ? "bg-gold/15 text-gold" : "bg-up/15 text-up"}`}>{data.delayed ?? "Live · refreshes 30s"}</span>
         <span className="hidden text-[11px] text-muted sm:inline">Click an indicator name on the chart for its settings.</span>
         {data.notice && <span className="text-xs text-gold">{data.notice}</span>}
-        {tool !== "none" && <span className="text-xs text-gold">{tool === "hline" ? "Click the chart to place a line" : "Click two points on the chart · Esc to cancel"}</span>}
+        {legacyTool !== "none" && <span className="text-xs text-gold">{legacyTool === "hline" ? "Click the chart to place a line" : "Click two points on the chart · Esc to cancel"}</span>}
         {savedNote && <span role="status" className="text-xs text-up">{savedNote}</span>}
       </div>
 
       <div className={`grid min-h-0 flex-1 ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
         <div className="relative flex min-h-0">
-          <div role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" className="flex w-10 shrink-0 flex-col items-center gap-1 border-r border-line bg-panel py-2">
-            {TOOLS.map((t) => (
-              <button key={t.id} title={t.label} aria-label={t.label} aria-pressed={tool === t.id} onClick={() => setTool(tool === t.id && t.id !== "none" ? "none" : t.id)}
-                className={`h-8 w-8 rounded-md text-sm ${tool === t.id ? "bg-accent/20 text-accent" : "text-soft hover:bg-white/5 hover:text-white"}`}>
-                {t.icon}
-              </button>
-            ))}
-            <span className="my-1 h-px w-6 bg-line" aria-hidden />
-            <button title="Delete selected drawing (Del)" aria-label="Delete selected drawing" onClick={() => engineRef.current?.deleteSelected()} className="h-8 w-8 rounded-md text-sm text-soft hover:bg-white/5 hover:text-rose-300">🗑</button>
-            <button title="Undo last drawing" aria-label="Undo last drawing" disabled={!layout.drawings.length} onClick={() => setLayout((l) => ({ ...l, drawings: l.drawings.slice(0, -1) }))} className="h-8 w-8 rounded-md text-sm text-soft hover:bg-white/5 disabled:opacity-30">↶</button>
-            <button title="Clear all drawings" aria-label="Clear all drawings" disabled={!layout.drawings.length} onClick={() => { if (confirm("Remove all drawings on this chart?")) setLayout((l) => ({ ...l, drawings: [] })); }} className="h-8 w-8 rounded-md text-sm text-soft hover:bg-white/5 disabled:opacity-30">⌫</button>
-          </div>
-          <div className="relative min-h-0 min-w-0 flex-1">
-          {data.status === "ready" && data.bars.length > 0 ? (
-            <PriceChart
-              bars={data.bars}
-              style={layout.style}
-              indicators={layout.indicators}
-              onIndicatorsChange={setIndicators}
-              tf={tf}
-              scripts={results}
-              intraday={!["1D", "1W", "1M"].includes(tf)}
-              tool={tool}
-              onToolDone={() => setTool("none")}
-              drawings={layout.drawings}
-              onDrawingsChange={(d) => setLayout((l) => ({ ...l, drawings: d }))}
-              engineRef={engineRef}
-              className="h-full"
-            />
-          ) : (
-            <div className="grid h-full place-items-center text-sm text-muted">
-              {data.status === "error" ? data.error : data.status === "ready" ? "No price history for this symbol yet." : "Loading chart…"}
+          <DrawingRail s={drawingState} />
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="relative min-h-0 flex-1">
+              {data.status === "ready" && data.bars.length > 0 ? (
+                <PriceChart
+                  bars={data.bars}
+                  style={layout.style}
+                  indicators={layout.indicators}
+                  onIndicatorsChange={setIndicators}
+                  tf={tf}
+                  scripts={results}
+                  intraday={!["1D", "1W", "1M"].includes(tf)}
+                  tool={legacyTool}
+                  onToolDone={() => setToolRaw("cursor")}
+                  drawings={layout.drawings}
+                  onDrawingsChange={(d) => setLayout((l) => ({ ...l, drawings: d }))}
+                  engineRef={engineRef}
+                  onCrosshair={setCross}
+                  className="h-full"
+                />
+              ) : (
+                <div className="grid h-full place-items-center text-sm text-muted">
+                  {data.status === "error" ? data.error : data.status === "ready" ? "No price history for this symbol yet." : "Loading chart…"}
+                </div>
+              )}
             </div>
-          )}
+            <QuickToolbar registered={registered} activeIds={new Set()} onToggle={() => {}} />
+            {bottom && <BottomPanel onClose={() => setBottom(false)} />}
           </div>
+          {panel && <SidePanel tab={panelTab} setTab={setPanelTab} onClose={() => togglePanel(false)} render={panelContent} />}
         </div>
         {lab && (
           <div className="min-h-0 border-t border-line lg:border-l lg:border-t-0">
@@ -229,8 +418,12 @@ export function ChartTerminal() {
         Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll the price axis to stretch it · double-click to reset. Select a drawing to move it; Del removes it. Research tool only, not investment advice.
       </p>
 
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
+
       {picker && (
         <IndicatorPicker
+          active={layout.indicators}
+          onRemove={(uid) => setIndicators(layout.indicators.filter((x) => x.uid !== uid))}
           onClose={() => setPicker(false)}
           onAdd={(def) => {
             setIndicators([...layout.indicators, newIndicator(def)]);
@@ -238,6 +431,73 @@ export function ChartTerminal() {
           }}
         />
       )}
+
+      {dialog && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setDialog(null)}>
+          <div role="dialog" aria-modal="true" aria-label={dialog} onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 className="font-semibold">{dialog === "presets" ? "Layout presets" : dialog === "templates" ? "Indicator templates" : "Chart settings"}</h2>
+              <button onClick={() => setDialog(null)} aria-label="Close" className="rounded px-2 py-1 text-muted hover:bg-white/5">✕</button>
+            </div>
+            <div className="max-h-[60vh] overflow-auto p-2 text-sm">
+              {dialog === "presets" && LAYOUT_PRESETS.map((p) => p.status === "active" ? (
+                <button key={p.id} onClick={() => {
+                  if (!p.config) return setDialog("templates");
+                  const cfg = p.config;
+                  setLayout((l) => ({ ...l, style: cfg.style, indicators: cfg.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ uid: `p${Date.now()}${i}`, id: x.id, params: x.params })) }));
+                  setDialog(null);
+                  note(`Applied preset: ${p.label}`);
+                }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-white/[0.05]">
+                  {p.label}<span className="text-[11px] text-muted">{p.config ? `${p.config.indicators.length} indicators` : "your saved templates"}</span>
+                </button>
+              ) : (
+                <div key={p.id} className="flex items-center justify-between px-3 py-2 text-muted" aria-disabled="true" title={p.reason}>{p.label}<span className="text-[10px]">Planned · {p.package}</span></div>
+              ))}
+              {dialog === "templates" && <Templates indicators={layout.indicators} onApply={(ind) => { setIndicators(ind); setDialog(null); }} />}
+              {dialog === "settings" && (
+                <div className="space-y-3 p-2">
+                  <div className="flex items-center justify-between"><span>Theme</span><ThemeToggle /></div>
+                  <label className="flex items-center justify-between gap-3">
+                    <span>Colour-blind friendly gain/loss colours<br /><span className="text-[11px] text-muted">Blue/orange instead of green/red in XChart PRO overlays</span></span>
+                    <input type="checkbox" checked={colorBlind} onChange={(e) => { setColorBlind(e.target.checked); try { localStorage.setItem("txp.xpro.colorblind", e.target.checked ? "1" : "0"); } catch {} }} />
+                  </label>
+                  <label className="flex items-center justify-between"><span>Show analytical panel</span><input type="checkbox" checked={panel} onChange={(e) => togglePanel(e.target.checked)} /></label>
+                  <label className="flex items-center justify-between"><span>Show workspace panel</span><input type="checkbox" checked={bottom} onChange={(e) => setBottom(e.target.checked)} /></label>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Templates({ indicators, onApply }: { indicators: ActiveIndicator[]; onApply(ind: ActiveIndicator[]): void }) {
+  const [list, setList] = useState<Template[]>([]);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    const t = readTemplates();
+    Promise.resolve().then(() => setList(t));
+  }, []);
+  const save = (next: Template[]) => {
+    setList(next);
+    try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(next)); } catch {}
+  };
+  return (
+    <div className="space-y-2 p-1">
+      <form onSubmit={(e) => { e.preventDefault(); const n = name.trim().slice(0, 60); if (!n) return; save([...list.filter((x) => x.name !== n), { name: n, indicators: indicators.map((x) => ({ id: x.id, params: x.params })) }]); setName(""); }} className="flex gap-2">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" aria-label="Template name" className="h-8 flex-1 rounded-md border border-line bg-ink px-2 text-xs" />
+        <button className="h-8 rounded-md border border-line px-3 text-xs hover:bg-white/5">Save current</button>
+      </form>
+      {list.length === 0 && <p className="px-1 text-xs text-muted">No saved templates.</p>}
+      {list.map((t) => (
+        <div key={t.name} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
+          <span className="flex-1 text-xs">{t.name} <span className="text-muted">({t.indicators.length})</span></span>
+          <button onClick={() => onApply(t.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ uid: `t${Date.now()}${i}`, id: x.id, params: x.params })))} className="text-xs text-accent hover:underline">Apply</button>
+          <button aria-label={`Delete template ${t.name}`} onClick={() => save(list.filter((x) => x.name !== t.name))} className="text-xs text-muted hover:text-rose-300">✕</button>
+        </div>
+      ))}
     </div>
   );
 }
