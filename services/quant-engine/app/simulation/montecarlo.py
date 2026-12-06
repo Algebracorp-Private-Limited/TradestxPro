@@ -29,6 +29,7 @@ from typing import Any, Literal
 import numpy as np
 
 from ..derivatives.options import OptionInput, price
+from ..derivatives.risk import worst_tail_mean
 
 Method = Literal["gbm", "bootstrap", "blockBootstrap"]
 MAX_CELLS = 5_000_000  # paths × steps × assets
@@ -134,10 +135,10 @@ def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float | None]:
     n = len(loss)
     a = 1 - conf
     var = float(np.quantile(loss, conf))
-    tail = loss[loss >= var]
-    # ES over exactly the worst α of the mass: VaR + E[(L − VaR)⁺]/α. With ties at VaR (bootstrap histories, option
-    # payoffs), averaging every L ≥ VaR would take a larger tail and understate ES.
-    es = var + float(np.maximum(loss - var, 0.0).mean()) / a
+    # ES over exactly the worst α of the paths, the boundary path at its fractional weight. With ties at VaR
+    # (bootstrap histories, option payoffs), averaging every L ≥ VaR would take a larger tail and understate ES; and
+    # the interpolated quantile is not an empirical tail boundary, so the excess is measured from an observed loss.
+    es, b = worst_tail_mean(loss, a)
     # Density at the quantile by a Gaussian kernel (Silverman bandwidth) for the order-statistic SE.
     sd = float(loss.std(ddof=1))
     iqr = float(np.subtract(*np.quantile(loss, [0.75, 0.25])))
@@ -148,9 +149,9 @@ def _var_es_se(loss: np.ndarray, conf: float) -> dict[str, float | None]:
         var_se = math.sqrt(a * (1 - a) / n) / f if f > 0 else None
     else:
         var_se = 0.0
-    # ES standard error from its influence function, VaR + (L − VaR)⁺/α − ES: it includes the error of estimating
-    # the tail boundary from the same paths. Too few tail observations: not estimated.
-    es_se = float(np.maximum(loss - var, 0.0).std(ddof=1) / (a * math.sqrt(n))) if len(tail) > 1 else None
+    # ES standard error from its influence function, ζ* + (L − ζ*)⁺/α − ES: it includes the error of estimating the
+    # tail boundary from the same paths. One path's worth of tail or less (α·n ≤ 1): not estimated.
+    es_se = float(np.maximum(loss - b, 0.0).std(ddof=1) / (a * math.sqrt(n))) if a * n > 1 + 1e-9 else None
     return {"var": var, "varStdError": var_se, "es": es, "esStdError": es_se}
 
 

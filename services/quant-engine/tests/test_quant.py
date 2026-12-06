@@ -661,3 +661,13 @@ def test_sector_bounds_without_sectors_rejected() -> None:
     x = rng.normal(0.0005, 0.01, (200, 3)).tolist()
     with pytest.raises(ValueError, match="sector bounds need"):
         popt(PortfolioSpec(x, "minVariance", sector_bounds={"IT": (None, 0.3)}))
+
+
+def test_es_uses_empirical_tail_boundary() -> None:
+    """Review finding: with a non-integral α·n the interpolated quantile is not a tail boundary; ES exceeded max loss."""
+    from app.simulation.montecarlo import _var_es_se
+
+    r = _var_es_se(np.arange(100, dtype=float), 0.999)
+    assert r["es"] == pytest.approx(99.0)  # the worst 0.1% of 100 paths is all at 99, not 99.891
+    r = _var_es_se(np.arange(1000, dtype=float), 0.95)
+    assert r["es"] == pytest.approx(np.arange(950, 1000).mean())  # integral α·n: the plain worst-5% mean

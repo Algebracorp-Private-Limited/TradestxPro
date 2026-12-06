@@ -34,7 +34,7 @@ import numpy as np
 from scipy import sparse
 from scipy.optimize import Bounds, LinearConstraint, linprog, minimize
 
-from ..derivatives.risk import var_es
+from ..derivatives.risk import var_es, worst_tail_mean
 
 Objective = Literal["minVariance", "meanVariance", "maxSharpe", "riskParity", "minExpectedShortfall"]
 ReturnMethod = Literal["supplied", "historical", "shrunk"]
@@ -133,11 +133,8 @@ def _es(port: np.ndarray, confidence: float) -> tuple[float | None, float | None
         h = var_es(port, confidence)["historical"]
     except ValueError:  # e.g. a portfolio with no return variation
         return None, None
-    loss = np.sort(-np.asarray(port, dtype=float)[np.isfinite(port)])[::-1]
-    k = (1 - confidence) * len(loss)
-    m = math.floor(k)
-    tail = float(loss[:m].sum()) + ((k - m) * float(loss[m]) if m < len(loss) else 0.0)
-    return float(h["var"]), tail / k
+    p = np.asarray(port, dtype=float)
+    return float(h["var"]), worst_tail_mean(-p[np.isfinite(p)], 1 - confidence)[0]
 
 
 def optimize(spec: PortfolioSpec) -> dict[str, Any]:
