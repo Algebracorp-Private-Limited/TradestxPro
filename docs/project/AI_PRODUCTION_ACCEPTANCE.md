@@ -65,7 +65,7 @@ The paid run:
 - passes every answer through the same schema and grounding checks as production.
 
 **The cap is hard:**
-- Before each call, the worst case is reserved: the estimated input plus the prompt's full output allowance, at the model's price.
+- Before each call, the worst case is reserved: an upper bound on the input plus the prompt's full output allowance, at the model's price. The input bound is the UTF-8 byte count of the whole request (system prompt, rendered facts and the response schema, which some providers append to the prompt) plus 2,000 tokens for provider scaffolding. A token never covers less than one byte, so this is a ceiling, not an estimate (corrected 2026-12-06; the first version divided characters by 3 and left out the schema).
 - The call is not made if that would cross `--max-usd`.
 - A model without a known price is never called.
 - An attempt whose actual cost is unknown is charged at its worst case.
@@ -76,7 +76,7 @@ A cloud budget alert is not a cap. This check stops spending before it happens.
 
 Before any paid run, the owner should approve:
 - **Sample:** 25 NIFTY 50 symbols, swing horizon, 1 call each, on the current production model.
-- **Cap:** the owner's figure. At the configured price for `claude-opus-5-5` (USD 4 in / 20 out per million tokens), each call's worst case is about USD 0.04, so 25 calls fit under USD 1.50.
+- **Cap:** the owner's figure. At the configured price for `claude-opus-5-5` (USD 4 in / 20 out per million tokens), each call reserves about USD 0.05 (measured on a synthetic setup: input bound 5,498 tokens plus 1,500 output tokens), so 25 calls reserve about USD 1.30 and fit under USD 1.50. Actual spend is lower: the reservation is replaced by the measured cost after each call.
 
 Nothing runs until the owner agrees both the sample and the cap.
 

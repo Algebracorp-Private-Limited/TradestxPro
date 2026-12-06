@@ -14,7 +14,8 @@
 // ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY variables and is never printed.
 import postgres from "postgres";
 import { writeFileSync } from "node:fs";
-import { summarize, SpendCap, verdict, THRESHOLDS } from "../../lib/intelligence/ai-providers/acceptance.ts";
+import { inputTokenUpperBound, summarize, SpendCap, verdict, THRESHOLDS } from "../../lib/intelligence/ai-providers/acceptance.ts";
+import { wireSchema } from "../../lib/intelligence/core/schema.ts";
 import type { UsageRecord } from "../../lib/intelligence/ai-providers/types.ts";
 import { AIClient } from "../../lib/intelligence/ai-providers/client.ts";
 import { buildProviders, pricingFrom } from "../../lib/intelligence/ai-providers/config.ts";
@@ -22,7 +23,6 @@ import { dailyBars, resolveInstrument } from "../../lib/intelligence/market-data
 import { analyzeEquity } from "../../lib/intelligence/equity/setup.ts";
 import { applyEquityValidation } from "../../lib/intelligence/validation/plans.ts";
 import { EQUITY_EXPLAIN, equityFacts, explainEquity } from "../../lib/intelligence/equity/explain.ts";
-import { facts } from "../../lib/intelligence/ai-providers/prompts.ts";
 
 const args = process.argv.slice(2);
 const mode = args[0];
@@ -66,7 +66,8 @@ try {
       if (!inst) { skipped.push({ symbol, reason: "unknown instrument" }); continue; }
       const bars = await dailyBars(sql, `NSE:${symbol}`, 400);
       const setup = applyEquityValidation(analyzeEquity({ symbol, name: inst.name, sector: inst.industry, bars: bars.value, provenance: bars.provenance, horizon: "swing", constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 5e7 } }), bars.provenance);
-      const inTok = Math.ceil((EQUITY_EXPLAIN.system.length + facts(equityFacts(setup)).length) / 3); // conservative chars-per-token
+      // The exact request the client sends (one provider, retries: 0, so one paid call per symbol), bounded from above.
+      const inTok = inputTokenUpperBound({ system: EQUITY_EXPLAIN.system, user: EQUITY_EXPLAIN.render(equityFacts(setup)), schema: wireSchema(EQUITY_EXPLAIN.schema) });
       const worst = SpendCap.worstCase(pricing, provider.model, inTok, EQUITY_EXPLAIN.maxTokens);
       if (!cap.reserve(worst)) { skipped.push({ symbol, reason: worst === null ? `no price for ${provider.model}` : "spending cap reached" }); continue; }
       const before = usage.length;

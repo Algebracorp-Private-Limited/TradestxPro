@@ -81,6 +81,6 @@ None of these is reported as done.
 ## 4. Decisions needed from the owner
 
 1. **Hosting for the engine** (Package 1): Cloud Run Singapore or the Hostycare VPS. Everything marked "deployed engine" waits on this.
-2. **AI acceptance sample and spending cap.** Proposal: 25 NIFTY 50 symbols, one call each. The cap is the owner's figure; each call's worst case is about USD 0.04 on the configured model.
+2. **AI acceptance sample and spending cap.** Proposal: 25 NIFTY 50 symbols, one call each. The cap is the owner's figure; each call reserves about USD 0.05 on the configured model, with an input bound from the full request's byte count (corrected 2026-12-06 from an estimate).
 3. **F-1 and F-2(b).** Each recommended change alters displayed figures slightly.
 4. **Live broker check** with your own accounts, recording outcomes only.

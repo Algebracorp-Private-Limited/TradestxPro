@@ -117,6 +117,20 @@ export function verdict(s: AcceptanceSummary): { pass: boolean; failures: string
   return { pass: failures.length === 0, failures };
 }
 
+/** Allowance for provider-side text that is not in our request: chat templates and structured-output scaffolding. */
+export const PROVIDER_OVERHEAD_TOKENS = 2_000;
+const utf8 = new TextEncoder();
+/**
+ * An upper bound on the input tokens of one provider call, from the full request (system prompt, rendered user
+ * message and the response schema, which some providers append to the prompt). Byte-level tokenisers never produce
+ * more tokens than the text has UTF-8 bytes, so the byte count is a ceiling, not an estimate; the fixed allowance
+ * covers provider scaffolding.
+ */
+export function inputTokenUpperBound(req: { system: string; user: string; schema: unknown }): number {
+  const bytes = (x: string) => utf8.encode(x).length;
+  return bytes(req.system) + bytes(req.user) + bytes(JSON.stringify(req.schema) ?? "") + PROVIDER_OVERHEAD_TOKENS;
+}
+
 /**
  * Hard spending cap for a paid acceptance run. `reserve` is called before each call with that call's worst-case cost
  * (the prompt's input estimate plus its full output allowance at the model's price); it refuses when the cap would be
