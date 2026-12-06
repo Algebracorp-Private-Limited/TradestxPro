@@ -584,3 +584,25 @@ def test_unproven_ratio_search_is_not_reported_optimal(monkeypatch: pytest.Monke
     monkeypatch.setattr(sopt_mod._Model, "solve", solve)
     res = sopt(Spec(24000, 75, _chain(), "maxRewardRisk", max_lots=2, max_legs=3))
     assert res["status"].startswith("FEASIBLE")
+
+
+def test_block_bootstrap_does_not_allocate_beyond_the_horizon() -> None:
+    """Review finding: block 250 with steps 1 built paths × 250 indices before slicing to one step."""
+    import tracemalloc
+
+    h = (np.random.default_rng(2).standard_normal((300, 1)) * 0.01).tolist()
+    long_block = SimSpec("blockBootstrap", paths=20_000, steps=1, history=h, block=250, seed=4)
+    short_block = SimSpec("blockBootstrap", paths=20_000, steps=1, history=h, block=1, seed=4)
+    tracemalloc.start()
+    a = simulate_log_returns(long_block)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 5_000_000  # 20,000 × 250 int64 indices alone would be 40 MB
+    assert np.array_equal(a, simulate_log_returns(short_block))  # same draws: a block is cut to the horizon
+
+
+def test_leveraged_portfolio_drawdown_can_exceed_100_percent() -> None:
+    """Review finding: clipping equity at zero capped drawdown at 100% while the P&L kept the full loss."""
+    out = portfolio(SimSpec("bootstrap", paths=10, steps=1, history=[[-0.5]] * 30), [3.0], value=100.0)
+    assert out["pnl"]["mean"] == pytest.approx(-150.0)
+    assert out["maxDrawdown"]["mean"] == pytest.approx(1.5)

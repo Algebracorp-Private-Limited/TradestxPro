@@ -116,7 +116,7 @@ def simulate_log_returns(spec: SimSpec) -> np.ndarray:
         if spec.method == "bootstrap":
             idx = rng.integers(0, len(lh), size=(spec.paths, spec.steps))
         else:
-            b = max(1, min(spec.block, len(lh)))
+            b = max(1, min(spec.block, len(lh), spec.steps))  # a block longer than the horizon only allocates unused indices
             nb = math.ceil(spec.steps / b)
             starts = rng.integers(0, len(lh), size=(spec.paths, nb))
             idx = ((starts[:, :, None] + np.arange(b)[None, None, :]) % len(lh)).reshape(spec.paths, nb * b)[:, : spec.steps]
@@ -207,7 +207,7 @@ def portfolio(spec: SimSpec, weights: list[float], value: float = 1.0, confidenc
         "pnl": _summary(pnl),
         "probabilityOfLoss": float(np.mean(pnl < 0)),
         "risk": {f"{c:g}": _var_es_se(loss, c) for c in conf},
-        "maxDrawdown": _summary(_drawdowns(np.maximum(vals, 1e-300))),
+        "maxDrawdown": _summary(_drawdowns(vals)),  # the running peak starts at `value` > 0; equity may go negative
         "units": "₹ (or the currency of `value`); VaR/ES are losses (positive) over the horizon; drawdown as a fraction of the running peak",
     }
 
