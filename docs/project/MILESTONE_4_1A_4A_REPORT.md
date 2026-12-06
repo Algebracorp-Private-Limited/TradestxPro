@@ -83,7 +83,7 @@ The full table is in `CALCULATION_OWNERSHIP_MATRIX.md`.
 
 | Suite | Result |
 |---|---|
-| `npm test` | 437 pass (17 new, including 4 review regressions: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
+| `npm test` | 438 pass (18 new, including 5 review regressions: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
 | `pytest` | 615 pass (1 new: the vectorised windows equal the per-bar loop exactly, with gaps and ties) |
 | `validation.compare --check` | All indicators match the TypeScript engine on complete data. `app/indicators/validation.json` is unchanged. |
 | `validation.derivatives`, `validation.statistics`, `validation.quant` | Pass; their summaries are unchanged. |
@@ -113,6 +113,7 @@ Each fix has a regression test that fails on the previous code.
 | 1 | Pattern-cache data version was the last bar's time, the bar count and the last close. A corrected historical candle, or a corrected latest high/low with the same close, kept the old key for up to six hours. | The data version hashes every bar's time and OHLCV. | `pattern evidence: the cache key changes when any candle is corrected` |
 | 1 | Batch chunks were sized by input values, but the engine limits a batch by output values (bars × outputs). Multi-output indicators could exceed it, and the engine's 413 failed every item. | Chunks are sized by bars × outputs. A 413 on a multi-item chunk halves it and retries. | `batch: chunks are sized by the values the engine returns` |
 | 2 | In shadow mode the batch path computed only in TypeScript while its decision said the engine was compared, so batches produced no shadow evidence. | Shadow batches send the same items to the engine (chunked, same limits), compare with `compareSeries` at the shadow tolerance, log `shadow_mismatch`, and return the TypeScript values with a `shadow` summary per item. If the engine fails, the TypeScript values stand. | `batch in shadow mode: the engine computes the same items…` |
+| 3 | `QUANT_BLOCKED_OPS` was not applied to `shadowCompare()`, which production pages use for sampled shadow comparisons (`lib/quant/shadow.ts`). A withdrawn calculation still reached the engine. | `shadowCompare()` returns null for a withdrawn calculation, so nothing is sent. | `withdrawn calculations are not sent to the engine by production shadow comparisons either` |
 
 ## 4. Governance
 

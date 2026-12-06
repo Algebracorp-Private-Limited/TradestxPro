@@ -220,6 +220,7 @@ export class CalcRouter {
    */
   async shadowCompare<T>(op: string, local: () => T, remote: (c: QuantClient) => Promise<T>, diff: (a: T, b: T) => { compared: number; maxDiff: number }): Promise<ShadowResult | null> {
     if (this.mode !== "shadow" || !this.engineAvailable || !this.client) return null;
+    if (matches(this.policy.blockedOps, op)) return null; // withdrawn: never sent to the engine, not even for comparison
     const t0 = performance.now();
     const mine = local();
     const tsMs = performance.now() - t0;

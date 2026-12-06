@@ -297,3 +297,13 @@ test("batch in shadow mode: the engine computes the same items, TypeScript value
   const a3 = out3.get("a") as { ok: boolean; value: unknown; shadow?: unknown };
   assert.deepEqual([a3.ok, a3.value, a3.shadow], [true, sma([1, 2, 3, 4]), undefined]);
 });
+
+test("withdrawn calculations are not sent to the engine by production shadow comparisons either", async () => {
+  const { client, calls } = engine(() => ({ status: 200, json: { results: [], conventions: "", provenance: {} } }));
+  const r = new CalcRouter(client, "shadow", silent, Date.now, { blockedOps: ["options.price"] });
+  const res = await r.shadowCompare("options.price", () => [], async (c) => (await c.optionsPrice({ contracts: [] })).results, () => ({ compared: 0, maxDiff: 0 }));
+  assert.equal(res, null);
+  assert.equal(calls.length, 0);
+  const other = await r.shadowCompare("indicators.core", () => [], async () => [], () => ({ compared: 0, maxDiff: 0 }));
+  assert.equal(other?.outcome, "agreed", "other calculations are still compared");
+});
