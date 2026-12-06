@@ -298,6 +298,27 @@ test("batch in shadow mode: the engine computes the same items, TypeScript value
   assert.deepEqual([a3.ok, a3.value, a3.shadow], [true, sma([1, 2, 3, 4]), undefined]);
 });
 
+test("batch in shadow mode: cached TypeScript values are still compared with the engine", async () => {
+  const sma = (c: number[]) => localIndicator("sma", { length: 2 }, { close: c } as never);
+  const its = [item("a", "sma", { length: 2 }, "NSE:A", [1, 2, 3, 4])];
+  let fail = true;
+  const eng = engine((_u, b) => {
+    if (fail) return new TypeError("fetch failed");
+    return { status: 200, json: { results: b.items.map((it) => ({ key: it.key, ok: true, result: { indicator: "sma", outputs: { sma: sma([1, 2, 3, 4]).sma.map((v) => (v === null ? null : v + 0.5)) }, params: {} } })), succeeded: 1, failed: 0 } };
+  });
+  const logs: Record<string, unknown>[] = [];
+  const r = new CalcRouter(eng.client, "shadow", (e) => logs.push(e), Date.now, {}, new CalcCache());
+  const first = (await r.indicators(its)).get("a") as { shadow?: unknown };
+  assert.equal(first.shadow, undefined, "the first comparison failed transiently");
+  fail = false;
+  const second = (await r.indicators(its)).get("a") as { cached?: boolean; value: unknown; shadow?: { agreed: boolean } };
+  assert.equal(second.cached, true, "the TypeScript value came from the cache");
+  assert.deepEqual(second.value, sma([1, 2, 3, 4]));
+  assert.equal(second.shadow?.agreed, false, "the cached value was compared and the mismatch reported");
+  assert.equal(eng.calls.length, 2, "each shadow batch reaches the engine");
+  assert.ok(logs.some((e) => e.event === "shadow_mismatch"));
+});
+
 test("withdrawn calculations are not sent to the engine by production shadow comparisons either", async () => {
   const { client, calls } = engine(() => ({ status: 200, json: { results: [], conventions: "", provenance: {} } }));
   const r = new CalcRouter(client, "shadow", silent, Date.now, { blockedOps: ["options.price"] });

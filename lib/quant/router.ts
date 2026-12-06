@@ -336,6 +336,8 @@ export class CalcRouter {
       const hit = cacheGet(it, engine);
       if (hit) {
         put(it, { ok: true, value: hit.value, source: engine, decision: d.reason, cached: true, computedAt: hit.computedAt });
+        // A cached TypeScript value is still compared in shadow mode (the engine is not cached here).
+        if (d.shadow) toShadow.push(it);
         continue;
       }
       if (engine === "python") toEngine.push(it);

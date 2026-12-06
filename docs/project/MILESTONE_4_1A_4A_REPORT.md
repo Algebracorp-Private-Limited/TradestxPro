@@ -83,7 +83,7 @@ The full table is in `CALCULATION_OWNERSHIP_MATRIX.md`.
 
 | Suite | Result |
 |---|---|
-| `npm test` | 440 pass (20 new, including 7 review regressions: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
+| `npm test` | 441 pass (21 new, including 8 review regressions: routing policy, cache keys, user scoping, live lifetime, in-flight sharing, invalidation, LRU, batch dedupe/cache/engine/fallback/chunking, engine-only sharing, readiness check) |
 | `pytest` | 615 pass (1 new: the vectorised windows equal the per-bar loop exactly, with gaps and ties) |
 | `validation.compare --check` | All indicators match the TypeScript engine on complete data. `app/indicators/validation.json` is unchanged. |
 | `validation.derivatives`, `validation.statistics`, `validation.quant` | Pass; their summaries are unchanged. |
@@ -116,6 +116,7 @@ Each fix has a regression test that fails on the previous code.
 | 3 | `QUANT_BLOCKED_OPS` was not applied to `shadowCompare()`, which production pages use for sampled shadow comparisons (`lib/quant/shadow.ts`). A withdrawn calculation still reached the engine. | `shadowCompare()` returns null for a withdrawn calculation, so nothing is sent. | `withdrawn calculations are not sent to the engine by production shadow comparisons either` |
 | 4 | Production indicator shadowing sends all core indicators under one aggregate name (`indicators.core`), so withdrawing a single indicator (`indicator.rsi`) did not stop it reaching the engine. | `shadowIndicators()` drops each indicator the router reports withdrawn (`router.isBlocked`). If every indicator is withdrawn, nothing is sent. | `production shadow indicators leave out individually withdrawn indicators` |
 | 4 | A batch kept sending chunks after the circuit breaker opened, waiting up to the timeout on each. | The circuit is checked before each chunk. Once it is open, the remaining items are computed locally and labelled. | `batch: once the circuit opens, remaining chunks are computed locally` |
+| 5 | In shadow mode a cache hit returned the cached TypeScript value without an engine comparison, while its decision still said the engine was compared. A failed or mismatching first comparison was not retried until the entry expired (six hours for EOD). | Cache hits in shadow mode are queued for comparison too; the cached TypeScript value is compared and gets its `shadow` summary. Only TypeScript values are cached, never the comparison. | `batch in shadow mode: cached TypeScript values are still compared with the engine` |
 
 ## 4. Governance
 
