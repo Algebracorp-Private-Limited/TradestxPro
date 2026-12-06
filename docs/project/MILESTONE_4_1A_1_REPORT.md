@@ -178,7 +178,7 @@ QuantLib and `arch` are test-only dependencies and are not in the runtime image.
 **Benchmarks** (`QUANT_ENGINE_BENCHMARKS.md`), measured on the development container:
 - Single NumPy indicators take 6–175 ms on 100,000 bars.
 - A 500-instrument scan takes about 5.4 s through the engine's batch API, against about 35 ms in-process in TypeScript. **Scan indicators therefore stay in TypeScript**, and the engine serves engine-only analytics.
-- 5,000 option contracts with implied volatility: about 0.2 s.
+- 5,000 option contracts with implied volatility: about 0.2 s. *Corrected 2026-12-06 (Package 7 review): about 0.5 s; the original inputs left about half the contracts unsolved.*
 - About 91 MB of memory per worker.
 
 **Cost model** (`INFRASTRUCTURE_COST_MODEL.md`):

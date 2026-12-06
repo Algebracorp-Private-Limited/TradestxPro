@@ -36,6 +36,7 @@ from app.derivatives.volatility import garch11  # noqa: E402
 from app.indicators.registry import REGISTRY, resolve_params  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.patterns import chart  # noqa: E402
+from benchmarks.matrix import chain_contracts, check_chain  # noqa: E402
 
 AUTH = {"Authorization": "Bearer bench-token"}
 IND = ["sma", "ema", "rsi", "atr", "macd", "bb", "supertrend", "adx", "vwap", "ichimoku", "maxdd", "linreg"]
@@ -126,7 +127,10 @@ def main() -> None:
     out("")
     out("| Workload | ms |")
     out("|---|---|")
-    contracts = [{"underlying": 24000, "strike": 24000 * (0.8 + 0.4 * i / 4999), "days": 30, "right": "CE" if i % 2 else "PE", "premium": 150.0 + (i % 50)} for i in range(5000)]
+    contracts = chain_contracts(5000)  # arbitrage-free premiums, so every contract is solved and gets Greeks
+    priced = client.post("/v1/options/price", json={"contracts": contracts}, headers=AUTH).json()
+    if err := check_chain(priced):
+        raise SystemExit(f"option benchmark inputs are invalid: {err}")
     out(f"| /v1/options/price, 5,000 contracts with implied-volatility solves | {median_ms(lambda: client.post('/v1/options/price', json={'contracts': contracts}, headers=AUTH), 3):.0f} |")
     legs = [{"kind": "CE", "qty": 1, "entry": 300, "strike": 24000, "sigma": 0.15}, {"kind": "CE", "qty": -1, "entry": 120, "strike": 24500, "sigma": 0.15}]
     out(f"| /v1/options/payoff, bull call spread with Greeks and probability of profit | {median_ms(lambda: client.post('/v1/options/payoff', json={'legs': legs, 'spot': 24000, 'days': 30}, headers=AUTH), reps):.0f} |")

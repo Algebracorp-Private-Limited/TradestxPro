@@ -2,7 +2,7 @@
 
 Date: 2026-12-06. Branch `feature/phase-4-1a-5-closure`, stacked on `feature/phase-4-1a-4b-application-integration` (PR #48, Package 6, open and not merged). Baseline `main@06e796f` (PR #47).
 
-**Verdict: Package 7 is IMPLEMENTED and VALIDATED locally. Phase 4.1A is NOT COMPLETED: it is BLOCKED** on the engine deployment, the 14-day shadow period and the owner decisions listed in `PHASE_4_1A_FINAL_ACCEPTANCE.md` §3. Of the 30 acceptance criteria, 18 are satisfied, 9 blocked and 3 pending.
+**Verdict: Package 7 is IMPLEMENTED and VALIDATED locally. Phase 4.1A is NOT COMPLETED: it is BLOCKED** on the engine deployment, the 14-day shadow period and the owner decisions listed in `PHASE_4_1A_FINAL_ACCEPTANCE.md` §3. Of the 30 acceptance criteria, 19 are satisfied, 9 blocked and 2 pending.
 
 ## 1. What Package 7 did
 
@@ -14,12 +14,12 @@ Date: 2026-12-06. Branch `feature/phase-4-1a-5-closure`, stacked on `feature/pha
 | 5.4 Feature gates | Audit across every AI and agent surface; gap fixed on `/api/ai/analysis`; live execution impossible | `tests/feature-gates.test.ts` (4) | VALIDATED |
 | 5.5 Cost schedule | Re-audited against NSE's page and broker lists; exchange-charge revision recorded, not applied; exercise STT stated as not modelled | `lib/intelligence/risk/costs.ts`; `FINANCIAL_VALIDATION_REPORT.md` §10 | VALIDATED (one open confirmation) |
 | 5.6 Security | Shared rate limiting (migration 009); four fixes and two accepted findings | `SECURITY_ASSESSMENT.md` §5; `tests/shared-rate-limit.test.ts` (2) | VALIDATED; production needs migration 009 |
-| 5.7 Signed-in browser tests | Production build on a scratch database with synthetic users; admin, readiness, analytics pages, gates, isolation, session expiry; CI job in three engines | `tests/app-browser-signed-in.test.ts` (6); `.github/workflows/xchart-ci.yml` | VALIDATED in Chromium locally; Firefox and WebKit in this PR's CI |
-| 5.8 Benchmarks | Real-HTTP matrix: candles × indicators, instruments, chains; calc, serialisation, transport, p50/p95/p99, CPU, memory, cold/warm, failure rate; labelled LOCAL SYNTHETIC | `services/quant-engine/benchmarks/matrix.py`; `QUANT_ENGINE_BENCHMARKS.md` §7 | VALIDATED (local only) |
+| 5.7 Signed-in browser tests | Production build on a scratch database with synthetic users; admin, readiness, analytics pages, gates, isolation, session expiry; CI job in three engines | `tests/app-browser-signed-in.test.ts` (6); `.github/workflows/xchart-ci.yml` | VALIDATED: Chromium, Firefox and WebKit in CI; Chromium locally |
+| 5.8 Benchmarks | Real-HTTP matrix: candles × indicators, instruments, chains (arbitrage-free premiums; a sample fails unless every contract returns IV and Greeks); calc, serialisation, transport, p50/p95/p99, CPU, memory, cold/warm, failure rate; labelled LOCAL SYNTHETIC | `services/quant-engine/benchmarks/matrix.py`; `QUANT_ENGINE_BENCHMARKS.md` §7 | VALIDATED (local only) |
 | 5.9 Checks | Every check that can run here, with counts | §4 below | Done; container build CI only |
 | 5.10–5.13 | Vocabulary, acceptance assessment, final documents, this report | `PHASE_4_1A_FINAL_ACCEPTANCE.md` | Done |
 
-Defects found by Package 7 and fixed: the admin page titles visible to non-admins (F12); `/api/ai/analysis` without a flag check (F11); the generated indicator inventory said "-2 short" after the target was met; the cost model's memory sizing (revised from the measured peak).
+Defects found by Package 7 and fixed: the benchmark option chains (review finding: about half the generated premiums were below the no-arbitrage bound, so the engine skipped Greeks for them and the timings understated the work; this also affected the 4.1A.1.6 figure for 5,000 contracts, corrected from about 0.2 s to about 0.5 s); the admin page titles visible to non-admins (F12); `/api/ai/analysis` without a flag check (F11); the generated indicator inventory said "-2 short" after the target was met; the cost model's memory sizing (revised from the measured peak).
 
 ## 2. Code changes
 
@@ -59,9 +59,9 @@ The other 119 requirements are in progress at the stage their closure record sta
 | `npm audit --audit-level=high` | 0 vulnerabilities |
 | `npm run typecheck` | pass |
 | `npm run lint` | pass: 0 errors, 2 warnings, both in a vendored scikit-learn file under the local `.venv` (not project code) |
-| `npm test` with a scratch Postgres (`TEST_DATABASE_URL`) | **526 executed, 515 passed, 0 failed, 11 skipped.** Skips: 9 app browser tests need a running app (`APP_BASE_URL`); they were run separately (next row). 2 XChart browser benchmarks are opt-in (`XCHART_BENCH=1`) and run in the CI benchmarks job |
+| `npm test` with a scratch Postgres (`TEST_DATABASE_URL`), after merging PR #48's latest commit | **528 executed, 517 passed, 0 failed, 11 skipped.** Skips: 9 app browser tests need a running app (`APP_BASE_URL`); they were run separately (next row). 2 XChart browser benchmarks are opt-in (`XCHART_BENCH=1`) and run in the CI benchmarks job |
 | App browser tests against `next start` (Chromium) | Signed-in: 6 of 6 pass. Public pages: 3 of 3 pass |
-| Firefox and WebKit application tests | **Not run here** (only Chromium is installed in this environment); they run in CI (`app browser` and `app browser signed in` jobs) |
+| Firefox and WebKit application tests | Not run here (only Chromium is installed); **pass in CI** (`app browser` and `app browser signed in`, all three engines, runs 47648885688 and 47649423208) |
 | `npm run build` | pass |
 | Python: `uv sync --frozen` (reproducible install) | pass |
 | `ruff check`, `ruff format --check` | pass |
@@ -71,6 +71,7 @@ The other 119 requirements are in progress at the stage their closure record sta
 | OpenAPI contract `--check`; TypeScript types `--check`; XChart indicator contract `--check` | all current |
 | Financial reference checks: indicators (`validation.compare`), derivatives, statistics, 4.1A.3C quant | all pass (202/202 indicators match; 19 statistics checks; 13 quant checks) |
 | Integration: client–router–engine contract test against a local engine | pass (682 option values, 21,724 indicator values compared) |
-| Container build and health check | **Not run here** (no Docker daemon); runs in the quant-engine CI workflow |
+| Container build and health check | Not run here (no Docker daemon); **passes in CI** (`quant-engine container`, runs 47648887712 and 47649425257) |
+| Vercel preview deployment | **Fails** about 2 s after starting, before any build step (PR #48's preview deploys). Not diagnosable without Vercel access; owner action 11 |
 
-Known limitations: no production access, so nothing above observes production; benchmarks are local and synthetic; Firefox, WebKit and the container build depend on this PR's CI run.
+Known limitations: no production access, so nothing above observes production; benchmarks are local and synthetic; the Vercel preview failure is unexplained (owner action 11).

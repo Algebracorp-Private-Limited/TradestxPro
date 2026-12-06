@@ -36,14 +36,16 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from app.derivatives import options as opt  # noqa: E402
 from app.indicators.registry import REGISTRY, resolve_params  # noqa: E402
 
 TOKEN = "bench-token"  # noqa: S105 - a throwaway token for the local engine this script starts
@@ -98,6 +100,7 @@ class Engine:
         self.proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603 - fixed argv
         self.url = f"http://127.0.0.1:{self.port}"
         self.client = httpx.Client(base_url=self.url, timeout=300)
+        self.last: Any = None
         while True:
             try:
                 if self.client.get("/v1/health").status_code == 200:
@@ -117,9 +120,9 @@ class Engine:
         r = self.client.post(path, content=raw, headers=AUTH)
         t1 = time.perf_counter()
         try:
-            r.json()
+            self.last = r.json()
         except ValueError:
-            pass
+            self.last = None
         dec = time.perf_counter() - t1
         total = (time.perf_counter() - t0) * 1000
         err = "" if r.status_code == 200 else f"{r.status_code} {r.text[:120]}"
@@ -129,6 +132,28 @@ class Engine:
         self.client.close()
         self.proc.terminate()
         self.proc.wait(10)
+
+
+def chain_contracts(k: int) -> list[dict[str, Any]]:
+    """k contracts with arbitrage-free premiums: each is the Black-Scholes price at a known volatility (a smile
+    from 14% at the money), so every implied-volatility solve has a solution and every contract gets Greeks."""
+    out: list[dict[str, Any]] = []
+    for i in range(k):
+        strike = round(24000 * (0.9 + 0.2 * i / max(1, k - 1)), 2)
+        right: Literal["CE", "PE"] = "CE" if i % 2 else "PE"
+        sigma = 0.14 + 0.6 * (strike / 24000 - 1) ** 2
+        premium = opt.price(opt.OptionInput("bsm", 24000.0, strike, 30 / 365.0, 0.065, sigma, right, 0.0))
+        out.append({"underlying": 24000, "strike": strike, "days": 30, "right": right, "premium": round(premium, 4)})
+    return out
+
+
+def check_chain(payload: Any) -> str:
+    """An error unless every contract came back with an implied volatility and Greeks."""
+    items = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(items, list) or not items:
+        return "response has no results"
+    bad = [x for x in items if x.get("error") or x.get("impliedVol") is None or "greeks" not in x]
+    return f"{len(bad)} of {len(items)} contracts without IV and Greeks: {bad[0].get('error') or bad[0].get('note')}" if bad else ""
 
 
 def usable_indicators(sample: dict[str, np.ndarray], want: int) -> list[str]:
@@ -145,7 +170,8 @@ def usable_indicators(sample: dict[str, np.ndarray], want: int) -> list[str]:
     return out
 
 
-def cell(eng: Engine, label: str, calls: list[tuple[str, dict[str, Any]]], reps: int, calc_ms: float | None) -> dict[str, Any]:
+def cell(eng: Engine, label: str, calls: list[tuple[str, dict[str, Any]]], reps: int, calc_ms: float | None, check: Callable[[Any], str] | None = None) -> dict[str, Any]:
+    """Time the calls. A sample fails on a non-200 status or, with `check`, on any item-level error in the response."""
     cpu0, _, _ = proc_stats(eng.proc.pid)
     totals: list[float] = []
     sers: list[float] = []
@@ -159,7 +185,9 @@ def cell(eng: Engine, label: str, calls: list[tuple[str, dict[str, Any]]], reps:
             t += ms
             s_sum += ser
             n += 1
-            if code != 200:
+            if code == 200 and check is not None:
+                err = check(eng.last)
+            if code != 200 or err:
                 fails += 1
                 first_err = first_err or err
         totals.append(t)
@@ -240,8 +268,8 @@ def main() -> None:
             print(r["label"], f"p50 {r['p50_ms']:.0f} ms", flush=True)
 
         for k in chains:
-            contracts = [{"underlying": 24000, "strike": 24000 * (0.8 + 0.4 * i / max(1, k - 1)), "days": 30, "right": "CE" if i % 2 else "PE", "premium": 150.0 + (i % 50)} for i in range(k)]
-            r = cell(eng, f"chain of {k:,} contracts (IV + Greeks)", [("/v1/options/price", {"contracts": contracts})], 10, None)
+            contracts = chain_contracts(k)
+            r = cell(eng, f"chain of {k:,} contracts (IV + Greeks)", [("/v1/options/price", {"contracts": contracts})], 10, None, check_chain)
             r.update(contracts=k)
             results["chains"].append(r)
             print(r["label"], f"p50 {r['p50_ms']:.0f} ms", flush=True)

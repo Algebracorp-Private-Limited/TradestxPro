@@ -50,7 +50,7 @@ Machine: x86_64, 4 logical CPUs, Python 3.12.3, NumPy 2.5.5
 
 | Workload | ms |
 |---|---|
-| /v1/options/price, 5,000 contracts with implied-volatility solves | 221 |
+| /v1/options/price, 5,000 contracts with implied-volatility solves and Greeks (re-measured 2026-12-06, see note) | 499 |
 | /v1/options/payoff, bull call spread with Greeks and probability of profit | 8 |
 | chart patterns, 1,000 bars (swings, all 19 patterns, status) | 7 |
 | chart patterns, 10,000 bars (swings, all 19 patterns, status) | 74 |
@@ -113,53 +113,54 @@ How to read the columns:
 - **Transport+server**: total minus calc minus serialisation: loopback network, request parsing, validation and the server's JSON encoding. Network across hosts is not measured here.
 - **Total p50 / p95 / p99**: client wall-clock for all requests of one repetition. With 3–5 samples, p95 and p99 are simply the largest observations, not stable tail estimates.
 - **Server CPU**: user + system CPU seconds of the engine process over the whole cell (all samples together). **RSS / peak**: the process's memory after the cell and its high-water mark.
-- **Failures**: non-200 answers / requests (none in this run).
+- **Failures**: samples with a non-200 answer or, for option chains, any contract returned without an implied volatility and Greeks (none in this run).
+- **Option-chain inputs** (corrected 2026-12-06 after review): each premium is the Black-Scholes price at a known volatility (a smile from 14% at the money) for strikes 90–110% of spot, so every implied-volatility solve has a solution. The first run used premiums of which about half were below the no-arbitrage bound; the engine returned those contracts without Greeks and the timings understated the work. Those figures are replaced below.
 - **Cache hit rate: NOT MEASURED.** The engine has no cache; the app's calculation cache sits in front of it, and its hit rate depends on real traffic. The readiness dashboard reports it once the engine runs in production. The warm-cache effect on a rerun is in §6 and the TypeScript table (300 items: 31 ms cold, 1.5 ms warm).
 
 Label: **LOCAL SYNTHETIC**. x86_64, 4 logical CPUs, Python 3.12.3, NumPy 2.5.5. Engine: uvicorn, 1 worker, 127.0.0.1, body limit default (8,000,000 bytes).
 
 | Cold start: process → healthy | First calculation | Warm same call p50 / p95 |
 |---|---|---|
-| 1,553 ms | 8.6 ms | 6.8 / 7.7 ms |
+| 1,485 ms | 7.0 ms | 5.2 / 6.3 ms |
 
 | Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1,000 candles × 5 indicators | 5 | 20 | 3.5 | 10.0 | 20.9 | 34.4 | 42.2 | 43.1 | 0.42 | 157 / 157 | 0% |
-| 1,000 candles × 10 indicators | 10 | 20 | 3.3 | 22.0 | 44.5 | 69.9 | 80.1 | 82.9 | 0.80 | 157 / 157 | 0% |
-| 1,000 candles × 20 indicators | 20 | 20 | 14.8 | 38.2 | 85.3 | 138.3 | 165.8 | 208.7 | 1.71 | 157 / 157 | 0% |
-| 1,000 candles × 50 indicators | 50 | 20 | 74.8 | 110.5 | 228.5 | 413.9 | 481.8 | 485.2 | 5.33 | 157 / 157 | 0% |
-| 10,000 candles × 5 indicators | 5 | 10 | 27.1 | 111.6 | 66.3 | 205.0 | 275.2 | 275.2 | 0.96 | 160 / 162 | 0% |
-| 10,000 candles × 10 indicators | 10 | 10 | 25.7 | 179.2 | 173.4 | 378.4 | 459.7 | 459.7 | 1.79 | 161 / 163 | 0% |
-| 10,000 candles × 20 indicators | 20 | 10 | 138.7 | 360.8 | 262.2 | 761.7 | 873.0 | 873.0 | 3.88 | 165 / 169 | 0% |
-| 10,000 candles × 50 indicators | 50 | 10 | 444.6 | 787.4 | 745.6 | 1,977.6 | 2,415.6 | 2,415.6 | 11.64 | 165 / 169 | 0% |
-| 50,000 candles × 5 indicators | 5 | 3 | 87.2 | 483.2 | 291.9 | 862.2 | 876.7 | 876.7 | 1.11 | 170 / 190 | 0% |
-| 50,000 candles × 10 indicators | 10 | 3 | 124.4 | 904.8 | 568.6 | 1,597.8 | 1,693.1 | 1,693.1 | 2.14 | 187 / 191 | 0% |
-| 50,000 candles × 20 indicators | 20 | 3 | 556.1 | 1,738.1 | 1,046.6 | 3,340.8 | 3,559.8 | 3,559.8 | 4.86 | 201 / 221 | 0% |
-| 50,000 candles × 50 indicators | 50 | 3 | 2,444.2 | 4,517.0 | 3,101.4 | 10,062.6 | 10,532.3 | 10,532.3 | 16.25 | 200 / 221 | 0% |
-| 100,000 candles × 5 indicators | 5 | 3 | 152.3 | 1,120.7 | 663.1 | 1,936.1 | 1,943.7 | 1,943.7 | 2.43 | 215 / 229 | 0% |
-| 100,000 candles × 10 indicators | 10 | 3 | 229.8 | 1,944.6 | 1,203.2 | 3,377.5 | 3,706.6 | 3,706.6 | 4.40 | 215 / 229 | 0% |
-| 100,000 candles × 20 indicators | 20 | 3 | 991.8 | 4,257.5 | 2,420.2 | 7,669.5 | 8,055.1 | 8,055.1 | 10.57 | 217 / 261 | 0% |
-| 100,000 candles × 50 indicators | 50 | 3 | 4,701.8 | 10,643.7 | 6,754.2 | 22,099.7 | 22,770.5 | 22,770.5 | 34.46 | 238 / 261 | 0% |
+| 1,000 candles × 5 indicators | 5 | 20 | 2.1 | 7.8 | 18.6 | 28.5 | 33.2 | 34.5 | 0.36 | 157 / 157 | 0% |
+| 1,000 candles × 10 indicators | 10 | 20 | 3.3 | 15.9 | 38.6 | 57.8 | 74.8 | 76.9 | 0.69 | 157 / 157 | 0% |
+| 1,000 candles × 20 indicators | 20 | 20 | 10.4 | 39.1 | 87.0 | 136.5 | 162.6 | 178.1 | 1.72 | 157 / 157 | 0% |
+| 1,000 candles × 50 indicators | 50 | 20 | 49.4 | 99.6 | 246.1 | 395.1 | 434.3 | 473.3 | 5.05 | 158 / 158 | 0% |
+| 10,000 candles × 5 indicators | 5 | 10 | 31.3 | 131.8 | 75.3 | 238.3 | 271.9 | 271.9 | 1.08 | 161 / 162 | 0% |
+| 10,000 candles × 10 indicators | 10 | 10 | 38.4 | 186.7 | 130.8 | 355.9 | 472.1 | 472.1 | 1.70 | 161 / 163 | 0% |
+| 10,000 candles × 20 indicators | 20 | 10 | 157.9 | 369.1 | 248.9 | 776.0 | 904.8 | 904.8 | 3.85 | 165 / 169 | 0% |
+| 10,000 candles × 50 indicators | 50 | 10 | 644.9 | 942.5 | 756.6 | 2,344.0 | 2,548.3 | 2,548.3 | 12.95 | 165 / 169 | 0% |
+| 50,000 candles × 5 indicators | 5 | 3 | 114.8 | 457.4 | 339.5 | 911.7 | 928.6 | 928.6 | 1.27 | 171 / 190 | 0% |
+| 50,000 candles × 10 indicators | 10 | 3 | 155.0 | 911.8 | 609.0 | 1,675.8 | 1,692.9 | 1,692.9 | 2.23 | 187 / 191 | 0% |
+| 50,000 candles × 20 indicators | 20 | 3 | 575.9 | 1,772.5 | 1,115.1 | 3,463.4 | 3,740.8 | 3,740.8 | 4.99 | 200 / 221 | 0% |
+| 50,000 candles × 50 indicators | 50 | 3 | 2,447.9 | 4,564.6 | 3,291.8 | 10,304.2 | 10,408.8 | 10,408.8 | 16.50 | 201 / 221 | 0% |
+| 100,000 candles × 5 indicators | 5 | 3 | 235.6 | 1,183.3 | 651.6 | 2,070.5 | 2,135.5 | 2,135.5 | 2.57 | 215 / 229 | 0% |
+| 100,000 candles × 10 indicators | 10 | 3 | 247.1 | 2,056.6 | 1,351.3 | 3,655.0 | 4,149.0 | 4,149.0 | 4.79 | 216 / 229 | 0% |
+| 100,000 candles × 20 indicators | 20 | 3 | 1,058.5 | 3,909.0 | 2,224.2 | 7,191.6 | 7,610.1 | 7,610.1 | 10.21 | 218 / 261 | 0% |
+| 100,000 candles × 50 indicators | 50 | 3 | 4,642.1 | 9,503.4 | 6,183.7 | 20,329.3 | 20,900.9 | 20,900.9 | 32.15 | 238 / 261 | 0% |
 
 | Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 50 instruments × 6 indicators × 250 bars | 1 | 5 | — | 129.8 | 312.0 | 441.8 | 498.1 | 498.1 | 1.55 | 238 / 261 | 0% |
-| 100 instruments × 6 indicators × 250 bars | 2 | 5 | — | 297.0 | 626.2 | 923.2 | 954.2 | 954.2 | 2.98 | 247 / 261 | 0% |
-| 200 instruments × 6 indicators × 250 bars | 3 | 5 | — | 548.8 | 1,276.5 | 1,825.3 | 1,908.3 | 1,908.3 | 6.27 | 247 / 261 | 0% |
-| 500 instruments × 6 indicators × 250 bars | 6 | 5 | — | 1,516.0 | 3,416.6 | 4,932.5 | 5,221.5 | 5,221.5 | 17.30 | 247 / 261 | 0% |
+| 50 instruments × 6 indicators × 250 bars | 1 | 5 | — | 131.9 | 294.2 | 426.1 | 569.5 | 569.5 | 1.58 | 238 / 261 | 0% |
+| 100 instruments × 6 indicators × 250 bars | 2 | 5 | — | 270.2 | 585.5 | 855.8 | 937.8 | 937.8 | 2.99 | 247 / 261 | 0% |
+| 200 instruments × 6 indicators × 250 bars | 3 | 5 | — | 561.5 | 1,140.2 | 1,701.7 | 1,868.5 | 1,868.5 | 5.87 | 247 / 261 | 0% |
+| 500 instruments × 6 indicators × 250 bars | 6 | 5 | — | 1,372.7 | 3,002.4 | 4,375.1 | 4,861.4 | 4,861.4 | 15.32 | 247 / 261 | 0% |
 
 | Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| chain of 50 contracts (IV + Greeks) | 1 | 10 | — | 0.5 | 5.2 | 5.8 | 11.8 | 11.8 | 0.06 | 247 / 261 | 0% |
-| chain of 200 contracts (IV + Greeks) | 1 | 10 | — | 1.6 | 12.4 | 14.0 | 20.9 | 20.9 | 0.13 | 247 / 261 | 0% |
-| chain of 500 contracts (IV + Greeks) | 1 | 10 | — | 3.8 | 25.8 | 29.6 | 86.5 | 86.5 | 0.31 | 247 / 261 | 0% |
-| chain of 1,000 contracts (IV + Greeks) | 1 | 10 | — | 8.2 | 49.7 | 57.9 | 105.6 | 105.6 | 0.58 | 247 / 261 | 0% |
+| chain of 50 contracts (IV + Greeks) | 1 | 10 | — | 0.6 | 7.0 | 7.6 | 17.3 | 17.3 | 0.07 | 248 / 261 | 0% |
+| chain of 200 contracts (IV + Greeks) | 1 | 10 | — | 2.4 | 20.2 | 22.6 | 69.1 | 69.1 | 0.24 | 248 / 261 | 0% |
+| chain of 500 contracts (IV + Greeks) | 1 | 10 | — | 6.0 | 47.5 | 53.5 | 61.6 | 61.6 | 0.48 | 248 / 261 | 0% |
+| chain of 1,000 contracts (IV + Greeks) | 1 | 10 | — | 11.3 | 90.3 | 101.5 | 149.4 | 149.4 | 0.96 | 248 / 261 | 0% |
 
 What this adds to §1–§6:
-1. **The candle × indicator grid scales linearly**, and JSON dominates: at 100,000 candles × 50 indicators the formulas take about 4.7 s of the 22 s total; serialisation (10.6 s client side) and transport+server (6.8 s) take the rest. The grid sends the same candles once per indicator, which is the worst case; the router's batch path sends them once.
-2. **Scans:** 500 instruments × 6 indicators take about 4.9 s over HTTP (6 batch requests), consistent with §3. The TypeScript in-process path takes about 33 ms (table above), so the router default (TypeScript for indicators) stands.
-3. **Option chains** of 1,000 contracts with implied-volatility solves take about 58 ms per request (p50); a full NIFTY chain is interactive.
-4. **Memory** stayed under 261 MiB peak for one worker across the whole run, including 100,000-candle requests; **cold start** to a healthy process was about 1.6 s, and the first calculation about 9 ms. The default 8 MB body limit accepted 100,000 OHLCV candles at 4 decimals.
+1. **The candle × indicator grid scales linearly**, and JSON dominates: at 100,000 candles × 50 indicators the formulas take about 4.6 s of the 20 s total; serialisation (9.5 s client side) and transport+server (6.2 s) take the rest. The grid sends the same candles once per indicator, which is the worst case; the router's batch path sends them once.
+2. **Scans:** 500 instruments × 6 indicators take about 4.4 s over HTTP (6 batch requests), consistent with §3. The TypeScript in-process path takes about 33 ms (table above), so the router default (TypeScript for indicators) stands.
+3. **Option chains** of 1,000 contracts with implied-volatility solves take about 100 ms per request (p50, 150 ms p95), with every contract solved and given Greeks; a full NIFTY chain is interactive.
+4. **Memory** stayed under 261 MiB peak for one worker across the whole run, including 100,000-candle requests; **cold start** to a healthy process was about 1.5 s, and the first calculation about 7 ms. The default 8 MB body limit accepted 100,000 OHLCV candles at 4 decimals.
 5. **No failures** at any size with the production default limits.
 
 ## The app's TypeScript (in-process, Node)
@@ -194,7 +195,7 @@ Node v22.23.5
    - A JIT dependency would add image size and cold-start time for no measured gain.
    - Vectorising the two slow formulas (above) removed the only hot spots measured.
 6. **Engine-only analytics are fast enough for interactive use.**
-   - 5,000 option contracts with implied-volatility solves: about 0.2 s.
+   - 5,000 option contracts with implied-volatility solves and Greeks: about 0.5 s (corrected 2026-12-06: the first measurement, 221 ms, used premiums of which about half were below the no-arbitrage bound, so those contracts were returned without Greeks; with valid premiums every contract is solved).
    - A strategy payoff: about 10 ms.
    - Chart patterns on 1,000 bars: about 7 ms.
    - GARCH on 2,500 returns: about 30–40 ms.
