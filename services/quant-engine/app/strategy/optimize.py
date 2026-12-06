@@ -345,7 +345,7 @@ def optimize(spec: Spec) -> dict[str, Any]:
         c_obj[L] = 1e-6
         res = m.solve(c_obj, budget())
     elif spec.objective == "maxRewardRisk":
-        res, ratio = _dinkelbach(m, grid, vals, pc, lot, L, n, strikes, spec, budget)
+        res, ratio = _dinkelbach(m, grid, vals, pc, lot, L, n, strikes, spec, budget, single_expiry)
     else:
         if spec.objective in ("targetDelta", "targetVega", "targetTheta"):
             k = spec.objective.removeprefix("target").lower()
@@ -531,13 +531,18 @@ def _breakevens(grid: np.ndarray, pnl: np.ndarray, tail_slope: float = 0.0) -> l
     return sorted(set(round(x, 8) for x in out))
 
 
-def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, lot: float, L: int, n: int, strikes: list[float], spec: Spec, budget: Any) -> tuple[Any, float | None]:
+def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, lot: float, L: int, n: int, strikes: list[float], spec: Spec, budget: Any, single_expiry: bool = True) -> tuple[Any, float | None]:
     """max over x of maxProfit(x) / maxLoss(x): for each candidate price S_j (where a defined maximum profit
     occurs: a strike or a target), Dinkelbach iterations λ ← PnL_j/L solve max PnL_j − λ·L exactly."""
     lo_, hi_ = spec.spot * (1 - spec.reward_range_pct / 100), spec.spot * (1 + spec.reward_range_pct / 100)
     # A defined maximum profit sits at a knot of the payoff: a strike, S = 0 (long puts), a target price, or an end
     # of the reward range (the payoff is linear between knots, so its maximum over the range is at one of these).
     cand = sorted({float(s) for s in (0.0, *strikes) if lo_ <= s <= hi_} | {p for p, _ in spec.targets if lo_ <= p <= hi_} | {lo_, hi_})
+    if not single_expiry:
+        # Later expiries are repriced with BSM, so the payoff is curved between strikes: every in-range valuation
+        # grid point is a candidate (the reward is then measured on that grid).
+        # Knots first: a strong ratio found early lets one MILP rule out most grid points.
+        cand = cand + sorted({float(g) for g in grid if lo_ <= g <= hi_} - set(cand))
     best: tuple[float, Any] | None = None
     spec.__dict__["_ratio_complete"] = True
     minloss = np.zeros(m.nv)
@@ -546,25 +551,32 @@ def _dinkelbach(m: _Model, grid: np.ndarray, vals: np.ndarray, pc: np.ndarray, l
     for sj in cand:
         j = int(np.argmin(np.abs(grid - sj)))
         pj = m.net(lot * vals[:, j]) - pc
-        lam = 0.0
+        # Dinkelbach from λ₀ = the best ratio so far: F(λ) = max PnL_j − λ·L. F(λ₀) ≤ 0 proves that no position beats
+        # λ₀ at this price (one MILP); otherwise λ rises monotonically to this price's optimum.
+        lam = best[0] if best is not None else 0.0
         last = None
+        converged = False
         for _ in range(30):
             if budget() <= 0:
-                spec.__dict__["_ratio_complete"] = False
                 break
             c = -pj.copy()
             c[L] += lam
             r = m.solve(c, budget(), floor)
             if r.x is None:
+                if r.status == 2 and last is None:
+                    converged = True  # no position meets the constraints at all: nothing to prove
+                break
+            if r.status != 0:  # time-limited incumbent: this step is not proven optimal
+                spec.__dict__["_ratio_complete"] = False
+            num, den = float(pj @ r.x), float(r.x[L])
+            if num - lam * den <= 1e-9 * max(1.0, abs(num)):
+                converged = True  # F(λ) ≤ 0: λ is this price's optimum (or no improvement on λ₀)
                 break
             last = r
-            num, den = float(pj @ r.x), float(r.x[L])
-            new = num / den
-            if abs(new - lam) <= 1e-10 * max(1.0, abs(new)):
-                lam = new
-                break
-            lam = new
-        if last is not None and last.x is not None and lam > 0 and (best is None or lam > best[0]):
+            lam = num / den
+        if not converged:  # iterations or time exhausted before λ settled
+            spec.__dict__["_ratio_complete"] = False
+        if last is not None and lam > 0 and (best is None or lam > best[0]):
             best = (lam, last)
     if best is None:
         return None, None

@@ -103,6 +103,8 @@ Date: 2026-12-05. Branch `feature/phase-4-1a-3c-derivatives-optimisation`, based
 - **Unknown Greeks treated as zero (TypeScript optimiser)** (sixth review). With partial broker Greeks, a missing vega counted as zero in the net Greeks, so it could pass a zero-vega bound or win a vega objective. A Greek bound or Greek objective now needs that Greek on every option leg.
 - **Futures held past their expiry in strategy simulations** (seventh review). Expired options settled at their expiry, but futures kept their exposure to the horizon (a one-day future over a 365-day horizon with 10% drift showed P&L ≈ 10.5 instead of ≈ 0.027). A futures leg now takes an optional `days`: before the horizon, it settles on the simulated step nearest its expiry; omitted, it is held to the horizon.
 - **Unknown open interest escaped the participation limit** (seventh review). With `maxOiParticipation` set, a contract without OI kept the full `maxLots`. Such contracts are now excluded, with the reason, as `minOi` already does.
+- **Ratio search reported optimal without a proof** (eighth review). A candidate price that ran out of Dinkelbach iterations, or a time-limited MILP at a candidate that did not win, still left the result `OPTIMAL`. Convergence and solver status are now tracked for every candidate, and the result is `FEASIBLE` unless each one is proven. Each candidate now starts from the best ratio so far, so a single MILP proves that most prices cannot beat it.
+- **Mixed-expiry reward measured only at strikes** (eighth review). Later expiries are repriced with BSM, so the payoff is curved and its maximum can lie between strikes (near 122 in the reviewer's example). With more than one expiry, every in-range valuation-grid point is now a candidate. In that example the solved ratio rises from 0.394 to 0.498, the best on the grid. Cost, measured in this container: two expiries, 36 contracts, ≤4 legs, ≤5 lots, `maxRewardRisk` takes about 6.5 s and is `OPTIMAL` within the default 8 s limit; one expiry is unchanged (about 0.7 s).
 
 **Tests.** `tests/test_quant.py`: 61 tests, including finite differences for ultima and epsilon, dividends, units, MILP against brute force (calls and puts), whole lots, exclusion and infeasibility, portfolio closed forms, singular covariance, Monte Carlo reproducibility, and all seven API routes with authentication and 400 responses. `tests/intelligence-paper.test.ts` adds a test for the extended TypeScript optimiser.
 
@@ -155,7 +157,7 @@ One entry per mathematically distinct method that the engines expose. Parameter 
 
 ## 9. Tests run (this branch)
 
-- `uv run pytest`: 600 passed (after seven rounds of review fixes).
+- `uv run pytest`: 602 passed (after eight rounds of review fixes).
 - `uv run ruff format --check`, `ruff check`, `mypy app` (strict, 49 files): clean.
 - `python -m validation.quant --summary --check`: 13/13. `python -m validation.derivatives --summary --check`: all pass, `validation.json` unchanged.
 - `export_openapi.py --check`; `gen-types.mjs --check`: current. 7 new paths; `/v1/options/price` gains an optional `dividends` field; no other existing path changed.

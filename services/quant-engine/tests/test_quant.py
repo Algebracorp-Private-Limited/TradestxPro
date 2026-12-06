@@ -543,3 +543,44 @@ def test_unknown_oi_is_excluded_under_a_participation_limit() -> None:
     res = sopt(Spec(24000, 75, [c], "targetDelta", target=1e6, max_lots=10, max_oi_participation=0.01))
     assert res["status"] == "NO ELIGIBLE CONTRACTS"
     assert "participation" in res["excluded"][0]["reason"]
+
+
+def _mixed_expiry_spread() -> list[Contract]:
+    t = 0.25 + 7 / 365
+    c100 = price(OptionInput("bsm", 100, 100, t, 0.0, 0.4, "CE", 0.0))
+    c110 = price(OptionInput("bsm", 100, 110, t, 0.0, 0.2, "CE", 0.0))
+    return [
+        Contract("P50", "PE", 50.0, 7, 0.05, 0.1, 0.3, 1e6),  # the near expiry sets a 7-day horizon
+        Contract("C100", "CE", 100.0, 7 + 91.25, c100 - 0.05, c100 + 0.05, 0.4, 1e6),
+        Contract("C110", "CE", 110.0, 7 + 91.25, c110 - 0.05, c110 + 0.05, 0.2, 1e6),
+    ]
+
+
+def test_mixed_expiry_reward_is_searched_on_the_whole_grid() -> None:
+    """Review finding: with later expiries repriced by BSM the payoff is curved, and its maximum (near 122 here)
+    lies between strikes; the ratio search only looked at strikes and the range ends."""
+    spec = Spec(100, 1, _mixed_expiry_spread(), "maxRewardRisk", max_lots=1, min_legs=2, max_legs=2, reward_range_pct=50, r=0.0, q=0.0, greek_bounds={"delta": (0.0, None)})
+    res = sopt(spec)
+    assert res["netLots"] == {"C100": 1, "C110": -1}
+    assert res["status"] == "OPTIMAL"
+    ratio = float(next(x for x in res["notes"] if "Dinkelbach" in x).split("ratio ")[1].split(" ")[0])
+    assert ratio == pytest.approx(res["rewardRiskInRange"], rel=1e-5)  # the solved ratio is the best on the grid (0.498, not 0.394)
+
+
+def test_unproven_ratio_search_is_not_reported_optimal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review finding: a time-limited MILP inside the ratio search could still be reported OPTIMAL."""
+    real = sopt_mod._Model.solve
+    calls = {"n": 0}
+
+    def solve(self: object, *a: object, **k: object) -> object:
+        r = real(self, *a, **k)  # type: ignore[arg-type]
+        calls["n"] += 1
+        if calls["n"] == 1 and r.x is not None:
+            r.status = 1  # the first candidate's MILP stops at its time limit (not the winning candidate)
+        return r
+
+    spec = Spec(24000, 75, _chain(), "maxRewardRisk", max_lots=2, max_legs=3)
+    assert sopt(spec)["status"] == "OPTIMAL"
+    monkeypatch.setattr(sopt_mod._Model, "solve", solve)
+    res = sopt(Spec(24000, 75, _chain(), "maxRewardRisk", max_lots=2, max_legs=3))
+    assert res["status"].startswith("FEASIBLE")
