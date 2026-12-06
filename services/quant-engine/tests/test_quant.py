@@ -640,3 +640,24 @@ def test_es_weights_ties_at_var() -> None:
     p_loss = out["probabilityOfLoss"]  # share of paths that drew −10%
     assert risk["var"] == pytest.approx(0.0)
     assert risk["es"] == pytest.approx(10.0 * p_loss / 0.05, rel=1e-9)  # ≈ 7.8, not ≈ 0.4
+
+
+def test_portfolio_es_matches_lp_objective_with_ties() -> None:
+    """Review finding: the reported ES averaged every loss ≥ VaR, understating the worst-5% ES the LP minimises."""
+    x = [[0.0, 0.0]] * 96 + [[-0.1, -0.2]] * 4
+    r = popt(PortfolioSpec(x, "minExpectedShortfall", lower=[1.0, 0.0], upper=[1.0, 0.0], cov_method="sample"))
+    assert r["historicalES"] == pytest.approx(0.08)  # 4 × 0.1 / 5, not 0.004
+    from app.portfolio.optimize import _es
+
+    rng = np.random.default_rng(3)
+    p = rng.normal(0, 0.01, 1000)
+    loss = np.sort(-p)[::-1]
+    assert _es(p, 0.95)[1] == pytest.approx(loss[:50].mean())  # no ties: the plain worst-5% mean
+
+
+def test_sector_bounds_without_sectors_rejected() -> None:
+    """Review finding: sector bounds with no sector labels were skipped and the result reported OPTIMAL."""
+    rng = np.random.default_rng(4)
+    x = rng.normal(0.0005, 0.01, (200, 3)).tolist()
+    with pytest.raises(ValueError, match="sector bounds need"):
+        popt(PortfolioSpec(x, "minVariance", sector_bounds={"IT": (None, 0.3)}))

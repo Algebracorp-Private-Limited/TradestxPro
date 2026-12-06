@@ -124,12 +124,20 @@ def _vec(v: list[float] | float, n: int, what: str) -> np.ndarray:
 
 
 def _es(port: np.ndarray, confidence: float) -> tuple[float | None, float | None]:
-    """Historical VaR and ES (losses positive) of periodic portfolio returns, from the existing risk engine."""
+    """Historical VaR (from the existing risk engine) and ES (losses positive) of periodic portfolio returns.
+
+    ES is the mean of the worst a·T losses, the boundary observation counted with its fractional weight: the
+    Rockafellar-Uryasev value the minExpectedShortfall programme minimises, so ties at VaR are not over-averaged.
+    """
     try:
         h = var_es(port, confidence)["historical"]
     except ValueError:  # e.g. a portfolio with no return variation
         return None, None
-    return float(h["var"]), float(h["es"])
+    loss = np.sort(-np.asarray(port, dtype=float)[np.isfinite(port)])[::-1]
+    k = (1 - confidence) * len(loss)
+    m = math.floor(k)
+    tail = float(loss[:m].sum()) + ((k - m) * float(loss[m]) if m < len(loss) else 0.0)
+    return float(h["var"]), tail / k
 
 
 def optimize(spec: PortfolioSpec) -> dict[str, Any]:
@@ -188,6 +196,8 @@ def optimize(spec: PortfolioSpec) -> dict[str, Any]:
     r = np.zeros(nz)
     r[:n] = 1.0
     add(r, spec.budget, spec.budget)
+    if spec.sector_bounds and spec.sectors is None:
+        raise ValueError("sector bounds need a sector for every asset")
     if spec.sectors is not None:
         if len(spec.sectors) != n:
             raise ValueError("sectors must have one entry per asset")
