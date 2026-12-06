@@ -307,3 +307,34 @@ test("withdrawn calculations are not sent to the engine by production shadow com
   const other = await r.shadowCompare("indicators.core", () => [], async () => [], () => ({ compared: 0, maxDiff: 0 }));
   assert.equal(other?.outcome, "agreed", "other calculations are still compared");
 });
+
+test("production shadow indicators leave out individually withdrawn indicators", async () => {
+  const { shadowIndicators, SHADOW_INDICATORS } = await import("../lib/quant/shadow.ts");
+  const { syntheticSeries } = await import("../lib/quant/verify.ts");
+  const s = syntheticSeries(120);
+  const bars = s.close!.map((c, i) => ({ t: s.time![i], o: s.open![i]!, h: s.high![i]!, l: s.low![i]!, c: c!, v: s.volume![i]! }));
+  const { client, calls } = engine((_u, b) => ({ status: 200, json: { results: b.items.map((it) => ({ key: it.key, ok: false, error: { code: "x", message: "x" } })), succeeded: 0, failed: b.items.length } }));
+  await shadowIndicators(new CalcRouter(client, "shadow", silent, Date.now, { blockedOps: ["indicator.rsi"] }), "NSE:T", "1D", bars, new Date("2026-12-07T06:00:00Z"));
+  assert.equal(calls.length, 1);
+  const sent = calls[0].body.items.map((it) => it.indicator);
+  assert.ok(!sent.includes("rsi"), "withdrawn RSI is not sent");
+  assert.equal(sent.length, SHADOW_INDICATORS.filter((it) => it.indicator !== "rsi").length);
+  const all = engine(() => ({ status: 200, json: {} }));
+  const none = await shadowIndicators(new CalcRouter(all.client, "shadow", silent, Date.now, { blockedOps: ["indicator.*"] }), "NSE:T", "1D", bars, new Date("2026-12-07T06:00:00Z"));
+  assert.equal(none, null);
+  assert.equal(all.calls.length, 0);
+});
+
+test("batch: once the circuit opens, remaining chunks are computed locally without calling the engine", async () => {
+  const down = engine(() => new TypeError("fetch failed"));
+  const r = new CalcRouter(down.client, "primary", silent, Date.now, { primaryOps: ["*"], maxPointsPerCall: 60 });
+  const items = Array.from({ length: 5 }, (_, i) => item(`k${i}`, "sma", { length: i + 2 }));
+  const out = await r.indicators(items);
+  assert.equal(down.calls.length, 3, "three failures open the circuit; chunks 4 and 5 are not sent");
+  for (const [, v] of out) {
+    assert.ok(v.ok);
+    assert.equal(v.source, "typescript");
+    assert.match((v as { fallback?: string }).fallback!, /TypeScript/);
+  }
+  assert.match((out.get("k4") as { fallback?: string }).fallback!, /circuit open/);
+});

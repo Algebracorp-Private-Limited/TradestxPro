@@ -106,10 +106,13 @@ function observation(r: ShadowResult, op: string, symbol: string | null, timefra
 /** Core indicators on a bar series: TypeScript (the registry functions the app uses) vs the engine's batch. */
 export async function shadowIndicators(router: CalcRouter, symbol: string, timeframe: string, bars: Bar[], now = new Date()): Promise<Observation | null> {
   if (bars.length < 30) return null;
+  // Indicators withdrawn from the engine (QUANT_BLOCKED_OPS, e.g. "indicator.rsi") are left out of the comparison.
+  const items = SHADOW_INDICATORS.filter((it) => !router.isBlocked(`indicator.${it.indicator}`));
+  if (!items.length) return null;
   const data = seriesFromBars(bars);
-  const local = () => Object.fromEntries(SHADOW_INDICATORS.map((it) => [it.key, localIndicator(it.indicator, it.params ?? {}, data)]));
+  const local = () => Object.fromEntries(items.map((it) => [it.key, localIndicator(it.indicator, it.params ?? {}, data)]));
   const remote = async (c: QuantClient) => {
-    const res = await c.batch({ data, items: SHADOW_INDICATORS.map((it) => ({ key: it.key, indicator: it.indicator, params: it.params ?? {} })) });
+    const res = await c.batch({ data, items: items.map((it) => ({ key: it.key, indicator: it.indicator, params: it.params ?? {} })) });
     const out: Record<string, Record<string, (number | null)[]>> = {};
     for (const r of res.results) if (r.ok && r.result) out[r.key] = r.result.outputs as Record<string, (number | null)[]>;
     return out;

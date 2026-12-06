@@ -160,6 +160,11 @@ export class CalcRouter {
     return null;
   }
 
+  /** Whether a calculation is withdrawn from the engine (QUANT_BLOCKED_OPS). */
+  isBlocked(op: string): boolean {
+    return matches(this.policy.blockedOps, op);
+  }
+
   /** Calculation-cache counters (hit rate) for monitoring; null when this router has no cache. */
   cacheStats() {
     return this.cache?.stats() ?? null;
@@ -345,6 +350,12 @@ export class CalcRouter {
       const chunks = this.chunk(toEngine);
       while (chunks.length) {
         const chunk = chunks.shift()!;
+        // The circuit can open part-way through (earlier chunks failed): stop calling the engine and answer
+        // the remaining items locally, labelled, instead of waiting on a timeout for each chunk.
+        if (this.now() < this.openUntil) {
+          for (const it of chunk) put(it, { ...this.localItem(it, "engine fallback", stamp, () => {}), fallback: "quant engine failing (circuit open); computed in TypeScript" });
+          continue;
+        }
         try {
           const r = await this.client.batch({ items: chunk.map((it) => ({ key: it.key, indicator: it.id, params: it.params ?? {}, data: it.series })) });
           this.ok();
