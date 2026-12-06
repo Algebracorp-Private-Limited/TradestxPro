@@ -117,9 +117,36 @@ const TOPICS: { name: string; text: RegExp; facts: RegExp }[] = [
   { name: "historical returns", text: /\b(returned|has returned|gave a return of|CAGR)\b/i, facts: /"(ret|return|cagr|historical|stockReturnPct|slopePctPerYear)/i },
   { name: "Greeks", text: /\b(delta|gamma|theta|vega|vanna|volga|charm)\s+(of|is|was|at)\s+-?\d/i, facts: /"(delta|gamma|theta|vega|greeks|metrics)"/i },
 ];
+/** A negation shortly before the mention ("not a probability of profit", "no margin requirement is given"). */
+const NEGATED_BEFORE = /\b(not|no|never|without|cannot|can't|isn't|aren't|wasn't|weren't|nor)\b(\W+[\w'-]+){0,5}\W*$/i;
+/** Unavailability stated right after the mention ("the margin requirement is unavailable / not provided"). */
+const UNAVAILABLE_AFTER = /^\W*([\w'-]+\W+){0,4}?(is|are|was|were|remains?)?\s*(not (available|provided|computed|calculated|modelled|modeled|known|supplied|included|estimated)|unavailable|unknown|missing)\b/i;
+/** Phrases that contain a negation word but assert (e.g. "there is no doubt the probability of profit…"). */
+const ASSERTIVE_NEGATION = /\bno (doubt|question)\b|\bnot only\b/i;
+
+/** True when every mention of the topic in the sentence is a negation or a statement that it is unavailable. */
+function onlyDisclaimed(sentence: string, topic: RegExp): boolean {
+  const re = new RegExp(topic.source, topic.flags.includes("g") ? topic.flags : topic.flags + "g");
+  let any = false;
+  for (const m of sentence.matchAll(re)) {
+    any = true;
+    const before = sentence.slice(0, m.index);
+    const after = sentence.slice((m.index ?? 0) + m[0].length);
+    const negated = NEGATED_BEFORE.test(before) && !ASSERTIVE_NEGATION.test(before);
+    if (!negated && !UNAVAILABLE_AFTER.test(after)) return false;
+  }
+  return any;
+}
+
+/**
+ * Topics mentioned without support in the facts. A sentence that only says the topic is absent ("a setup score is not a
+ * probability of profit", "the margin requirement is unavailable") is a limitation, not an invented figure, and passes;
+ * any number in it is still checked against the facts by `ungroundedNumbers`.
+ */
 export function unsupportedTopics(text: string, facts: unknown): string[] {
   const f = JSON.stringify(facts) ?? "";
-  return TOPICS.filter((t) => t.text.test(text) && !t.facts.test(f)).map((t) => `${t.name} is not in the verified facts`);
+  const sentences = text.split(/(?<=[.!?;])\s+|\n+/);
+  return TOPICS.filter((t) => !t.facts.test(f) && sentences.some((s) => t.text.test(s) && !onlyDisclaimed(s, t.text))).map((t) => `${t.name} is not in the verified facts`);
 }
 
 /** Full grounding check for an AI answer: numbers, certainty claims, status upgrades and invented topics. */

@@ -37,6 +37,20 @@ test("grounding: margin, PoP and financials are rejected unless the facts contai
   assert.equal(unsupportedTopics("Delta of 0.42 suggests ...", { price: 1 }).length, 1);
 });
 
+test("grounding: stating that a topic is absent or unavailable is a limitation, not an invented claim", () => {
+  const none = { price: 1 };
+  assert.deepEqual(unsupportedTopics("A setup score is not a probability of profit.", none), []);
+  assert.deepEqual(unsupportedTopics("Setup score ranks candidates by the listed evidence. It is not a probability of profit: no calibrated probability model exists yet.", none), []);
+  assert.deepEqual(unsupportedTopics("The margin requirement is unavailable.", none), []);
+  assert.deepEqual(unsupportedTopics("The margin required is not provided by the broker.", none), []);
+  assert.deepEqual(unsupportedTopics("No win rate is available for this setup.", none), []);
+  // Assertions still fail, including in a sentence that also has a disclaimer, and across sentences.
+  assert.equal(unsupportedTopics("There is no doubt the probability of profit is high.", none).length, 1);
+  assert.equal(unsupportedTopics("This is not financial advice. The win rate is strong.", none).length, 1);
+  assert.equal(unsupportedTopics("It is not a probability of profit, but the win rate is high.", none).length, 1);
+  assert.equal(unsupportedTopics("The margin requirement is high and a win rate is not provided.", none).length, 1);
+});
+
 test("grounding: checkGrounded combines number, status and topic checks", () => {
   const f = withGrounding({ price: 100, stop: 95 }, env);
   assert.deepEqual(checkGrounded({ summary: "Price 100, stop 95. No trade." }, f, "NO TRADE"), []);

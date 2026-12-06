@@ -43,6 +43,24 @@ test("acceptance: fallback, cache, repaired and latency are counted per prompt v
   assert.deepEqual(verdict(s), { pass: true, failures: [] });
 });
 
+test("acceptance: the verdict judges the current prompt version alone (older successes cannot approve it)", () => {
+  const rows = [
+    ...Array.from({ length: 100 }, () => rec({ promptVersion: "1", at: "2026-11-29T10:00:00Z" })),
+    rec({ promptVersion: "2", at: "2026-11-30T11:00:00Z", outcome: "invalid-output", error: "unsupported claims: margin" }),
+    rec({ provider: "fallback", model: null, promptVersion: "2", at: "2026-11-30T11:00:01Z", outcome: "fallback", costUsd: 0, error: "all providers failed" }),
+  ];
+  const s = summarize(rows);
+  assert.deepEqual(s.current, { "options.contract": "2" });
+  assert.equal(s.totals.acceptanceRate, round2(100 / 101));
+  const v = verdict(s);
+  assert.equal(v.pass, false);
+  assert.ok(v.failures.some((f) => /options\.contract@2: only 1 paid attempts/.test(f)));
+  assert.ok(v.failures.some((f) => /options\.contract@2: acceptance 0\.0%/.test(f)));
+  assert.ok(v.failures.some((f) => /options\.contract@2: fallback served 1 of 1/.test(f)));
+  assert.equal(verdict(summarize([])).pass, false);
+});
+const round2 = (x: number) => Math.round(x * 1e4) / 1e4;
+
 test("acceptance: the spending cap refuses a call whose worst case would cross it", () => {
   assert.throws(() => new SpendCap(0));
   const cap = new SpendCap(0.1);
