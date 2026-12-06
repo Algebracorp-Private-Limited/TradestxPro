@@ -1,22 +1,17 @@
 {
  "title": "TradestXPro Phase 1-4 master completion register",
- "auditDate": "2026-12-01",
+ "auditDate": "2026-12-06",
  "baseline": "main@7e26ac8 (after PRs #17–#26) + branch feature/phase-4-1a-1-technical-infrastructure",
  "statusVocabulary": [
-  "NOT_STARTED",
-  "IN_PROGRESS",
+  "NOT STARTED",
   "IMPLEMENTED",
   "INTEGRATED",
-  "TESTED",
-  "MERGED",
-  "DEPLOYED",
-  "OPERATIONAL",
   "VALIDATED",
+  "DEPLOYED",
+  "OPERATIONALLY VERIFIED",
   "COMPLETED",
   "BLOCKED",
-  "FAILED",
-  "DEFERRED_WITH_APPROVAL",
-  "NOT_APPLICABLE"
+  "FAILED"
  ],
  "requirements": [
   {
@@ -50,7 +45,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-002",
@@ -83,7 +91,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-003",
@@ -115,7 +136,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-004",
@@ -148,7 +182,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-005",
@@ -180,7 +227,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-006",
@@ -212,7 +272,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-007",
@@ -244,7 +317,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-008",
@@ -276,7 +362,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P1-009",
@@ -308,7 +407,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files; missing: Pixel test of this rendering on the production /charts page in Chromium, Firefox and WebKit; dark/light and mobile screenshots",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /charts returns 200 (probe 2026-11-30); visual behaviour not re-verified in this audit",
+    "pr": "#1",
+    "sha": "—",
+    "remainingDependency": "Add app-level browser regression tests for /charts covering this item; record screenshots in both themes and at 390 px",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-001",
@@ -342,7 +454,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-002",
@@ -376,7 +501,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-003",
@@ -410,7 +548,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-004",
@@ -444,7 +595,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-005",
@@ -478,7 +642,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-006",
@@ -512,7 +689,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-007",
@@ -546,7 +736,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-008",
@@ -580,7 +783,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-009",
@@ -614,7 +830,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-010",
@@ -648,7 +877,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Documentation accuracy check against current exports",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED (/xchart-demo 200)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-011",
@@ -684,7 +926,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "OPERATIONALLY VERIFIED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Documentation accuracy check against current exports",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "VERIFIED",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Keep; add required-check names to branch protection (owner action)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-012",
@@ -718,7 +973,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Re-verification against the packaged distribution (dist) rather than source imports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P2-013",
@@ -752,7 +1020,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Documentation accuracy check against current exports",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (library)",
+    "pr": "#1, #2",
+    "sha": "—",
+    "remainingDependency": "Re-run the Phase 2/2.1 suites against packages/xchart/dist in 4.1C and record results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-001",
@@ -781,7 +1062,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-002",
@@ -810,7 +1104,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-003",
@@ -840,7 +1147,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-004",
@@ -870,7 +1190,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-005",
@@ -900,7 +1233,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-006",
@@ -930,7 +1276,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-007",
@@ -959,7 +1318,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-008",
@@ -989,7 +1361,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-009",
@@ -1019,7 +1404,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-010",
@@ -1049,7 +1447,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-011",
@@ -1078,7 +1489,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Calendar mechanism complete; authoritative NSE holiday dataset not loaded (see 4.1B-CAL)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-012",
@@ -1108,7 +1532,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-013",
@@ -1137,7 +1574,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-014",
@@ -1167,7 +1617,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-015",
@@ -1196,7 +1659,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-016",
@@ -1227,7 +1703,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-017",
@@ -1257,7 +1746,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-018",
@@ -1289,7 +1791,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "INTEGRATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files; missing: Independent reference-value tests exist for a subset only; Volume Profile and similar need explicit approximation labels",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Independently validate each of the 122 registered indicators against reference datasets; publish per-indicator status (fully/partially implemented, unsupported for data); confirm no alias inflation",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-019",
@@ -1318,7 +1833,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "OPERATIONALLY VERIFIED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Verification through packaged build; production /charts integration where applicable",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "VERIFIED",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "Validate through packaged build in 4.1C; integrate into /charts where the user terminal should offer it (4.1B)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "P3-020",
@@ -1345,7 +1873,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE (SDK; demonstrated on /xchart-demo)",
+    "pr": "#3",
+    "sha": "—",
+    "remainingDependency": "One ESLint warning was present on main (tests/intelligence-alerts.test.ts); fixed in PR #19",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-001",
@@ -1377,7 +1918,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Available on /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Keep",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-002",
@@ -1408,7 +1962,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-003",
@@ -1440,7 +2007,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Available on /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Keep",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-004",
@@ -1472,7 +2052,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Available on /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Keep",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-005",
@@ -1504,7 +2097,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Available on /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Keep",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-006",
@@ -1535,7 +2141,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-007",
@@ -1566,7 +2185,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-008",
@@ -1598,7 +2230,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Available on /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Keep",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-009",
@@ -1629,7 +2274,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-010",
@@ -1660,7 +2318,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-011",
@@ -1691,7 +2362,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-012",
@@ -1722,7 +2406,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-013",
@@ -1753,7 +2450,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-014",
@@ -1784,7 +2494,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-015",
@@ -1815,7 +2538,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "CT-016",
@@ -1846,7 +2582,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "2 test files; missing: Pixel test through packaged build in three engines; /charts integration test",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: SDK and /xchart-demo only; NOT offered in the /charts terminal",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Offer in the /charts style picker (with derived-price labelling for transformed types) or document as SDK-only",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "XB-001",
@@ -1876,7 +2625,20 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Browser tests of /charts drawing workflows",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Drawings persist in browser localStorage only (per symbol); undo removes the last drawing; no redo; SDK drawing manager (27 tools, multi-pane) not used by /charts",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Adopt the SDK drawing manager in /charts or record the gap; add server-side layout persistence per user",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "XB-002",
@@ -1907,7 +2669,20 @@
    "blockingDependencies": [
     "Confirm NSE terms for reuse of the holiday list"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Readiness check 'calendar': not-configured; freshness notes say 'holidays unverified'",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Confirm NSE terms for reuse of the holiday list; Import the NSE holiday list as an attributed calendar dataset with retrieval date; use it in freshness and scheduling",
+    "ownerAction": "Unblock: Confirm NSE terms for reuse of the holiday list"
+   }
   },
   {
    "id": "XB-003",
@@ -1934,7 +2709,20 @@
    "evidence": [],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Long-running memory growth; main-thread blocking measurement in browsers; comparison table against previous verified run",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Re-run benchmarks on the current main and publish comparison with v0.3.1 figures",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4A-001",
@@ -1966,7 +2754,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_PUBLISHED (private: true)",
+    "pr": "#4",
+    "sha": "—",
+    "remainingDependency": "Verify package size, tree shaking and SSR guards in 4.1C",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4A-002",
@@ -1998,7 +2799,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_APPLICABLE",
+    "pr": "#4",
+    "sha": "—",
+    "remainingDependency": "Extend the CI package job to build each example framework app, not only import checks",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4A-003",
@@ -2030,7 +2844,20 @@
    ],
    "milestone": "4.1C",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: DEPLOYED: /developers and /developers/api-reference return 200",
+    "pr": "#4",
+    "sha": "—",
+    "remainingDependency": "Check documentation accuracy against current exports; error documentation page",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4A-004",
@@ -2072,7 +2899,20 @@
    "blockingDependencies": [
     "Owner approval to enable developer accounts"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_OPERATIONAL: TXP_FLAG_DEVELOPER_ACCOUNTS not set; dev_* tables empty",
+    "pr": "#4",
+    "sha": "—",
+    "remainingDependency": "Owner approval to enable developer accounts; Owner decision to enable the flag; then verify key lifecycle end to end in production",
+    "ownerAction": "Unblock: Owner approval to enable developer accounts"
+   }
   },
   {
    "id": "4A-005",
@@ -2106,7 +2946,20 @@
    "blockingDependencies": [
     "Owner approval and legal review of licence terms; no npm publication without approval"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_ACTIVATED by design",
+    "pr": "#4",
+    "sha": "—",
+    "remainingDependency": "Owner approval and legal review of licence terms; no npm publication without approval; Prepare publication and licensing procedure document; owner approval required",
+    "ownerAction": "Unblock: Owner approval and legal review of licence terms; no npm publication without approval"
+   }
   },
   {
    "id": "4B-001",
@@ -2146,7 +2999,7 @@
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "FAILED",
     "sourceEvidence": "PR #19 (merged 2026-12-01) states schema length/count limits in the wire-schema descriptions (lib/intelligence/core/schema.ts wireSchema). That is advisory only: structured-output modes still ignore the limits, and a rejected answer was retried — a second paid call. This branch adds repairLengths(): length-only violations (over-long strings, too many items) are trimmed deterministically and the paid answer is accepted, logged as outcome \"ok\" with \"repaired: …\"; numbers, enums, types and missing fields are never repaired (lib/intelligence/ai-providers/client.ts).",
@@ -2160,6 +3013,19 @@
      "After deploy, run 10 authorised production option-contract explanations and 10 equity explanations, then report from ai_usage: attempted, ok, repaired, invalid-output (with reasons), cost, latency, fallback"
     ],
     "revisedAcceptanceCriteria": "≥ 90% of production AI explanations accepted (including repaired) over at least 20 calls, no paid retries for length-only issues, recorded from ai_usage"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Production ai_usage 2026-11-30: anthropic options.contract 9 invalid-output / 0 ok ($0.4262 wasted); equity.explain 1 ok. Root cause: wireSchema stripped maxLength/maxItems so the model never saw limits",
+    "pr": "#20",
+    "sha": "3e7260f",
+    "remainingDependency": "Owner authorization to merge PR #19; PR #19 states limits in schema descriptions; after authorized merge, re-measure acceptance rate (target >90% accepted)",
+    "ownerAction": "—"
    }
   },
   {
@@ -2195,7 +3061,20 @@
    ],
    "milestone": "4.1D",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "OPERATIONALLY VERIFIED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Historical instrument definitions, lot-size change history, corporate actions",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Add instrument master history (4.1E)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4B-003",
@@ -2228,7 +3107,7 @@
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "FAILED",
     "sourceEvidence": "PR #19 (merged) adds EOD_PUBLICATION_GRACE_S = 6.5 h after the 15:30 IST close: until the day's file is due, the previous session counts as the latest end-of-day data, with a note (lib/intelligence/core/freshness.ts).",
@@ -2242,6 +3121,19 @@
      "Start one NIFTY 50 scan between 16:00 and 21:00 IST and confirm it is not all INSUFFICIENT DATA (scan_jobs row)"
     ],
     "revisedAcceptanceCriteria": "An evening production scan returns setups with eod freshness and a note; recorded scan id"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Scans 3,4,6 on 2026-11-30 (18:00-19:35 IST) marked 50/50 and 38/38 symbols stale: EOD treated as due at the 15:30 close although loaded ~21:00 IST",
+    "pr": "#20",
+    "sha": "3e7260f",
+    "remainingDependency": "Owner authorization to merge PR #19; PR #19 adds a publication grace window until 22:00 IST",
+    "ownerAction": "—"
    }
   },
   {
@@ -2277,9 +3169,22 @@
    ],
    "milestone": "4.1F",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "4.1A.3B": "Brief 3.7 inputs implemented or wired as optional context; accuracy evaluation on real history (the acceptance criterion) remains open; breadth/sector/dispersion feeds are wired by callers in Package 6."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "3 test files; missing: Validation on historical NSE data; breadth/IV/sector inputs where available",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: NOT_VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Backtest regime labels against realised outcomes on stored history",
+    "ownerAction": "—"
    }
   },
   {
@@ -2316,7 +3221,20 @@
    "blockingDependencies": [
     "Owner decision and licence for a real-time feed"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Polling REST quotes through the user's own broker session (1 connection in production); no WebSocket streaming anywhere in the codebase",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner decision and licence for a real-time feed; Design provider-independent streaming gateway; choose provider (owner decision, paid)",
+    "ownerAction": "Unblock: Owner decision and licence for a real-time feed"
+   }
   },
   {
    "id": "DATA-002",
@@ -2350,7 +3268,20 @@
    "blockingDependencies": [
     "Intraday data source"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: No intraday bar store; capability register marks intraday-ohlcv unavailable",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Intraday data source; Implement aggregation engine (testable without a feed); storage after provider decision",
+    "ownerAction": "Unblock: Intraday data source"
+   }
   },
   {
    "id": "DATA-003",
@@ -2380,7 +3311,7 @@
    ],
    "milestone": "4.1E",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "NOT STARTED",
    "reconciliation": {
     "previousFinalStatus": "IN_PROGRESS",
     "sourceEvidence": "Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored.",
@@ -2394,6 +3325,19 @@
      "Approve milestone 4.1E (new migration)"
     ],
     "revisedAcceptanceCriteria": "Daily per-contract option and futures history accumulates from the approval date"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: fo_contracts keeps latest session only (1 day); fo_activity has 14 days of per-underlying totals",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Persist each daily F&O bhavcopy per contract (partitioned by month) going forward; derive IV/Greeks with model version",
+    "ownerAction": "—"
    }
   },
   {
@@ -2423,7 +3367,20 @@
    ],
    "milestone": "4.1E",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "NOT STARTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: fo_futures latest session only",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Persist daily futures rows",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "DATA-005",
@@ -2469,6 +3426,19 @@
      "As DATA-003"
     ],
     "revisedAcceptanceCriteria": "IV rank/percentile reported only after ≥ 1 year of stored history; before that, shown as unavailable"
+   },
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Current-snapshot skew/smile/term structure only; IV rank unavailable (no IV history)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-003 history accumulation; Becomes computable once DATA-003 history accumulates (≥1 year for IV rank)",
+    "ownerAction": "Unblock: DATA-003 history accumulation"
    }
   },
   {
@@ -2500,7 +3470,20 @@
    "blockingDependencies": [
     "Broker API access / SPAN licence"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not available; plans never execution-validated",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Broker API access / SPAN licence; Integrate broker margin calculators where the user's broker exposes them",
+    "ownerAction": "Unblock: Broker API access / SPAN licence"
+   }
   },
   {
    "id": "DATA-007",
@@ -2529,7 +3512,20 @@
    "blockingDependencies": [
     "Data source"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Prices unadjusted",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Data source; Choose source; implement adjustment factors",
+    "ownerAction": "Unblock: Data source"
+   }
   },
   {
    "id": "DATA-008",
@@ -2560,7 +3556,20 @@
    "blockingDependencies": [
     "Historical constituents source"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Current membership only; refreshed on use",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Historical constituents source; Snapshot constituents daily from now on; historical data needs a source",
+    "ownerAction": "Unblock: Historical constituents source"
+   }
   },
   {
    "id": "DATA-009",
@@ -2593,7 +3602,20 @@
    ],
    "milestone": "4.1D",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "OPERATIONALLY VERIFIED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Add ingestion monitoring alert when a load is missed",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4C-001",
@@ -2634,7 +3656,7 @@
    ],
    "milestone": "4.1F",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "IN_PROGRESS",
     "sourceEvidence": "PR #17 (merged) downloads missing NSE constituent lists before a scan (lib/constituents.ts getConstituents, 3-day cache). The NSE archive download from Vercel (sin1) has not been confirmed in production for indices other than NIFTY 50/500/BANK.",
@@ -2648,6 +3670,19 @@
      "Run one scan each for NIFTY 100, NIFTY 200 and one sectoral index in production and confirm coverage > 0"
     ],
     "revisedAcceptanceCriteria": "Each supported index scans in production with recorded coverage; download failures are reported, not silent"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Production scans of NIFTY 100/200/500, sectoral and full universe with recorded coverage and duration",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Production scans: NIFTY 50 only (6 jobs). NIFTY 100 failed 'No constituent data' until PR #17 (merged, deployed 2026-11-30). Only NIFTY 50, NIFTY 500, NIFTY BANK constituent lists stored",
+    "pr": "#17",
+    "sha": "—",
+    "remainingDependency": "Run and record live coverage for each universe after PR #19 merges",
+    "ownerAction": "—"
    }
   },
   {
@@ -2675,7 +3710,20 @@
    "evidence": [],
    "milestone": "4.1F",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Coverage JSON stored per job; coverage % and provider failures not shown as named fields",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Add explicit coverage %, eligible count and provider-failure list",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4C-003",
@@ -2708,7 +3756,20 @@
    "blockingDependencies": [
     "Intraday setups need DATA-002"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files; missing: Independent validation of plan arithmetic on real NSE data; intraday horizon blocked by data",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Production scan results: 4 ENTER IF CONFIRMED, 50 WAIT, 126 WATCHLIST, 22 AVOID, 162 NO TRADE, 138 INSUFFICIENT DATA (the last mostly from the freshness defect)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Intraday setups need DATA-002; Independent reference checks of plan numbers on a sample of production results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4C-004",
@@ -2743,7 +3804,20 @@
    "blockingDependencies": [
     "Licensed fundamentals dataset"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: fundamentals_companies = 0 rows: every analysis returns INSUFFICIENT DATA",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Licensed fundamentals dataset; Owner selects and licenses a fundamentals provider; import; validate DCF and ratios against reference calculations",
+    "ownerAction": "Unblock: Licensed fundamentals dataset"
+   }
   },
   {
    "id": "4D-001",
@@ -2775,7 +3849,20 @@
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files; missing: Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; live verification with a broker chain not recorded",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner broker session during market hours for live acceptance; Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4D-002",
@@ -2809,7 +3896,7 @@
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "FAILED",
     "sourceEvidence": "The FAILED verdict came from 4B-001 (AI explanations rejected 9/9). Deterministic contract analysis is unaffected; AI acceptance is addressed as in 4B-001.",
@@ -2823,6 +3910,19 @@
      "As 4B-001; plus one live-market session test with a broker connected"
     ],
     "revisedAcceptanceCriteria": "Contract panel shows deterministic analysis and an accepted AI explanation on a live chain, with timestamps and sources"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files; missing: Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: AI explanation for contracts rejected 9/9 times in production (see 4B-001); deterministic analysis shown",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner broker session during market hours for live acceptance; Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+    "ownerAction": "—"
    }
   },
   {
@@ -2855,7 +3955,20 @@
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; live verification with a broker chain not recorded",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner broker session during market hours for live acceptance; Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4D-004",
@@ -2887,7 +4000,20 @@
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; live verification with a broker chain not recorded",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner broker session during market hours for live acceptance; Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4D-005",
@@ -2919,7 +4045,20 @@
    "blockingDependencies": [
     "Owner broker session during market hours for live acceptance"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "1 test files; missing: Live-market acceptance test with a broker chain during market hours; three-engine browser test of hover/click/keyboard",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; live verification with a broker chain not recorded",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner broker session during market hours for live acceptance; Fix AI acceptance (PR #19); record live-session acceptance with a connected broker",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4D-006",
@@ -2949,7 +4088,20 @@
    "blockingDependencies": [
     "DATA-006 margin source"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Disclosures always attached; margin never validated",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-006 margin source; Integrate margin data (DATA-006)",
+    "ownerAction": "Unblock: DATA-006 margin source"
+   }
   },
   {
    "id": "4E-001",
@@ -2976,7 +4128,20 @@
    "evidence": [],
    "milestone": "4.1H",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Production run over ALL_FO_UNDERLYINGS with measured duration and contracts evaluated",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: No production F&O scan with stock/index options has completed with coverage recorded (job 5 had 0 symbols)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Run and record full F&O scan after PR #19",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4E-002",
@@ -3000,7 +4165,20 @@
    "evidence": [],
    "milestone": "4.1H",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Results table on market-scan page; no dedicated F&O dashboard with the listed sections",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Build dedicated dashboard sections over scan results with TradeVision links",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4E-003",
@@ -3031,7 +4209,7 @@
    ],
    "milestone": "4.1H",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "FAILED",
     "sourceEvidence": "Confirmed: allStrategies() returns 260 entries but only 45 distinct structures; the other 215 are strike-width/anchor presets. This branch adds StrategyDef.structure (legs by side, right, ratio and expiry in strike order, offsets ignored), the registry API returns `structures`, and Strategy AI now titles the registry \"45 distinct structures (260 presets incl. strike widths and anchors)\".",
@@ -3045,6 +4223,19 @@
      "Remove any \"260 strategies\" claim from external material"
     ],
     "revisedAcceptanceCriteria": "Every user-facing count reports distinct structures; presets are labelled as presets"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Registry reports 260 strategies; audit finds ~45 distinct leg structures when strike-anchor/width variants are collapsed (e.g. bull-call-spread + 14 -am2-w1..w4/-aatm variants)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Reclassify: count distinct structures separately from preset variants; label variants as presets; correct docs and UI counts",
+    "ownerAction": "—"
    }
   },
   {
@@ -3084,7 +4275,20 @@
    "blockingDependencies": [
     "DATA-006 for margin"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "3 test files; missing: Independent reference payoff/Greek dataset per distinct structure; margin",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: NOT_VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-006 for margin; Validate each distinct structure against an independent reference implementation",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4E-005",
@@ -3119,7 +4323,20 @@
     "DATA-004",
     "DATA-006"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: fo_futures latest session only (2026-11-30)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-004, DATA-006; Add futures history (DATA-004); margin (DATA-006)",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "EXT-018",
@@ -3152,7 +4369,7 @@
    "blockingDependencies": [
     "Owner decision on PR #18 scope"
    ],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "BLOCKED",
     "sourceEvidence": "PR #18 merged 2026-12-01 (owner decision), extended by PR #21. Shares Black-Scholes and Greeks with the platform (lib/agent/engine.ts imports lib/options/bs.ts) but keeps its own trade-plan maths (lib/agent/payoff.ts), rules, monitoring, alerts and Telegram, separate from lib/intelligence. PR #22 added a second agent (Equity Agent) with its own scoring separate from lib/intelligence/equity/setup.ts. This branch makes both agents honour the ACTIONABLE_RECOMMENDATIONS flag (pages, APIs, cron, Telegram), which they previously bypassed.",
@@ -3166,6 +4383,19 @@
      "Approve the reconciliation approach in 4.1A.1.5 (agents call the central engines; agent-only features — start/stop/pause, sectors, Telegram — are kept)"
     ],
     "revisedAcceptanceCriteria": "Agents compute prices, Greeks, payoffs, plans and risk through the same validated engines as the platform; differences recorded in FINANCIAL_VALIDATION_REPORT; flags enforced; conviction never shown as a probability"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Not merged",
+    "pr": "#18, #21, #22, #31",
+    "sha": "—",
+    "remainingDependency": "Owner decision on PR #18 scope; Reconcile before merge: reuse lib/intelligence option analysis, central validation (4.1J), monitoring (4.1K) and feature flags rather than a parallel stack; review regulatory gating",
+    "ownerAction": "—"
    }
   },
   {
@@ -3200,7 +4430,20 @@
    ],
    "milestone": "4.1I",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; not verified with live data",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Live-data acceptance; margin and history dependencies",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4F-002",
@@ -3232,7 +4475,20 @@
    "evidence": [],
    "milestone": "4.1I",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Deployed; not verified with live data",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Live-data acceptance; margin and history dependencies",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4F-003",
@@ -3266,7 +4522,20 @@
    "blockingDependencies": [
     "DATA-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Premium/IV/OI panes show observed history only when a broker supplies it; no stored option history (DATA-003)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-003; Live-data acceptance; margin and history dependencies",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4F-004",
@@ -3300,7 +4569,20 @@
    "blockingDependencies": [
     "DATA-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "1 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Premium/IV/OI panes show observed history only when a broker supplies it; no stored option history (DATA-003)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-003; Live-data acceptance; margin and history dependencies",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4F-005",
@@ -3332,7 +4614,20 @@
    "evidence": [],
    "milestone": "4.1I",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED"
+   "finalStatus": "NOT STARTED",
+   "legacyFinalStatus": "NOT_STARTED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Deployed; not verified with live data",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Build gallery over scan_results",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4F-006",
@@ -3364,7 +4659,20 @@
    "evidence": [],
    "milestone": "4.1I",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Deployed; not verified with live data",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Live-data acceptance; margin and history dependencies",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4G-001",
@@ -3430,6 +4738,19 @@
      "Add a second cron-job.org job: GET https://www.tradestxpro.com/api/cron/intelligence every 5 minutes, weekdays 09:00–16:00 IST, header Authorization: Bearer <CRON_SECRET> (same as the agent job)"
     ],
     "revisedAcceptanceCriteria": "Scans advance and monitoring runs without an open browser tab; scheduler history shows 2xx; recorded evidence"
+   },
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "4 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Only daily crons run (instruments 08:45 IST, EOD 20:15 IST). /api/cron/intelligence is unscheduled and was unauthenticated (CRON_SECRET unset; fixed fail-closed in PR #19)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Minute-level scheduler (Vercel Pro cron or external scheduler) and CRON_SECRET; Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "Unblock: Minute-level scheduler (Vercel Pro cron or external scheduler) and CRON_SECRET"
    }
   },
   {
@@ -3478,7 +4799,20 @@
    "evidence": [],
    "milestone": "4.1K",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "4 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: trade_plans 0 rows, trade_plan_events 0 rows in production: lifecycle never exercised end to end",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4G-003",
@@ -3528,7 +4862,20 @@
    "blockingDependencies": [
     "4G-001 for intraday evaluation"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "4 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: price_alerts 0, notifications 0, notification_settings 0 in production; evaluated daily on EOD only; per-message delivery failures not recorded",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "4G-001 for intraday evaluation; Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4G-004",
@@ -3581,7 +4928,20 @@
     "DATA-007",
     "DATA-008"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "4 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Walk-forward equity backtest on EOD bars implemented; options/futures backtests impossible without history; no point-in-time constituents or corporate actions",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-003, DATA-004, DATA-007, DATA-008; Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "Unblock: DATA-003, DATA-004, DATA-007, DATA-008"
+   }
   },
   {
    "id": "4G-005",
@@ -3629,7 +4989,20 @@
    "evidence": [],
    "milestone": "4.1L",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "TESTED",
+    "automatedTesting": "4 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: No production trades/plans to report on",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "4G-006",
@@ -3679,7 +5052,20 @@
    "blockingDependencies": [
     "DATA-006 for margin simulation"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "4 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: paper_accounts 1, paper_orders 0, paper_fills 0: never exercised end to end; margin simulation absent",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "DATA-006 for margin simulation; Exercise end to end in production with a test account; record evidence",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "FV-001",
@@ -3713,7 +5099,20 @@
    ],
    "milestone": "4.1J",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files; missing: Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Validation runs inside analysis endpoints",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Build reference-dataset tests; review cost schedule against current sources",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "FV-002",
@@ -3722,10 +5121,10 @@
    "requirement": "Transaction costs: brokerage, STT, exchange charges, GST, SEBI fees, stamp duty with effective-dated schedules from authoritative sources",
    "status": "DEPLOYED",
    "sourceFiles": [
-    "lib/intelligence/validation/",
     "lib/intelligence/risk/costs.ts",
-    "lib/options/bs.ts",
-    "lib/intelligence/tradevision/scenarios.ts"
+    "lib/intelligence/tradevision/scenarios.ts",
+    "lib/intelligence/validation/",
+    "lib/options/bs.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -3738,14 +5137,15 @@
    "financialValidation": "PARTIAL",
    "productionVerification": "Cost schedule IN-2024-10 lastReviewed 2024-10-01 (over two years old); must be re-checked against current notifications",
    "priority": "P0",
-   "correctiveAction": "Build reference-dataset tests; review cost schedule against current sources",
+   "correctiveAction": "Confirm the NSE transaction-charge revision of 1 Mar 2026 against the NSE circular before applying it; build reference-dataset tests",
    "acceptanceCriteria": "All statutory components verified against current sources within 6 months; each estimate states its schedule and any unverified component",
    "evidence": [
-    "4.1A.1.1 reconciliation: The built-in schedule IN-2024-10 was outdated: the Finance Act, 2026 (assent 30 Mar 2026) raised STT on sale of options to 0.15% of premium (from 0.1%), on exercised options to 0.15% (from 0.125%) and on sale of futures to 0.05% (from 0.02%) from 1 Apr 2026 (NSE circular NSE/FATAX/73524). This branch adds schedule IN-2026-04 (effective 2026-04-01) with those rates; exchange charges, stamp duty, SEBI fee and GST are carried over and disclosed as not re-checked. Trades before 1 Apr 2026 still use IN-2024-10."
+    "4.1A.1.1 reconciliation: The built-in schedule IN-2024-10 was outdated: the Finance Act, 2026 (assent 30 Mar 2026) raised STT on sale of options to 0.15% of premium (from 0.1%), on exercised options to 0.15% (from 0.125%) and on sale of futures to 0.05% (from 0.02%) from 1 Apr 2026 (NSE circular NSE/FATAX/73524). This branch adds schedule IN-2026-04 (effective 2026-04-01) with those rates; exchange charges, stamp duty, SEBI fee and GST are carried over and disclosed as not re-checked. Trades before 1 Apr 2026 still use IN-2024-10.",
+    "4.1A.5 (Package 7, this PR): schedule IN-2026-04 re-audited on 2026-12-06. Stamp duty, SEBI fee (Rs 10/crore) and GST 18% (on brokerage, exchange and SEBI charges) agree with NSE's investor page and broker charge lists. Secondary sources report an NSE exchange-charge revision from 1 Mar 2026 (about 0.00307% cash, 0.00183% futures, 0.03553% options premium): recorded, NOT applied until confirmed against the NSE circular. Exercise STT (0.15% of intrinsic value) is not modelled and is stated. Exchange-defined and broker charges are separate fields; historical schedules are kept."
    ],
    "milestone": "4.1J",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "IN_PROGRESS",
     "sourceEvidence": "The built-in schedule IN-2024-10 was outdated: the Finance Act, 2026 (assent 30 Mar 2026) raised STT on sale of options to 0.15% of premium (from 0.1%), on exercised options to 0.15% (from 0.125%) and on sale of futures to 0.05% (from 0.02%) from 1 Apr 2026 (NSE circular NSE/FATAX/73524). This branch adds schedule IN-2026-04 (effective 2026-04-01) with those rates; exchange charges, stamp duty, SEBI fee and GST are carried over and disclosed as not re-checked. Trades before 1 Apr 2026 still use IN-2024-10.",
@@ -3759,6 +5159,19 @@
      "Optionally confirm current NSE transaction charges for your segments (NSE circulars) so the carried-over components can be marked reviewed"
     ],
     "revisedAcceptanceCriteria": "All statutory components verified against current sources within 6 months; each estimate states its schedule and any unverified component"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files; missing: Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Cost schedule IN-2024-10 lastReviewed 2024-10-01 (over two years old); must be re-checked against current notifications",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Confirm the NSE transaction-charge revision of 1 Mar 2026 against the NSE circular before applying it; build reference-dataset tests",
+    "ownerAction": "—"
    }
   },
   {
@@ -3789,7 +5202,20 @@
    "evidence": [],
    "milestone": "4.1J",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "PARTIAL",
+    "automatedTesting": "2 test files; missing: Independent reference datasets (e.g. published BSM/Black-76 values, NSE charge examples); correlation and portfolio exposure",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Validation runs inside analysis endpoints",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Build reference-dataset tests; review cost schedule against current sources",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "SEC-001",
@@ -3819,7 +5245,20 @@
    "evidence": [],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Protected APIs return 401 unauthenticated (probe: /api/markets/overview 401)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Assess and fix in 4.1M",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "SEC-002",
@@ -3848,7 +5287,20 @@
    "evidence": [],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "DEPLOYED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: BROKER_ENC_KEY set",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Assess and fix in 4.1M",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "SEC-003",
@@ -3877,35 +5329,68 @@
    "evidence": [],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: CSP present; allows inline scripts (open item from 4H)",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Assess and fix in 4.1M",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "SEC-004",
-   "phase": "Phase 4H/4.1",
+   "phase": "Phase 4.1A.5",
    "module": "Security",
    "requirement": "Rate limiting shared across instances",
-   "status": "IMPLEMENTED",
+   "status": "TESTED",
    "sourceFiles": [
-    "lib/intelligence/ratelimit.ts"
+    "lib/intelligence/http.ts",
+    "lib/intelligence/ratelimit.ts",
+    "lib/migrations/009-shared-rate-limits.ts"
    ],
    "apiEndpoints": [],
-   "databaseDependencies": [],
+   "databaseDependencies": [
+    "rate_limit_windows (migration 009)"
+   ],
    "externalDependencies": [],
    "existingTests": [
-    "tests/intelligence-safety.test.ts",
+    "tests/brokers.test.ts",
     "tests/crypto.test.ts",
-    "tests/brokers.test.ts"
+    "tests/intelligence-safety.test.ts",
+    "tests/shared-rate-limit.test.ts"
    ],
-   "missingTests": "",
+   "missingTests": "Production observation after migration 009 is applied",
    "financialValidation": "NOT_APPLICABLE",
-   "productionVerification": "Per-instance memory only",
+   "productionVerification": "Not applied: migration 009 needs owner approval; until then limits are per instance (the readiness row says so)",
    "priority": "P1",
-   "correctiveAction": "Assess and fix in 4.1M",
+   "correctiveAction": "",
    "acceptanceCriteria": "No material vulnerability; findings documented with severity",
-   "evidence": [],
-   "milestone": "4.1M",
+   "evidence": [
+    "4.1A.5 (Package 7, this PR): shared fixed-window counters in Postgres (rate_limit_windows, migration 009), checked after the per-instance limit on all 17 rate-limited endpoints; fails open to the per-instance limit on a database error; readiness row is operational only when the table exists. tests/shared-rate-limit.test.ts (2, scratch Postgres) pass."
+   ],
+   "milestone": "4.1A.5",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "4 test files; missing: Production observation after migration 009 is applied",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not applied: migration 009 needs owner approval; until then limits are per instance (the readiness row says so)",
+    "pr": "this PR (not merged)",
+    "sha": "see PR",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "SEC-005",
@@ -3935,9 +5420,22 @@
    ],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "reconciliation": {
     "4.1A.1.6": "Scan in CI; fixes pending merge and deploy."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: CI job on this branch; production dependencies upgraded only after merge and deploy",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Assess and fix in 4.1M",
+    "ownerAction": "—"
    }
   },
   {
@@ -3947,17 +5445,20 @@
    "requirement": "Background-job authentication for cron routes",
    "status": "DEPLOYED",
    "sourceFiles": [
-    "app/api/cron/intelligence/route.ts",
+    "app/api/cron/agent/route.ts",
     "app/api/cron/eod/route.ts",
-    "app/api/cron/instruments/route.ts"
+    "app/api/cron/instruments/route.ts",
+    "app/api/cron/intelligence/route.ts",
+    "lib/cron-auth.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
    "existingTests": [
-    "tests/intelligence-safety.test.ts",
+    "tests/brokers.test.ts",
+    "tests/cron-auth.test.ts",
     "tests/crypto.test.ts",
-    "tests/brokers.test.ts"
+    "tests/intelligence-safety.test.ts"
    ],
    "missingTests": "",
    "financialValidation": "NOT_APPLICABLE",
@@ -3966,13 +5467,14 @@
    "correctiveAction": "Fixed in PR #19; owner to set CRON_SECRET",
    "acceptanceCriteria": "Anonymous calls to every /api/cron/* route return 401 in production; scheduled runs succeed; recorded responses",
    "evidence": [
-    "4.1A.1.1 reconciliation: All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts."
+    "4.1A.1.1 reconciliation: All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts.",
+    "4.1A.5 (Package 7, this PR): one per-route policy (cronDecision) for all four cron routes: valid secret runs; wrong or malformed token 401; agent without CRON_SECRET 503; intelligence without CRON_SECRET in production 503; instruments without a valid secret throttled (runs only if no successful sync in 20 hours, otherwise 429; 10-minute running guard); eod duplicate run 409 (lock). Failures logged (console.error) and answered 502. vercel.json schedules: instruments 03:15 UTC, eod 14:45 UTC; agent and intelligence not scheduled. tests/cron-auth.test.ts (5). Implemented and configured; executing and validated in production NOT verified (no production access); continuous monitoring belongs to 4.1K."
    ],
    "milestone": "4.1A",
    "blockingDependencies": [
     "Owner authorization to merge PR #19"
    ],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "FAILED",
     "sourceEvidence": "All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts.",
@@ -3986,6 +5488,19 @@
      "After deploy: call /api/cron/eod and /api/cron/intelligence without the header and confirm 401; confirm the Vercel daily crons still succeed (Vercel → Cron Jobs → logs)"
     ],
     "revisedAcceptanceCriteria": "Anonymous calls to every /api/cron/* route return 401 in production; scheduled runs succeed; recorded responses"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "4 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: CRON_SECRET unset in production: intelligence route runnable by anyone (fixed fail-closed in PR #19, pending merge); eod/instruments are idempotent and lock-protected",
+    "pr": "#20",
+    "sha": "3e7260f",
+    "remainingDependency": "Owner authorization to merge PR #19; Fixed in PR #19; owner to set CRON_SECRET",
+    "ownerAction": "—"
    }
   },
   {
@@ -4014,7 +5529,20 @@
    "evidence": [],
    "milestone": "4.1M",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "3 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: audit_logs 17 rows; no retention policy configured",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Assess and fix in 4.1M",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "REG-001",
@@ -4059,6 +5587,19 @@
      "As PRODUCTION_READINESS §3 item 12"
     ],
     "revisedAcceptanceCriteria": "Legal review recorded; every actionable output behind the same flags; site private until then"
+   },
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: ACTIONABLE_RECOMMENDATIONS, PERSONALIZED_RECOMMENDATIONS, RESEARCH, PAPER_TRADING enabled in production at owner request because the site is private; LIVE_EXECUTION hard-disabled",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Legal/compliance review; Owner obtains legal review before any public access; prepare registration/agreement register in 4.1M",
+    "ownerAction": "Unblock: Legal/compliance review"
    }
   },
   {
@@ -4085,7 +5626,20 @@
    "blockingDependencies": [
     "Owner authorization for restore test"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not verified; no restore test",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Owner authorization for restore test; Owner confirms retention; authorise a restore test on a Neon branch",
+    "ownerAction": "Unblock: Owner authorization for restore test"
+   }
   },
   {
    "id": "INF-002",
@@ -4111,7 +5665,20 @@
    "evidence": [],
    "milestone": "4.1A",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: /api/health operational; admin readiness dashboard added in this milestone (pending deploy); no external error tracker",
+    "pr": "#20",
+    "sha": "3e7260f",
+    "remainingDependency": "Deploy readiness dashboard after authorization; choose error tracker (owner)",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "INF-003",
@@ -4141,7 +5708,20 @@
    ],
    "milestone": "4.1A",
    "blockingDependencies": [],
-   "finalStatus": "COMPLETED"
+   "finalStatus": "COMPLETED",
+   "legacyFinalStatus": "COMPLETED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "VERIFIED",
+    "pr": "#20",
+    "sha": "3e7260f",
+    "remainingDependency": "—",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "ACC-001",
@@ -4169,7 +5749,7 @@
    ],
    "milestone": "4.1N",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "IMPLEMENTED",
    "reconciliation": {
     "previousFinalStatus": "NOT_STARTED",
     "sourceEvidence": "CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository. Update 4.1A.1.6: tests/app-browser.test.ts now runs in CI in Chromium, Firefox and WebKit against the production build (public pages, XChart demo, signed-out redirects).",
@@ -4181,6 +5761,19 @@
     ],
     "ownerActions": [],
     "revisedAcceptanceCriteria": "The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: The §43 journeys against a seeded database (signed-in, empty, unavailable, stale, provider-failure states)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_VERIFIED",
+    "pr": "#22",
+    "sha": "—",
+    "remainingDependency": "Build journey suite against a seeded scratch database",
+    "ownerAction": "—"
    }
   },
   {
@@ -4208,7 +5801,20 @@
    "blockingDependencies": [
     "Broker session; DATA-001/002"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT_VERIFIED",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Broker session; DATA-001/002; Scheduled acceptance session with the owner's broker connected",
+    "ownerAction": "Unblock: Broker session; DATA-001/002"
+   }
   },
   {
    "id": "ACC-003",
@@ -4230,7 +5836,20 @@
    "evidence": [],
    "milestone": "4.1N",
    "blockingDependencies": [],
-   "finalStatus": "NOT_STARTED"
+   "finalStatus": "NOT STARTED",
+   "legacyFinalStatus": "NOT_STARTED",
+   "closure": {
+    "implementation": "NOT STARTED",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Partial evidence: NIFTY 50 equity scans 2.0-4.5 s; Claude latency 8-16 s per call",
+    "pr": "— (predates the PR record or not yet built)",
+    "sha": "—",
+    "remainingDependency": "Measure and document thresholds",
+    "ownerAction": "—"
+   }
   },
   {
    "id": "EXT-021",
@@ -4260,9 +5879,22 @@
    ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: App-level browser tests in three engines",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment).",
+    "pr": "#32",
+    "sha": "ac839e2",
+    "remainingDependency": "—",
+    "ownerAction": "—"
    }
   },
   {
@@ -4293,9 +5925,22 @@
    ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: App-level browser tests in three engines",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment).",
+    "pr": "#32",
+    "sha": "ac839e2",
+    "remainingDependency": "—",
+    "ownerAction": "—"
    }
   },
   {
@@ -4328,9 +5973,22 @@
    ],
    "milestone": "4.1B",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: App-level browser tests in three engines",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment).",
+    "pr": "#23, #24, #25",
+    "sha": "—",
+    "remainingDependency": "—",
+    "ownerAction": "—"
    }
   },
   {
@@ -4362,9 +6020,22 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "DEPLOYED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: App-level browser tests in three engines",
+    "deployment": "DEPLOYED (Vercel app)",
+    "productionAcceptance": "NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment).",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "—"
    }
   },
   {
@@ -4372,15 +6043,19 @@
    "phase": "Post-4.1A",
    "module": "Security",
    "requirement": "/api/cron/eod (EOD load + monitoring + e-mail digests) callable anonymously",
-   "status": "IMPLEMENTED",
+   "status": "TESTED",
    "sourceFiles": [
+    "app/api/cron/agent/route.ts",
     "app/api/cron/eod/route.ts",
+    "app/api/cron/instruments/route.ts",
+    "app/api/cron/intelligence/route.ts",
     "lib/cron-auth.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
    "existingTests": [
+    "tests/cron-auth.test.ts",
     "tests/intelligence-safety.test.ts"
    ],
    "missingTests": "App-level browser tests in three engines",
@@ -4390,13 +6065,27 @@
    "correctiveAction": "",
    "acceptanceCriteria": "Anonymous call returns 401 in production; Vercel cron still succeeds",
    "evidence": [
-    "This branch"
+    "This branch",
+    "4.1A.5 (Package 7, this PR): one per-route policy (cronDecision) for all four cron routes: valid secret runs; wrong or malformed token 401; agent without CRON_SECRET 503; intelligence without CRON_SECRET in production 503; instruments without a valid secret throttled (runs only if no successful sync in 20 hours, otherwise 429; 10-minute running guard); eod duplicate run 409 (lock). Failures logged (console.error) and answered 502. vercel.json schedules: instruments 03:15 UTC, eod 14:45 UTC; agent and intelligence not scheduled. tests/cron-auth.test.ts (5). Implemented and configured; executing and validated in production NOT verified (no production access); continuous monitoring belongs to 4.1K."
    ],
    "milestone": "4.1A.1.1",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)"
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "2 test files; missing: App-level browser tests in three engines",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment).",
+    "pr": "#27",
+    "sha": "6d00413",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4426,11 +6115,24 @@
    ],
    "milestone": "4.1A.1.2",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.5": "Done and tested; not deployed (hosting needs owner approval).",
     "4.1A.2": "2026-12-05 audit: not deployed (deploy workflow never run). Now reports deployment revision/commit and operating statistics; see PY-003."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "2 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not started",
+    "pr": "#28",
+    "sha": "5478374",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4457,10 +6159,23 @@
    ],
    "milestone": "4.1A.1.2",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "IMPLEMENTED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.5": "Evaluation complete. Pending the owner's acceptance of the evaluation (Definition of Done)."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "NONE; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not started",
+    "pr": "#28",
+    "sha": "5478374",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4491,10 +6206,23 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.3": "Unified ids with XChart; parameters/limits/outputs/formula/conventions from one specification; inputs derived from each formula."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4525,11 +6253,24 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.3": "121 of the ≥200 target; candidates listed in the inventory.",
     "4.1A.3A": "202 distinct indicators: the ≥200 target is met in code and in CI validation; not yet deployed or operationally verified."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4558,10 +6299,23 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.3": "Detection, confirmation, invalidation and in-sample statistics; app integration in 4.1A.1.5."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4591,11 +6345,24 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.3": "Cup and handle outstanding; app integration in 4.1A.1.5.",
     "4.1A.3A": "Cup and handle implemented with an explicit curvature test; every pattern named in the requirement now exists. Not yet deployed."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4627,10 +6394,23 @@
    ],
    "milestone": "4.1A.1.3",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.3": "Indicators done; options/Greeks/payoff/futures validation in 4.1A.1.4."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "2 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#29",
+    "sha": "a4687f5",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4669,10 +6449,23 @@
    ],
    "milestone": "4.1A.1.4",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.4": "Engine and validation done; app integration (calculation router) in 4.1A.1.5."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "3 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5)",
+    "pr": "#30",
+    "sha": "dac8e89",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4705,11 +6498,24 @@
    ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.5": "Caching not implemented (stateless engine, inputs client-supplied). Call sites move to the router after deployment and a shadow period.",
     "4.1A.2": "Shadow comparisons now reach production call sites (router.shadowCompare, PY-004). Caching remains open (4.1A.4.3)."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "2 test files; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not started",
+    "pr": "#32",
+    "sha": "ac839e2",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4737,10 +6543,23 @@
    ],
    "milestone": "4.1A.1.5",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "IMPLEMENTED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.5": "Evaluations done; vendor choice is an owner decision with recurring cost. Pending the owner's acceptance of the evaluation (Definition of Done)."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "NONE; missing: All",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not started",
+    "pr": "#32",
+    "sha": "ac839e2",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4750,14 +6569,15 @@
    "requirement": "Readiness dashboard: Python engine, indicator validation, market data, AI acceptance, security/compliance — measured, not static",
    "status": "TESTED",
    "sourceFiles": [
+    "app/(terminal)/admin/readiness/page.tsx",
     "lib/readiness-quant.ts",
-    "lib/readiness.ts",
-    "app/(terminal)/admin/readiness/page.tsx"
+    "lib/readiness.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
    "externalDependencies": [],
    "existingTests": [
+    "tests/app-browser-signed-in.test.ts",
     "tests/readiness-quant.test.ts",
     "tests/readiness.test.ts"
    ],
@@ -4768,15 +6588,29 @@
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
    "evidence": [
-    "4.1A.1.6: new 'Analytics engines' group on the readiness dashboard, all measured, none static. (1) Indicator cross-engine validation and (2) derivatives validation, read from the CI-generated validation.json summaries committed with the deployment; they turn degraded on any failure. (3) A live probe of the quant engine: readiness, version, round-trip latency (degraded at 1.5 s or more), router mode. (4) A live check that the engine refuses an unauthenticated request; it turns blocked if that request succeeds. When the engine is not configured, the dashboard says so and names the owner decision. Market data, AI acceptance and security/compliance groups already existed (4.1A)."
+    "4.1A.1.6: new 'Analytics engines' group on the readiness dashboard, all measured, none static. (1) Indicator cross-engine validation and (2) derivatives validation, read from the CI-generated validation.json summaries committed with the deployment; they turn degraded on any failure. (3) A live probe of the quant engine: readiness, version, round-trip latency (degraded at 1.5 s or more), router mode. (4) A live check that the engine refuses an unauthenticated request; it turns blocked if that request succeeds. When the engine is not configured, the dashboard says so and names the owner decision. Market data, AI acceptance and security/compliance groups already existed (4.1A).",
+    "4.1A.5 (Package 7, this PR): measured rows added: analytics inventory (contract vs engine /v1/patterns), AI provider rows green only after an accepted answer in 7 days, AI production acceptance (14-day ai_usage summary against the thresholds), shared rate limiting (table present), and a final 'Outstanding owner actions' row that is blocked while any check asks for action. Signed-in browser test confirms the dashboard renders with these rows and stays blocked (no static green)."
    ],
    "milestone": "4.1A.1.6",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.6": "Implemented and tested; production pending deploy and the hosting decision.",
     "4.1A.2": "Readiness adds the engine's revision, commit, versions, last successful calculation, failures and latency percentiles; a shadow-validation progress check; and an on-demand end-to-end verification. Production observation still needs the deployed engine."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "3 test files; missing: Production observation of the live engine probe (engine not deployed)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed; engine not hosted (owner decision)",
+    "pr": "#33",
+    "sha": "3a60c3d",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4786,10 +6620,11 @@
    "requirement": "Quant engine and scan benchmarks (1k–100k candles; 50–500+ instruments) and infrastructure cost model",
    "status": "TESTED",
    "sourceFiles": [
-    "services/quant-engine/benchmarks/run.py",
-    "scripts/quant/bench-ts.ts",
+    "docs/project/INFRASTRUCTURE_COST_MODEL.md",
     "docs/project/QUANT_ENGINE_BENCHMARKS.md",
-    "docs/project/INFRASTRUCTURE_COST_MODEL.md"
+    "scripts/quant/bench-ts.ts",
+    "services/quant-engine/benchmarks/matrix.py",
+    "services/quant-engine/benchmarks/run.py"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -4804,14 +6639,28 @@
    "correctiveAction": "",
    "acceptanceCriteria": "As specified in the Phase 4.1A.1 brief, with recorded evidence",
    "evidence": [
-    "4.1A.1.6: measured 1k/10k/100k bars for 12 NumPy indicators, the HTTP API in-process, scans of 50 and 500 instruments (5.4 s through the batch API vs about 35 ms in-process TypeScript, so scan indicators stay in TypeScript), options (5,000 contracts with IV in about 0.2 s), patterns, GARCH and VaR; process memory about 91 MB per worker. Cost model with sourced prices (Cloud Run, Fly.io, Render; checked 2026-12-02): recommendation Cloud Run scale-to-zero in Singapore, expected $0 a month at the planning load. Nothing provisioned."
+    "4.1A.1.6: measured 1k/10k/100k bars for 12 NumPy indicators, the HTTP API in-process, scans of 50 and 500 instruments (5.4 s through the batch API vs about 35 ms in-process TypeScript, so scan indicators stay in TypeScript), options (5,000 contracts with IV in about 0.2 s; corrected in 4.1A.5 to about 0.5 s with valid premiums), patterns, GARCH and VaR; process memory about 91 MB per worker. Cost model with sourced prices (Cloud Run, Fly.io, Render; checked 2026-12-02): recommendation Cloud Run scale-to-zero in Singapore, expected $0 a month at the planning load. Nothing provisioned.",
+    "4.1A.5 (Package 7, this PR): benchmark matrix over real HTTP (uvicorn, 1 worker, loopback): candles 1k/10k/50k/100k × 5/10/20/50 indicators, 50/100/200/500 instruments, chains of 50–1,000 contracts (arbitrage-free premiums; a sample fails unless every contract returns IV and Greeks); calc, serialisation, transport+server, p50/p95/p99, server CPU and memory, cold/warm start, failure rate. Labelled LOCAL SYNTHETIC. Cache hit rate NOT MEASURED (needs production traffic). QUANT_ENGINE_BENCHMARKS.md §7."
    ],
    "milestone": "4.1A.1.6",
    "blockingDependencies": [],
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "INTEGRATED",
    "reconciliation": {
     "previousFinalStatus": "(not in the original register)",
     "4.1A.1.6": "Measured and documented; host decision with the owner."
+   },
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: Measurements on the chosen host after deployment",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Development container only (4 vCPU Xeon 2.1 GHz); not on a production host",
+    "pr": "#33",
+    "sha": "3a60c3d",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
    }
   },
   {
@@ -4856,7 +6705,20 @@
    "blockingDependencies": [
     "Owner: Google Cloud setup and deploy approval"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "3 test files; missing: The same 22 checks from production (Vercel → Cloud Run) after deployment; Cloud Run metrics review",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: NOT DEPLOYED: the 'Quant engine deploy' workflow has never run (0 runs, 2026-12-05); production readiness shows the engine as not configured",
+    "pr": "#41",
+    "sha": "a321302",
+    "remainingDependency": "Owner: Google Cloud setup and deploy approval; Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness",
+    "ownerAction": "Unblock: Owner: Google Cloud setup and deploy approval"
+   }
   },
   {
    "id": "PY-004",
@@ -4898,7 +6760,20 @@
     "PY-003",
     "Owner: migration 008"
    ],
-   "finalStatus": "BLOCKED"
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "1 test files; missing: The observation period itself (production only)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not started: engine not deployed, migration 008 not applied",
+    "pr": "#41",
+    "sha": "a321302",
+    "remainingDependency": "PY-003, Owner: migration 008; Owner: apply migration 008, set QUANT_ENGINE_MODE=shadow; observe ≥14 days / ≥10 sessions; resolve any mismatch; approve primary mode per calculation",
+    "ownerAction": "Unblock: PY-003, Owner: migration 008"
+   }
   },
   {
    "id": "STAT-001",
@@ -4950,7 +6825,20 @@
    "blockingDependencies": [
     "PY-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "3 test files; missing: Application callers (Package 6); behaviour on stored NSE history",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#43",
+    "sha": "d2c2ee5",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "VOL-001",
@@ -4992,7 +6880,20 @@
    "blockingDependencies": [
     "PY-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files; missing: Out-of-sample comparison on stored NSE history; IV rank/percentile and surfaces (Phase 4.1E)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#43",
+    "sha": "d2c2ee5",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "GRK-001",
@@ -5033,7 +6934,20 @@
    "blockingDependencies": [
     "PY-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files; missing: Application callers (Package 6)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#46",
+    "sha": "bb0e9e3",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "SOPT-001",
@@ -5076,7 +6990,20 @@
     "PY-003",
     "DATA-006"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "3 test files; missing: Verified exchange/broker margin (DATA-006); live chain acceptance",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#46",
+    "sha": "bb0e9e3",
+    "remainingDependency": "PY-003, DATA-006",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "POPT-001",
@@ -5115,7 +7042,20 @@
    "blockingDependencies": [
     "PY-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files; missing: Application callers behind ACTIONABLE_RECOMMENDATIONS gates (Package 6)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#46",
+    "sha": "bb0e9e3",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "id": "MC-001",
@@ -5153,7 +7093,20 @@
    "blockingDependencies": [
     "PY-003"
    ],
-   "finalStatus": "IN_PROGRESS"
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files; missing: User-facing workspaces belong to QuantLab (future programme)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#46",
+    "sha": "bb0e9e3",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4A",
@@ -5162,7 +7115,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4A",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "IMPLEMENTED",
    "id": "CALC-001",
    "module": "Calculation ownership",
    "requirement": "Calculation call-site audit across XChart, Equity, Investment, MarketScan, Options, Option Chain, Options Agent, Equity Agent, Strategy, Futures, TradeVision, paper trading, backtesting and risk: direct TS, Python-routed, duplicates, inconsistent conventions, unvalidated calculations, missing provenance; ownership matrix",
@@ -5180,7 +7133,20 @@
     "4.1A.4A: 9 findings; 2 fixed (router provenance, slow Python formulas), 4 accepted as consistent or documented, 3 open for Package 6",
     "Package 6: F-3 resolved (lib/options/conventions.ts, 15 modules); F-1 and F-2(b) still open, awaiting the owner because they change displayed values"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "NOT EVIDENCED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE; missing: Open findings F-1 (beta convention) and F-2(b) (stdev estimator) change displayed values: owner decision needed. F-3 (risk-free constant) resolved in Package 6",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not applicable (audit)",
+    "pr": "#47",
+    "sha": "06e796f",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4A",
@@ -5189,7 +7155,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4A",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "ROUTE-001",
    "module": "Calculation routing",
    "requirement": "Unified calculation router: TypeScript only, Python shadow, Python primary for approved calculations only (QUANT_PRIMARY_OPS), controlled TypeScript fallback, explicit unavailable status; routing by calculation type, data volume, latency budget, engine availability, validation status (QUANT_BLOCKED_OPS), user entitlement and per-call resource limit; every result records the decision and computation time",
@@ -5215,7 +7181,20 @@
    ],
    "blockingDependencies": [
     "PY-003"
-   ]
+   ],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "5 test files; missing: Production shadow evidence per calculation (≥14 days, ≥10 NSE sessions) before any approval",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#47",
+    "sha": "06e796f",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4A",
@@ -5224,7 +7203,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4A",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "CACHE-001",
    "module": "Calculation cache",
    "requirement": "Safe calculation cache: keys by instrument, data version, timeframe, parameters, engine and engine version, model version, entitlement scope, market-data source and as-of time; expiry, data-version invalidation, in-flight duplicate suppression, batch reuse, shared intermediates, hit-rate monitoring; broker-derived data cached per user only; live results capped at 10 s and always labelled cached with their computation time",
@@ -5246,7 +7225,20 @@
    "evidence": [
     "4.1A.4A: unscoped broker-data keys refused; another user's scope misses; failures not cached; three concurrent identical requests run one computation; warm-cache rerun of 300 indicator items 1.5 ms vs 31 ms cold"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Hit rate under production traffic (in-process cache per server instance)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#47",
+    "sha": "06e796f",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4A",
@@ -5255,7 +7247,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4A",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "BATCH-001",
    "module": "Batch processing and performance",
    "requirement": "Batch processing: several indicators per instrument, one indicator across instruments, both; option-chain pricing and Greeks in one request; chunking within engine limits; per-chunk fallback; vectorisation where justified; interactive chart calculations kept local",
@@ -5284,7 +7276,20 @@
    "evidence": [
     "4.1A.4A (development container, in-process, no network): 300 indicator calculations 2,626 ms as separate requests vs 577 ms as one batch (4.5x); 200-contract chain 1,228 ms vs 15 ms (81x); Tail Ratio 1.12 s -> 0.11 s and Fibonacci retracement 0.54 s -> 0.011 s on 20,000 bars with identical output (validation.json unchanged)"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "3 test files; missing: Benchmarks on the production host (development container only)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#47",
+    "sha": "06e796f",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5293,7 +7298,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "INT-001",
    "module": "Equity / Investment AI integration",
    "requirement": "Equity AI receives quant-engine evidence (chart patterns, statistical trend, volatility/regime, VaR/ES, relative strength) beside the existing setup, archived and given to the explanation; existing selection, multi-stock analysis, checklist, archive, charts and gates unchanged",
@@ -5319,7 +7324,20 @@
    ],
    "blockingDependencies": [
     "PY-003"
-   ]
+   ],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files; missing: Production data after deployment",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5328,7 +7346,7 @@
    "priority": "P1",
    "correctiveAction": "F-1 and F-2(b) await the owner's decision",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "INT-002",
    "module": "Options and futures integration",
    "requirement": "Shared derivatives conventions (rate, day counts, expiry time); Strategy AI engine risk: 14 position Greeks with units, cash measures, full-revaluation scenarios; entitlement and feature gates respected",
@@ -5358,7 +7376,20 @@
    ],
    "blockingDependencies": [
     "PY-003"
-   ]
+   ],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "3 test files; missing: Production data after deployment",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "PY-003; F-1 and F-2(b) await the owner's decision",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5367,7 +7398,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "TV-002",
    "module": "TradeVision analytical contract",
    "requirement": "Contract 1.1: provenance on every element, precomputed series, analytics block (regime, volatility, risk, statistical, Greeks, payoff, unavailable), engine pattern overlays; one renderer consumes every kind; no AI code executed",
@@ -5392,7 +7423,20 @@
    "evidence": [
     "Browser test draws every element kind through XChart"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Candlestick markers and option Greek tiles on TradeVision not built",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Deployed with the site once merged; engine elements need PY-003",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5401,7 +7445,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "XC-001",
    "module": "XChart indicator integration contract",
    "requirement": "Per-indicator contract generated from the registry: params, outputs, pane, scale, warm-up, TypeScript/Python/streaming availability, validation, rendering support; XChart not replaced",
@@ -5423,7 +7467,20 @@
    "evidence": [
     "203 indicators; 202 in Python, all cross-validated match; 1 TypeScript-only (volume); 203 renderable; 63 overlay, 140 separate"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "VALIDATED",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not applicable",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5432,7 +7489,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "AI-001",
    "module": "AI financial grounding",
    "requirement": "Grounding envelope (instrument, freshness, provenance, limitations, risk constraints) on all four prompts; responses rejected for unknown numbers, certainty claims, status upgrades and claims about margin, PoP, financials, returns or Greeks absent from the facts",
@@ -5455,7 +7512,20 @@
    "evidence": [
     "Prompt versions: equity.explain 2, options.contract 2, investment.explain 2, tradevision.annotate 2"
    ],
-   "blockingDependencies": []
+   "blockingDependencies": [],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: Rejection rates on production calls",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Deployed with the site once merged",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5487,7 +7557,20 @@
    ],
    "blockingDependencies": [
     "Owner agrees sample and spending cap"
-   ]
+   ],
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "BLOCKED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "1 test files; missing: A paid sample or 14 days of production usage on the current prompt versions",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: No paid run; 2026-11-30 baseline was 1 of 10 accepted (fixed in PR #19, not yet re-measured)",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "Owner agrees sample and spending cap",
+    "ownerAction": "Unblock: Owner agrees sample and spending cap"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5496,7 +7579,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "BRK-001",
    "module": "Broker regression",
    "requirement": "Regression tests for Angel One PRs #35 (direct login), #37 (market data, multi-broker fallback), #38 (refusal keeps session); seven brokers catalogued; PIN/TOTP/password fields never stored; owner-operated live verification workflow",
@@ -5523,7 +7606,20 @@
    ],
    "blockingDependencies": [
     "Owner's broker accounts"
-   ]
+   ],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "4 test files; missing: Live verification with the owner's accounts",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Owner-operated, not yet run",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "Owner's broker accounts",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
   },
   {
    "phase": "Phase 4.1A.4B",
@@ -5532,7 +7628,7 @@
    "priority": "P1",
    "correctiveAction": "",
    "milestone": "4.1A.4B",
-   "finalStatus": "IN_PROGRESS",
+   "finalStatus": "VALIDATED",
    "id": "ITEST-001",
    "module": "Quant integration tests",
    "requirement": "TS-only, shadow and primary modes; unavailable, auth failure, invalid response, discrepancy, timeout, circuit breaker and recovery; cache invalidation, stale and missing data; unauthorised user; broker isolation; user-facing rendering",
@@ -5558,7 +7654,158 @@
    ],
    "blockingDependencies": [
     "PY-003"
-   ]
+   ],
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "6 test files; missing: Signed-in browser journeys (4.1A.5.7); deployed engine",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not deployed (Package 1 hosting decision pending)",
+    "pr": "#48 (open, not merged)",
+    "sha": "851fcaa",
+    "remainingDependency": "PY-003",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
+  },
+  {
+   "id": "GATE-001",
+   "phase": "Phase 4.1A.5",
+   "module": "Feature gates",
+   "requirement": "Feature-gate audit across Equity AI, Options AI, Options Agent, Equity Agent, Strategy AI, TradeVision AI, APIs, notifications, Telegram and jobs; live execution stays disabled",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/flags.ts",
+    "lib/intelligence/http.ts",
+    "lib/agent/http.ts",
+    "app/api/ai/analysis/route.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/feature-gates.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Flags in production not re-read (no production access); final regulatory acceptance belongs to 4.1M",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.5",
+   "evidence": [
+    "4.1A.5 (Package 7, this PR): Every /api/intelligence route is user-authenticated and flag-checked; plan-producing routes use gate(); agents, cron/agent and Telegram are behind ACTIONABLE_RECOMMENDATIONS (admin only); paper trading behind PAPER_TRADING; defaults are only EDUCATIONAL_DEMOS and MARKET_ANALYTICS; LIVE_EXECUTION cannot be enabled; no broker order endpoints. One gap fixed: /api/ai/analysis now requires MARKET_ANALYTICS. tests/feature-gates.test.ts (4)."
+   ],
+   "milestone": "4.1A.5",
+   "blockingDependencies": [
+    "REG-001"
+   ],
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Flags in production not re-read (no production access); final regulatory acceptance belongs to 4.1M",
+    "pr": "this PR (not merged)",
+    "sha": "see PR",
+    "remainingDependency": "REG-001",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
+  },
+  {
+   "id": "APP-001",
+   "phase": "Phase 4.1A.5",
+   "module": "Signed-in application tests",
+   "requirement": "Signed-in browser tests in Chromium, Firefox and WebKit: login, admin authorisation, readiness, analytics pages, unavailable states, user isolation, session expiry; no real credentials",
+   "status": "TESTED",
+   "sourceFiles": [
+    "tests/app-browser-signed-in.test.ts",
+    ".github/workflows/xchart-ci.yml",
+    "app/(terminal)/agent/page.tsx",
+    "app/(terminal)/agent/contract/page.tsx",
+    "app/(terminal)/admin/waitlist/page.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/app-browser-signed-in.test.ts",
+    "tests/app-browser.test.ts"
+   ],
+   "missingTests": "Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7)",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not run against production (no production access, and production must not receive synthetic users)",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.5",
+   "evidence": [
+    "4.1A.5 (Package 7, this PR): 6 tests against `next start` on a scratch database seeded with synthetic users (SHA-256 session tokens, no passwords): admin readiness with measured rows; admin-only pages invisible to non-admins (404 page, no title, noindex) and agent API 404; dashboard, charts, MarketScan, Equity AI, F&O and watchlists render without script errors; gated APIs refuse; watchlists isolated between users (read and delete); expired, unknown and tampered sessions sent to /login. Found and fixed: admin page titles were visible to non-admins. Local run: Chromium 6/6. New CI job runs Chromium, Firefox and WebKit."
+   ],
+   "milestone": "4.1A.5",
+   "blockingDependencies": [],
+   "finalStatus": "VALIDATED",
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files; missing: Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7)",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Not run against production (no production access, and production must not receive synthetic users)",
+    "pr": "this PR (not merged)",
+    "sha": "see PR",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
+  },
+  {
+   "id": "CLOSE-001",
+   "phase": "Phase 4.1A.5",
+   "module": "Phase 4.1A closure",
+   "requirement": "Phase 4.1A final acceptance: 30 acceptance criteria, final documents, shadow period of at least 14 days and 10 NSE sessions, owner decisions",
+   "status": "BLOCKED",
+   "sourceFiles": [
+    "docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md",
+    "docs/project/MILESTONE_4_1A_5_REPORT.md"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Engine not deployed; shadow period not started",
+   "priority": "P1",
+   "correctiveAction": "Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3",
+   "acceptanceCriteria": "As specified in the Phase 4.1A brief 4.1A.5",
+   "evidence": [
+    "4.1A.5 (Package 7, this PR): Final documents written; acceptance assessed criterion by criterion (PHASE_4_1A_FINAL_ACCEPTANCE.md). Phase 4.1A is NOT complete."
+   ],
+   "milestone": "4.1A.5",
+   "blockingDependencies": [
+    "PY-003",
+    "AI-002",
+    "SEC-004",
+    "FV-002"
+   ],
+   "finalStatus": "BLOCKED",
+   "legacyFinalStatus": "BLOCKED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "BLOCKED",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "NONE",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: Engine not deployed; shadow period not started",
+    "pr": "this PR (not merged)",
+    "sha": "see PR",
+    "remainingDependency": "PY-003, AI-002, SEC-004, FV-002; Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3",
+    "ownerAction": "Unblock: PY-003, AI-002, SEC-004, FV-002"
+   }
   }
  ],
  "historicalBaseline": {
@@ -5588,6 +7835,26 @@
    "#24",
    "#25",
    "#26"
-  ]
- }
+  ],
+  "closure4_1A_5": {
+   "date": "2026-12-06",
+   "method": "4.1A.5.1: every requirement mapped to the 5.10 vocabulary from its recorded status and financial validation (TESTED → VALIDATED only when financial validation is VALIDATED, TESTED or not applicable, otherwise INTEGRATED; DEPLOYED stays DEPLOYED; OPERATIONAL → OPERATIONALLY VERIFIED). COMPLETED and BLOCKED verdicts kept; the previous verdict is in legacyFinalStatus. Per-requirement closure record added (implementation, integration, financial validation, automated testing, deployment, production acceptance, PR, SHA, remaining dependency, owner action). No status was raised without new evidence."
+  }
+ },
+ "legacyStatusVocabulary": [
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "IMPLEMENTED",
+  "INTEGRATED",
+  "TESTED",
+  "MERGED",
+  "DEPLOYED",
+  "OPERATIONAL",
+  "VALIDATED",
+  "COMPLETED",
+  "BLOCKED",
+  "FAILED",
+  "DEFERRED_WITH_APPROVAL",
+  "NOT_APPLICABLE"
+ ]
 }

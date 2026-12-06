@@ -5,7 +5,10 @@ import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { WAITLIST_GOAL } from "@/lib/waitlist";
 
-export const metadata: Metadata = { title: "Algo waitlist (admin)" };
+/** Title only for administrators, so other users get no hint that the page exists. */
+export async function generateMetadata(): Promise<Metadata> {
+  return isAdmin(await getSessionUser()) ? { title: "Algo waitlist (admin)" } : {};
+}
 
 type Row = { created_at: Date; name: string; email: string; phone: string | null; broker: string | null; experience: string | null; interests: string[]; capital: string | null };
 

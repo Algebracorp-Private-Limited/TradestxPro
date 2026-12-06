@@ -69,12 +69,11 @@ test("background job routes require the cron secret when one is configured", asy
   assert.equal(cronAuth(req(), "s3cret"), "unauthorized");
   assert.equal(cronAuth(req("Bearer s3cret"), undefined), "missing-secret");
   // Every scheduler route checks it (instruments has its own constant-time check + a throttled first-run path).
-  for (const r of ["intelligence", "eod", "agent"]) {
+  // Every scheduler route applies its rule from cronDecision (tests/cron-auth.test.ts covers the rules).
+  for (const r of ["intelligence", "eod", "agent", "instruments"]) {
     const src = readFileSync(join(ROOT, `app/api/cron/${r}/route.ts`), "utf8");
-    assert.match(src, /cronAuth\(req\)/, `${r} uses cronAuth`);
-    assert.match(src, /Unauthorized/, `${r} rejects a wrong token`);
+    assert.match(src, new RegExp(`cronDecision\\("${r}", req\\)`), `${r} uses cronDecision`);
   }
-  assert.match(readFileSync(join(ROOT, "app/api/cron/instruments/route.ts"), "utf8"), /timingSafeEqual/);
 });
 
 test("live execution can never be enabled; actionable and personalised default off", () => {

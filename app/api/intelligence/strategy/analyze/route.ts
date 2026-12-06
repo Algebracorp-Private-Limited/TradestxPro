@@ -19,7 +19,7 @@ const num = (v: string | null, d: number, lo: number, hi: number) => (v !== null
  * restrict the registry before evaluation. Scores rank; they are not probabilities of profit.
  */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("strategy", user.id);
+  const limited = await rateLimit("strategy", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

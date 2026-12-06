@@ -1,6 +1,6 @@
 # Financial validation report: technical indicators, derivatives, statistics, optimisation and simulation (Phases 4.1A.1.3–4.1A.1.4, 4.1A.3B–4.1A.3C)
 
-Generated 2026-12-05 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
+Generated 2026-12-06 by `services/quant-engine/validation/report.py` from measured results; do not edit by hand.
 
 ## 1. Method
 
@@ -395,7 +395,7 @@ statsmodels 0.15 and arch 9.0 estimate; every result below is recomputed another
 | GARCH(1,1) parameters: arch vs the in-house estimator | app.derivatives.volatility.garch11 (the estimator behind /volatility/garch); same tolerance as the derivatives validation | 6 | 4.1e-06 | 0.002 | yes |
 | GJR-GARCH and EGARCH likelihood at the reported estimates | in-house variance recursions (arch's backcast initialisation) | 2 | 0 | 1e-09 | yes |
 | Out-of-sample volatility forecasts have no look-ahead | forecasts unchanged when later returns change; equal to arch's in-sample variance on the training window | 6 | 2.2e-16 | 1e-10 | yes |
-| Markov switching log-likelihood | in-house Hamilton filter (ergodic start) at the reported parameters | 1 | 1.4e-15 | 1e-08 | yes |
+| Markov switching log-likelihood | in-house Hamilton filter (ergodic start) at the reported parameters | 1 | 7.8e-16 | 1e-08 | yes |
 | Markov switching filtered probabilities | in-house Hamilton filter (ergodic start) at the reported parameters; the API rounds them to 6 decimals | 2 | 5e-07 | 1e-06 | yes |
 | Change-point split location | brute-force search over every split | 6 | 0 | 0 | yes |
 
@@ -445,7 +445,23 @@ Units: epsilon and vega per 1 percentage point, ultima per vol point (both check
 
 **Not validated here.** Exchange or broker margin (the optimiser uses margin only when the caller supplies it, and marks it unverified); execution, liquidity and settlement of any optimised strategy; the predictive value of expected-return estimates.
 
-## 10. Not yet validated (later packages)
+## 10. Transaction-cost schedule (4.1A.5.5)
+
+The app's cost model (`lib/intelligence/risk/costs.ts`, schedule IN-2026-04) was re-audited on 2026-12-06 against NSE's investor page and published broker charge lists. This is a source review, not a numerical test: the schedule's arithmetic is covered by `tests/intelligence-equity.test.ts` and the risk tests.
+
+| Component | Kind | Rate in the schedule | Review result |
+|---|---|---|---|
+| STT | Statutory (Finance Act) | As in IN-2026-04 (Finance Act, 2026 rates from 1 Apr 2026) | Unchanged since the 4.1A.1.1 update |
+| Exchange transaction charges | Exchange-defined | Carried over from IN-2024-10 | **Open.** Secondary sources report an NSE revision from 1 Mar 2026 (about 0.00307% cash, 0.00183% futures, 0.03553% of option premium). Recorded in the schedule's notes, **not applied** until confirmed against the NSE circular (owner or reviewer action). |
+| SEBI turnover fee | Regulator-defined | Rs 10 per crore | Agrees with NSE's investor page |
+| Stamp duty | Statutory (state) | As in the schedule (buy side) | Agrees with NSE's investor page and broker lists |
+| GST | Statutory | 18% of brokerage, exchange charges and SEBI fee | Agrees |
+| Brokerage | Broker-defined | Per broker profile, separate from exchange-defined charges | Not a statutory rate; set per broker |
+| STT on exercised options (0.15% of intrinsic value) | Statutory | Not modelled | Stated as a limitation in the schedule's notes and in the tests |
+
+Historical schedules are kept with their effective dates, so a past backtest or paper trade is costed with the schedule in force at the time. Sources: NSE investor-services charges page; broker charge lists (Zerodha, Fyers); a Zerodha bulletin on the March 2026 exchange-charge revision. All read on 2026-12-06.
+
+## 11. Not yet validated (later packages)
 
 - The app's own `lib/ta` catalogue is the engine behind the SDK builtins, so it is covered by the 21 builtin rows above. The Options and Equity Agents' separate calculations are reconciled in 4.1A.1.5.
 - Candlestick and chart patterns have rule tests and no-look-ahead tests (`tests/test_patterns.py`). There is no second engine to compare them with.

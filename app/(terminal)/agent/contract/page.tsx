@@ -6,7 +6,10 @@ import { isAdmin } from "@/lib/admin";
 import { ContractApp } from "@/components/agent/contract-app";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 
-export const metadata: Metadata = { title: "Option contract analysis" };
+/** Title only for administrators, so other users get no hint that the page exists. */
+export async function generateMetadata(): Promise<Metadata> {
+  return isAdmin(await getSessionUser()) ? { title: "Option contract analysis" } : {};
+}
 
 /** Options Agent: analysis of one contract, bought or sold. Admins only, like the agent itself. */
 export default async function ContractPage() {

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * figures always describe real listed contracts; `spot` (the analysis's) detects a moved at-the-money strike. Unavailable states are returned with their reason (HTTP 200).
  */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("scenario", user.id);
+  const limited = await rateLimit("scenario", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

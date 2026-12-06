@@ -56,3 +56,21 @@ test("routing check: reports mode, approvals and the cache hit rate; flags prima
   assert.equal(some.action, null);
   assert.equal(routingCheck({ QUANT_ENGINE_MODE: "primary" }, stats).status, "not-configured");
 });
+
+test("inventory: measured counts from the generated contract, the engine's OpenAPI and its own pattern registry", async () => {
+  const { inventoryCheck, engineFamilies, enginePatternCounts } = await import("../lib/readiness-quant.ts");
+  const f = engineFamilies();
+  assert.ok(f.statistics >= 10 && f.volatility >= 5 && f.derivatives >= 5 && f.riskPortfolioSimulation >= 4, JSON.stringify(f));
+  const off = inventoryCheck(null);
+  assert.equal(off.status, "operational");
+  assert.match(off.detail, /203 distinct indicators: 202 validated across engines, 1 TypeScript-only \(volume\), 0 unvalidated/);
+  assert.match(off.detail, /Pattern counts not measured/);
+  assert.equal(off.lastVerified, null);
+  const bad = inventoryCheck(null, { summary: { indicators: 203, python: 190, validatedMatch: 190, typescriptOnly: ["volume"] } });
+  assert.equal(bad.status, "degraded");
+  const fake = (async () => new Response(JSON.stringify({ candlestick: { count: 61 }, chart: { count: 24 } }))) as unknown as typeof fetch;
+  const p = await enginePatternCounts({ QUANT_ENGINE_URL: "https://qe.example.test", QUANT_ENGINE_TOKEN: "t" }, fake);
+  assert.deepEqual(p, { candlestick: 61, chart: 24 });
+  assert.match(inventoryCheck(p).detail, /61 candlestick, 24 chart/);
+  assert.equal(await enginePatternCounts({}, fake), null);
+});

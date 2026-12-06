@@ -56,7 +56,9 @@ export const SCHEDULES: CostSchedule[] = [
       "Finance Bill, 2026 memorandum (indiabudget.gov.in): equity delivery and intraday STT unchanged",
     ],
     unverified: [
-      "exchange transaction charges, stamp duty, SEBI fee and GST carried over from IN-2024-10 (not re-checked against current NSE/BSE circulars)",
+      "exchange transaction charges carried over from IN-2024-10; secondary sources (2026-12 audit) report an NSE revision from 1 Mar 2026 (about 0.00307% cash, 0.00183% futures, 0.03553% options premium); not applied until confirmed against the NSE circular",
+      "stamp duty (0.015% delivery, 0.003% intraday and options, 0.002% futures, buy side), SEBI fee (₹10 per crore) and GST (18% on brokerage, exchange and SEBI charges) agree with NSE's investor page and broker charge lists as of 2026-12-06",
+      "STT on exercised options (0.15% of intrinsic value) is not applied by this model: expiry settlement costs are understated for exercised in-the-money options",
     ],
     stt: {
       "equity-delivery": { buy: 0.001, sell: 0.001 },

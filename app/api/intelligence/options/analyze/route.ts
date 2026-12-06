@@ -15,7 +15,7 @@ const num = (v: string | null, d: number, lo: number, hi: number) => (v !== null
 
 /** Detailed contract analysis (deterministic) + optional grounded AI explanation. */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("contract", user.id);
+  const limited = await rateLimit("contract", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

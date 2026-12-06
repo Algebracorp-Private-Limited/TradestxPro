@@ -1,4 +1,109 @@
-# Production readiness (Phase 4.1A, updated in 4.1A.1.1)
+# Production readiness (Phase 4.1A, updated in 4.1A.5)
+
+## Update 2026-12-06: Phase 4.1A.5 (Package 7) closure review
+
+This environment still has **no production access** (no Neon or Vercel credentials, the site is not reachable through the sandbox proxy). Everything below was verified locally, against the source, or against a scratch database. Wherever a statement says "production", it describes configuration in the repository or what the owner has reported, not an observation.
+
+### 5.2 Readiness dashboard: measured values only
+
+`/admin/readiness` runs every check live on each view. Package 7 removed the remaining rows that could show green without a measurement:
+
+| Row | Before | Now |
+|---|---|---|
+| AI provider (one per provider) | Operational when a key was configured | Operational only after an **accepted answer in the last 7 days** (from `ai_usage`); otherwise Degraded, "unverified" |
+| AI production acceptance (14 days) | — | New. Attempts, accepted, rejected by reason, provider errors, fallback count, tokens, cost (and cost wasted on rejected answers), worst p95 latency, against the thresholds in `AI_PRODUCTION_ACCEPTANCE.md`. Blocked until there are at least 20 paid attempts |
+| Analytics inventory | — | New. Indicator contract (203 renderable entries: 202 distinct indicators in both engines, all cross-validated, plus raw volume in TypeScript only) and the engine's own pattern counts from `/v1/patterns` (61 candlestick, 24 chart); unavailable while the engine is not deployed |
+| Rate limiting | Always Degraded with a static note | Operational only when the shared counter table exists (migration 009); otherwise Degraded with the action |
+| Outstanding owner actions | — | New final row. Blocked while any other check asks for an action, and lists them |
+
+The signed-in browser test (5.7) loads the page as an administrator and checks that these rows render and that the summary stays **Blocked** on an environment with no engine, no AI usage and no market data.
+
+### 5.3 Scheduled jobs
+
+All four cron routes now use one policy (`lib/cron-auth.ts`, `cronDecision`), tested in `tests/cron-auth.test.ts`.
+
+| Route | Authorised (correct `CRON_SECRET`) | Unauthorised / malformed / rotated-out token | No `CRON_SECRET` set | Repeated or duplicate call | Failure | Schedule in the repository |
+|---|---|---|---|---|---|---|
+| `/api/cron/agent` | runs | 401 | 503 (fail closed) | the scan advances one batch per call | logged, 502 | none in `vercel.json`; the owner reports a cron-job.org job every minute |
+| `/api/cron/intelligence` | runs | 401 | 503 in production (fail closed) | idempotent scan advancement | logged, 502 | none (owner action A of 2026-12-01 still open) |
+| `/api/cron/eod` | runs | 401 | runs (idempotent and locked, so a first load can run after deploy); once a secret is configured it is required | 409 while another run holds the lock | logged, 502 | `vercel.json`: 14:45 UTC daily |
+| `/api/cron/instruments` | runs | throttled, not rejected: runs only when no successful sync in the last 20 hours, otherwise 429 | same throttle | 429 while a sync started in the last 10 minutes is still running | logged, 502 | `vercel.json`: 03:15 UTC daily |
+
+| Stage | State |
+|---|---|
+| Implemented | Yes: all four routes |
+| Configured | Two Vercel schedules in `vercel.json`; one external job reported by the owner; `/api/cron/intelligence` unscheduled; whether `CRON_SECRET` is set in Production is **not verified** here |
+| Executing in production | **Not verified** (no access to Vercel's cron logs) |
+| Validated | Locally (unit tests above). Production validation needs the owner check B of 2026-12-01 |
+
+Continuous monitoring of job runs (alerts on missed or failed runs) belongs to Milestone 4.1K.
+
+### 5.4 Feature gates
+
+Audited across every AI and agent surface (`tests/feature-gates.test.ts`):
+
+| Surface | Gate |
+|---|---|
+| Equity AI, Options AI, Strategy AI, TradeVision AI, MarketScan, chain intelligence, monitoring, watchlist, workspace APIs (`/api/intelligence/*`) | Signed-in user (`userHandler`) and a feature flag on every route; plan-producing routes pass their output through `gate()`, so actionable fields are removed unless `ACTIONABLE_RECOMMENDATIONS` is on |
+| `/api/ai/analysis` | **Gap found and fixed:** it had no flag check; it now requires `MARKET_ANALYTICS` |
+| Options Agent and Equity Agent (pages, APIs) | Admin only (404 for everyone else) and `ACTIONABLE_RECOMMENDATIONS` (403 when off) |
+| `/api/cron/agent`, Telegram webhook | `ACTIONABLE_RECOMMENDATIONS`; Telegram also verifies its webhook secret token |
+| Paper trading | `PAPER_TRADING` |
+| Notifications | Follow the alert or plan that produced them (same flags) |
+| Live order execution | `LIVE_EXECUTION` cannot be enabled (`lib/flags.ts`), and `lib/brokers` contains no order-placement endpoints |
+
+Defaults with no environment variables: only `EDUCATIONAL_DEMOS` and `MARKET_ANALYTICS`. Production (owner request, private site): RESEARCH, PAPER_TRADING, ACTIONABLE_RECOMMENDATIONS and PERSONALIZED_RECOMMENDATIONS on. Final regulatory acceptance belongs to 4.1M (REG-001).
+
+### 5.5 Cost schedule
+
+Re-audited on 2026-12-06: `FINANCIAL_VALIDATION_REPORT.md` §10. One open item: an NSE exchange-charge revision from 1 Mar 2026 is reported by secondary sources and recorded, but not applied until confirmed against the NSE circular.
+
+### 5.6 Security
+
+`SECURITY_ASSESSMENT.md` §5. Rate limits are now shared across instances once migration 009 is applied (SEC-004).
+
+### 5.7 Signed-in application tests
+
+`tests/app-browser-signed-in.test.ts` runs the production build against a scratch database seeded with synthetic users (no passwords; session tokens stored as SHA-256 exactly as on sign-in). New CI job `app browser signed in` runs it in Chromium, Firefox and WebKit.
+
+| Covered | Result (local, Chromium) |
+|---|---|
+| Sign-in by session; admin authorisation; readiness dashboard with measured rows, summary blocked | pass |
+| Admin-only pages (`/agent`, `/agent/contract`, `/admin/readiness`, `/admin/waitlist`) invisible to a signed-in non-admin: 404 page, no title, `noindex`; agent API 404 | pass (after the fix below) |
+| Dashboard, charts (indicators), MarketScan, Equity AI, F&O, watchlists render with no script or console errors | pass |
+| Gated and data-less APIs refuse or say what is missing (no invented values) | pass |
+| User isolation: one user cannot see or delete another's watchlist | pass |
+| Expired, unknown and tampered sessions go to `/login`; APIs answer 401 | pass |
+
+**Found and fixed:** the Options Agent, option-contract and waitlist pages sent their real `<title>` to non-admins, which revealed that admin pages exist. They now use `generateMetadata` like the readiness page. Next.js streams these 404 pages with status 200 because the terminal's `loading.tsx` starts the response first; the body is the 404 page and carries `noindex`.
+
+**Not exercised (blocked by external services), recorded separately:**
+
+| Workflow | Needs |
+|---|---|
+| Equity AI analysis with real candles, quant-evidence card with engine values | EOD data in the database and the deployed engine |
+| MarketScan run end to end; MarketScan patterns from the engine | EOD data, the deployed engine |
+| Futures analytics and Options Agent advanced Greeks with live chains | A connected broker, the deployed engine |
+| AI explanations (accepted, rejected, fallback) | A paid AI provider within an agreed cap |
+| Freshness of real-time quotes | A broker session or licensed feed |
+| Email sign-in (OTP) | An e-mail provider; the test signs in by session instead |
+
+### Owner actions at closure (priority order)
+
+| # | Action | Unblocks |
+|---|---|---|
+| 1 | Review and merge PR #48 (Package 6) and the Package 7 PR | Everything below reaches production |
+| 2 | Decide engine hosting (`INFRASTRUCTURE_COST_MODEL.md`), deploy, and set `QUANT_ENGINE_URL` and `QUANT_ENGINE_TOKEN` in Vercel only | PY-003, criteria 1–3 |
+| 3 | Apply migrations 008 (shadow register) and 009 (shared rate limits) to production (`scripts/migrate.ts`) | Shadow period, SEC-004 |
+| 4 | Run the shadow period: at least 14 days and at least 10 NSE sessions; then review discrepancies and approve primary calculations | Criteria 4–5 |
+| 5 | Agree the AI acceptance sample and a hard spending cap (`AI_PRODUCTION_ACCEPTANCE.md` §3); a budget alert is not a cap | AI-002, criterion 17 |
+| 6 | Decide F-1 (beta convention) and F-2(b) (standard-deviation estimator) before any displayed value changes | CALC-001 |
+| 7 | Verify the brokers with your own accounts (`BROKER_VERIFICATION.md`); never share passwords, PINs or TOTP codes | BRK-001 live |
+| 8 | Confirm the March 2026 NSE exchange-charge revision against the NSE circular | FV-002 |
+| 9 | Confirm `CRON_SECRET` is set in Production and that anonymous calls to the cron routes return 401 or 429 | SEC-006, criterion 18 |
+| 10 | Add the new CI checks (`app browser signed in (…)`) as required checks on `main` | Criterion 28 |
+
+---
 
 ## Update 2026-12-01: 4.1A.1.1 defect verification
 

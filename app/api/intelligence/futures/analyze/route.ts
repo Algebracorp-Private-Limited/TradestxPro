@@ -13,7 +13,7 @@ const num = (v: string | null, d: number, lo: number, hi: number) => (v !== null
 
 /** Futures AI for one underlying (latest-session NSE futures; EOD, so never an entry plan). */
 export const GET = userHandler(async ({ user, req }) => {
-  const limited = rateLimit("futures", user.id);
+  const limited = await rateLimit("futures", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

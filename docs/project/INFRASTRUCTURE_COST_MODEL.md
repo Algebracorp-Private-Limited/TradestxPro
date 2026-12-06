@@ -1,4 +1,4 @@
-# Infrastructure cost model: Python quant engine (4.1A.1.6, register PERF-001)
+# Infrastructure cost model: Python quant engine (4.1A.1.6, revised in 4.1A.5.8; register PERF-001)
 
 **Status: option A chosen by the owner (2026-12-03).** Deployment is scripted and documented in `QUANT_ENGINE_DEPLOYMENT.md`; the Google Cloud project, billing and the first deploy are owner steps. Hosting the engine is an owner decision with a possible recurring cost. Until the owner decides, the app runs on its validated TypeScript engines; engine-only analytics (patterns, second-order Greeks, GARCH, VaR, the surface) report that they are unavailable.
 
@@ -9,9 +9,10 @@ Prices were collected on 2026-12-02 from the providers' public pricing pages, li
 | Resource | Measured |
 |---|---|
 | Memory | About 91 MB per Uvicorn worker after start-up; about 225 MB for the image's default of 2 workers. The largest rolling calculations add about 70–100 MB. **512 MB is the right size; 256 MB is too tight.** |
-| CPU | Engine-only calls take 7–40 ms each (patterns on 1,000 bars, payoff, GARCH, VaR). 5,000 option contracts with implied volatility take about 0.2 s. |
+| CPU | Engine-only calls take 7–40 ms each (patterns on 1,000 bars, payoff, GARCH, VaR). 5,000 option contracts with implied volatility and Greeks take about 0.5 s (re-measured 2026-12-06 with valid premiums; the earlier 0.2 s skipped about half the contracts). |
 | Start-up | About 0.6 s for imports and app creation, plus the platform's container start (cold start). |
 | Storage | None. The engine is stateless. |
+| Memory under load (4.1A.5.8, local synthetic, real HTTP) | One worker: 157 MiB resident after its first calculations, 261 MiB peak after 100,000-candle requests with up to 50 indicators (`QUANT_ENGINE_BENCHMARKS.md` §7). Two workers serving the largest requests at the same time could approach 520 MiB. **Revised: 512 MB fits the expected workload (scan batches peaked under 261 MiB for the single worker), but if 100,000-candle requests are allowed in production, either give the service 1 GB or run one worker per 512 MB instance.** Re-measure on the chosen host. |
 
 ## 2. Workload estimate
 

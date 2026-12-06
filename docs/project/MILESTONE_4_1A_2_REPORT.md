@@ -113,3 +113,7 @@ Browser tests in Chromium, Firefox and WebKit run in CI on the pull request.
 ## 6. Next packages
 
 Package 2 (4.1A.3A, indicators to 200+ and remaining chart patterns) does not depend on deployment and can proceed during the shadow period, after review of this package.
+
+## Status at closure (4.1A.5, 2026-12-06)
+
+Unchanged: the engine is still not deployed, migration 008 is not applied and the shadow period has not started. These are criteria 1–5 of `PHASE_4_1A_FINAL_ACCEPTANCE.md`, all BLOCKED on the owner actions listed there.

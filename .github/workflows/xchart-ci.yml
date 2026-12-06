@@ -115,6 +115,55 @@ jobs:
           for i in $(seq 1 60); do curl -fs -o /dev/null localhost:3000/ && break; sleep 1; done
           node --test --experimental-strip-types --no-warnings --test-reporter=spec tests/app-browser.test.ts || { tail -60 next.log; exit 1; }
 
+  app-browser-signed-in:
+    # Signed-in application tests (4.1A.5.7): the production build against a scratch database seeded by the
+    # test with synthetic users and sessions (no real credentials). Admin-only pages, the measured readiness
+    # dashboard, analytics pages, feature gates, user isolation and expired sessions, in every engine.
+    name: app browser signed in (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: txp_browser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.1"
+          cache: npm
+      - name: Install dependencies (lockfile, pins playwright@1.63.0)
+        run: npm ci
+      - name: Install ${{ matrix.browser }} and system dependencies
+        run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Production build (served over http://localhost, so without upgrade-insecure-requests)
+        run: npx next build
+        env:
+          CSP_LOCAL_HTTP_TEST: "1"
+      - name: Start the app on the scratch database and run the signed-in tests (fail instead of skipping)
+        env:
+          DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/txp_browser
+          ADMIN_EMAILS: admin-browser@example.test
+          APP_BASE_URL: http://localhost:3000
+          APP_DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/txp_browser
+          APP_ADMIN_EMAIL: admin-browser@example.test
+          APP_REQUIRE_BROWSER: "1"
+          CSP_LOCAL_HTTP_TEST: "1"
+          XCHART_BROWSER: ${{ matrix.browser }}
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null localhost:3000/ && break; sleep 1; done
+          node --test --experimental-strip-types --no-warnings --test-reporter=spec tests/app-browser-signed-in.test.ts || { tail -60 next.log; exit 1; }
+
   browser:
     name: browser (${{ matrix.browser }})
     runs-on: ubuntu-24.04

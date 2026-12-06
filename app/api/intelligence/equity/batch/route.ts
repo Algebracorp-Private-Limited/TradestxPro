@@ -22,7 +22,7 @@ const num = (v: unknown, d: number, lo: number, hi: number) => {
  * (with explanation and the audit record) still goes through /api/intelligence/equity/analyze.
  */
 export const POST = userHandler(async ({ user, body }) => {
-  const limited = rateLimit("equity", user.id);
+  const limited = await rateLimit("equity", user.id);
   if (limited) return limited;
   const off = await requireFlag("RESEARCH");
   if (off) return off;

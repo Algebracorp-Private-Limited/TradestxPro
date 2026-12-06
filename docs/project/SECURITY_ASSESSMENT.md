@@ -1,4 +1,4 @@
-# Security assessment: Phase 4.1A.1 additions (4.1A.1.6)
+# Security assessment: Phase 4.1A.1 additions (4.1A.1.6), updated in 4.1A.5
 
 **Scope.** This assessment covers what Phase 4.1A.1 added:
 - the Python quant engine;
@@ -57,3 +57,20 @@ No secrets were added to the repository, logs or documents. The engine token is 
 1. Approve the merge of the dependency upgrade. After deploy, confirm the site works (the readiness dashboard and a quick check of the main pages).
 2. If the engine is hosted, generate a long random token, store it on both sides, set a request timeout on the platform, and watch the readiness check that unauthenticated requests are refused.
 3. Site-wide security (authentication review, CSP inline scripts, shared rate limiting, retention) remains in 4.1M.
+
+## 5. Phase 4.1A.5 review (2026-12-06)
+
+**Scope:** the site-wide items this programme can close without production access: shared rate limiting (SEC-004), background-job authentication (SEC-006, SEC-008), regulatory feature gates, admin-page exposure, and the dependency audits. **Method:** code review, unit and integration tests on a scratch Postgres, signed-in browser tests against the production build, `npm audit` and `pip-audit`. Not a penetration test; production was not tested.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| F9 | Medium | **Rate limits were per instance** (SEC-004). Vercel runs several instances, so a user's effective limit on costly endpoints (AI, scans, optimisation) multiplied with the number of warm instances. | **Fixed in code.** Migration 009 adds `rate_limit_windows` (fixed one-minute windows, upsert per user and endpoint). All 17 rate-limited endpoints check the per-instance limit first, then the shared one. A database error falls back to the per-instance limit (fail open to the local limit, never unlimited). `tests/shared-rate-limit.test.ts`. **Takes effect only after migration 009 is applied in production** (owner approval); the readiness row says which mode is active. |
+| F10 | Medium | **Cron authentication rules were spread over four routes**, each with its own handling of a missing or wrong secret. | **Fixed.** One policy, `cronDecision` in `lib/cron-auth.ts`, with a per-route matrix test (`tests/cron-auth.test.ts`): wrong token 401; AI-spending routes fail closed without a secret; the instrument sync, which spends nothing, is throttled instead. Constant-time comparison is unchanged. |
+| F11 | Low | **`/api/ai/analysis` had no feature-flag check** (it was signed-in only). | **Fixed.** It now requires `MARKET_ANALYTICS`, like the other analytics routes. `tests/feature-gates.test.ts` checks every intelligence route for authentication and a flag. |
+| F12 | Low | **Admin page titles reached non-admins.** `/agent`, `/agent/contract` and `/admin/waitlist` rendered the 404 page for non-admins, but their static `<title>` still named the page, revealing that it exists. Found by the new signed-in browser test. | **Fixed.** Titles come from `generateMetadata` and are empty unless the viewer is an admin, as on `/admin/readiness`. Covered by `tests/app-browser-signed-in.test.ts`. |
+| F13 | Info | **These 404 pages are sent with HTTP status 200.** The terminal's `loading.tsx` starts streaming before the page calls `notFound()`. The body is the 404 page with `noindex`; no content or title leaks. Admin APIs answer a real 404. | **Accepted.** Returning a true 404 would need the admin check before streaming (middleware with a database lookup); not justified for a private site. |
+| F14 | Info | **Session handling under test.** Expired, unknown and tampered session cookies are sent to `/login` and APIs answer 401; one user cannot read or delete another's watchlist. | **Verified locally** in Chromium (browser test); Firefox and WebKit run in CI. |
+
+**Dependency audits (2026-12-06):** `npm audit`: 0 vulnerabilities. `pip-audit` on the engine's locked requirements: no known vulnerabilities.
+
+**Still open for 4.1M:** CSP inline scripts, data retention, an external penetration test, and production observation of every control above.

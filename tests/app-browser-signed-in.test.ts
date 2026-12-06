@@ -1,0 +1,278 @@
+/**
+ * Signed-in application tests in Chromium, Firefox and WebKit (4.1A.5.7): the production build, served by
+ * `next start` against a local scratch database that this test seeds with synthetic users and sessions.
+ * No real credentials: users are created directly in the scratch database with an unusable password hash, and
+ * each gets a random session token (stored as its SHA-256, exactly as lib/auth.ts does on sign-in).
+ *
+ *   APP_BASE_URL=http://localhost:3000 APP_DATABASE_URL=<the app's DATABASE_URL, local only> \
+ *   APP_ADMIN_EMAIL=<one address listed in the app's ADMIN_EMAILS> XCHART_BROWSER=chromium \
+ *   node --test --experimental-strip-types tests/app-browser-signed-in.test.ts
+ *
+ * - Skips when APP_BASE_URL, APP_DATABASE_URL or APP_ADMIN_EMAIL is unset, or the browser is missing; with
+ *   APP_REQUIRE_BROWSER=1 (CI) it fails instead.
+ * - Refuses any database that is not on localhost: it writes users and sessions.
+ * Checks: sign-in by session cookie; admin-only pages (readiness, Options Agent) for an admin and a 404 for
+ * everyone else; the readiness dashboard's measured rows (quant engine, analytics inventory, AI acceptance,
+ * owner actions) with no static green; the analytics pages (indicators chart, MarketScan, Equity AI, F&O)
+ * render without script errors; feature-gated APIs refuse rather than answer; one user's data is invisible
+ * to another; expired and unknown sessions are sent to /login.
+ * Workflows that need an external service (market data, the hosted quant engine, a paid AI provider, a broker)
+ * are not exercised here: they are listed in docs/project/PRODUCTION_READINESS.md §5.7 as BLOCKED.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { createRequire } from "node:module";
+import postgres from "postgres";
+import { SCHEMA_SQL } from "../lib/schema.ts";
+import { MIGRATIONS, MIGRATIONS_TABLE_SQL } from "../lib/migrations/index.ts";
+
+const require = createRequire(import.meta.url);
+const ENGINE = (process.env.XCHART_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit";
+const BASE = process.env.APP_BASE_URL?.replace(/\/+$/, "") ?? "";
+const DB_URL = process.env.APP_DATABASE_URL ?? "";
+const ADMIN_EMAIL = (process.env.APP_ADMIN_EMAIL ?? "").trim().toLowerCase();
+const REQUIRED = process.env.APP_REQUIRE_BROWSER === "1";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+let pw: Any = null;
+try {
+  pw = require("playwright");
+} catch {
+  /* reported below */
+}
+
+type Ctx = { browser: Any; sql: postgres.Sql; admin: string; alice: string; bob: string; expired: string; aliceId: number; bobId: number };
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const run = randomBytes(4).toString("hex");
+
+async function user(sql: postgres.Sql, email: string, sessionAgeDays = -7): Promise<{ id: number; token: string }> {
+  const [u] = await sql<{ id: string }[]>`
+    INSERT INTO users (name, email, password_hash, plan, email_verified_at)
+    VALUES (${email.split("@")[0]}, ${email}, 'synthetic-test-user:no-password', 'trial', now())
+    ON CONFLICT (email) DO UPDATE SET updated_at = now() RETURNING id`;
+  const token = randomBytes(32).toString("base64url");
+  // sessionAgeDays < 0: expires in the future; > 0: already expired.
+  await sql`INSERT INTO sessions (token_hash, user_id, expires_at, user_agent)
+            VALUES (${sha256(token)}, ${u.id}, now() - make_interval(days => ${sessionAgeDays}), 'browser-test')`;
+  return { id: Number(u.id), token };
+}
+
+let ctx: Ctx | null = null;
+let why = "";
+
+test.before(async () => {
+  if (!BASE) why = "APP_BASE_URL is not set (start the app with `next start` first)";
+  else if (!DB_URL) why = "APP_DATABASE_URL is not set (the app's local scratch database)";
+  else if (!ADMIN_EMAIL) why = "APP_ADMIN_EMAIL is not set (an address in the app's ADMIN_EMAILS)";
+  else if (!/@(localhost|127\.0\.0\.1)[:/]/.test(DB_URL)) why = "APP_DATABASE_URL must be a local scratch database";
+  else if (!pw) why = "playwright is not installed";
+  if (why) return;
+  const sql = postgres(DB_URL, { max: 2, prepare: false, onnotice: () => {} });
+  // Same bootstrap as an operator's first deploy: idempotent schema and every migration.
+  await sql.unsafe(SCHEMA_SQL);
+  await sql.unsafe(MIGRATIONS_TABLE_SQL);
+  for (const m of MIGRATIONS) await sql.unsafe(m.sql);
+  let browser: Any;
+  try {
+    browser = await pw[ENGINE].launch();
+  } catch (e) {
+    why = `${ENGINE} could not start: ${(e as Error).message.split("\n")[0]}`;
+    await sql.end();
+    return;
+  }
+  const admin = await user(sql, ADMIN_EMAIL);
+  const alice = await user(sql, `alice-${run}@example.test`);
+  const bob = await user(sql, `bob-${run}@example.test`);
+  const expired = await user(sql, `carol-${run}@example.test`, 1);
+  ctx = { browser, sql, admin: admin.token, alice: alice.token, bob: bob.token, expired: expired.token, aliceId: alice.id, bobId: bob.id };
+});
+
+test.after(async () => {
+  if (!ctx) return;
+  await ctx.sql`DELETE FROM users WHERE email LIKE ${"%-" + run + "@example.test"}`;
+  await ctx.sql`DELETE FROM sessions WHERE user_agent = 'browser-test' AND user_id IN (SELECT id FROM users WHERE email = ${ADMIN_EMAIL})`;
+  await ctx.sql.end();
+  await ctx.browser.close();
+});
+
+function need(t: { skip: (m: string) => void }): Ctx | null {
+  if (ctx) return ctx;
+  if (REQUIRED) throw new Error(`Mandatory signed-in browser tests cannot run: ${why}`);
+  t.skip(why);
+  return null;
+}
+
+/** A browser context signed in with `token` (or signed out when null). */
+async function as(c: Ctx, token: string | null) {
+  const context = await c.browser.newContext();
+  if (token) await context.addCookies([{ name: "txp_session", value: token, url: BASE, httpOnly: true, sameSite: "Lax" }]);
+  return context;
+}
+
+/** Visits a path, collecting uncaught script errors, failed scripts and console errors. */
+async function visit(context: Any, path: string) {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e: Error) => errors.push(`pageerror: ${e.message}`));
+  page.on("requestfailed", (r: Any) => {
+    const w = r.failure()?.errorText ?? "?";
+    if (/ABORTED|cancel/i.test(w) || /[?&]_rsc=/.test(r.url())) return;
+    if (["script", "stylesheet"].includes(r.resourceType())) errors.push(`requestfailed: ${r.url()} (${w})`);
+  });
+  page.on("console", (m: Any) => {
+    // API calls that answer 4xx/5xx (no market data here) are checked by the tests themselves.
+    if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`);
+  });
+  const res = await page.goto(BASE + path, { waitUntil: "load" });
+  return { page, res, errors };
+}
+
+test(`[${ENGINE}] admin signs in and sees the measured readiness dashboard`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.admin);
+  try {
+    const { page, res, errors } = await visit(context, "/admin/readiness");
+    assert.equal(res.status(), 200);
+    // The checks run live (each external probe has its own timeout) while loading.tsx is shown.
+    await page.getByText(/Outstanding owner actions/).first().waitFor({ timeout: 60_000 });
+    const body = await page.locator("body").innerText();
+    assert.match(body, /Production readiness/);
+    assert.match(body, /Checked live at/);
+    // Measured rows: the quant engine (not configured here), analytics inventory, AI acceptance and owner actions.
+    for (const name of [/Python quant engine/i, /Analytics inventory/i, /AI production acceptance/i, /Outstanding owner actions/i, /Rate limiting/i]) assert.match(body, name);
+    // No static green: with no engine, no AI usage and no market data, outstanding actions keep this blocked.
+    assert.match(body, /Outstanding owner actions[\s\S]{0,400}Blocked/i);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test(`[${ENGINE}] admin-only pages: the admin sees them, a signed-in non-admin gets a 404`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const admin = await as(c, c.admin);
+  const alice = await as(c, c.alice);
+  try {
+    const a = await visit(admin, "/agent");
+    assert.equal(a.res.status(), 200);
+    // The agents are behind ACTIONABLE_RECOMMENDATIONS, off by default: the page says so instead of running.
+    assert.match(await a.page.locator("body").innerText(), /ACTIONABLE_RECOMMENDATIONS feature flag is disabled/);
+    for (const path of ["/agent", "/agent/contract", "/admin/readiness", "/admin/waitlist"]) {
+      const v = await visit(alice, path);
+      // The terminal's loading.tsx starts streaming before the page calls notFound(), so Next.js sends the
+      // not-found page with status 200 (and a noindex robots tag). What matters is what the user receives:
+      // the 404 page, with neither the page's content nor its title.
+      assert.ok([200, 404].includes(v.res.status()), `${path}: ${v.res.status()}`);
+      await v.page.getByText(/could not be found/i).first().waitFor({ timeout: 10_000 });
+      const text = await v.page.locator("body").innerText();
+      assert.doesNotMatch(text, /Production readiness|Options Agent|ACTIONABLE_RECOMMENDATIONS|waitlist|contract analysis/i, path);
+      assert.doesNotMatch(await v.page.title(), /readiness|agent|waitlist|contract/i, `${path} leaks its title`);
+      assert.match(await v.page.content(), /<meta name="robots" content="noindex"/, `${path} is indexable`);
+      await v.page.close();
+    }
+    // Admin APIs answer 404 too (no hint that they exist).
+    const api = await alice.request.get(BASE + "/api/agent/settings", { failOnStatusCode: false });
+    assert.equal(api.status(), 404, "the agent API should be invisible to a non-admin");
+  } finally {
+    await admin.close();
+    await alice.close();
+  }
+});
+
+test(`[${ENGINE}] analytics pages render for a signed-in user without script errors`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.alice);
+  try {
+    for (const [path, text] of [
+      ["/dashboard", /Welcome/],
+      ["/charts", /chart|indicator/i],
+      ["/ai-intelligence/market-scan", /MarketScan AI/],
+      ["/ai-intelligence/equity", /Equity AI/],
+      ["/derivatives", /F&O Contracts/],
+      ["/watchlists", /watchlist/i],
+    ] as const) {
+      const { page, res, errors } = await visit(context, path);
+      assert.equal(res.status(), 200, path);
+      assert.equal(new URL(page.url()).pathname, path, `${path} redirected to ${page.url()}`);
+      assert.match(await page.locator("body").innerText(), text, path);
+      assert.deepEqual(errors, [], path);
+      await page.close();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test(`[${ENGINE}] without market data or the engine, analytics APIs say what is missing instead of inventing values`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.alice);
+  try {
+    // Research features are off by default: gated, not answered.
+    const w = await context.request.get(BASE + "/api/intelligence/watchlist", { failOnStatusCode: false });
+    assert.ok(w.status() >= 400, `watchlist answered ${w.status()} with RESEARCH off`);
+    assert.equal((await w.json()).ok, false);
+    // Equity analysis: no candles in the scratch database. Either an explicit error, or a result whose
+    // provenance and quant evidence name their source and freshness (never silent neutral values).
+    const e = await context.request.get(BASE + "/api/intelligence/equity/analyze?symbol=RELIANCE", { failOnStatusCode: false });
+    const j = await e.json();
+    if (e.status() >= 400 || j.ok === false) {
+      assert.equal(typeof j.error, "string");
+      assert.ok(j.error.length > 0);
+    } else {
+      assert.ok(j.provenance, "a result without provenance");
+      if (j.quant) assert.ok(["engine", "unavailable", "local"].some((k) => JSON.stringify(j.quant).includes(k)));
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test(`[${ENGINE}] user isolation: one user's watchlists are invisible to another`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const alice = await as(c, c.alice);
+  const bob = await as(c, c.bob);
+  try {
+    const name = `alice-private-${run}`;
+    const made = await alice.request.post(BASE + "/api/watchlists", { data: { name }, failOnStatusCode: false });
+    assert.ok(made.ok(), `creating a watchlist failed: ${made.status()} ${await made.text()}`);
+    const mine = await (await alice.request.get(BASE + "/api/watchlists")).json();
+    assert.ok(mine.watchlists.some((l: { name: string }) => l.name === name));
+    const theirs = await (await bob.request.get(BASE + "/api/watchlists")).json();
+    assert.ok(!theirs.watchlists.some((l: { name: string }) => l.name === name), "bob can see alice's watchlist");
+    const id = mine.watchlists.find((l: { name: string }) => l.name === name).id;
+    const del = await bob.request.delete(`${BASE}/api/watchlists/${id}`, { failOnStatusCode: false });
+    assert.ok(del.status() >= 400, `bob deleted alice's watchlist (${del.status()})`);
+    const [row] = await c.sql<{ n: number }[]>`SELECT count(*)::int AS n FROM watchlists WHERE id = ${id} AND user_id = ${c.aliceId}`;
+    assert.equal(row.n, 1);
+    // The page shows each user only their own email.
+    const page = (await visit(bob, "/dashboard")).page;
+    assert.doesNotMatch(await page.locator("body").innerText(), new RegExp(`alice-${run}`));
+  } finally {
+    await alice.close();
+    await bob.close();
+  }
+});
+
+test(`[${ENGINE}] expired, unknown and tampered sessions are sent to /login`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  for (const token of [c.expired, randomBytes(32).toString("base64url"), c.alice.slice(0, -2) + "xx"]) {
+    const context = await as(c, token);
+    try {
+      const { page } = await visit(context, "/dashboard");
+      assert.equal(new URL(page.url()).pathname, "/login");
+      const api = await context.request.get(BASE + "/api/watchlists", { failOnStatusCode: false });
+      assert.equal(api.status(), 401);
+    } finally {
+      await context.close();
+    }
+  }
+});
