@@ -84,3 +84,7 @@ None of these is reported as done.
 2. **AI acceptance sample and spending cap.** Proposal: 25 NIFTY 50 symbols, one call each. The cap is the owner's figure; each call's worst case is about USD 0.04 on the configured model.
 3. **F-1 and F-2(b).** Each recommended change alters displayed figures slightly.
 4. **Live broker check** with your own accounts, recording outcomes only.
+
+## Status at closure (4.1A.5, 2026-12-06)
+
+PR #48 is open and not merged. Package 7 builds on it: the signed-in browser tests now cover the pages this package integrated, and the readiness dashboard measures AI acceptance with the harness added here. The owner decisions above are still open and are carried into `PHASE_4_1A_FINAL_ACCEPTANCE.md` §3.

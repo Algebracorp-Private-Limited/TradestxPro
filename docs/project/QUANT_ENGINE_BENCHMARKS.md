@@ -1,10 +1,11 @@
-# Quant engine benchmarks (4.1A.1.6, register PERF-001)
+# Quant engine benchmarks (4.1A.1.6, 4.1A.5.8; register PERF-001)
 
 Measured on 2026-12-02 on the development container (Intel Xeon @ 2.10 GHz, 4 logical CPUs, 15 GB RAM). Shared cloud runners and small hosting instances are slower; treat these as relative numbers and orders of magnitude.
 
 **Reproduce:**
 - `cd services/quant-engine && uv run python -m benchmarks.run [--quick]`
 - `node --experimental-strip-types scripts/quant/bench-ts.ts`
+- `cd services/quant-engine && uv run python -m benchmarks.matrix` (§7: real HTTP, the 4.1A.5.8 matrix)
 
 These are not CI gates, because runner speeds vary too much.
 
@@ -99,6 +100,67 @@ Measured on 2026-12-06 on the same container: `--quick` run, in-process, with **
 |---|---|---|---|
 | Tail Ratio (`tailratio`) | 1,119–1,150 | 87–109 | identical (max difference 0) |
 | Fibonacci retracement (`fibretrace`, 6 outputs) | 536 | 11–14 | identical (max difference 0) |
+
+## 7. Benchmark matrix over real HTTP (4.1A.5.8, 2026-12-06)
+
+**Label: LOCAL SYNTHETIC.** Generated random-walk candles; the engine as a real HTTP server (uvicorn, one worker, production default limits) on 127.0.0.1 of the development container. **Not** staging, production or live-market numbers, and not a full-NSE-universe scan. Earlier sections used FastAPI's in-process test client; this one goes through a socket, so it includes the server's own request handling.
+
+Reproduce: `cd services/quant-engine && uv run python -m benchmarks.matrix [--quick] --md out.md --json out.json`.
+
+How to read the columns:
+- **Calc**: the indicator formulas alone, in-process, summed over the indicators in the cell (for batches and chains this is inside the server and not separable: "—").
+- **Serialisation**: client-side JSON encoding of the request and decoding of the response.
+- **Transport+server**: total minus calc minus serialisation: loopback network, request parsing, validation and the server's JSON encoding. Network across hosts is not measured here.
+- **Total p50 / p95 / p99**: client wall-clock for all requests of one repetition. With 3–5 samples, p95 and p99 are simply the largest observations, not stable tail estimates.
+- **Server CPU**: user + system CPU seconds of the engine process over the whole cell (all samples together). **RSS / peak**: the process's memory after the cell and its high-water mark.
+- **Failures**: non-200 answers / requests (none in this run).
+- **Cache hit rate: NOT MEASURED.** The engine has no cache; the app's calculation cache sits in front of it, and its hit rate depends on real traffic. The readiness dashboard reports it once the engine runs in production. The warm-cache effect on a rerun is in §6 and the TypeScript table (300 items: 31 ms cold, 1.5 ms warm).
+
+Label: **LOCAL SYNTHETIC**. x86_64, 4 logical CPUs, Python 3.12.3, NumPy 2.5.5. Engine: uvicorn, 1 worker, 127.0.0.1, body limit default (8,000,000 bytes).
+
+| Cold start: process → healthy | First calculation | Warm same call p50 / p95 |
+|---|---|---|
+| 1,553 ms | 8.6 ms | 6.8 / 7.7 ms |
+
+| Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1,000 candles × 5 indicators | 5 | 20 | 3.5 | 10.0 | 20.9 | 34.4 | 42.2 | 43.1 | 0.42 | 157 / 157 | 0% |
+| 1,000 candles × 10 indicators | 10 | 20 | 3.3 | 22.0 | 44.5 | 69.9 | 80.1 | 82.9 | 0.80 | 157 / 157 | 0% |
+| 1,000 candles × 20 indicators | 20 | 20 | 14.8 | 38.2 | 85.3 | 138.3 | 165.8 | 208.7 | 1.71 | 157 / 157 | 0% |
+| 1,000 candles × 50 indicators | 50 | 20 | 74.8 | 110.5 | 228.5 | 413.9 | 481.8 | 485.2 | 5.33 | 157 / 157 | 0% |
+| 10,000 candles × 5 indicators | 5 | 10 | 27.1 | 111.6 | 66.3 | 205.0 | 275.2 | 275.2 | 0.96 | 160 / 162 | 0% |
+| 10,000 candles × 10 indicators | 10 | 10 | 25.7 | 179.2 | 173.4 | 378.4 | 459.7 | 459.7 | 1.79 | 161 / 163 | 0% |
+| 10,000 candles × 20 indicators | 20 | 10 | 138.7 | 360.8 | 262.2 | 761.7 | 873.0 | 873.0 | 3.88 | 165 / 169 | 0% |
+| 10,000 candles × 50 indicators | 50 | 10 | 444.6 | 787.4 | 745.6 | 1,977.6 | 2,415.6 | 2,415.6 | 11.64 | 165 / 169 | 0% |
+| 50,000 candles × 5 indicators | 5 | 3 | 87.2 | 483.2 | 291.9 | 862.2 | 876.7 | 876.7 | 1.11 | 170 / 190 | 0% |
+| 50,000 candles × 10 indicators | 10 | 3 | 124.4 | 904.8 | 568.6 | 1,597.8 | 1,693.1 | 1,693.1 | 2.14 | 187 / 191 | 0% |
+| 50,000 candles × 20 indicators | 20 | 3 | 556.1 | 1,738.1 | 1,046.6 | 3,340.8 | 3,559.8 | 3,559.8 | 4.86 | 201 / 221 | 0% |
+| 50,000 candles × 50 indicators | 50 | 3 | 2,444.2 | 4,517.0 | 3,101.4 | 10,062.6 | 10,532.3 | 10,532.3 | 16.25 | 200 / 221 | 0% |
+| 100,000 candles × 5 indicators | 5 | 3 | 152.3 | 1,120.7 | 663.1 | 1,936.1 | 1,943.7 | 1,943.7 | 2.43 | 215 / 229 | 0% |
+| 100,000 candles × 10 indicators | 10 | 3 | 229.8 | 1,944.6 | 1,203.2 | 3,377.5 | 3,706.6 | 3,706.6 | 4.40 | 215 / 229 | 0% |
+| 100,000 candles × 20 indicators | 20 | 3 | 991.8 | 4,257.5 | 2,420.2 | 7,669.5 | 8,055.1 | 8,055.1 | 10.57 | 217 / 261 | 0% |
+| 100,000 candles × 50 indicators | 50 | 3 | 4,701.8 | 10,643.7 | 6,754.2 | 22,099.7 | 22,770.5 | 22,770.5 | 34.46 | 238 / 261 | 0% |
+
+| Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 50 instruments × 6 indicators × 250 bars | 1 | 5 | — | 129.8 | 312.0 | 441.8 | 498.1 | 498.1 | 1.55 | 238 / 261 | 0% |
+| 100 instruments × 6 indicators × 250 bars | 2 | 5 | — | 297.0 | 626.2 | 923.2 | 954.2 | 954.2 | 2.98 | 247 / 261 | 0% |
+| 200 instruments × 6 indicators × 250 bars | 3 | 5 | — | 548.8 | 1,276.5 | 1,825.3 | 1,908.3 | 1,908.3 | 6.27 | 247 / 261 | 0% |
+| 500 instruments × 6 indicators × 250 bars | 6 | 5 | — | 1,516.0 | 3,416.6 | 4,932.5 | 5,221.5 | 5,221.5 | 17.30 | 247 / 261 | 0% |
+
+| Workload | Requests | Samples | Calc | Serialisation | Transport+server | Total p50 | p95 | p99 | Server CPU s (all samples) | RSS / peak MiB | Failures |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| chain of 50 contracts (IV + Greeks) | 1 | 10 | — | 0.5 | 5.2 | 5.8 | 11.8 | 11.8 | 0.06 | 247 / 261 | 0% |
+| chain of 200 contracts (IV + Greeks) | 1 | 10 | — | 1.6 | 12.4 | 14.0 | 20.9 | 20.9 | 0.13 | 247 / 261 | 0% |
+| chain of 500 contracts (IV + Greeks) | 1 | 10 | — | 3.8 | 25.8 | 29.6 | 86.5 | 86.5 | 0.31 | 247 / 261 | 0% |
+| chain of 1,000 contracts (IV + Greeks) | 1 | 10 | — | 8.2 | 49.7 | 57.9 | 105.6 | 105.6 | 0.58 | 247 / 261 | 0% |
+
+What this adds to §1–§6:
+1. **The candle × indicator grid scales linearly**, and JSON dominates: at 100,000 candles × 50 indicators the formulas take about 4.7 s of the 22 s total; serialisation (10.6 s client side) and transport+server (6.8 s) take the rest. The grid sends the same candles once per indicator, which is the worst case; the router's batch path sends them once.
+2. **Scans:** 500 instruments × 6 indicators take about 4.9 s over HTTP (6 batch requests), consistent with §3. The TypeScript in-process path takes about 33 ms (table above), so the router default (TypeScript for indicators) stands.
+3. **Option chains** of 1,000 contracts with implied-volatility solves take about 58 ms per request (p50); a full NIFTY chain is interactive.
+4. **Memory** stayed under 261 MiB peak for one worker across the whole run, including 100,000-candle requests; **cold start** to a healthy process was about 1.6 s, and the first calculation about 9 ms. The default 8 MB body limit accepted 100,000 OHLCV candles at 4 decimals.
+5. **No failures** at any size with the production default limits.
 
 ## The app's TypeScript (in-process, Node)
 

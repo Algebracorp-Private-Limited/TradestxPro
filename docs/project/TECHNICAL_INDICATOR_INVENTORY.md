@@ -1,6 +1,6 @@
 # Technical indicator inventory
 
-Generated 2026-12-05 from the unified registry (`services/quant-engine/app/indicators/registry.py`, specification `catalog.json` exported from the XChart SDK); do not edit by hand.
+Generated 2026-12-06 from the unified registry (`services/quant-engine/app/indicators/registry.py`, specification `catalog.json` exported from the XChart SDK); do not edit by hand.
 
 **Counting rule.** One row per mathematically distinct indicator. Parameter variants (RSI 9 vs RSI 14), aliases and extra output series (MACD's signal and histogram) are not counted separately. Patterns are counted separately from indicators.
 
@@ -17,7 +17,7 @@ Generated 2026-12-05 from the unified registry (`services/quant-engine/app/indic
 | Candlestick patterns (TA-Lib) | 61 |
 | Chart patterns (deterministic, no look-ahead) | 24 |
 
-**Target gap.** The brief asks for 200 or more distinct indicators. There are 202 today, so -2 short. Candidates for the next tranche, each to be added with a formula, a TypeScript implementation and cross-validation, never as a parameter variant:
+**Target.** The brief asks for 200 or more distinct indicators: met, with 202. Possible further additions (not required), each to be added with a formula, a TypeScript implementation and cross-validation, never as a parameter variant:
 - **Trend:** FRAMA, Ehlers Instantaneous Trendline, Linear-Regression Forecast Oscillator.
 - **Momentum:** Pring Special K, Relative Momentum Index, Inertia, Ehlers Center of Gravity.
 - **Volatility:** EWMA volatility, GARCH(1,1) conditional volatility, Starc bands, volatility percentile rank.

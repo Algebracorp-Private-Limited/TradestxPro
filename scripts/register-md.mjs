@@ -20,6 +20,7 @@ lines.push("## Summary", "");
 const fs = count("finalStatus");
 lines.push("| Final status | Requirements |", "|---|---|");
 for (const s of reg.statusVocabulary) if (fs[s]) lines.push(`| ${s} | ${fs[s]} |`);
+for (const s of Object.keys(fs)) if (!reg.statusVocabulary.includes(s)) throw new Error(`finalStatus ${s} is not in the status vocabulary`);
 lines.push(`| **Total** | **${rows.length}** |`, "");
 const ms = count("milestone");
 lines.push("| Corrective milestone | Requirements |", "|---|---|");
@@ -29,6 +30,32 @@ const pr = count("priority");
 lines.push("| Priority | Requirements |", "|---|---|");
 for (const k of Object.keys(pr).sort()) lines.push(`| ${k} | ${pr[k]} |`);
 lines.push("", "P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.", "");
+
+if (rows.every((r) => r.closure)) {
+  const c5 = reg.reconciliation?.closure4_1A_5;
+  const tally = (f) => rows.reduce((m, r) => ((m[f(r)] = (m[f(r)] ?? 0) + 1), m), {});
+  const table = (title, t) => {
+    lines.push(`| ${title} | Requirements |`, "|---|---|");
+    for (const [k, v] of Object.entries(t).sort((a, b) => b[1] - a[1])) lines.push(`| ${esc(k)} | ${v} |`);
+    lines.push("");
+  };
+  lines.push("## Recalculated totals (4.1A.5.1)", "");
+  if (c5) lines.push(esc(c5.method), "");
+  const moved = tally((r) => `${r.legacyFinalStatus} → ${r.finalStatus}`);
+  table("Previous verdict → 5.10 status", moved);
+  table("Implementation", tally((r) => r.closure.implementation));
+  table("Integration", tally((r) => r.closure.integration));
+  table("Financial validation", tally((r) => r.closure.financialValidation));
+  table("Deployment", tally((r) => r.closure.deployment));
+  table("Production acceptance", tally((r) => (r.closure.productionAcceptance.startsWith("VERIFIED") ? "VERIFIED" : "NOT VERIFIED")));
+  lines.push("## Closure record (4.1A.5.1)", "");
+  lines.push("| ID | Original requirement | Phase / subphase | Implementation | Integration | Financial validation | Automated testing | Deployment | Production acceptance | Source evidence | Test evidence | PR | SHA | Remaining dependency | Owner action | Final status |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const r of rows) {
+    const c = r.closure;
+    lines.push(`| ${r.id} | ${esc(r.requirement)} | ${esc(r.phase)} / ${esc(r.milestone)} | ${c.implementation} | ${c.integration} | ${c.financialValidation} | ${esc(c.automatedTesting)} | ${c.deployment} | ${esc(c.productionAcceptance)} | ${list(r.sourceFiles)} | ${list(r.existingTests)} | ${esc(c.pr)} | ${esc(c.sha)} | ${esc(c.remainingDependency)} | ${esc(c.ownerAction)} | **${r.finalStatus}** |`);
+  }
+  lines.push("");
+}
 
 if (reg.historicalBaseline) {
   const h = reg.historicalBaseline;
