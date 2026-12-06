@@ -7,7 +7,7 @@ import { HORIZONS } from "@/lib/intelligence/market-scan/config";
 import { recordAnalysis } from "@/lib/intelligence/audit/store";
 import { requireFlag, symbolParam, rateLimit } from "@/lib/intelligence/http";
 import { intelligenceAI } from "@/lib/intelligence/server";
-import { gate, present } from "@/lib/intelligence/present";
+import { gate, present, presentQuant } from "@/lib/intelligence/present";
 import { applyEquityValidation } from "@/lib/intelligence/validation/plans";
 import { equityQuantEvidence } from "@/lib/intelligence/equity/quant-evidence";
 import { router } from "@/lib/quant/router";
@@ -49,11 +49,13 @@ export const GET = userHandler(async ({ user, req }) => {
     constraints: { capital, maxRiskPerTrade: num(p.get("maxRisk"), 5_000, 1, capital), maxCapitalPerTrade: num(p.get("maxCapital"), 100_000, 100, capital), minRewardRisk: num(p.get("minRR"), 1.5, 0.5, 10), minLiquidity: num(p.get("minLiquidity"), 5e7, 0, 1e11) },
   }), bars.provenance);
   const g = gate();
+  // Pattern levels in the engine evidence are plan levels: gated like the setup's own (presentQuant).
+  const shownQuant = presentQuant(quant, g);
   let explanation = null;
   if (p.get("explain") === "1" && g.actionable) {
     const r = await explainEquity(intelligenceAI(), setup, user.id, p.get("fresh") === "1", quant);
     explanation = { ...r.value, source: r.source, model: r.model, prompt: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null };
   }
-  const analysisId = await recordAnalysis(sql, { userId: user.id, kind: "equity", target: `NSE:${symbol}`, versions: { engine: "equity.setup", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: explanation ? "equity.explain" : undefined, promptVersion: explanation ? EQUITY_EXPLAIN.version : undefined }, input: { horizon, provenance: bars.provenance }, output: { setup, explanation, quant } }).catch(() => null);
-  return json({ ok: true, analysisId, provenance: bars.provenance, quant, setup: present({ ...setup, explanation } as unknown as Record<string, unknown>, g) });
+  const analysisId = await recordAnalysis(sql, { userId: user.id, kind: "equity", target: `NSE:${symbol}`, versions: { engine: "equity.setup", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: explanation ? "equity.explain" : undefined, promptVersion: explanation ? EQUITY_EXPLAIN.version : undefined }, input: { horizon, provenance: bars.provenance }, output: { setup, explanation, quant: shownQuant } }).catch(() => null);
+  return json({ ok: true, analysisId, provenance: bars.provenance, quant: shownQuant, setup: present({ ...setup, explanation } as unknown as Record<string, unknown>, g) });
 });

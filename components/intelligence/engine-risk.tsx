@@ -7,12 +7,12 @@ import { fmt, inr, Loading } from "./ui";
 
 const HIGHER = ["vanna", "volga", "charm", "speed", "zomma", "color", "veta", "ultima"] as const;
 
-export function EngineRiskPanel({ u, id, expiry }: { u: string; id: string; expiry: string }) {
+export function EngineRiskPanel({ u, id, expiry, spot }: { u: string; id: string; expiry: string; spot?: number | null }) {
   const [r, setR] = useState<EngineRisk | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch(`/api/intelligence/strategy/risk?u=${encodeURIComponent(u)}&id=${encodeURIComponent(id)}&expiry=${encodeURIComponent(expiry)}`)
+    fetch(`/api/intelligence/strategy/risk?u=${encodeURIComponent(u)}&id=${encodeURIComponent(id)}&expiry=${encodeURIComponent(expiry)}${spot ? `&spot=${spot}` : ""}`)
       .then(async (res) => {
         const j = await res.json();
         if (!alive) return;
@@ -21,7 +21,7 @@ export function EngineRiskPanel({ u, id, expiry }: { u: string; id: string; expi
       })
       .catch((e) => alive && setErr((e as Error).message));
     return () => { alive = false; };
-  }, [u, id, expiry]);
+  }, [u, id, expiry, spot]);
   if (err) return <p className="text-xs text-down">{err}</p>;
   if (!r) return <Loading label="Engine risk…" />;
   if (!r.available) return <p className="text-xs text-muted" data-testid="engine-risk">Engine risk unavailable: {r.reason}</p>;

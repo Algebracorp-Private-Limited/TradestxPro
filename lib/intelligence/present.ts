@@ -52,6 +52,18 @@ export function present<T extends Record<string, unknown>>(x: T, g: Gate): T & {
 }
 
 /** Futures analyses keep their plan levels in a nested `plan`: withheld the same way as top-level levels. */
+/**
+ * Quant-engine evidence (4.1A.4.5) travels beside the presented setup and feeds TradeVision overlays, so it is
+ * gated on its own: with ACTIONABLE_RECOMMENDATIONS off, chart-pattern confirmation, invalidation and target levels
+ * are withheld exactly as present() withholds them inside a setup.
+ */
+export function presentQuant<T extends { patterns: unknown }>(q: T, g: Gate): T {
+  if (g.actionable) return q;
+  const pe = q.patterns as { available?: boolean; recent?: Record<string, unknown>[] };
+  if (!pe?.available || !Array.isArray(pe.recent)) return q;
+  return { ...q, patterns: { ...pe, recent: pe.recent.map((d) => ({ ...d, confirmationLevel: null, invalidationLevel: null, target: null })) } };
+}
+
 export function presentFutures<T extends { plan: Record<string, unknown> }>(a: T, g: Gate): T & { notices?: string[]; restricted?: string[] } {
   if (!g.actionable) {
     const { side, maxTheoreticalLoss, timeExit } = a.plan;
