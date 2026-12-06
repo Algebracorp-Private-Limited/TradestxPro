@@ -10,15 +10,15 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 4 |
-| IMPLEMENTED | 11 |
+| NOT STARTED | 73 |
+| IMPLEMENTED | 12 |
 | INTEGRATED | 12 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
 | OPERATIONALLY VERIFIED | 4 |
 | COMPLETED | 1 |
 | BLOCKED | 20 |
-| **Total** | **164** |
+| **Total** | **234** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -36,6 +36,15 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1A.4B | 8 |
 | 4.1A.5 | 4 |
 | 4.1B | 49 |
+| 4.1B-M1 | 7 |
+| 4.1B-M2 | 9 |
+| 4.1B-M3 | 4 |
+| 4.1B-M4 | 2 |
+| 4.1B-M5 | 3 |
+| 4.1B-M6 | 4 |
+| 4.1B-M7 | 1 |
+| 4.1B-M8 | 20 |
+| 4.1B-M9 | 20 |
 | 4.1C | 18 |
 | 4.1D | 4 |
 | 4.1E | 4 |
@@ -52,8 +61,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 18 |
-| P1 | 74 |
-| P2 | 72 |
+| P1 | 81 |
+| P2 | 135 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
 
@@ -63,6 +72,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
+| NOT_STARTED → NOT STARTED | 71 |
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
@@ -70,23 +80,25 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
-| NOT_STARTED → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
+| NOT_STARTED → IMPLEMENTED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 153 |
-| NOT STARTED | 11 |
+| DONE | 154 |
+| NOT STARTED | 80 |
 
 | Integration | Requirements |
 |---|---|
 | DONE | 131 |
+| NOT STARTED | 70 |
 | NOT EVIDENCED | 31 |
 | BLOCKED | 2 |
 
 | Financial validation | Requirements |
 |---|---|
 | NOT_APPLICABLE | 93 |
+| PENDING | 70 |
 | TESTED | 21 |
 | PARTIAL | 20 |
 | NOT_VALIDATED | 19 |
@@ -94,12 +106,12 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Deployment | Requirements |
 |---|---|
-| NOT DEPLOYED | 115 |
+| NOT DEPLOYED | 185 |
 | DEPLOYED (Vercel app) | 49 |
 
 | Production acceptance | Requirements |
 |---|---|
-| NOT VERIFIED | 159 |
+| NOT VERIFIED | 229 |
 | VERIFIED | 5 |
 
 ## Closure record (4.1A.5.1)
@@ -270,6 +282,76 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | GATE-001 | Feature-gate audit across Equity AI, Options AI, Options Agent, Equity Agent, Strategy AI, TradeVision AI, APIs, notifications, Telegram and jobs; live execution stays disabled | Phase 4.1A.5 / 4.1A.5 | DONE | DONE | NOT_APPLICABLE | 2 test files | NOT DEPLOYED | NOT VERIFIED: Flags in production not re-read (no production access); final regulatory acceptance belongs to 4.1M | lib/flags.ts<br>lib/intelligence/http.ts<br>lib/agent/http.ts<br>app/api/ai/analysis/route.ts | tests/feature-gates.test.ts<br>tests/app-browser-signed-in.test.ts | this PR (not merged) | see PR | REG-001 | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **VALIDATED** |
 | APP-001 | Signed-in browser tests in Chromium, Firefox and WebKit: login, admin authorisation, readiness, analytics pages, unavailable states, user isolation, session expiry; no real credentials | Phase 4.1A.5 / 4.1A.5 | DONE | DONE | NOT_APPLICABLE | 2 test files; missing: Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7) | NOT DEPLOYED | NOT VERIFIED: Not run against production (no production access, and production must not receive synthetic users) | tests/app-browser-signed-in.test.ts<br>.github/workflows/xchart-ci.yml<br>app/(terminal)/agent/page.tsx<br>app/(terminal)/agent/contract/page.tsx<br>app/(terminal)/admin/waitlist/page.tsx | tests/app-browser-signed-in.test.ts<br>tests/app-browser.test.ts | this PR (not merged) | see PR | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **VALIDATED** |
 | CLOSE-001 | Phase 4.1A final acceptance: 30 acceptance criteria, final documents, shadow period of at least 14 days and 10 NSE sessions, owner decisions | Phase 4.1A.5 / 4.1A.5 | DONE | BLOCKED | NOT_APPLICABLE | NONE | NOT DEPLOYED | NOT VERIFIED: Engine not deployed; shadow period not started | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | this PR (not merged) | see PR | PY-003, AI-002, SEC-004, FV-002; Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3 | Unblock: PY-003, AI-002, SEC-004, FV-002 | **BLOCKED** |
+| XP-B01 | B.01 — Audit and feasibility | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
+| XP-B02 | B.02 — Premium workspace and navigation | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B03 | B.03 — Universal drawing and analytical architecture | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B04 | B.04 — Trendline tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B05 | B.05 — Channel tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B06 | B.06 — Fibonacci tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B07 | B.07 — Pitchfork and Gann tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B08 | B.08 — Manual pattern drawing tools | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B09 | B.09 — Elliott Waves and cycles | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B10 | B.10 — Forecasting and projections | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B11 | B.11 — Volume-based drawing tools | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B12 | B.12 — Measurement and monetary risk | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B13 | B.13 — Geometric shapes, brushes and arrows | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B14 | B.14 — Annotations, icons and emojis | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B15 | B.15 — Drawing management | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B16 | B.16 — Persistence and synchronization | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B17 | B.17 — Candlestick pattern library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B18 | B.18 — Automatic chart and harmonic patterns | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B19 | B.19 — Strategy registry and execution engine | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B21 | B.21 — No-code Strategy Builder | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B22 | B.22 — Strategy Tester and Optimizer | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B23 | B.23 — XVolume Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B24 | B.24 — XInterest Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B25 | B.25 — XRisk entry, exit and stop-loss | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B26 | B.26 — Advanced chart types | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B27 | B.27 — XReplay and strategy comparison | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B28 | B.28 — OptionVision and TradeVision integration | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B29 | B.29 — XChart Multi-AI Intelligence | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B30 | B.30 — Core financial and technical validation | Phase 4.1B / 4.1B-M7 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B31 | B.31 — DeepCharts competitive feature audit | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B32 | B.32 — Dhan and NSE data capability assessment | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B33 | B.33 — Trade-level and order-book architecture | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B34 | B.34 — XFlow footprint engine | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B35 | B.35 — Delta and cumulative volume delta | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B36 | B.36 — Absorption, exhaustion and imbalance | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B37 | B.37 — XTape Time and Sales | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B38 | B.38 — Big Trades and aggregated transactions | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B39 | B.39 — XLiquidity Depth of Market | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B40 | B.40 — Historical liquidity heatmaps | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B42 | B.42 — XGamma Exposure engine | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B44 | B.44 — Gamma flip, walls and regimes | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B45 | B.45 — Options flow and premium flow | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B46 | B.46 — Advanced volume and exposure profiles | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B47 | B.47 — Order-flow strategy library | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B48 | B.48 — Order-flow and liquidity backtesting | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B49 | B.49 — Multi-AI microstructure analysis | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B50 | B.50 — Microstructure integration and acceptance | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B51 | B.51 — Proprietary study competitive assessment | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B52 | B.52 — XFrame Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B53 | B.53 — XReversal Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B54 | B.54 — XMarket Radar | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B55 | B.55 — XVolume Tracker | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B56 | B.56 — XFlow Momentum | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B57 | B.57 — XSmart Zones | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B58 | B.58 — XEffort Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B59 | B.59 — Advanced XTrade classification | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B60 | B.60 — XPattern Builder | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B61 | B.61 — Automatic pattern backtesting | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B62 | B.62 — XGamma Chain | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B63 | B.63 — XGamma Prime | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B64 | B.64 — XGamma Institutional research | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B65 | B.65 — XPortfolio Risk Manager | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B66 | B.66 — XFreeze and analytical snapshots | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B67 | B.67 — XTemplates and workspace management | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B68 | B.68 — XReplay PRO and simulated trading | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B69 | B.69 — Advanced study strategy integration | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B70 | B.70 — Final advanced intelligence acceptance | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 
 ## Historical baseline
 
@@ -805,6 +887,81 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | CLOSE-001 | Phase 4.1A final acceptance: 30 acceptance criteria, final documents, shadow period of at least 14 days and 10 NSE sessions, owner decisions | BLOCKED | BLOCKED | P1 | 4.1A.5 | Engine not deployed; shadow period not started | NOT_APPLICABLE | Owner decisions listed in PHASE_4_1A_FINAL_ACCEPTANCE.md §3 | As specified in the Phase 4.1A brief 4.1A.5 |
 
+### Phase 4.1B · XChart PRO
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| XP-B01 | B.01 — Audit and feasibility | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.01; Section 6 tests; Section 9 report |
+| XP-B02 | B.02 — Premium workspace and navigation | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.02; Section 6 tests; Section 9 report |
+| XP-B03 | B.03 — Universal drawing and analytical architecture | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.03; Section 6 tests; Section 9 report |
+| XP-B04 | B.04 — Trendline tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.04; Section 6 tests; Section 9 report |
+| XP-B05 | B.05 — Channel tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.05; Section 6 tests; Section 9 report |
+| XP-B06 | B.06 — Fibonacci tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.06; Section 6 tests; Section 9 report |
+| XP-B07 | B.07 — Pitchfork and Gann tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.07; Section 6 tests; Section 9 report |
+| XP-B08 | B.08 — Manual pattern drawing tools | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.08; Section 6 tests; Section 9 report |
+| XP-B09 | B.09 — Elliott Waves and cycles | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.09; Section 6 tests; Section 9 report |
+| XP-B10 | B.10 — Forecasting and projections | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.10; Section 6 tests; Section 9 report |
+| XP-B11 | B.11 — Volume-based drawing tools | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.11; Section 6 tests; Section 9 report |
+| XP-B12 | B.12 — Measurement and monetary risk | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.12; Section 6 tests; Section 9 report |
+| XP-B13 | B.13 — Geometric shapes, brushes and arrows | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.13; Section 6 tests; Section 9 report |
+| XP-B14 | B.14 — Annotations, icons and emojis | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.14; Section 6 tests; Section 9 report |
+| XP-B15 | B.15 — Drawing management | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.15; Section 6 tests; Section 9 report |
+| XP-B16 | B.16 — Persistence and synchronization | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.16; Section 6 tests; Section 9 report |
+| XP-B17 | B.17 — Candlestick pattern library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.17; Section 6 tests; Section 9 report |
+| XP-B18 | B.18 — Automatic chart and harmonic patterns | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.18; Section 6 tests; Section 9 report |
+| XP-B19 | B.19 — Strategy registry and execution engine | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.19; Section 6 tests; Section 9 report |
+| XP-B20 | B.20 — Complete technical strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
+| XP-B21 | B.21 — No-code Strategy Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.21; Section 6 tests; Section 9 report |
+| XP-B22 | B.22 — Strategy Tester and Optimizer | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.22; Section 6 tests; Section 9 report |
+| XP-B23 | B.23 — XVolume Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.23; Section 6 tests; Section 9 report |
+| XP-B24 | B.24 — XInterest Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.24; Section 6 tests; Section 9 report |
+| XP-B25 | B.25 — XRisk entry, exit and stop-loss | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.25; Section 6 tests; Section 9 report |
+| XP-B26 | B.26 — Advanced chart types | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.26; Section 6 tests; Section 9 report |
+| XP-B27 | B.27 — XReplay and strategy comparison | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.27; Section 6 tests; Section 9 report |
+| XP-B28 | B.28 — OptionVision and TradeVision integration | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.28; Section 6 tests; Section 9 report |
+| XP-B29 | B.29 — XChart Multi-AI Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.29; Section 6 tests; Section 9 report |
+| XP-B30 | B.30 — Core financial and technical validation | NOT STARTED | NOT STARTED | P2 | 4.1B-M7 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.30; Section 6 tests; Section 9 report |
+| XP-B31 | B.31 — DeepCharts competitive feature audit | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.31; Section 6 tests; Section 9 report |
+| XP-B32 | B.32 — Dhan and NSE data capability assessment | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.32; Section 6 tests; Section 9 report |
+| XP-B33 | B.33 — Trade-level and order-book architecture | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.33; Section 6 tests; Section 9 report |
+| XP-B34 | B.34 — XFlow footprint engine | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.34; Section 6 tests; Section 9 report |
+| XP-B35 | B.35 — Delta and cumulative volume delta | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.35; Section 6 tests; Section 9 report |
+| XP-B36 | B.36 — Absorption, exhaustion and imbalance | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.36; Section 6 tests; Section 9 report |
+| XP-B37 | B.37 — XTape Time and Sales | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.37; Section 6 tests; Section 9 report |
+| XP-B38 | B.38 — Big Trades and aggregated transactions | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.38; Section 6 tests; Section 9 report |
+| XP-B39 | B.39 — XLiquidity Depth of Market | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.39; Section 6 tests; Section 9 report |
+| XP-B40 | B.40 — Historical liquidity heatmaps | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.40; Section 6 tests; Section 9 report |
+| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.41; Section 6 tests; Section 9 report |
+| XP-B42 | B.42 — XGamma Exposure engine | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.42; Section 6 tests; Section 9 report |
+| XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.43; Section 6 tests; Section 9 report |
+| XP-B44 | B.44 — Gamma flip, walls and regimes | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.44; Section 6 tests; Section 9 report |
+| XP-B45 | B.45 — Options flow and premium flow | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.45; Section 6 tests; Section 9 report |
+| XP-B46 | B.46 — Advanced volume and exposure profiles | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.46; Section 6 tests; Section 9 report |
+| XP-B47 | B.47 — Order-flow strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.47; Section 6 tests; Section 9 report |
+| XP-B48 | B.48 — Order-flow and liquidity backtesting | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.48; Section 6 tests; Section 9 report |
+| XP-B49 | B.49 — Multi-AI microstructure analysis | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.49; Section 6 tests; Section 9 report |
+| XP-B50 | B.50 — Microstructure integration and acceptance | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.50; Section 6 tests; Section 9 report |
+| XP-B51 | B.51 — Proprietary study competitive assessment | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.51; Section 6 tests; Section 9 report |
+| XP-B52 | B.52 — XFrame Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.52; Section 6 tests; Section 9 report |
+| XP-B53 | B.53 — XReversal Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.53; Section 6 tests; Section 9 report |
+| XP-B54 | B.54 — XMarket Radar | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.54; Section 6 tests; Section 9 report |
+| XP-B55 | B.55 — XVolume Tracker | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.55; Section 6 tests; Section 9 report |
+| XP-B56 | B.56 — XFlow Momentum | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.56; Section 6 tests; Section 9 report |
+| XP-B57 | B.57 — XSmart Zones | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.57; Section 6 tests; Section 9 report |
+| XP-B58 | B.58 — XEffort Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.58; Section 6 tests; Section 9 report |
+| XP-B59 | B.59 — Advanced XTrade classification | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.59; Section 6 tests; Section 9 report |
+| XP-B60 | B.60 — XPattern Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.60; Section 6 tests; Section 9 report |
+| XP-B61 | B.61 — Automatic pattern backtesting | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.61; Section 6 tests; Section 9 report |
+| XP-B62 | B.62 — XGamma Chain | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.62; Section 6 tests; Section 9 report |
+| XP-B63 | B.63 — XGamma Prime | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.63; Section 6 tests; Section 9 report |
+| XP-B64 | B.64 — XGamma Institutional research | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.64; Section 6 tests; Section 9 report |
+| XP-B65 | B.65 — XPortfolio Risk Manager | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.65; Section 6 tests; Section 9 report |
+| XP-B66 | B.66 — XFreeze and analytical snapshots | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.66; Section 6 tests; Section 9 report |
+| XP-B67 | B.67 — XTemplates and workspace management | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.67; Section 6 tests; Section 9 report |
+| XP-B68 | B.68 — XReplay PRO and simulated trading | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.68; Section 6 tests; Section 9 report |
+| XP-B69 | B.69 — Advanced study strategy integration | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.69; Section 6 tests; Section 9 report |
+| XP-B70 | B.70 — Final advanced intelligence acceptance | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.70; Section 6 tests; Section 9 report |
+
 ## Evidence, sources and tests
 
 | ID | Source files | API | Database | External | Existing tests | Missing tests | Evidence | Blocking |
@@ -973,3 +1130,73 @@ Requirements added in this reconciliation (missing from the original register): 
 | GATE-001 | lib/flags.ts<br>lib/intelligence/http.ts<br>lib/agent/http.ts<br>app/api/ai/analysis/route.ts | — | — | — | tests/feature-gates.test.ts<br>tests/app-browser-signed-in.test.ts | — | 4.1A.5 (Package 7, this PR): Every /api/intelligence route is user-authenticated and flag-checked; plan-producing routes use gate(); agents, cron/agent and Telegram are behind ACTIONABLE_RECOMMENDATIONS (admin only); paper trading behind PAPER_TRADING; defaults are only EDUCATIONAL_DEMOS and MARKET_ANALYTICS; LIVE_EXECUTION cannot be enabled; no broker order endpoints. One gap fixed: /api/ai/analysis now requires MARKET_ANALYTICS. tests/feature-gates.test.ts (4). | REG-001 |
 | APP-001 | tests/app-browser-signed-in.test.ts<br>.github/workflows/xchart-ci.yml<br>app/(terminal)/agent/page.tsx<br>app/(terminal)/agent/contract/page.tsx<br>app/(terminal)/admin/waitlist/page.tsx | — | — | — | tests/app-browser-signed-in.test.ts<br>tests/app-browser.test.ts | Workflows needing market data, the hosted engine, a paid AI provider or a broker (listed as BLOCKED in PRODUCTION_READINESS.md §5.7) | 4.1A.5 (Package 7, this PR): 6 tests against `next start` on a scratch database seeded with synthetic users (SHA-256 session tokens, no passwords): admin readiness with measured rows; admin-only pages invisible to non-admins (404 page, no title, noindex) and agent API 404; dashboard, charts, MarketScan, Equity AI, F&O and watchlists render without script errors; gated APIs refuse; watchlists isolated between users (read and delete); expired, unknown and tampered sessions sent to /login. Found and fixed: admin page titles were visible to non-admins. Local run: Chromium 6/6. New CI job runs Chromium, Firefox and WebKit. | — |
 | CLOSE-001 | docs/project/PHASE_4_1A_FINAL_ACCEPTANCE.md<br>docs/project/MILESTONE_4_1A_5_REPORT.md | — | — | — | — | — | 4.1A.5 (Package 7, this PR): Final documents written; acceptance assessed criterion by criterion (PHASE_4_1A_FINAL_ACCEPTANCE.md). Phase 4.1A is NOT complete. | PY-003<br>AI-002<br>SEC-004<br>FV-002 |
+| XP-B01 | docs/project/XCHART_DEEPCHARTS_COMPARISON.md<br>docs/project/XCHART_DHAN_FEASIBILITY_REPORT.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PRO_MASTER_SPECIFICATION.md | — | — | — | — | Per package (Section 6 acceptance tests) | B.01: 12 documents written (audit, TradingView/DeepCharts assessments from search-summary evidence, Dhan feasibility — all fields NOT TESTED pending owner session, capability matrix, library assessment, architecture, register). | — |
+| XP-B02 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B03 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B04 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B05 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B06 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B07 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B08 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B09 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B10 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B11 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B12 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B13 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B14 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B15 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B16 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B17 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B18 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B19 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B20 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B21 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B22 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B23 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B24 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B25 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B26 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B27 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B28 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B29 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B30 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B31 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete. | — |
+| XP-B32 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete. | — |
+| XP-B33 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B34 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B35 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B36 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B37 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B38 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B39 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B40 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B41 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B42 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B43 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B44 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B45 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B46 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B47 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B48 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B49 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B50 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B51 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete. | — |
+| XP-B52 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B53 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B54 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B55 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B56 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B57 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B58 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B59 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B60 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B61 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B62 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B63 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B64 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B65 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B66 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B67 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B68 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B69 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B70 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

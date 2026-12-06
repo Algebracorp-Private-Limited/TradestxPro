@@ -1,0 +1,120 @@
+# XChart PRO — Master Specification (Phase 4.1B, B.01–B.70)
+
+Status of this document: **B.01 deliverable** (audit, competitive assessment, feasibility, master architecture).
+Audit baseline: `main` at merge commit `6287b9b` (PR #49 merged, 2026-12-06).
+Authorised implementation scope: **B.01–B.07 only**. B.08–B.70 are planned packages; nothing in this
+document claims they exist.
+
+Companion documents (all in `docs/project/`):
+
+| Document | Content |
+|---|---|
+| `XCHART_ARCHITECTURE.md` | Target architecture, module identities, layering, data contracts |
+| `XCHART_TRADINGVIEW_COMPARISON.md` | TradingView public-documentation inventory and gap analysis |
+| `XCHART_DEEPCHARTS_COMPARISON.md` | The 30 DeepCharts features, each with the 13 required fields |
+| `XCHART_DRAWING_INVENTORY.md` | Existing drawing tools and the B.04–B.07 94-capability plan |
+| `XCHART_STRATEGY_INVENTORY.md` | Existing strategies (options, equity setup, algo examples) and the B.19–B.20 plan |
+| `XCHART_PATTERN_INVENTORY.md` | Candlestick (61) and chart (24) detectors and the B.17–B.18 plan |
+| `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
+| `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
+| `XCHART_DHAN_FEASIBILITY_REPORT.md` | Dhan/NSE per-field feasibility (B.32 assessment brought forward) |
+| `XCHART_QUANT_LIBRARY_ASSESSMENT.md` | Python library assessment (15 libraries) |
+| `XCHART_IMPLEMENTATION_REGISTER.json` | Machine-readable B.01–B.70 register |
+
+## 1. Objective and non-goals
+
+XChart PRO turns the existing proprietary XChart engine (`components/chart/engine.ts`, the XChart SDK in
+`lib/xchart-sdk/`) into an integrated charting, quantitative research, strategy, microstructure, derivatives and
+risk platform. It is **not** a copy of TradingView or DeepCharts: every methodology is either an established public
+technique (e.g. least-squares regression, Fibonacci ratios, Andrews' median line) or an original TradestXPro
+methodology, labelled as such. No competitor code, text or graphics are reused.
+
+Master development targets (from the brief; **targets, not claims**): 200+ indicators (met: 202 distinct), ~230
+technical strategies, 70+ candlestick variants, 40+ chart/harmonic patterns, 150+ drawing/analytical capabilities,
+order flow, footprint, DOM, heatmaps, Time & Sales, GEX, seven original studies, builders, tester/optimizer,
+portfolio risk, replay, paper trading, AI analysis.
+
+## 2. Repository audit (B.01.1)
+
+Classification vocabulary used below: **Completed and validated · Implemented but not validated · Partially
+implemented · Not implemented · Blocked · Deferred with approval**.
+
+| Area | Evidence (files) | Classification | Notes |
+|---|---|---|---|
+| XChart SDK | `lib/xchart-sdk/` (create-chart, series, panes, scales, indicators, plugins, workers) | Completed and validated | 16 chart types (CT-001…016 TESTED), SDK browser tests, benchmarks (XB-003) |
+| Charting components (/charts) | `components/chart/chart-terminal.tsx`, `price-chart.tsx`, `engine.ts` | Partially implemented | /charts uses the low-level engine with a **legacy 5-tool drawing system** (`trend, ray, hline, rect, fib`), not the 27-tool SDK `DrawingManager` (XB-001 corrective action). Resolved in B.03 by attaching the SDK manager to the engine (one drawing engine). |
+| Chart types | `lib/xchart-sdk/chart-types/*`, /charts styles | Completed and validated (SDK); /charts exposes 5 styles | SDK: 16 types incl. Renko, Kagi, P&F, Line break, range bars |
+| Technical indicators | `lib/ta/catalog.ts`, `lib/xchart-sdk/indicators/*`, `services/quant-engine/app/indicators/registry.py` | Completed and validated | **202 distinct** (TECHNICAL_INDICATOR_INVENTORY.md, cross-validated TS↔Python) |
+| Python quant engine | `services/quant-engine/` (FastAPI) | Implemented, shadow-validated; production activation **Blocked** on owner actions (Phase 4.1A: 19 satisfied / 9 blocked / 2 pending) | Router `lib/intelligence/quant/*`, shadow migration 008 |
+| Drawing registry | `lib/xchart-sdk/drawings/types.ts`, `tools.ts` | Implemented (27 tools), metadata incomplete | No category/icon/version/data-capability metadata → B.03 |
+| Drawing rendering | `tools.ts` render/hit per tool, `manager.ts` layer per pane | Completed and validated (SDK) | `tests/xchart-drawings.test.ts` |
+| Drawing persistence | SDK `serialize/load` (layout JSON); /charts `localStorage txp.layout.<symbol>` | Partially implemented | No schema version on /charts drawings, no server persistence, no ownership → B.03 (versioning, migration), B.16 (server sync) |
+| Chart layouts | SDK `saveLayout/loadLayout`; /charts localStorage | Partially implemented | Single-chart only on /charts |
+| Keyboard shortcuts | engine: Delete/Backspace, Escape; SDK manager: Ctrl+Z/Y, Delete | Partially implemented | No tool shortcuts on /charts → B.02 |
+| Candlestick detectors | `services/quant-engine/app/patterns/candlestick.py` (`assert len(PATTERNS) == 61`), TS `lib/intelligence/market-scan/patterns.ts` | Completed and validated (61) | TA-003 |
+| Chart pattern detectors | `services/quant-engine/app/patterns/chart.py` `SUPPORTED` | Completed and validated (24) | TA-004; **no harmonic patterns** |
+| Strategy registry | `lib/intelligence/strategy/registry.ts` | Completed and validated (options) | **260** leg-based options strategy definitions; **technical strategy registry not implemented** (B.19) |
+| Technical strategies | `lib/algo-examples.ts` (4 equity/index examples + 1 options), equity setup engine `lib/intelligence/equity/setup.ts` | Partially implemented | 4 technical algo examples (EMA cross, RSI reversion, ORB, Supertrend) + rule-based equity setup engine |
+| Backtesting engine | `lib/intelligence/backtest/engine.ts`, `stats.ts` | Completed and validated (equity setup, daily bars, walk-forward, no look-ahead) | Limitations recorded in `BACKTEST_LIMITATIONS` |
+| Paper trading | `lib/intelligence/paper/engine.ts`, `store.ts`, migration 007 | Implemented, integrated | |
+| Risk management | `lib/intelligence/risk/costs.ts`, `sizing.ts` | Completed and validated | NSE cost model, position sizing |
+| Broker integrations | `lib/brokers/adapters.ts`, `quotes.ts`, `angel-market.ts` | Implemented; live verification partly **Blocked** (owner broker sessions) | BROKER_VERIFICATION.md |
+| Dhan auth & Data API | `lib/brokers/dhan-auth.ts` (consent → login → tokenId), `quotes.ts` (`/v2/marketfeed/ohlc`) | Implemented (quotes only) | No Dhan historical, depth, option-chain or WebSocket client yet → B.32/B.33 |
+| Historical market data | `candles` table (NSE bhavcopy, ~420 sessions, daily), `fo_activity` | Implemented | Daily only; no intraday store; no per-contract OI history (capabilities.ts) |
+| OptionVision AI | `lib/intelligence/options/*` | Completed and validated | |
+| TradeVision AI | `lib/intelligence/tradevision/*` | Completed and validated | |
+| Futures Intelligence | `lib/intelligence/futures/analyze.ts` | Completed and validated | |
+| Equity AI | `lib/intelligence/equity/*` | Completed and validated | |
+| MarketScan AI | `lib/intelligence/market-scan/*` | Completed and validated | |
+| AI providers | `lib/intelligence/ai-providers/*` | Implemented; production acceptance partly **Blocked** (provider keys) | Paid providers are not activated |
+| DB migrations | `lib/migrations/001…009` | Implemented | No new migration is introduced in B.01–B.07 |
+| Regulatory flags | `lib/flags.ts` / `lib/readiness.ts` (`ACTIONABLE_RECOMMENDATIONS`, `PERSONALIZED_RECOMMENDATIONS`) | Completed and validated | Preserved; B.01–B.07 add no actionable recommendations |
+
+### 2.1 Reconciled counts at audit time
+
+| Count | Value | Source |
+|---|---|---|
+| Distinct technical indicators | 202 | TECHNICAL_INDICATOR_INVENTORY.md |
+| Technical strategies (distinct, executable) | 4 algo examples + 1 equity setup engine | `lib/algo-examples.ts`, `lib/intelligence/equity/setup.ts` |
+| Options strategy definitions | 260 | `allStrategies().length` |
+| Candlestick detectors | 61 | candlestick.py assertion |
+| Chart pattern detectors | 24 (0 harmonic) | chart.py `SUPPORTED` |
+| SDK drawing tools | 27 | `DRAWING_TYPES` |
+| /charts drawing tools | 5 (+cursor) | chart-terminal.tsx `TOOLS` |
+| Operational analytical overlays | 0 automatic drawing overlays | — |
+| Validated advanced studies | 0 | — |
+
+## 3. Programme structure (B.01–B.70)
+
+The full register with status, dependencies and cross-references is `XCHART_IMPLEMENTATION_REGISTER.json`
+and is merged into `master-completion-register.json` (ids `XP-B01` … `XP-B70`). Milestones:
+
+1. Core drawing foundation — B.01–B.07 (**authorised**)
+2. Complete drawing ecosystem — B.08–B.16
+3. Pattern and strategy intelligence — B.17–B.20
+4. Strategy development — B.21–B.22
+5. Volume, OI and risk — B.23–B.25
+6. Advanced charts and AI — B.26–B.29
+7. Core acceptance — B.30
+8. Order flow and microstructure — B.31–B.50 (assessment parts of B.31/B.32 done in B.01)
+9. Advanced original studies — B.51–B.70 (assessment part of B.51 done in B.01)
+
+Cross-references: Phase 4.1A (quant engine, router, validation), 4.1D/E (TradeVision/OptionVision), 4.1G (AI
+consensus incl. 4.1G-O, 4.1G-P library coordination), 4.1H–L (later product phases) — kept as references only.
+
+## 4. Governance constraints (binding for every package)
+
+No merge to `main`, deployment, production migration, paid data/infrastructure, paid AI provider, live trading or
+Trade Copier without explicit authorisation. No fabricated candles, volume, OI, IV, Greeks, order-book or trade
+events, dealer positioning, backtests, AI confidence or probabilities of profit. Confidence/strength scores are
+never presented as probabilities. OI-based exposure is never called dealer positioning; positive gamma is not
+"bullish". User- or AI-supplied code is never executed; AI drawings are validated declarative objects. Feature
+counts exclude aliases, presets, colour variants and duplicate calculations. Existing tests are never weakened.
+
+## 5. Section 10 — future commercial capabilities (roadmap only, not implemented in B.01–B.07)
+
+XAcademy; Order Flow Mastery, Volume Profile, Open Interest, Gamma Exposure, Options Strategy and Quantitative
+Trading courses; TradestXPro Trading Championship; Trader Community; community strategy templates; weekly market
+research; AI usage credits; subscription management; Help Centre; support tickets; XTrade Sync (authorised
+multi-account execution). Competitions, paid research, trade copying and live execution each require a separate
+regulatory (SEBI) and commercial assessment before any work.
