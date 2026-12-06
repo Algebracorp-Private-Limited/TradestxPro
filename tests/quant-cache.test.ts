@@ -265,3 +265,35 @@ test("pattern evidence: the cache key changes when any candle is corrected, not 
   await patternEvidence(r, lastHigh, 20, "NSE:TCS");
   assert.equal(calls.length, 3, "a corrected latest high with the same close is a new data version");
 });
+
+test("batch in shadow mode: the engine computes the same items, TypeScript values are returned, mismatches logged", async () => {
+  const sma = (c: number[]) => localIndicator("sma", { length: 2 }, { close: c } as never);
+  const its = [item("a", "sma", { length: 2 }, "NSE:A", [1, 2, 3, 4]), item("b", "sma", { length: 2 }, "NSE:B", [5, 6, 7, 8])];
+  const reply = (perturb: number) => (b: Body) => ({ status: 200, json: { results: b.items.map((it) => {
+    const src = it.key === "a" ? [1, 2, 3, 4] : [5, 6, 7, 8];
+    return { key: it.key, ok: true, result: { indicator: "sma", outputs: { sma: sma(src).sma.map((v) => (v === null ? null : v + perturb)) }, params: {} } };
+  }), succeeded: 2, failed: 0 } });
+
+  const same = engine((_u, b) => reply(0)(b));
+  const logs: Record<string, unknown>[] = [];
+  const out = await new CalcRouter(same.client, "shadow", (e) => logs.push(e)).indicators(its);
+  assert.equal(same.calls.length, 1, "one engine batch for the shadow comparison");
+  const a = out.get("a") as { value: unknown; source: string; shadow?: { agreed: boolean; compared: number } };
+  assert.equal(a.source, "typescript");
+  assert.deepEqual(a.value, sma([1, 2, 3, 4]));
+  assert.equal(a.shadow?.agreed, true);
+  assert.equal(a.shadow?.compared, 3);
+  assert.equal(logs.length, 0);
+
+  const off = engine((_u, b) => reply(0.5)(b));
+  const out2 = await new CalcRouter(off.client, "shadow", (e) => logs.push(e)).indicators(its);
+  const b2 = out2.get("b") as { value: unknown; shadow?: { agreed: boolean } };
+  assert.deepEqual(b2.value, sma([5, 6, 7, 8]), "TypeScript values are returned, never the engine's");
+  assert.equal(b2.shadow?.agreed, false);
+  assert.ok(logs.some((e) => e.event === "shadow_mismatch"));
+
+  const down = engine(() => new TypeError("fetch failed"));
+  const out3 = await new CalcRouter(down.client, "shadow", silent).indicators(its);
+  const a3 = out3.get("a") as { ok: boolean; value: unknown; shadow?: unknown };
+  assert.deepEqual([a3.ok, a3.value, a3.shadow], [true, sma([1, 2, 3, 4]), undefined]);
+});

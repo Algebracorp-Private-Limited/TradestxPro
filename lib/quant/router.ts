@@ -321,6 +321,7 @@ export class CalcRouter {
     };
     // 2. route each distinct item; serve cache hits
     const toEngine: BatchItemIn[] = [];
+    const toShadow: BatchItemIn[] = [];
     const totalPoints = reps.reduce((a, it) => a + seriesPoints(it.series), 0);
     for (const it of reps) {
       // Locality is judged on the whole request (a chart redraw); the per-call limit per item (chunks split the rest).
@@ -332,25 +333,15 @@ export class CalcRouter {
         continue;
       }
       if (engine === "python") toEngine.push(it);
-      else put(it, this.localItem(it, d.reason, stamp, (v) => cacheSet(it, "typescript", v)));
+      else {
+        const r = this.localItem(it, d.reason, stamp, (v) => cacheSet(it, "typescript", v));
+        put(it, r);
+        if (d.shadow && r.ok) toShadow.push(it);
+      }
     }
     // 3. engine items in chunks within the engine's limits (items and output values)
     if (toEngine.length && this.client) {
-      // The engine bounds a batch by the values it will return (bars × outputs), not by its input size.
-      const limit = Math.min(this.policy.maxPointsPerCall, ENGINE_MAX_BATCH_POINTS);
-      const chunks: BatchItemIn[][] = [];
-      let cur: BatchItemIn[] = [], pts = 0;
-      for (const it of toEngine) {
-        const p = outputPoints(it);
-        if (cur.length && (cur.length >= ENGINE_MAX_BATCH || pts + p > limit)) {
-          chunks.push(cur);
-          cur = [];
-          pts = 0;
-        }
-        cur.push(it);
-        pts += p;
-      }
-      if (cur.length) chunks.push(cur);
+      const chunks = this.chunk(toEngine);
       while (chunks.length) {
         const chunk = chunks.shift()!;
         try {
@@ -380,7 +371,55 @@ export class CalcRouter {
         }
       }
     }
+    // 4. shadow: the engine computes the same items; TypeScript values are kept, disagreements logged.
+    if (toShadow.length && this.client) {
+      const chunks = this.chunk(toShadow);
+      while (chunks.length) {
+        const chunk = chunks.shift()!;
+        try {
+          const r = await this.client.batch({ items: chunk.map((it) => ({ key: it.key, indicator: it.id, params: it.params ?? {}, data: it.series })) });
+          this.ok();
+          const byKey = new Map(r.results.map((x) => [x.key, x]));
+          for (const it of chunk) {
+            const mine = out.get(it.key);
+            const x = byKey.get(it.key);
+            if (!mine?.ok) continue;
+            const cmp = x?.ok && x.result ? compareSeries(mine.value, x.result.outputs) : { compared: 0, maxDiff: Infinity };
+            const agreed = cmp.maxDiff <= SHADOW_TOL;
+            if (!agreed) this.log({ event: "shadow_mismatch", op: `indicator.${it.id}`, ...cmp, tolerance: SHADOW_TOL, engineError: x?.ok ? null : (x?.error ?? "no result") });
+            put(it, { ...mine, shadow: { ...cmp, agreed } });
+          }
+        } catch (e) {
+          if (e instanceof QuantError && e.status === 413 && chunk.length > 1) {
+            const half = Math.ceil(chunk.length / 2);
+            chunks.unshift(chunk.slice(0, half), chunk.slice(half));
+            continue;
+          }
+          this.failed(e, "indicators.batch.shadow");
+          break; // TypeScript values stand; no further shadow calls this batch
+        }
+      }
+    }
     return out;
+  }
+
+  /** Splits engine-bound items within the engine's limits: 500 items, and output values (bars × outputs). */
+  private chunk(items: BatchItemIn[]): BatchItemIn[][] {
+    const limit = Math.min(this.policy.maxPointsPerCall, ENGINE_MAX_BATCH_POINTS);
+    const chunks: BatchItemIn[][] = [];
+    let cur: BatchItemIn[] = [], pts = 0;
+    for (const it of items) {
+      const p = outputPoints(it);
+      if (cur.length && (cur.length >= ENGINE_MAX_BATCH || pts + p > limit)) {
+        chunks.push(cur);
+        cur = [];
+        pts = 0;
+      }
+      cur.push(it);
+      pts += p;
+    }
+    if (cur.length) chunks.push(cur);
+    return chunks;
   }
 
   private localItem(it: BatchItemIn, reason: string, stamp: () => string, store: (v: Record<string, (number | null)[]>) => void): BatchItemOut {
@@ -407,7 +446,7 @@ export type BatchItemIn = {
   freshness?: Freshness;
 };
 export type BatchItemOut =
-  | { ok: true; value: Record<string, (number | null)[]>; source: Source; decision: string; computedAt: string; cached?: boolean; fallback?: string }
+  | { ok: true; value: Record<string, (number | null)[]>; source: Source; decision: string; computedAt: string; cached?: boolean; fallback?: string; shadow?: { compared: number; maxDiff: number; agreed: boolean } }
   | { ok: false; error: string; source: Source; decision: string; fallback?: string };
 
 /** The engine's default maximum items per /v1/indicators/batch request (QUANT_ENGINE_MAX_BATCH). */

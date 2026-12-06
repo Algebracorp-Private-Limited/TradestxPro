@@ -54,6 +54,7 @@ Engine-only analytics return `{ available: false, reason }` when the engine is n
 - Items routed to the engine go in as few `/v1/indicators/batch` requests as its limits allow (500 items; output values, bars × outputs, per call). A chunk the engine still finds too large (413) is halved and retried.
 - If the engine fails, only that chunk falls back to TypeScript, and each of its items says so.
 - An item the engine rejects reports the error; no value is substituted.
+- In `shadow` mode the engine computes the same items in one batch. The TypeScript values are returned with a per-item `shadow` summary, and disagreements are logged as `shadow_mismatch`.
 
 ## Caching (4.1A.4.3)
 
