@@ -5,7 +5,7 @@
  * Methodology: docs/project/XCHART_TRENDLINE_METHODOLOGY.md.
  */
 import { rsi } from "../../ta/indicators.ts";
-import { ok, unavailable, validateProvenance, type Provenance, type Result } from "../contracts/provenance.ts";
+import { ok, unavailable, validateProvenance, type Provenance, type Result, type Unavailable } from "../contracts/provenance.ts";
 import type { LifecycleEvent } from "../contracts/overlay.ts";
 import { SEMANTIC_COLORS, MODULE_COLORS } from "../tokens.ts";
 import {
@@ -560,22 +560,32 @@ export function orderFlowConfirmedTrendline(): Result<AutoResult> {
   return unavailable(["classified-trades"], "B.34", "Needs trade-by-trade data with aggressor side; quote snapshots and cumulative volume are not trade events");
 }
 
-export type ChainInput = { provenance: Provenance; spot: number; multiplier: number; strikes: { strike: number; callGamma: number; putGamma: number; callOI: number; putOI: number }[] };
-/** 30. Unsigned OI-weighted gamma near the trendline's current price (a confluence of levels, not a directional call). */
-export function gammaConfluenceTrendline(bars: readonly OBar[], asOf: number, side: Side, chain?: ChainInput, o: TrendOpts & { nearAtr?: number } = {}): Result<AutoResult> {
-  checkAsOf(bars, asOf);
+/** Unavailable result when no usable chain is supplied: missing, invalid provenance, or later than the chart's last bar. */
+export function chainGate(bars: readonly OBar[], asOf: number, chain?: ChainInput): Unavailable | null {
   if (!chain) return unavailable(["option-chain", "greeks"], "B.42", "Needs a verified option-chain snapshot with Greeks for this underlying");
   const pe = validateProvenance(chain.provenance);
   if (pe.length) return unavailable(["option-chain"], "B.42", `Option-chain provenance invalid: ${pe.join(", ")}`);
   if (chain.provenance.exchangeTime !== null && chain.provenance.exchangeTime > bars[asOf].t + 86400) return unavailable(["option-chain"], "B.42", "Chain snapshot is later than the chart's last bar");
+  return null;
+}
+/** Unsigned OI-weighted gamma per strike (Γ·OI·lot·S²·1%), its total and the 3 largest strikes. No sign, no dealer side. */
+export function unsignedGex(chain: ChainInput) {
+  const gex = chain.strikes.map((s) => ({ strike: s.strike, gex: (s.callGamma * s.callOI + s.putGamma * s.putOI) * chain.multiplier * chain.spot * chain.spot * 0.01 }));
+  return { gex, total: gex.reduce((a, g) => a + g.gex, 0), top: [...gex].sort((a, b) => b.gex - a.gex).slice(0, 3) };
+}
+
+export type ChainInput = { provenance: Provenance; spot: number; multiplier: number; strikes: { strike: number; callGamma: number; putGamma: number; callOI: number; putOI: number }[] };
+/** 30. Unsigned OI-weighted gamma near the trendline's current price (a confluence of levels, not a directional call). */
+export function gammaConfluenceTrendline(bars: readonly OBar[], asOf: number, side: Side, chain?: ChainInput, o: TrendOpts & { nearAtr?: number } = {}): Result<AutoResult> {
+  checkAsOf(bars, asOf);
+  const gate = chainGate(bars, asOf, chain);
+  if (gate) return gate;
   const f = findSwingLine(bars, asOf, side, o);
   if (!f) return notFound(`${side} swing trendline`);
   const px = lineAt(f.L, asOf), near = (o.nearAtr ?? 1) * f.atr;
-  const gex = chain.strikes.map((s) => ({ strike: s.strike, gex: (s.callGamma * s.callOI + s.putGamma * s.putOI) * chain.multiplier * chain.spot * chain.spot * 0.01 }));
-  const total = gex.reduce((a, g) => a + g.gex, 0);
-  const top = [...gex].sort((a, b) => b.gex - a.gex).slice(0, 3);
+  const { total, top } = unsignedGex(chain!);
   const hits = top.filter((g) => Math.abs(g.strike - px) <= near);
   const r = lineResult(bars, asOf, side, f, `gex-${side}-${bars[asOf].t}`, "XGamma", hits.length ? `gamma confluence ${side}` : `${side} (no gamma confluence)`, `Swing ${side}; confluence when one of the 3 strikes with the largest unsigned OI-weighted gamma (Γ·OI·lot·S²·1%) lies within ${o.nearAtr ?? 1}×ATR of the line's current price. Unsigned aggregate: no dealer positioning or direction is implied.`, o, hits.map((h) => ({ type: "horizontal-line", points: [{ time: bars[asOf].t, price: h.strike }], style: { color: MODULE_COLORS.XGamma, lineStyle: "dotted" }, text: `Unsigned gamma ${(h.gex / (total || 1) * 100).toFixed(0)}% of total` })), { confluence: hits.length > 0, strikes: hits.map((h) => h.strike).join(","), linePrice: +px.toFixed(4) });
-  r.overlay.dataQuality = chain.provenance.quality;
+  r.overlay.dataQuality = chain!.provenance.quality;
   return ok(r);
 }

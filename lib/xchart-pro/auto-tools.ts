@@ -9,6 +9,7 @@ import type { Result, Unavailable } from "./contracts/provenance.ts";
 import type { DataCapability } from "./contracts/market-data.ts";
 import type { AutoResult, OBar, Side } from "./analytics/core.ts";
 import * as T from "./analytics/trend.ts";
+import * as C from "./analytics/channel-auto.ts";
 
 export type AutoRun = { drawings: DrawingSpec[]; overlays: AnalyticalOverlay[]; unavailable: Unavailable[]; summary: string[] };
 export type AutoTool = { id: string; name: string; number: number; package: string; requires: DataCapability[]; run(bars: readonly OBar[], asOf: number): AutoRun };
@@ -28,7 +29,7 @@ export function collect(rs: Result<AutoResult>[]): AutoRun {
   return out;
 }
 
-const A = (id: string, number: number, name: string, requires: DataCapability[], run: AutoTool["run"]): AutoTool => ({ id: `auto-${id}`, name, number, package: "B.04", requires, run });
+const A = (id: string, number: number, name: string, requires: DataCapability[], run: AutoTool["run"], pkg = "B.04"): AutoTool => ({ id: `auto-${id}`, name, number, package: pkg, requires, run });
 
 /** B.04 tools 11–30 (standard tools 1–10 are manual drawing tools in the registry). */
 export const AUTO_TREND_TOOLS: AutoTool[] = [
@@ -54,5 +55,14 @@ export const AUTO_TREND_TOOLS: AutoTool[] = [
   A("gamma-trendline", 30, "Gamma-confluence trendline", ["ohlcv", "option-chain", "greeks"], both((b, a, s) => T.gammaConfluenceTrendline(b, a, s))),
 ];
 
-export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS];
+/** B.05 automatic channels (#10, #15–18); channels 1–9 and 11–14 are anchored drawing tools in the registry. */
+export const AUTO_CHANNEL_TOOLS: AutoTool[] = [
+  A("oi-channel", 10, "OI-confirmed channel", ["ohlcv", "oi"], one((b, a) => C.oiConfirmedChannel(b, a)), "B.05"),
+  A("mtf-channel", 15, "Multi-timeframe channel (5×)", ["ohlcv"], one((b, a) => C.mtfChannel(b, a)), "B.05"),
+  A("liquidity-channel", 16, "Liquidity channel", ["ohlcv", "depth"], one(() => C.liquidityChannel()), "B.05"),
+  A("orderflow-channel", 17, "Order-flow-confirmed channel", ["ohlcv", "classified-trades"], one(() => C.orderFlowChannel()), "B.05"),
+  A("gamma-channel", 18, "Gamma-confluence channel", ["ohlcv", "option-chain", "greeks"], one((b, a) => C.gammaChannel(b, a)), "B.05"),
+];
+
+export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS];
 export const AUTO_TOOL_BY_ID: Readonly<Record<string, AutoTool>> = Object.fromEntries(AUTO_TOOLS.map((t) => [t.id, t]));

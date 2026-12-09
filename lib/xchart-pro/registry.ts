@@ -8,9 +8,10 @@ import { TOOLS, type ToolSpec } from "../xchart-sdk/drawings/tools.ts";
 import type { DrawingStyle } from "../xchart-sdk/drawings/types.ts";
 import type { DataCapability } from "./contracts/market-data.ts";
 import { LINE_TOOLS } from "./tools/lines.ts";
+import { CHANNEL_TOOLS } from "./tools/channels.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -53,6 +54,8 @@ type Meta = Omit<ToolDefinition, "id" | "anchors" | "coordinateSystem" | "serial
   Partial<Pick<ToolDefinition, "editing" | "supportedScales" | "styleKeys" | "version">>;
 
 const LINE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"];
+const CHANNEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillOpacity", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels"];
+const STAT_KEYS: (keyof DrawingStyle)[] = [...CHANNEL_KEYS, "multiplier"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const LEVEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "extendLeft", "extendRight", "showLabels", "fillOpacity"];
@@ -67,8 +70,8 @@ const BUILTIN_META: Record<string, Meta> = {
   ray: { name: "Ray", category: "lines", icon: "ray", geometry: "half-line through two anchors", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "extended-line": { name: "Extended line", category: "lines", icon: "extended-line", geometry: "infinite line through two anchors", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   arrow: { name: "Arrow", category: "annotations", icon: "arrow", geometry: "segment with arrow head", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
-  "parallel-channel": { name: "Parallel channel", category: "channels", icon: "parallel-channel", geometry: "base segment plus parallel offset through a third anchor", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...LINE_KEYS, "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown", "enter-zone", "exit-zone"], package: "SDK" },
-  "regression-channel": { name: "Regression channel", category: "channels", icon: "regression-channel", geometry: "OLS fit of closes between anchors ± 2 population standard deviations", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...LINE_KEYS, "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "SDK" },
+  "parallel-channel": { name: "Parallel channel", category: "channels", icon: "parallel-channel", geometry: "base segment plus parallel offset through a third anchor", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown", "enter-zone", "exit-zone"], package: "SDK" },
+  "regression-channel": { name: "Regression channel", category: "channels", icon: "regression-channel", geometry: "OLS fit of closes between anchors ± k population standard deviations of residuals (k = multiplier, default 2)", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "SDK" },
   pitchfork: { name: "Andrews pitchfork", category: "pitchfork", icon: "pitchfork", geometry: "median line from pivot to midpoint of two reaction anchors, with parallels", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "fib-retracement": { name: "Fib retracement", category: "fibonacci", icon: "fib-retracement", geometry: "price levels b − (b − a)·r", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "fib-extension": { name: "Trend-based Fib extension", category: "fibonacci", icon: "fib-extension", geometry: "levels c + (b − a)·r from three anchors", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
@@ -91,6 +94,17 @@ const BUILTIN_META: Record<string, Meta> = {
 
 /** B.04 trendline tool pack. */
 const PRO_META: Record<string, Meta> = {
+  "flat-channel": { name: "Flat top/bottom channel", category: "channels", icon: "flat-channel", geometry: "sloped boundary through anchors 1–2 and a horizontal boundary at anchor 3", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "disjoint-channel": { name: "Disjoint channel", category: "channels", icon: "disjoint-channel", geometry: "two independent boundaries (anchors 1–2 and 3–4) over their common span", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "atr-channel": { name: "ATR channel", category: "channels", icon: "atr-channel", geometry: "OLS of closes in the anchored range ± k·ATR(n) at its last bar", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...STAT_KEYS, "period"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "stdev-channel": { name: "Standard deviation channel", category: "channels", icon: "stdev-channel", geometry: "mean of closes in the anchored range ± k sample standard deviations", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "quantile-channel": { name: "Quantile regression channel", category: "channels", icon: "quantile-channel", geometry: "exact linear quantile regressions of closes at τ, 0.5 and 1 − τ", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...CHANNEL_KEYS, "quantile"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "adaptive-channel": { name: "Adaptive trend channel", category: "channels", icon: "adaptive-channel", geometry: "exponentially weighted LS (half-life from the efficiency ratio) ± k weighted σ", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...STAT_KEYS, "period"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "volume-channel": { name: "Volume-weighted channel", category: "channels", icon: "volume-channel", geometry: "volume-weighted LS of typical price ± k volume-weighted σ", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "vwap-channel": { name: "VWAP deviation channel", category: "channels", icon: "vwap-channel", geometry: "VWAP anchored at the first anchor ± k cumulative volume-weighted σ", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "keltner-channel": { name: "Keltner channel drawing", category: "channels", icon: "keltner-channel", geometry: "anchored EMA(n) of closes ± k·ATR(10), computed from the anchored range only", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...STAT_KEYS, "period"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "donchian-channel": { name: "Donchian range drawing", category: "channels", icon: "donchian-channel", geometry: "highest high and lowest low of the anchored range, with midpoint", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
+  "volatility-channel": { name: "Volatility-adjusted channel", category: "channels", icon: "volatility-channel", geometry: "OLS centre ± k·EWMA(λ 0.94) σ of log returns ·√n · centre, varying bar by bar", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...STAT_KEYS, "period"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
   "info-line": { name: "Information line", category: "lines", icon: "info-line", geometry: "segment labelled with price change, %, bars, duration and screen angle", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "priceLabels", "timeLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },
   "trend-angle": { name: "Trend angle", category: "lines", icon: "trend-angle", geometry: "segment with screen angle plus scale-invariant slope (price/bar, compounded %/bar)", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle"], scale: "screen-geometry", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },
   "cross-line": { name: "Cross line", category: "lines", icon: "cross-line", geometry: "horizontal and vertical line through one anchor", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "showLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },

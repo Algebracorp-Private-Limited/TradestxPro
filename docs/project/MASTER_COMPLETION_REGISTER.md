@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 70 |
-| IMPLEMENTED | 15 |
+| NOT STARTED | 69 |
+| IMPLEMENTED | 16 |
 | INTEGRATED | 12 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,20 +73,20 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 68 |
+| NOT_STARTED → NOT STARTED | 67 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
+| NOT_STARTED → IMPLEMENTED | 5 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
-| NOT_STARTED → IMPLEMENTED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 157 |
-| NOT STARTED | 77 |
+| DONE | 158 |
+| NOT STARTED | 76 |
 
 | Integration | Requirements |
 |---|---|
@@ -286,7 +286,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B02 | B.02 — Premium workspace and navigation | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B03 | B.03 — Universal drawing and analytical architecture | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/contracts/<br>lib/xchart-pro/drawing-host.ts<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/layers.ts<br>lib/xchart-pro/primitives.ts<br>lib/xchart-pro/registry.ts<br>lib/xchart-pro/time-axis.ts<br>tests/xchart-pro-drawing-architecture.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B04 | B.04 — Trendline tools | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_TRENDLINE_METHODOLOGY.md<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/core.ts<br>lib/xchart-pro/analytics/trend.ts<br>lib/xchart-pro/auto-tools.ts<br>lib/xchart-pro/style-templates.ts<br>lib/xchart-pro/tools/lines.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-trendlines.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
-| XP-B05 | B.05 — Channel tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
+| XP-B05 | B.05 — Channel tools | Phase 4.1B / 4.1B-M1 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_CHANNEL_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/channel-auto.ts<br>lib/xchart-pro/analytics/channel.ts<br>lib/xchart-pro/tools/channels.ts<br>lib/xchart-sdk/drawings/manager.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-channels.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Review PR | **IMPLEMENTED** |
 | XP-B06 | B.06 — Fibonacci tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B07 | B.07 — Pitchfork and Gann tools | Phase 4.1B / 4.1B-M1 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Implementation | Review PR | **NOT STARTED** |
 | XP-B08 | B.08 — Manual pattern drawing tools | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -895,7 +895,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B02 | B.02 — Premium workspace and navigation | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | NOT_APPLICABLE | Implement per Phase 4.1B specification | Phase 4.1B specification for B.02; Section 6 tests; Section 9 report |
 | XP-B03 | B.03 — Universal drawing and analytical architecture | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.03; Section 6 tests; Section 9 report |
 | XP-B04 | B.04 — Trendline tools | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.04; Section 6 tests; Section 9 report |
-| XP-B05 | B.05 — Channel tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.05; Section 6 tests; Section 9 report |
+| XP-B05 | B.05 — Channel tools | IMPLEMENTED | IMPLEMENTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.05; Section 6 tests; Section 9 report |
 | XP-B06 | B.06 — Fibonacci tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.06; Section 6 tests; Section 9 report |
 | XP-B07 | B.07 — Pitchfork and Gann tools | NOT STARTED | NOT STARTED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.07; Section 6 tests; Section 9 report |
 | XP-B08 | B.08 — Manual pattern drawing tools | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.08; Section 6 tests; Section 9 report |
@@ -1134,7 +1134,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B02 | components/chart/chart-terminal.tsx<br>components/chart/indicator-picker.tsx<br>components/chart/pro/icons.tsx<br>components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tokens.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-workspace.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.02: workspace definition (22 menus, 24 drawing groups + 13 controls, 22-item quick toolbar, 22 right-panel sections, 15 bottom tabs, 15 layout presets) with active-only-when-implemented rule; colour tokens; indicator menu (14 categories, favourites, recents, descriptions, data requirements, remove, templates); tests/xchart-pro-workspace.test.ts (9 tests); npm test 547/536 pass/0 fail/11 skipped (browser tests need next start). | — |
 | XP-B03 | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/contracts/<br>lib/xchart-pro/drawing-host.ts<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/layers.ts<br>lib/xchart-pro/primitives.ts<br>lib/xchart-pro/registry.ts<br>lib/xchart-pro/time-axis.ts<br>tests/xchart-pro-drawing-architecture.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.03: single SDK drawing engine bound to /charts (drawing-host + use-chart-drawings); registry (27 tools), 24 primitives, 18 layers, provenance/market-data/overlay/xgamma/rules/snapshot/AI contracts, v2 instances with legacy migration and safe import; tests/xchart-pro-drawing-architecture.test.ts 15/15; full suite 562 tests, 551 pass, 0 fail, 11 skipped (browser/bench gated) | — |
 | XP-B04 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_TRENDLINE_METHODOLOGY.md<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/core.ts<br>lib/xchart-pro/analytics/trend.ts<br>lib/xchart-pro/auto-tools.ts<br>lib/xchart-pro/style-templates.ts<br>lib/xchart-pro/tools/lines.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-trendlines.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.04: 30 trendline capabilities — standard 1–10 on the single SDK engine (6 SDK + info-line, trend-angle, cross-line, price-zone via registerTool); settings incl. price/time/%/bar-count labels, per-tool style templates, close-based alerts; automatic 11–30 causal generators (pivots confirmed at i+k), 17 operational, 3 explicitly unavailable (liquidity B.40, order flow B.34, gamma B.42 without verified chain); methodology docs/project/XCHART_TRENDLINE_METHODOLOGY.md; tests/xchart-pro-trendlines.test.ts 26/26 (exact quantile vs brute force, WLS closed form, no-lookahead on all 20 tools); full suite 588 tests, 577 pass, 0 fail, 11 skipped | — |
-| XP-B05 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B05 | docs/project/XCHART_CHANNEL_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/channel-auto.ts<br>lib/xchart-pro/analytics/channel.ts<br>lib/xchart-pro/tools/channels.ts<br>lib/xchart-sdk/drawings/manager.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-channels.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.05: 18 channel capabilities — parallel and regression channels enhanced (internal levels, extension, price labels, σ multiplier, fit statistics); 11 new engine tools (flat, disjoint and 9 anchored analytical channels: ATR, standard deviation, exact quantile, adaptive, volume-weighted, VWAP deviation, Keltner, Donchian, EWMA volatility) reading only the anchored window; automatic OI-confirmed (#10) and multi-timeframe (#15) channels; liquidity (B.40), order flow (B.34), gamma (B.42 without verified chain) explicitly unavailable; breakout/breakdown alerts, touch/breakout/retest/failure lifecycle and in/out-of-sample containment; methodology docs/project/XCHART_CHANNEL_METHODOLOGY.md; tests/xchart-pro-channels.test.ts 21/21 incl. cross-validation against the quant-engine regression service and statsmodels QuantReg; full suite 609 tests, 598 pass, 0 fail, 11 skipped | — |
 | XP-B06 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B07 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B08 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

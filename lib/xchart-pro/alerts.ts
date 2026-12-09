@@ -4,15 +4,19 @@
  * server-side evaluation are B.15.
  */
 import type { DrawingData } from "../xchart-sdk/drawings/types.ts";
+import { fitOn, type CBar, type ChannelMethod } from "./analytics/channel.ts";
+import { ANALYTICAL_CHANNELS } from "./tools/channels.ts";
 
 export type AlertBar = { t: number; h: number; l: number; c: number };
-export type AlertEvent = { kind: "cross-up" | "cross-down" | "enter-zone" | "exit-zone"; time: number; level: number };
+export type AlertEvent = { kind: "cross-up" | "cross-down" | "enter-zone" | "exit-zone" | "breakout" | "breakdown"; time: number; level: number };
 
 const LINE_KINDS: Record<string, "segment" | "ray" | "line" | "flat" | "flat-ray"> = {
   trendline: "segment", "info-line": "segment", "trend-angle": "segment", arrow: "segment", ray: "ray", "extended-line": "line",
   "horizontal-line": "flat", "cross-line": "flat", "horizontal-ray": "flat-ray",
 };
-export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle"]);
+const GEOMETRIC_CHANNELS = ["parallel-channel", "flat-channel", "disjoint-channel"];
+const FITTED_CHANNELS: Record<string, ChannelMethod> = { "regression-channel": "regression", ...ANALYTICAL_CHANNELS };
+export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle", ...GEOMETRIC_CHANNELS, ...Object.keys(FITTED_CHANNELS)]);
 
 /** Price of a line drawing at fractional bar index `i`, or null where the drawing does not exist. */
 export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) => number): number | null {
@@ -35,8 +39,9 @@ export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) 
 }
 
 /** Events triggered by the transition from `prev` to `bar` (closes are compared, so intrabar wicks do not trigger crosses). */
-export function evaluateAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number): AlertEvent[] {
+export function evaluateAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number, bars?: readonly CBar[]): AlertEvent[] {
   if (!d.visible) return [];
+  if (GEOMETRIC_CHANNELS.includes(d.type) || d.type in FITTED_CHANNELS) return evaluateChannelAlert(d, prev, bar, indexOfTime, bars);
   if (d.type === "price-zone" || d.type === "rectangle") {
     const hi = Math.max(d.points[0].price, d.points[1].price), lo = Math.min(d.points[0].price, d.points[1].price);
     const t0 = Math.min(d.points[0].time, d.points[1].time), t1 = d.type === "rectangle" && !d.style.extendRight ? Math.max(d.points[0].time, d.points[1].time) : Infinity;
@@ -50,5 +55,46 @@ export function evaluateAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, ind
   if (p0 === null || p1 === null) return [];
   if (prev.c <= p0 && bar.c > p1) return [{ kind: "cross-up", time: bar.t, level: p1 }];
   if (prev.c >= p0 && bar.c < p1) return [{ kind: "cross-down", time: bar.t, level: p1 }];
+  return [];
+}
+
+const lerp = (ia: number, pa: number, ib: number, pb: number, i: number) => (ib === ia ? pa : pa + ((pb - pa) * (i - ia)) / (ib - ia));
+const inSpan = (d: DrawingData, lo: number, hi: number, i: number) => (d.style.extendLeft || i >= lo) && (d.style.extendRight || i <= hi);
+
+/**
+ * Upper and lower boundary prices of a channel drawing at bar `i` (null where it does not exist). Geometric channels use
+ * anchor prices (linear price geometry); fitted channels refit on the anchored window clipped to bar `upTo`, so an
+ * alert never uses a bar later than the one being evaluated.
+ */
+export function channelBoundsAt(d: DrawingData, i: number, indexOfTime: (t: number) => number, bars?: readonly CBar[], upTo = i): { upper: number; lower: number } | null {
+  const ix = d.points.map((p) => indexOfTime(p.time)), px = d.points.map((p) => p.price);
+  const pair = (u: number, l: number) => ({ upper: Math.max(u, l), lower: Math.min(u, l) });
+  if (GEOMETRIC_CHANNELS.includes(d.type)) {
+    const lo = Math.min(...ix), hi = Math.max(...ix);
+    if (!inSpan(d, lo, hi, i)) return null;
+    const base = lerp(ix[0], px[0], ix[1], px[1], i);
+    if (d.type === "parallel-channel") return pair(base, base + (px[2] - lerp(ix[0], px[0], ix[1], px[1], ix[2])));
+    if (d.type === "flat-channel") return pair(base, px[2]);
+    return pair(base, lerp(ix[2], px[2], ix[3], px[3], i));
+  }
+  const method = FITTED_CHANNELS[d.type];
+  if (!method || !bars) return null;
+  const from = Math.max(0, Math.ceil(Math.min(ix[0], ix[1]))), to = Math.min(Math.floor(Math.max(ix[0], ix[1])), upTo, bars.length - 1);
+  if (to - from < 2) return null;
+  const r = fitOn(method, bars, from, to, { multiplier: d.style.multiplier, quantile: d.style.quantile, period: d.style.period });
+  if (r.status !== "ok") return null;
+  const ch = r.value;
+  if (i < ch.definedFrom || (i > ch.to && (!ch.straight || !d.style.extendRight)) || (i < ch.from && (!ch.straight || !d.style.extendLeft))) return null;
+  const u = ch.upper(i), l = ch.lower(i);
+  return Number.isFinite(u) && Number.isFinite(l) ? { upper: u, lower: l } : null;
+}
+
+/** Breakout (close crosses above the upper boundary) and breakdown (close crosses below the lower boundary). */
+export function evaluateChannelAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number, bars?: readonly CBar[]): AlertEvent[] {
+  const i1 = indexOfTime(bar.t), i0 = indexOfTime(prev.t);
+  const b0 = channelBoundsAt(d, i0, indexOfTime, bars, i1), b1 = channelBoundsAt(d, i1, indexOfTime, bars, i1);
+  if (!b0 || !b1) return [];
+  if (prev.c <= b0.upper && bar.c > b1.upper) return [{ kind: "breakout", time: bar.t, level: b1.upper }];
+  if (prev.c >= b0.lower && bar.c < b1.lower) return [{ kind: "breakdown", time: bar.t, level: b1.lower }];
   return [];
 }

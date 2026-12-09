@@ -198,7 +198,7 @@ export function ChartTerminal() {
     const ax = timeAxis(data.bars.map((b) => b.t));
     const fired: { id: string; text: string }[] = [];
     for (const inst of armed) {
-      const evs = evaluateAlert(toDrawingData(inst, tf), data.bars[n - 2], data.bars[n - 1], ax.indexOfTime);
+      const evs = evaluateAlert(toDrawingData(inst, tf), data.bars[n - 2], data.bars[n - 1], ax.indexOfTime, data.bars);
       for (const e of evs) fired.push({ id: inst.id, text: `${TOOL_REGISTRY[inst.tool]?.name ?? inst.tool}: ${e.kind.replace("-", " ")} at ${fmtPrice(e.level)}` });
     }
     if (!fired.length) return;

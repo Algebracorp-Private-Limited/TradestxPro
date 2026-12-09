@@ -72,6 +72,10 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         {keys.has("extendLeft") && <label className={row}><span>Extend left</span><input type="checkbox" checked={!!d.style.extendLeft} onChange={(e) => style({ extendLeft: e.target.checked })} /></label>}
         {keys.has("extendRight") && <label className={row}><span>Extend right</span><input type="checkbox" checked={!!d.style.extendRight} onChange={(e) => style({ extendRight: e.target.checked })} /></label>}
         {keys.has("showLabels") && <label className={row}><span>Labels</span><input type="checkbox" checked={d.style.showLabels !== false} onChange={(e) => style({ showLabels: e.target.checked })} /></label>}
+        {keys.has("multiplier") && <NumField label="Band multiplier" value={d.style.multiplier} placeholder="2" min={0} max={10} step={0.25} onCommit={(v) => style({ multiplier: v })} />}
+        {keys.has("quantile") && <NumField label="Lower quantile τ" value={d.style.quantile} placeholder="0.1" min={0.01} max={0.49} step={0.01} onCommit={(v) => style({ quantile: v })} />}
+        {keys.has("period") && <NumField label="Period (bars)" value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
+        {keys.has("levels") && def?.category === "channels" && <LevelsField value={d.style.levels} onCommit={(v) => style({ levels: v })} />}
         {(["priceLabels", "timeLabels", "percentChange", "barCount"] as const).filter((k) => keys.has(k)).map((k) => (
           <label key={k} className={row}><span>{{ priceLabels: "Price labels", timeLabels: "Time labels", percentChange: "% change", barCount: "Bar count" }[k]}</span><input type="checkbox" checked={!!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
         ))}
@@ -135,4 +139,38 @@ function toHex(c?: string): string | undefined {
   if (/^#[0-9a-f]{6}$/i.test(c)) return c;
   if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + [...c.slice(1)].map((x) => x + x).join("");
   return undefined;
+}
+
+/** Numeric style field: commits only valid values in [min, max]; empty restores the tool default. */
+function NumField({ label, value, placeholder, min, max, step, integer, onCommit }: { label: string; value?: number; placeholder: string; min: number; max: number; step: number; integer?: boolean; onCommit(v: number | undefined): void }) {
+  return (
+    <label className="flex items-center justify-between gap-2 py-1"><span>{label}</span>
+      <input type="number" min={min} max={max} step={step} defaultValue={value ?? ""} placeholder={placeholder} key={String(value)}
+        onBlur={(e) => {
+          const raw = e.target.value.trim();
+          if (!raw) return onCommit(undefined);
+          const v = Number(raw);
+          if (Number.isFinite(v) && v >= min && v <= max && (!integer || Number.isInteger(v))) onCommit(v);
+          else e.target.value = value === undefined ? "" : String(value);
+        }}
+        className="h-7 w-20 rounded border border-line bg-ink px-1.5 text-right text-xs" />
+    </label>
+  );
+}
+
+/** Channel internal levels: comma-separated fractions between the lower (0) and upper (1) boundary. */
+function LevelsField({ value, onCommit }: { value?: number[]; onCommit(v: number[] | undefined): void }) {
+  return (
+    <label className="block py-1"><span className="text-muted">Internal levels (0–1, comma-separated)</span>
+      <input defaultValue={value?.join(", ") ?? ""} placeholder="0.5" key={value?.join(",") ?? ""}
+        onBlur={(e) => {
+          const raw = e.target.value.trim();
+          if (!raw) return onCommit(undefined);
+          const v = raw.split(",").map((x) => Number(x.trim()));
+          if (v.length <= 16 && v.every((x) => Number.isFinite(x) && x > 0 && x < 1)) onCommit(v);
+          else e.target.value = value?.join(", ") ?? "";
+        }}
+        className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
+    </label>
+  );
 }
