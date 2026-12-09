@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 65 |
-| IMPLEMENTED | 13 |
+| NOT STARTED | 64 |
+| IMPLEMENTED | 14 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,21 +73,21 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 63 |
+| NOT_STARTED → NOT STARTED | 62 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
+| NOT_STARTED → IMPLEMENTED | 3 |
 | IN_PROGRESS → NOT STARTED | 2 |
-| NOT_STARTED → IMPLEMENTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 162 |
-| NOT STARTED | 72 |
+| DONE | 163 |
+| NOT STARTED | 71 |
 
 | Integration | Requirements |
 |---|---|
@@ -294,7 +294,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B07 | B.07 — Pitchfork and Gann tools | Phase 4.1B / 4.1B-M1 | DONE | INTEGRATED | PENDING | PASS (full CI on the combined branch, run 48321995199: TypeScript, ESLint, unit and database tests, production build, browser tests in Chromium, Firefox and WebKit) | UNVERIFIED (merged to main; whether the hosting integration deployed it was not checked) | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PITCHFORK_GANN_METHODOLOGY.md<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/gann.ts<br>lib/xchart-pro/analytics/pitchfork.ts<br>lib/xchart-pro/contracts/engines.ts<br>lib/xchart-pro/tools/gann.ts<br>lib/xchart-pro/tools/pitchfork.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-pitchfork-gann.test.ts | — | https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/56 | d6e0ecc | Production deployment verification and owner acceptance | Verify deployment and accept | **INTEGRATED** |
 | XP-B08 | B.08 — Manual pattern drawing tools | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PATTERN_DRAWING_METHODOLOGY.md<br>lib/xchart-pro/tools/patterns.ts<br>tests/xchart-pro-patterns.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B09 | B.09 — Elliott Waves and cycles | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_ELLIOTT_CYCLES_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/cycle.ts<br>lib/xchart-pro/tools/elliott.ts<br>tests/xchart-pro-elliott-cycles.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B10 | B.10 — Forecasting and projections | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B10 | B.10 — Forecasting and projections | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_FORECAST_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/forecast.ts<br>lib/xchart-pro/tools/forecast.ts<br>tests/xchart-pro-forecast.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B11 | B.11 — Volume-based drawing tools | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B12 | B.12 — Measurement and monetary risk | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B13 | B.13 — Geometric shapes, brushes and arrows | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -903,7 +903,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B07 | B.07 — Pitchfork and Gann tools | INTEGRATED | INTEGRATED | P1 | 4.1B-M1 | Not deployed | PENDING | Implement per Phase 4.1B specification | Phase 4.1B specification for B.07; Section 6 tests; Section 9 report |
 | XP-B08 | B.08 — Manual pattern drawing tools | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.08; Section 6 tests; Section 9 report |
 | XP-B09 | B.09 — Elliott Waves and cycles | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.09; Section 6 tests; Section 9 report |
-| XP-B10 | B.10 — Forecasting and projections | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.10; Section 6 tests; Section 9 report |
+| XP-B10 | B.10 — Forecasting and projections | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.10; Section 6 tests; Section 9 report |
 | XP-B11 | B.11 — Volume-based drawing tools | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.11; Section 6 tests; Section 9 report |
 | XP-B12 | B.12 — Measurement and monetary risk | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.12; Section 6 tests; Section 9 report |
 | XP-B13 | B.13 — Geometric shapes, brushes and arrows | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.13; Section 6 tests; Section 9 report |
@@ -1142,7 +1142,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B07 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PITCHFORK_GANN_METHODOLOGY.md<br>lib/xchart-pro/alerts.ts<br>lib/xchart-pro/analytics/gann.ts<br>lib/xchart-pro/analytics/pitchfork.ts<br>lib/xchart-pro/contracts/engines.ts<br>lib/xchart-pro/tools/gann.ts<br>lib/xchart-pro/tools/pitchfork.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-pitchfork-gann.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.07: 24 pitchfork and Gann capabilities — Andrews (SDK, enhanced), Schiff, Modified Schiff and Inside pitchforks from one bar–price model (levels, internal/warning presets, per-level colour, fill, ratio and price labels, left/right extension, median-cross and tine breakout alerts matching the drawn lines on any scale); Gann box, square fixed, square, fan, grid, time projection, price projection, Square of Nine (calculator + overlay) with a stored price-per-bar ratio so meaning is invariant under zoom/log scale; automatic pitchfork with lifecycle, multi-level, volume-confirmed (bar volume), OI-confirmed, MTF, volatility-adjusted and statistical median-line analysis (flat control, Wilson 95%); automatic Gann angle confluence, time–price matrix, MTF Gann, Gann–Fibonacci confluence — causal, pivots confirmed at i+k; liquidity pitchfork unavailable (B.40); B.07.5 shared AnalyticalEngine interface for XFrame, XSmart Zones, XVolume Tracker, XReversal, XInterest, XGamma, XForecast, XChart AI (interface only) enforcing registered drawing types, style/overlay validation and no future anchors; autoZone future-anchor fix; methodology docs/project/XCHART_PITCHFORK_GANN_METHODOLOGY.md; tests/xchart-pro-pitchfork-gann.test.ts 14/14; full suite 639 tests, 628 pass, 0 fail, 11 skipped; milestone: production build + next start, 28/28 browser tests (Chromium), screenshots light/dark desktop/mobile, benchmarks 1k–100k (48 automatic tools 302 ms total at 100k bars after removing quadratic ATR recomputation) | — |
 | XP-B08 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PATTERN_DRAWING_METHODOLOGY.md<br>lib/xchart-pro/tools/patterns.ts<br>tests/xchart-pro-patterns.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.08: 6 manual pattern tools (XABCD with Gartley/Bat/Butterfly/Crab/Deep Crab ratio classification, Cypher, ABCD, three drives, head and shoulders with neckline alerts, triangle pattern with breakout/breakdown alerts); ratio invariance, hand-built constructions, LIN/ZOOM/LOG rendering and alerts tested in tests/xchart-pro-patterns.test.ts; see XCHART_PATTERN_DRAWING_METHODOLOGY.md | — |
 | XP-B09 | docs/project/XCHART_ELLIOTT_CYCLES_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/cycle.ts<br>lib/xchart-pro/tools/elliott.ts<br>tests/xchart-pro-elliott-cycles.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.09: 5 manual Elliott tools (impulse with the standard rules, correction ABC classification, triangle ABCDE, double and triple combinations, 7 degree notations) and 3 cycle tools (cyclic lines, time cycles, sine line); automatic dominant cycle tested against seeded AR(1) red-noise surrogates (global max-ratio test, calibrated false-positive rate); tests/xchart-pro-elliott-cycles.test.ts; see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md | — |
-| XP-B10 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B10 | docs/project/XCHART_FORECAST_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/forecast.ts<br>lib/xchart-pro/tools/forecast.ts<br>tests/xchart-pro-forecast.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.10: 5 manual tools (forecast evaluated on real bars: reached / not reached / pending; measured-move projection; hypothetical bar pattern and scenario path labelled not market data; empirical volatility cone, causal); XForecast engine: coverage-tested volatility cone (out-of-sample hit rate with Wilson intervals, under-coverage after a volatility jump measured); tests/xchart-pro-forecast.test.ts; see XCHART_FORECAST_METHODOLOGY.md | — |
 | XP-B11 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B12 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B13 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

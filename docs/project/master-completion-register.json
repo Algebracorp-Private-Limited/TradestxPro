@@ -8231,9 +8231,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.10 — Forecasting and projections",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_FORECAST_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/analytics/forecast.ts",
+    "lib/xchart-pro/tools/forecast.ts",
+    "tests/xchart-pro-forecast.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8245,21 +8249,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.10; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.10: 5 manual tools (forecast evaluated on real bars: reached / not reached / pending; measured-move projection; hypothetical bar pattern and scenario path labelled not market data; empirical volatility cone, causal); XForecast engine: coverage-tested volatility cone (out-of-sample hit rate with Wilson intervals, under-coverage after a volatility jump measured); tests/xchart-pro-forecast.test.ts; see XCHART_FORECAST_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

@@ -8,10 +8,12 @@ import { FIB_DEFAULT_LEVELS, FIB_PRESETS } from "@/lib/xchart-pro/tools/fib";
 import { PITCHFORK_PRESETS } from "@/lib/xchart-pro/tools/pitchfork";
 import { GANN_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/gann";
 import { ELLIOTT_DEGREES, degreeLabel } from "@/lib/xchart-pro/tools/elliott";
+import { PROJECTION_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/forecast";
+import { DEFAULT_CONE_LEVELS } from "@/lib/xchart-pro/analytics/forecast";
 import { PITCHFORK_LEVELS } from "@/lib/xchart-sdk/drawings/tools";
 
 /** Default level list and presets of each level-based tool family (properties panel; Reset restores the default). */
-const LEVEL_DEFAULTS: Record<string, readonly number[]> = { ...FIB_DEFAULT_LEVELS, ...GANN_DEFAULT_LEVELS, pitchfork: PITCHFORK_LEVELS, "schiff-pitchfork": PITCHFORK_LEVELS, "modified-schiff-pitchfork": PITCHFORK_LEVELS, "inside-pitchfork": PITCHFORK_LEVELS };
+const LEVEL_DEFAULTS: Record<string, readonly number[]> = { projection: PROJECTION_DEFAULT_LEVELS, "volatility-cone": DEFAULT_CONE_LEVELS, ...FIB_DEFAULT_LEVELS, ...GANN_DEFAULT_LEVELS, pitchfork: PITCHFORK_LEVELS, "schiff-pitchfork": PITCHFORK_LEVELS, "modified-schiff-pitchfork": PITCHFORK_LEVELS, "inside-pitchfork": PITCHFORK_LEVELS };
 const LEVEL_PRESETS: Record<string, readonly { id: string; label: string; levels: readonly number[] }[]> = { fibonacci: FIB_PRESETS, pitchfork: PITCHFORK_PRESETS };
 import type { DrawingInstance } from "@/lib/xchart-pro/instance";
 import type { DrawingData, DrawingStyle } from "@/lib/xchart-sdk/drawings/types";
@@ -88,7 +90,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         {keys.has("quantile") && <NumField label="Lower quantile τ" value={d.style.quantile} placeholder="0.1" min={0.01} max={0.49} step={0.01} onCommit={(v) => style({ quantile: v })} />}
         {keys.has("pricePerBar") && <NumField label="Price per bar (1×1)" value={d.style.pricePerBar} placeholder="from anchors" min={1e-9} max={1e9} step={0.01} onCommit={(v) => style({ pricePerBar: v })} />}
         {keys.has("tolerance") && <NumField label="Ratio tolerance (±, relative)" value={d.style.tolerance} placeholder="0.05" min={0} max={0.5} step={0.01} onCommit={(v) => style({ tolerance: v })} />}
-        {keys.has("period") && <NumField label="Period (bars)" value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
+        {keys.has("period") && <NumField label={d.type === "volatility-cone" ? "Horizon (bars)" : "Period (bars)"} value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
         {keys.has("levels") && def?.category === "channels" && <LevelsField value={d.style.levels} onCommit={(v) => style({ levels: v })} />}
         {(["priceLabels", "percentLabels", "timeLabels", "percentChange", "barCount", "reverse", "logScale"] as const).filter((k) => keys.has(k)).map((k) => {
           // Fibonacci price and ratio labels are on unless switched off; the other toggles are opt-in.
@@ -112,7 +114,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
             </select>
           </label>
         )}
-        {keys.has("levels") && (def?.category === "fibonacci" || def?.category === "pitchfork" || def?.category === "gann") && <LevelsEditor d={d} style={style} presets={LEVEL_PRESETS[def.category] ?? []} unit={d.type === "gann-square-of-nine" ? "°" : ""} />}
+        {keys.has("levels") && (def?.category === "fibonacci" || def?.category === "pitchfork" || def?.category === "gann" || def?.category === "forecasting") && <LevelsEditor d={d} style={style} presets={LEVEL_PRESETS[def.category] ?? []} unit={d.type === "gann-square-of-nine" ? "°" : ""} />}
         {(def?.editing.text || d.text !== undefined) && (
           <label className="block py-1"><span className="text-muted">Text</span>
             <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
