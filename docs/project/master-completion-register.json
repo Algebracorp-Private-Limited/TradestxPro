@@ -7900,9 +7900,20 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.03 — Universal drawing and analytical architecture",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/drawing-panels.tsx",
+    "components/chart/pro/use-chart-drawings.ts",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/contracts/",
+    "lib/xchart-pro/drawing-host.ts",
+    "lib/xchart-pro/instance.ts",
+    "lib/xchart-pro/layers.ts",
+    "lib/xchart-pro/primitives.ts",
+    "lib/xchart-pro/registry.ts",
+    "lib/xchart-pro/time-axis.ts",
+    "tests/xchart-pro-drawing-architecture.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -7914,21 +7925,23 @@
    "priority": "P1",
    "correctiveAction": "Implement per Phase 4.1B specification",
    "acceptanceCriteria": "Phase 4.1B specification for B.03; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.03: single SDK drawing engine bound to /charts (drawing-host + use-chart-drawings); registry (27 tools), 24 primitives, 18 layers, provenance/market-data/overlay/xgamma/rules/snapshot/AI contracts, v2 instances with legacy migration and safe import; tests/xchart-pro-drawing-architecture.test.ts 15/15; full suite 562 tests, 551 pass, 0 fail, 11 skipped (browser/bench gated)"
+   ],
    "milestone": "4.1B-M1",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Implementation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Review PR"
    }
   },

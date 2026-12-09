@@ -58,12 +58,13 @@
    "name": "Universal drawing and analytical architecture",
    "milestone": 1,
    "authorized": true,
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "pr": null,
    "crossReferences": [
     "4.1A"
    ],
-   "notes": ""
+   "notes": "",
+   "evidence": "B.03: single SDK drawing engine bound to /charts (drawing-host + use-chart-drawings); registry (27 tools), 24 primitives, 18 layers, provenance/market-data/overlay/xgamma/rules/snapshot/AI contracts, v2 instances with legacy migration and safe import; tests/xchart-pro-drawing-architecture.test.ts 15/15; full suite 562 tests, 551 pass, 0 fail, 11 skipped (browser/bench gated)"
   },
   {
    "id": "B.04",
