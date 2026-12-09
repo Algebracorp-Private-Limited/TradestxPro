@@ -100,3 +100,11 @@ const NATIVE = NATIVE_INDICATORS.filter((d) => !NEEDS_BENCHMARK.includes(d.id)).
 
 export const CHART_INDICATORS: IndicatorDef[] = [...INDICATORS, ...NATIVE];
 export const CHART_INDICATOR_BY_ID: Record<string, IndicatorDef> = Object.fromEntries(CHART_INDICATORS.map((d) => [d.id, d]));
+
+/** Description and data requirements per chart indicator (indicator menu, B.02.3). */
+export type IndicatorInfo = { description: string; requires: string[] };
+const VOLUME_IDS = new Set(INDICATORS.filter((d) => /volume|obv|vwap|mfi|ad\b|cmf|vwma|force|eom|pvt|nvi|pvi/i.test(`${d.id} ${d.name}`)).map((d) => d.id));
+export const CHART_INDICATOR_INFO: Record<string, IndicatorInfo> = Object.fromEntries([
+  ...INDICATORS.map((d) => [d.id, { description: `${d.name} (${d.category.toLowerCase()} indicator, ${d.pane === "overlay" ? "drawn on the price chart" : "drawn in its own pane"}).`, requires: VOLUME_IDS.has(d.id) ? ["OHLC", "volume"] : ["OHLC"] }] as const),
+  ...NATIVE_INDICATORS.filter((d) => !NEEDS_BENCHMARK.includes(d.id)).map((d) => [d.id, { description: (d as IndicatorDefinition).description, requires: (d.requires ?? []).includes("volume") ? ["OHLC", "volume"] : ["OHLC"] }] as const),
+]);

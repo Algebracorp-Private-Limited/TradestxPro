@@ -1,0 +1,105 @@
+/**
+ * Original XChart PRO tool icons (16×16 line art drawn for TradestXPro; no third-party icon assets).
+ * Each icon is a short SVG path list keyed by drawing-tool id or toolbar-group id.
+ */
+const P: Record<string, string[]> = {
+  cursor: ["M4 2l8 6-3.5.8L11 13l-1.6.7-2-4.2L4 12z"],
+  trendline: ["M2 13L14 3", "M2 13h0", "M14 3h0"],
+  ray: ["M3 13L14 4", "M11 4h3v3"],
+  "info-line": ["M2 12L12 4", "M9 11h5", "M9 13.5h3"],
+  "extended-line": ["M1 14L15 2", "M5 11h0", "M11 5h0"],
+  "trend-angle": ["M2 13L13 4", "M2 13h12", "M7 13a5 5 0 0 0-1-3"],
+  "horizontal-line": ["M1 8h14"],
+  "horizontal-ray": ["M4 8h11", "M4 6v4"],
+  "vertical-line": ["M8 1v14"],
+  "cross-line": ["M1 8h14", "M8 1v14"],
+  arrow: ["M2 13L13 3", "M8 3h5v5"],
+  "price-zone": ["M1 5h14", "M1 10h14", "M1 5v5", "M15 5v5"],
+  "parallel-channel": ["M1 10L12 3", "M4 14L15 7"],
+  "regression-channel": ["M1 11L15 5", "M1 8L15 2", "M1 14L15 8"],
+  "flat-channel": ["M1 4h14", "M1 13L15 7"],
+  "disjoint-channel": ["M1 4L15 7", "M1 13L15 9"],
+  "quantile-channel": ["M1 12L15 6", "M1 9L15 2", "M1 15L15 10", "M5 7h0", "M9 11h0"],
+  "donchian-range": ["M1 3h14", "M1 13h14", "M4 6v5", "M8 5v4", "M12 7v4"],
+  "fib-retracement": ["M1 3h14", "M1 6h14", "M1 9h14", "M1 13h14"],
+  "fib-extension": ["M1 13L5 6L8 10", "M8 2h7", "M8 5h7", "M8 8h7"],
+  "fib-channel": ["M1 6L15 1", "M1 10L15 5", "M1 15L15 10"],
+  "fib-timezones": ["M2 1v14", "M4 1v14", "M7 1v14", "M12 1v14"],
+  "fib-fan": ["M1 14L15 2", "M1 14L15 6", "M1 14L15 10"],
+  "fib-trend-time": ["M1 13L5 5L8 9", "M10 1v14", "M13 1v14"],
+  "fib-circles": ["M8 8m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M8 8m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],
+  "fib-spiral": ["M8 8c0-1 1-1.5 1.5-.5s-.5 2.5-2 2-2-2.5-.5-3.5 4 0 4 2.5-2.5 4.5-5 4-4.5-3-3.5-6 4-4.5 7-3"],
+  "fib-arcs": ["M2 14a6 6 0 0 1 12 0", "M5 14a3 3 0 0 1 6 0"],
+  "fib-wedge": ["M2 8L14 3", "M2 8L14 13", "M10 4.6a5 5 0 0 1 0 6.8"],
+  pitchfork: ["M1 8L15 8", "M5 3L15 3", "M5 13L15 13", "M5 3L5 13"],
+  "schiff-pitchfork": ["M3 9L15 6", "M5 3L15 1", "M5 13L15 11", "M5 3L5 13"],
+  "modified-schiff-pitchfork": ["M3 10L15 7", "M5 4L15 1", "M5 14L15 12", "M5 4L5 14"],
+  "inside-pitchfork": ["M1 11L15 5", "M4 4L15 2", "M6 14L15 9"],
+  pitchfan: ["M2 8L15 2", "M2 8L15 8", "M2 8L15 14"],
+  "gann-box": ["M2 2h12v12H2z", "M2 2l12 12", "M2 14L14 2", "M8 2v12"],
+  "gann-square-fixed": ["M2 2h12v12H2z", "M2 14L14 2", "M2 8h12"],
+  "gann-square": ["M2 2h12v12H2z", "M2 14L14 2", "M2 14L14 8", "M2 14L8 2"],
+  "gann-fan": ["M2 14L15 1", "M2 14L15 7", "M2 14L8 1", "M2 14L15 11"],
+  "gann-grid": ["M1 15L15 1", "M1 9L9 1", "M7 15L15 7", "M1 1l14 14"],
+  "long-position": ["M2 3h12v5H2z", "M2 8h12v5H2z"],
+  "short-position": ["M2 3h12v5H2z", "M2 8h12v5H2z"],
+  "price-range": ["M8 2v12", "M5 5l3-3 3 3", "M5 11l3 3 3-3"],
+  "date-range": ["M2 8h12", "M5 5L2 8l3 3", "M11 5l3 3-3 3"],
+  "date-price-range": ["M2 2h12v12H2z", "M2 8h12", "M8 2v12"],
+  rectangle: ["M2 4h12v8H2z"],
+  ellipse: ["M8 8m-6 0a6 4 0 1 0 12 0a6 4 0 1 0-12 0"],
+  triangle: ["M8 2L14 13H2z"],
+  polygon: ["M3 4l5-2 6 4-2 7H4z"],
+  text: ["M3 3h10", "M8 3v10"],
+  "price-label": ["M2 5h8l4 3-4 3H2z"],
+  callout: ["M2 2h12v8H7l-3 3v-3H2z"],
+  // groups
+  trendlines: ["M2 13L14 3"],
+  channels: ["M1 10L12 3", "M4 14L15 7"],
+  fibonacci: ["M1 3h14", "M1 6h14", "M1 9h14", "M1 13h14"],
+  gann: ["M2 14L15 1", "M2 14L15 7", "M2 14L8 1"],
+  patterns: ["M1 12L4 5L7 10L10 3L13 9L15 6"],
+  elliott: ["M1 13L4 7L6 10L10 2L12 6L15 4"],
+  cycles: ["M1 13a3 3 0 0 1 6 0a3 3 0 0 1 6 0", "M13 13h2"],
+  forecasting: ["M1 10L7 6", "M7 6L15 3", "M7 6L15 9"],
+  projections: ["M1 12L6 5", "M6 5L10 9", "M10 9L15 2"],
+  "volume-tools": ["M2 3h6", "M2 6h10", "M2 9h12", "M2 12h7"],
+  "oi-tools": ["M3 14V8", "M7 14V4", "M11 14V6", "M15 14V2"],
+  "order-flow-tools": ["M2 3h5v10H2z", "M9 3h5v10H9z"],
+  "liquidity-tools": ["M1 4h3", "M1 7h7", "M1 10h12", "M1 13h5"],
+  "gamma-tools": ["M3 3c3 0 4 10 10 10", "M1 8h14"],
+  position: ["M2 3h12v5H2z", "M2 8h12v5H2z"],
+  measurement: ["M2 12L12 2", "M2 12h3", "M12 2v3"],
+  shapes: ["M2 4h7v7H2z", "M11 9m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"],
+  brushes: ["M2 13c3-1 4-5 7-6s4 1 5-3"],
+  arrows: ["M2 14L14 2", "M8 2h6v6"],
+  annotations: ["M3 3h10", "M8 3v10"],
+  icons: ["M8 8m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0", "M6 6h0", "M10 6h0", "M5 10a4 4 0 0 0 6 0"],
+  ai: ["M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"],
+  // controls
+  magnet: ["M4 2v6a4 4 0 0 0 8 0V2", "M4 5h3", "M9 5h3"],
+  stay: ["M8 2v8", "M5 7l3 3 3-3", "M3 14h10"],
+  "zoom-in": ["M7 7m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0", "M11 11l4 4", "M5 7h4", "M7 5v4"],
+  "zoom-out": ["M7 7m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0", "M11 11l4 4", "M5 7h4"],
+  "box-zoom": ["M2 2h8v8H2z", "M10 10l4 4"],
+  "reset-zoom": ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2v3h3"],
+  "lock-all": ["M4 7h8v7H4z", "M6 7V5a2 2 0 0 1 4 0v2"],
+  "hide-all": ["M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5z", "M2 2l12 12"],
+  undo: ["M5 4L2 7l3 3", "M2 7h8a4 4 0 0 1 0 8H7"],
+  redo: ["M11 4l3 3-3 3", "M14 7H6a4 4 0 0 0 0 8h3"],
+  delete: ["M3 4h10", "M6 4V2h4v2", "M4 4l1 10h6l1-10"],
+  "delete-all": ["M3 4h10", "M4 4l1 10h6l1-10", "M7 7v4", "M9 7v4"],
+  "object-tree": ["M3 2v12", "M3 4h4", "M3 9h4", "M3 14h4", "M9 3h5", "M9 8h5", "M9 13h5"],
+};
+const GENERIC = ["M3 3h10v10H3z", "M3 8h10"];
+
+export function ToolIcon({ id, size = 16, color }: { id: string; size?: number; color?: string }) {
+  const paths = P[id] ?? GENERIC;
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 16 16" fill="none" stroke={color ?? "currentColor"} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+      {paths.map((d, i) => <path key={i} d={d} />)}
+    </svg>
+  );
+}
+
+export const HAS_ICON = (id: string) => id in P;

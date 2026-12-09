@@ -47,10 +47,11 @@
    "name": "Premium workspace and navigation",
    "milestone": 1,
    "authorized": true,
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "pr": null,
    "crossReferences": [],
-   "notes": ""
+   "notes": "",
+   "evidence": "B.02: workspace definition (22 menus, 24 drawing groups + 13 controls, 22-item quick toolbar, 22 right-panel sections, 15 bottom tabs, 15 layout presets) with active-only-when-implemented rule; colour tokens; indicator menu (14 categories, favourites, recents, descriptions, data requirements, remove, templates); tests/xchart-pro-workspace.test.ts (9 tests); npm test 547/536 pass/0 fail/11 skipped (browser tests need next start)."
   },
   {
    "id": "B.03",

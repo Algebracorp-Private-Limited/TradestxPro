@@ -7854,9 +7854,16 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.02 — Premium workspace and navigation",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/indicator-picker.tsx",
+    "components/chart/pro/icons.tsx",
+    "components/chart/pro/workspace-ui.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/tokens.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-workspace.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -7868,21 +7875,23 @@
    "priority": "P1",
    "correctiveAction": "Implement per Phase 4.1B specification",
    "acceptanceCriteria": "Phase 4.1B specification for B.02; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.02: workspace definition (22 menus, 24 drawing groups + 13 controls, 22-item quick toolbar, 22 right-panel sections, 15 bottom tabs, 15 layout presets) with active-only-when-implemented rule; colour tokens; indicator menu (14 categories, favourites, recents, descriptions, data requirements, remove, templates); tests/xchart-pro-workspace.test.ts (9 tests); npm test 547/536 pass/0 fail/11 skipped (browser tests need next start)."
+   ],
    "milestone": "4.1B-M1",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Implementation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Review PR"
    }
   },

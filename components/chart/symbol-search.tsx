@@ -41,6 +41,7 @@ export function SymbolSearch({ symbol, name, onPick }: { symbol: string; name: s
   return (
     <div className="relative">
       <button
+        id="xpro-symbol-button"
         onClick={() => {
           setOpen(true);
           setTimeout(() => input.current?.focus(), 0);
