@@ -81,7 +81,7 @@ const key = (k: string, mod: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey:
 
 function pointsFor(type: DrawingType) {
   const a = TOOLS[type].anchors;
-  const n = a === "multi" ? 4 : a;
+  const n = a === "multi" || a === "freehand" ? 4 : a;
   const base = [{ time: t(10), price: 90 }, { time: t(30), price: 120 }, { time: t(40), price: 80 }, { time: t(20), price: 70 }];
   return base.slice(0, n);
 }

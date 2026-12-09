@@ -825,7 +825,7 @@
    "kind": "namespace",
    "module": "drawings/geometry.ts",
    "doc": "",
-   "signature": "namespace drawingGeometry (25 exports)"
+   "signature": "namespace drawingGeometry (26 exports)"
   },
   {
    "name": "ToolEnv",
@@ -839,7 +839,7 @@
    "kind": "type",
    "module": "drawings/tools.ts",
    "doc": "",
-   "signature": "export type ToolSpec = { /** Anchors required; \"multi\" = 3 or more, finished with a double click. */ anchors: number | \"multi\"; render(env: ToolEnv, pts: P[], d: DrawingData): void; hit(env: ToolEnv, pts: P[], p: P, d: DrawingData): boolean; };"
+   "signature": "export type ToolSpec = { /** * Anchors required. \"multi\" = 3 or more, finished with a double click. \"freehand\" = captured while the pointer is * pressed and dragged (2–512 points after simplification, unsnapped, fractional bar positions). */ anchors: number | \"multi\" | \"freehand\"; render(env: ToolEnv, pts: P[], d: DrawingData): void; hit(env: ToolEnv, pts: P[], p: P, d: DrawingData): boolean; };"
   },
   {
    "name": "DRAWING_TYPES",

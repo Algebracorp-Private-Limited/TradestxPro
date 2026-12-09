@@ -79,6 +79,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
             </select>
           </label>
         )}
+        {keys.has("fontSize") && <NumField label={d.type.startsWith("arrow-") ? "Mark size" : "Font size"} value={d.style.fontSize} placeholder="12" min={6} max={72} step={1} integer onCommit={(v) => style({ fontSize: v })} />}
         {keys.has("fillOpacity") && <label className={row}><span>Fill opacity</span><input type="range" min={0} max={1} step={0.05} value={d.style.fillOpacity ?? 0.12} onChange={(e) => style({ fillOpacity: Number(e.target.value) })} /></label>}
         {keys.has("extendLeft") && <label className={row}><span>Extend left</span><input type="checkbox" checked={!!d.style.extendLeft} onChange={(e) => style({ extendLeft: e.target.checked })} /></label>}
         {keys.has("extendRight") && (

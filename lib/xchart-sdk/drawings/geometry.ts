@@ -182,3 +182,27 @@ export function snapToOhlc(price: number, y: number, ohlc: number[], yOf: (p: nu
   }
   return best;
 }
+
+/**
+ * Ramer–Douglas–Peucker simplification of a screen polyline (freehand brushes): keeps the end points and every
+ * vertex farther than `eps` px from the simplified segment. Returns the kept indices, in order.
+ */
+export function simplifyPath(pts: readonly P[], eps: number): number[] {
+  const n = pts.length;
+  if (n <= 2) return pts.map((_, i) => i);
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    let far = -1, dmax = eps;
+    for (let i = a + 1; i < b; i++) {
+      const d = distToSegment(pts[i], pts[a], pts[b]);
+      if (d > dmax) { dmax = d; far = i; }
+    }
+    if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  const out: number[] = [];
+  keep.forEach((k, i) => { if (k) out.push(i); });
+  return out;
+}
