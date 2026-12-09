@@ -17,7 +17,7 @@ import { MODULE_COLORS, tint } from "@/lib/xchart-pro/tokens";
 import { BottomPanel, DrawingRail, QuickToolbar, SidePanel, TopMenuBar, type DrawingControlState } from "./pro/workspace-ui";
 import { ThemeToggle } from "../theme-toggle";
 import { useChartDrawings } from "./pro/use-chart-drawings";
-import { DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
+import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
 import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
@@ -186,7 +186,10 @@ export function ChartTerminal() {
     onDrawings: setDrawings,
     ctx,
     paneKey: `${layout.indicators.map((i) => i.uid + (i.placement ?? "")).join(",")}|${results.length}`,
+    notify: (msg) => note(msg),
+    onPasted: (meta) => setLayout((l) => ({ ...l, drawings: l.drawings.map((d) => { const x = meta.find((q) => q.id === d.id); return x ? { ...d, ...(x.name ? { name: x.name } : {}), ...(x.group ? { group: x.group } : {}), ...(x.timeframes ? { timeframes: x.timeframes } : {}) } : d; }) })),
   });
+  const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
   useEffect(() => {
@@ -272,6 +275,7 @@ export function ChartTerminal() {
     },
     "import-drawings": () => fileRef.current?.click(),
     "xscript-lab": () => setLab((v) => !v),
+    "drawing-alerts": () => togglePanel(true, "object-tree"),
   };
 
   const importFile = async (f: File | undefined) => {
@@ -304,15 +308,19 @@ export function ChartTerminal() {
     tool,
     setTool,
     supports: {
-      magnet: true, stay: true, "zoom-in": true, "zoom-out": true, "reset-zoom": true, "lock-all": true, "hide-all": true,
+      magnet: true, stay: true, "box-zoom": true, "zoom-in": true, "zoom-out": true, "reset-zoom": true, "lock-all": true, "hide-all": true,
       undo: dr.canUndo, redo: dr.canRedo, delete: !!dr.selected, "delete-all": layout.drawings.length > 0, "object-tree": true,
     },
-    pressed: { magnet: dr.magnet, stay: dr.stay, "lock-all": dr.allLocked, "hide-all": dr.allHidden, "object-tree": panel && panelTab === "object-tree" },
+    pressed: { magnet: dr.magnet, stay: dr.stay, "box-zoom": dr.boxZoom, "lock-all": dr.allLocked, "hide-all": dr.allHidden, "object-tree": panel && panelTab === "object-tree" },
     run: (c) => {
       const e = engineRef.current;
       if (c === "zoom-in") e?.zoom(1.25);
       else if (c === "zoom-out") e?.zoom(0.8);
-      else if (c === "reset-zoom") e?.fit();
+      else if (c === "reset-zoom") {
+        e?.fit();
+        e?.setScale({ auto: true });
+      }
+      else if (c === "box-zoom") dr.setBoxZoom(!dr.boxZoom);
       else if (c === "magnet") dr.setMagnet(!dr.magnet);
       else if (c === "stay") dr.setStay(!dr.stay);
       else if (c === "lock-all") dr.lockAll();
@@ -365,7 +373,9 @@ export function ChartTerminal() {
       return (
         <div>
           <p className="mb-1 text-[10px] uppercase tracking-wider text-muted">Drawings ({layout.drawings.length})</p>
-          <DrawingObjectTree api={dr} onProperties={() => setPanelTab("properties")} />
+          <DrawingObjectTree api={dr} instances={layout.drawings} onInstances={updateInstances} onProperties={() => setPanelTab("properties")} />
+          <p className="mb-1 mt-3 text-[10px] uppercase tracking-wider text-muted">Drawing alerts</p>
+          <DrawingAlerts api={dr} instances={layout.drawings} onInstances={updateInstances} onProperties={() => setPanelTab("properties")} />
           <p className="mb-1 mt-3 text-[10px] uppercase tracking-wider text-muted">Indicators ({layout.indicators.length})</p>
           <ul className="space-y-0.5">
             {layout.indicators.map((x) => (

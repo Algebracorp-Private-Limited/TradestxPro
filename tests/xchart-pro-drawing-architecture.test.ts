@@ -336,7 +336,9 @@ test("/charts uses the single SDK drawing engine (no second engine, legacy drawi
   assert.match(term, /REGISTERED_TOOL_IDS/);
   const hook = readFileSync("components/chart/pro/use-chart-drawings.ts", "utf8");
   assert.match(hook, /new DrawingManager\(/);
-  assert.match(hook, /setInteraction\(m\.delegate\(\)\)/);
+  // The manager's delegate is the engine's interaction (wrapped only by box zoom, which passes everything through when off).
+  assert.match(hook, /setInteraction\(withBoxZoom\(m\.delegate\(\)\)\)/);
+  assert.match(hook, /if \(!st\.on\) return inner\.down\?\.\(p\) \?\? false;/);
   // Drawing control buttons that were "planned" in B.02 are now backed.
   for (const c of ["magnet", "stay", "lock-all", "hide-all", "redo"]) assert.match(term, new RegExp(`"?${c}"?: (true|dr\\.)`), c);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 /** Object tree and per-drawing properties for the single drawing engine (B.03.4 style modification). */
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { ALERTABLE_TOOLS } from "@/lib/xchart-pro/alerts";
@@ -12,6 +13,7 @@ import { PROJECTION_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/forecast";
 import { DEFAULT_CONE_LEVELS } from "@/lib/xchart-pro/analytics/forecast";
 import { EMOJI_PALETTE, ICONS, ICON_NAMES, isEmoji } from "@/lib/xchart-pro/tools/annotations";
 import { PITCHFORK_LEVELS } from "@/lib/xchart-sdk/drawings/tools";
+import { alertRows, cleanName, groupTree } from "@/lib/xchart-pro/management";
 
 /** Default level list and presets of each level-based tool family (properties panel; Reset restores the default). */
 const LEVEL_DEFAULTS: Record<string, readonly number[]> = { projection: PROJECTION_DEFAULT_LEVELS, "volatility-cone": DEFAULT_CONE_LEVELS, ...FIB_DEFAULT_LEVELS, ...GANN_DEFAULT_LEVELS, pitchfork: PITCHFORK_LEVELS, "schiff-pitchfork": PITCHFORK_LEVELS, "modified-schiff-pitchfork": PITCHFORK_LEVELS, "inside-pitchfork": PITCHFORK_LEVELS };
@@ -24,24 +26,82 @@ import type { DrawingsApi } from "./use-chart-drawings";
 const nameOf = (t: string) => TOOL_REGISTRY[t]?.name ?? t;
 const TF_CHOICES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"];
 
-export function DrawingObjectTree({ api, onProperties }: { api: DrawingsApi; onProperties(): void }) {
+type InstancesUpdate = (f: (list: DrawingInstance[]) => DrawingInstance[]) => void;
+const touch = (i: DrawingInstance, patch: Partial<DrawingInstance>): DrawingInstance => ({ ...i, ...patch, modifiedAt: Math.max(i.createdAt, Date.now()) });
+
+/** Object tree (B.15): top-most first, grouped drawings together; select, rename, show/hide, lock, delete per drawing or per group. */
+export function DrawingObjectTree({ api, instances, onInstances, onProperties }: { api: DrawingsApi; instances: DrawingInstance[]; onInstances: InstancesUpdate; onProperties(): void }) {
+  const [renaming, setRenaming] = useState<string | null>(null);
   const list = api.list();
   const m = api.manager;
   if (!list.length) return <p className="text-muted">No drawings on this chart.</p>;
+  const byId = new Map(instances.map((i) => [i.id, i]));
+  const label = (d: DrawingData) => byId.get(d.id)?.name ?? nameOf(d.type);
+  const rename = (id: string, v: string) => {
+    const name = cleanName(v);
+    onInstances((l) => l.map((x) => (x.id === id ? touch(x, { name }) : x)));
+    setRenaming(null);
+  };
+  const row = (d: DrawingData, indent: boolean) => (
+    <li key={d.id} className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/[0.04] ${indent ? "ml-3" : ""} ${api.selected === d.id ? "bg-white/[0.06]" : ""}`}>
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.style.color ?? "#2563EB" }} aria-hidden />
+      {renaming === d.id ? (
+        <input autoFocus defaultValue={byId.get(d.id)?.name ?? ""} placeholder={nameOf(d.type)} maxLength={64} aria-label={`Name for ${nameOf(d.type)}`}
+          onBlur={(e) => rename(d.id, e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") rename(d.id, e.currentTarget.value); if (e.key === "Escape") setRenaming(null); }}
+          className="h-6 min-w-0 flex-1 rounded border border-line bg-ink px-1 text-xs" />
+      ) : (
+        <button className={`min-w-0 flex-1 truncate text-left ${d.visible ? "" : "text-muted line-through"}`} disabled={!d.visible} title={d.visible ? "Select (double-click to rename)" : "Hidden drawings cannot be selected"} onClick={() => { m?.select(d.id); onProperties(); }} onDoubleClick={() => setRenaming(d.id)}>
+          {label(d)} <span className="font-mono text-[10px] text-muted">{fmtPrice(d.points[0].price)}{d.points[1] ? ` → ${fmtPrice(d.points[1].price)}` : ""}</span>
+        </button>
+      )}
+      <button aria-label={`Rename ${label(d)}`} onClick={() => setRenaming(d.id)} className="px-1 text-[11px] text-muted hover:text-white">✎</button>
+      <button aria-label={`${d.visible ? "Hide" : "Show"} ${label(d)}`} aria-pressed={!d.visible} onClick={() => { if (!d.visible || api.selected !== d.id) m?.patch(d.id, { visible: !d.visible }); else { m?.select(null); m?.patch(d.id, { visible: false }); } }} className="px-1 text-[11px] text-muted hover:text-white">{d.visible ? "👁" : "◌"}</button>
+      <button aria-label={`${d.locked ? "Unlock" : "Lock"} ${label(d)}`} aria-pressed={d.locked} onClick={() => m?.patch(d.id, { locked: !d.locked })} className="px-1 text-[11px] text-muted hover:text-white">{d.locked ? "🔒" : "🔓"}</button>
+      <button aria-label={`Delete ${label(d)}`} disabled={d.locked} title={d.locked ? "Unlock to delete" : "Delete"} onClick={() => m?.remove(d.id)} className="px-1 text-muted hover:text-rose-300 disabled:opacity-30">✕</button>
+    </li>
+  );
   return (
     <ul className="space-y-0.5" aria-label="Drawings">
-      {[...list].reverse().map((d) => (
-        <li key={d.id} className={`flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/[0.04] ${api.selected === d.id ? "bg-white/[0.06]" : ""}`}>
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: d.style.color ?? "#2563EB" }} aria-hidden />
-          <button className={`min-w-0 flex-1 truncate text-left ${d.visible ? "" : "text-muted line-through"}`} disabled={!d.visible} title={d.visible ? "Select" : "Hidden drawings cannot be selected"} onClick={() => { m?.select(d.id); onProperties(); }}>
-            {nameOf(d.type)} <span className="font-mono text-[10px] text-muted">{fmtPrice(d.points[0].price)}{d.points[1] ? ` → ${fmtPrice(d.points[1].price)}` : ""}</span>
-          </button>
-          <button aria-label={`${d.visible ? "Hide" : "Show"} ${nameOf(d.type)}`} aria-pressed={!d.visible} onClick={() => { if (!d.visible || api.selected !== d.id) m?.patch(d.id, { visible: !d.visible }); else { m?.select(null); m?.patch(d.id, { visible: false }); } }} className="px-1 text-[11px] text-muted hover:text-white">{d.visible ? "👁" : "◌"}</button>
-          <button aria-label={`${d.locked ? "Unlock" : "Lock"} ${nameOf(d.type)}`} aria-pressed={d.locked} onClick={() => m?.patch(d.id, { locked: !d.locked })} className="px-1 text-[11px] text-muted hover:text-white">{d.locked ? "🔒" : "🔓"}</button>
-          <button aria-label={`Delete ${nameOf(d.type)}`} disabled={d.locked} title={d.locked ? "Unlock to delete" : "Delete"} onClick={() => m?.remove(d.id)} className="px-1 text-muted hover:text-rose-300 disabled:opacity-30">✕</button>
-        </li>
-      ))}
+      {groupTree(list, instances).map((g) => {
+        if (g.group === null) return row(g.items[0], false);
+        const ids = g.items.map((d) => d.id), allHidden = g.items.every((d) => !d.visible), allLocked = g.items.every((d) => d.locked);
+        return (
+          <li key={`group:${g.group}`}>
+            <div className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11px] font-medium">
+              <span className="min-w-0 flex-1 truncate">▾ {g.group} <span className="text-muted">({g.items.length})</span></span>
+              <button aria-label={`${allHidden ? "Show" : "Hide"} group ${g.group}`} onClick={() => api.setMany(ids, { visible: allHidden })} className="px-1 text-muted hover:text-white">{allHidden ? "◌" : "👁"}</button>
+              <button aria-label={`${allLocked ? "Unlock" : "Lock"} group ${g.group}`} onClick={() => api.setMany(ids, { locked: !allLocked })} className="px-1 text-muted hover:text-white">{allLocked ? "🔒" : "🔓"}</button>
+              <button aria-label={`Delete unlocked drawings in group ${g.group}`} onClick={() => { if (confirm(`Delete the unlocked drawings in “${g.group}”?`)) api.removeMany(ids); }} className="px-1 text-muted hover:text-rose-300">✕</button>
+            </div>
+            <ul className="space-y-0.5">{g.items.map((d) => row(d, true))}</ul>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Drawing alerts (B.15): every drawing with an alert configured, with its state and last trigger time. */
+export function DrawingAlerts({ api, instances, onInstances, onProperties }: { api: DrawingsApi; instances: DrawingInstance[]; onInstances: InstancesUpdate; onProperties(): void }) {
+  const rows = alertRows(instances);
+  if (!rows.length) return <p className="text-muted">No drawing alerts. Select a line, zone, channel, pitchfork or pattern drawing and turn on its alert in Drawing properties.</p>;
+  const set = (id: string, patch: Partial<NonNullable<DrawingInstance["alert"]>> | null) =>
+    onInstances((l) => l.map((x) => (x.id !== id ? x : patch === null ? touch(x, { alert: undefined }) : touch(x, { alert: { enabled: x.alert?.enabled ?? false, ...(x.alert?.lastTime ? { lastTime: x.alert.lastTime } : {}), ...patch } }))));
+  return (
+    <div>
+      <p className="mb-1 text-[11px] text-muted">Evaluated in this chart tab on each new completed bar (closes, not intrabar wicks). Notifications appear here; they are not sent elsewhere.</p>
+      <ul className="space-y-0.5" aria-label="Drawing alerts">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white/[0.04]">
+            <button className="min-w-0 flex-1 truncate text-left" onClick={() => { api.manager?.select(r.id); onProperties(); }}>
+              {r.name ?? nameOf(r.tool)} <span className="font-mono text-[10px] text-muted">{r.lastTime ? `last ${new Date(r.lastTime * 1000).toISOString().slice(0, 16).replace("T", " ")}` : "not triggered"}</span>
+            </button>
+            <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={r.enabled} onChange={(e) => set(r.id, { enabled: e.target.checked })} aria-label={`Alert on ${r.name ?? nameOf(r.tool)}`} />on</label>
+            <button aria-label={`Remove alert on ${r.name ?? nameOf(r.tool)}`} onClick={() => set(r.id, null)} className="px-1 text-muted hover:text-rose-300">✕</button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -163,6 +223,24 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
           ))}
         </div>
       </fieldset>
+      {inst && (
+        <>
+          <label className={row}><span>Name</span>
+            <input key={`n-${inst.id}-${inst.name ?? ""}`} defaultValue={inst.name ?? ""} placeholder={def?.name ?? d.type} maxLength={64} onBlur={(e) => { const name = cleanName(e.target.value); if (name !== inst.name) onInstance({ ...inst, name, modifiedAt: Math.max(inst.createdAt, Date.now()) }); }} className="h-7 w-36 rounded border border-line bg-ink px-1.5 text-xs" />
+          </label>
+          <label className={row}><span>Group</span>
+            <input key={`g-${inst.id}-${inst.group ?? ""}`} list="xpro-groups" defaultValue={inst.group ?? ""} placeholder="none" maxLength={64} onBlur={(e) => { const group = cleanName(e.target.value); if (group !== inst.group) onInstance({ ...inst, group, modifiedAt: Math.max(inst.createdAt, Date.now()) }); }} className="h-7 w-36 rounded border border-line bg-ink px-1.5 text-xs" />
+            <datalist id="xpro-groups">{[...new Set(instances.map((x) => x.group).filter(Boolean))].map((g) => <option key={g} value={g} />)}</datalist>
+          </label>
+        </>
+      )}
+      <div className={row}><span>Order</span>
+        <span className="flex gap-1">
+          {([["back", "⤓", "Send to back (Ctrl+Shift+[)"], ["backward", "↓", "Send backward (Ctrl+[)"], ["forward", "↑", "Bring forward (Ctrl+])"], ["front", "⤒", "Bring to front (Ctrl+Shift+])"]] as const).map(([op, g, t]) => (
+            <button key={op} title={t} aria-label={t} onClick={() => api.reorder(d.id, op)} className="h-6 w-6 rounded border border-line text-xs hover:bg-white/5">{g}</button>
+          ))}
+        </span>
+      </div>
       <label className={row}><span>Locked</span><input type="checkbox" checked={locked} onChange={(e) => m.patch(d.id, { locked: e.target.checked })} /></label>
       <label className={row}><span>Visible</span><input type="checkbox" checked={d.visible} onChange={(e) => { if (!e.target.checked) m.select(null); m.patch(d.id, { visible: e.target.checked }); }} /></label>
       {inst && (
@@ -183,7 +261,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
       )}
       {inst && ALERTABLE_TOOLS.has(d.type) && (
         <label className={row}>
-          <span>Alert on {d.type === "price-zone" || d.type === "rectangle" ? "zone entry/exit" : "close crossing"}<br /><span className="text-[10px] text-muted">In this chart tab; notifications arrive with B.15</span></span>
+          <span>Alert on {d.type === "price-zone" || d.type === "rectangle" ? "zone entry/exit" : "close crossing"}<br /><span className="text-[10px] text-muted">In this chart tab; see Drawing alerts</span></span>
           <input type="checkbox" checked={!!inst.alert?.enabled} onChange={(e) => onInstance({ ...inst, alert: { enabled: e.target.checked, ...(inst.alert?.lastTime ? { lastTime: inst.alert.lastTime } : {}) } })} />
         </label>
       )}
@@ -194,6 +272,8 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
       </div>
       <div className="flex gap-2 pt-1">
         <button onClick={() => m.duplicate(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Duplicate</button>
+        <button onClick={() => api.copy([d.id])} title="Ctrl+C" className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Copy</button>
+        <button onClick={() => api.notifyPaste()} title="Ctrl+V" className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Paste</button>
         <button disabled={locked} onClick={() => m.remove(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5 disabled:opacity-40">Delete</button>
       </div>
     </div>

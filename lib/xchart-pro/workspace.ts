@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -80,7 +80,7 @@ export const TOP_MENUS: TopMenu[] = [
     id: "alerts", label: "Alerts", module: "XChart PRO", status: "active",
     items: [
       { id: "monitor", label: "Trade monitoring alerts", ...link("/ai-intelligence/monitor") },
-      { id: "drawing-alerts", label: "Drawing and price alerts", ...planned("B.15", "Alert capability is declared per tool in the registry (B.03)") },
+      { id: "drawing-alerts", label: "Drawing alerts (in this chart tab)", ...act("drawing-alerts") },
     ],
   },
   { id: "replay", label: "Replay", module: "XReplay", ...planned("B.27, B.68", "Bar replay without future-bar visibility"), items: [] },
@@ -298,7 +298,7 @@ export const DRAWING_CONTROLS = [
   { id: "stay", label: "Stay in drawing mode", shortcut: "S" },
   { id: "zoom-in", label: "Zoom in", shortcut: "+" },
   { id: "zoom-out", label: "Zoom out", shortcut: "-" },
-  { id: "box-zoom", label: "Box zoom", shortcut: "", planned: planned("B.15", "Drag-rectangle zoom on the engine") },
+  { id: "box-zoom", label: "Box zoom (drag a rectangle; Esc cancels)", shortcut: "" },
   { id: "reset-zoom", label: "Reset zoom", shortcut: "R" },
   { id: "lock-all", label: "Lock all drawings", shortcut: "" },
   { id: "hide-all", label: "Hide all drawings", shortcut: "" },

@@ -282,6 +282,33 @@ export class DrawingManager {
     return copy;
   }
 
+  /**
+   * Changes the drawing order (later drawings are drawn on top and hit first) as one undo step.
+   * "front"/"back" move to the top/bottom; "forward"/"backward" swap with the neighbour. Returns false when nothing moved.
+   */
+  reorder(id: string, op: "front" | "back" | "forward" | "backward"): boolean {
+    const ids = [...this.items.keys()];
+    const k = ids.indexOf(id);
+    if (k < 0) return false;
+    const to = op === "front" ? ids.length - 1 : op === "back" ? 0 : op === "forward" ? Math.min(ids.length - 1, k + 1) : Math.max(0, k - 1);
+    if (to === k) return false;
+    this.checkpoint();
+    ids.splice(k, 1);
+    ids.splice(to, 0, id);
+    const next = new Map(ids.map((x) => [x, this.items.get(x)!]));
+    this.items = next;
+    this.host.emit({ type: "update", drawing: clone(next.get(id)!) });
+    this.host.redraw();
+    return true;
+  }
+  /** Ids in drawing order (bottom first). */
+  order(): string[] {
+    return [...this.items.keys()];
+  }
+  /** Copy/paste keyboard hooks (Ctrl/Cmd+C with a selection, Ctrl/Cmd+V); the application owns the clipboard. */
+  onCopy: ((id: string) => void) | null = null;
+  onPaste: (() => boolean) | null = null;
+
   /** Bar index of an anchor in its drawing's domain. */
   private idx(d: { domain?: DrawingDomain }, p: DrawingPoint): number {
     return d.domain === "logical" ? p.logical ?? NaN : this.host.indexOfTime(p.time);
@@ -708,8 +735,17 @@ export class DrawingManager {
     }
     if (mod && k === "z" && !e.shiftKey) return this.undo();
     if (mod && (k === "y" || (k === "z" && e.shiftKey))) return this.redo();
+    if (mod && k === "v" && this.onPaste) return this.onPaste();
     const sel = this.selected ? this.items.get(this.selected) : undefined;
     if (!sel) return false;
+    if (mod && k === "c" && this.onCopy) {
+      this.onCopy(sel.id);
+      return true;
+    }
+    if (mod && (k === "]" || k === "[")) {
+      this.reorder(sel.id, k === "]" ? (e.shiftKey ? "front" : "forward") : e.shiftKey ? "back" : "backward");
+      return true;
+    }
     if (k === "delete" || k === "backspace") {
       if (sel.locked) return true;
       this.remove(sel.id);
@@ -800,9 +836,12 @@ export class DrawingManager {
       }
     }
     // Keep insertion (z) order identical to the snapshot.
+    const before = [...this.items.keys()].join("\u0000");
     const ordered = new Map<string, DrawingData>();
     for (const d of state) ordered.set(d.id, this.items.get(d.id)!);
     this.items = ordered;
+    // A restore that only changes the order still has to reach listeners (persistence).
+    if (state.length && [...ordered.keys()].join("\u0000") !== before) this.host.emit({ type: "update", drawing: clone(state[0]) });
     this.host.redraw();
   }
 
