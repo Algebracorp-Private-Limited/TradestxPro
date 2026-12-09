@@ -66,6 +66,8 @@ export type DrawingStyle = {
   tolerance?: number;
   /** Elliott wave degree (B.09); selects the label notation. */
   degree?: ElliottDegree;
+  /** Icon name for the icon annotation (B.14); unknown names draw a neutral placeholder. */
+  icon?: string;
   /** Monetary risk (B.12, position and price range tools). Illustrations only: no orders are placed. */
   accountSize?: number;
   riskPercent?: number;

@@ -287,8 +287,8 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     t("rotated-rectangle", "Rotated rectangle", "B.13"), t("circle", "Circle", "B.13"), t("polyline", "Polyline", "B.13"), t("path", "Path", "B.13"), t("arc", "Arc", "B.13"), t("curve", "Curve", "B.13"), t("double-curve", "Double curve", "B.13")] },
   { id: "brushes", label: "Brushes", module: "XDraw", tools: [t("brush", "Brush", "B.13"), t("highlighter", "Highlighter", "B.13")] },
   { id: "arrows", label: "Arrows", module: "XDraw", tools: [t("arrow-marker", "Arrow marker", "B.13"), t("arrow-up", "Arrow mark up", "B.13"), t("arrow-down", "Arrow mark down", "B.13")] },
-  { id: "annotations", label: "Annotations", module: "XDraw", tools: [t("text", "Text", "B.03"), t("price-label", "Price label", "B.03"), t("callout", "Callout", "B.03")] },
-  { id: "icons", label: "Icons and emojis", module: "XDraw", tools: [t("icon", "Icon", "B.14")] },
+  { id: "annotations", label: "Annotations", module: "XDraw", tools: [t("text", "Text", "B.03"), t("price-label", "Price label", "B.03"), t("callout", "Callout", "B.03"), t("note", "Note", "B.14"), t("price-note", "Price note", "B.14"), t("comment", "Comment", "B.14"), t("signpost", "Signpost", "B.14"), t("flag", "Flag mark", "B.14")] },
+  { id: "icons", label: "Icons and emojis", module: "XDraw", tools: [t("icon", "Icon", "B.14"), t("emoji", "Emoji", "B.14")] },
   { id: "ai", label: "AI Smart Drawings", module: "XChart AI", tools: [t("ai-drawing", "AI smart drawing (validated declarative objects)", "B.29")] },
 ];
 

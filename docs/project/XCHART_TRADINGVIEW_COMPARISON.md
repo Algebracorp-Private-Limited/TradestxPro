@@ -43,8 +43,8 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Geometric shapes | Rectangle, rotated rectangle, path, circle, ellipse, polyline, triangle, arc, curve, double curve | ✅ rectangle, ellipse, triangle, polygon; rotated rectangle, circle, polyline, path, arc, curve, double curve (B.13) | B.13 |
 | Brushes | Brush, highlighter | ✅ freehand capture, simplified to ≤512 bar–price points (B.13) | B.13 |
 | Arrows | Arrow marker, arrow, arrow up/down | ✅ arrow line, arrow marker, arrow marks up/down (B.13) | B.13 |
-| Annotations | Text, anchored text, note, price note, callout, comment, price label, signpost, flag | ◐ text, price label, callout | B.14 |
-| Icons / emojis / stickers | Icon and emoji sets | ✗ (our own icons only; no competitor assets) | B.14 |
+| Annotations | Text, anchored text, note, price note, callout, comment, price label, signpost, flag | ✅ text, price label, callout; note, price note, comment, signpost, flag mark (B.14); anchored text pending | B.14 |
+| Icons / emojis / stickers | Icon and emoji sets | ✅ original 24-icon set and Unicode emoji (B.14); no competitor assets, no stickers | B.14 |
 | Drawing management | Object tree, lock/hide all, magnet, stay-in-drawing mode, sync drawings across layouts, templates | ◐ SDK lock/hide per drawing, magnet snapping, undo/redo | B.02 (toolbar), B.15 |
 | Chart types | Bars, candles, hollow candles, line, area, baseline, Heikin Ashi, Renko, Kagi, P&F, line break, range, volume candles (UNVERIFIED for some) | ✅ 16 SDK types | B.26 (advanced) |
 | Strategy Tester | Performance summary, list of trades, properties, deep backtesting (plan-gated) | ◐ equity setup walk-forward backtest | B.22 |

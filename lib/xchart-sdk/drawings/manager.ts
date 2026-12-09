@@ -44,7 +44,7 @@ const MAX_POLY = 64;
 /** Freehand strokes: raw samples while dragging, and stored points after simplification. */
 const MAX_FREEHAND_RAW = 4096;
 export const MAX_FREEHAND = 512;
-const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance", "degree", "accountSize", "riskPercent", "quantity", "lotSize", "tickSize", "costs"];
+const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance", "degree", "accountSize", "riskPercent", "quantity", "lotSize", "tickSize", "costs", "icon"];
 
 const clone = (d: DrawingData): DrawingData => {
   const style: DrawingStyle = { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined };
@@ -85,6 +85,7 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
   }
   if (o.levelColors !== undefined && (!Array.isArray(o.levelColors) || o.levelColors.length > 32 || o.levelColors.some((c) => !isCssColor(c)))) throw new XChartError("INVALID_COLOR", "Drawing levelColors must be up to 32 colours");
   if (o.degree !== undefined && !["supercycle", "cycle", "primary", "intermediate", "minor", "minute", "minuette"].includes(o.degree as string)) throw new XChartError("INVALID_DRAWING", "Drawing degree must be an Elliott wave degree (supercycle … minuette)");
+  if (o.icon !== undefined && (typeof o.icon !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(o.icon))) throw new XChartError("INVALID_DRAWING", "Drawing icon must be an icon name (lower-case letters, digits and hyphens)");
   if (o.labelAlign !== undefined && !["left", "center", "right"].includes(o.labelAlign as string)) throw new XChartError("INVALID_DRAWING", "Drawing labelAlign must be left, center or right");
 }
 
