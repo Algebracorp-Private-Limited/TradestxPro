@@ -55,6 +55,11 @@ export type DrawingStyle = {
   labelAlign?: "left" | "center" | "right";
   /** Fibonacci: logarithmic level calculation (equal ratios = equal percentage moves; positive prices only). */
   logScale?: boolean;
+  /**
+   * Gann: stored price-to-time ratio, in price units per bar (the 1×1 angle rises this much per bar). Stored with the
+   * drawing so angles keep their meaning on zoom, resize and scale changes; when unset, tools derive it from their anchors.
+   */
+  pricePerBar?: number;
   /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */
   period?: number;
 };

@@ -124,6 +124,51 @@ export function pitchfork(p1: P, p2: P, p3: P): { median: [P, P]; mid: P } {
   return { median: [p1, mid], mid };
 }
 
+/** Pitchfork variants (B.07). See docs/project/XCHART_PITCHFORK_GANN_METHODOLOGY.md §2. */
+export const PITCHFORK_VARIANTS = ["andrews", "schiff", "modified-schiff", "inside"] as const;
+export type PitchforkVariant = (typeof PITCHFORK_VARIANTS)[number];
+/** A point in bar–price coordinates (bar index, price). */
+export type BarPrice = { i: number; p: number };
+export type PitchforkModel = {
+  variant: PitchforkVariant;
+  origin: BarPrice;
+  /** Median-line slope in price per bar. */
+  slope: number;
+  /** Price offset of the upper/lower tine (level ±1) from the median at any bar. */
+  width: number;
+  /** Midpoint of the handle B–C. */
+  mid: BarPrice;
+  /** Price of level r (0 = median, ±1 = tines, other values = internal/warning lines) at bar i. */
+  priceAt(r: number, i: number): number;
+  /** First bar of level r: the origin for the median, otherwise the handle B–C (interpolated / extrapolated by r). */
+  startBar(r: number): number;
+};
+/**
+ * Pitchfork geometry in bar–price coordinates (scale independent: the same bars and prices on any zoom or price scale).
+ * Andrews: median from A through the midpoint M of B–C. Schiff: origin halfway from A to B in price (A's bar).
+ * Modified Schiff: origin at the midpoint of A–B in bar and price. In all three the tines are parallels through B and C.
+ * Inside: the Andrews fork (same slope and width) translated so its median starts at the midpoint of A–B.
+ * Returns null when the median would be vertical (origin and M on the same bar).
+ */
+export function pitchforkModel(variant: PitchforkVariant, A: BarPrice, B: BarPrice, C: BarPrice): PitchforkModel | null {
+  const mid = { i: (B.i + C.i) / 2, p: (B.p + C.p) / 2 };
+  if (!(Math.abs(mid.i - A.i) > 1e-9)) return null;
+  const andrewsSlope = (mid.p - A.p) / (mid.i - A.i);
+  const andrewsWidth = C.p - (A.p + andrewsSlope * (C.i - A.i));
+  let origin: BarPrice = A, slope = andrewsSlope, width = andrewsWidth;
+  if (variant === "schiff" || variant === "modified-schiff") {
+    origin = variant === "schiff" ? { i: A.i, p: (A.p + B.p) / 2 } : { i: (A.i + B.i) / 2, p: (A.p + B.p) / 2 };
+    if (!(Math.abs(mid.i - origin.i) > 1e-9)) return null;
+    slope = (mid.p - origin.p) / (mid.i - origin.i);
+    width = C.p - (origin.p + slope * (C.i - origin.i));
+  } else if (variant === "inside") origin = { i: (A.i + B.i) / 2, p: (A.p + B.p) / 2 };
+  return {
+    variant, origin, slope, width, mid,
+    priceAt: (r, i) => origin.p + slope * (i - origin.i) + r * width,
+    startBar: (r) => (r === 0 ? origin.i : mid.i + r * (C.i - mid.i)),
+  };
+}
+
 /** Snaps a price to the nearest of a bar's OHLC values when within `maxPx` on screen. */
 export function snapToOhlc(price: number, y: number, ohlc: number[], yOf: (p: number) => number, maxPx = 12): number {
   let best = price, bestD = maxPx;

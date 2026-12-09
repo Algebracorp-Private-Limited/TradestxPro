@@ -10,9 +10,11 @@ import type { DataCapability } from "./contracts/market-data.ts";
 import { LINE_TOOLS } from "./tools/lines.ts";
 import { CHANNEL_TOOLS } from "./tools/channels.ts";
 import { FIB_TOOLS } from "./tools/fib.ts";
+import { PITCHFORK_TOOLS } from "./tools/pitchfork.ts";
+import { GANN_TOOLS } from "./tools/gann.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -60,6 +62,10 @@ const STAT_KEYS: (keyof DrawingStyle)[] = [...CHANNEL_KEYS, "multiplier"];
 /** Fibonacci level settings: ratios (add/remove/custom ±), per-level colour, visibility, reverse, labels, alignment, fill, extension, log. */
 const FIB_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "reverse", "priceLabels", "percentLabels", "labelAlign", "extendLeft", "extendRight", "showLabels", "fillOpacity", "logScale"];
 const FIB_GEO_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "showLabels"];
+/** Pitchfork: levels (median 0, tines ±1, internal / warning lines), per-level colour and visibility, extensions, labels, fill. */
+const FORK_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "extendLeft", "extendRight", "showLabels", "priceLabels", "fillOpacity"];
+/** Gann: stored price-to-time ratio, angle/level list, colours, labels, fill, extension. */
+const GANN_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "pricePerBar", "showLabels", "priceLabels"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
@@ -75,7 +81,7 @@ const BUILTIN_META: Record<string, Meta> = {
   arrow: { name: "Arrow", category: "annotations", icon: "arrow", geometry: "segment with arrow head", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
   "parallel-channel": { name: "Parallel channel", category: "channels", icon: "parallel-channel", geometry: "base segment plus parallel offset through a third anchor", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown", "enter-zone", "exit-zone"], package: "SDK" },
   "regression-channel": { name: "Regression channel", category: "channels", icon: "regression-channel", geometry: "OLS fit of closes between anchors ± k population standard deviations of residuals (k = multiplier, default 2)", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "SDK" },
-  pitchfork: { name: "Andrews pitchfork", category: "pitchfork", icon: "pitchfork", geometry: "median line from pivot to midpoint of two reaction anchors, with parallels", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  pitchfork: { name: "Andrews pitchfork", category: "pitchfork", icon: "pitchfork", geometry: "median from A through the midpoint of B–C with parallels through B and C, in bar–price space", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "SDK" },
   "fib-retracement": { name: "Fib retracement", category: "fibonacci", icon: "fib-retracement", geometry: "price levels b − (b − a)·r", defaultStyle: {}, styleKeys: FIB_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "fib-extension": { name: "Trend-based Fib extension", category: "fibonacci", icon: "fib-extension", geometry: "levels c + (b − a)·r from three anchors", defaultStyle: {}, styleKeys: FIB_KEYS.filter((k) => k !== "reverse"), scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "fib-timezones": { name: "Fib time zones", category: "fibonacci", icon: "fib-timezones", geometry: "vertical lines at Fibonacci bar counts from an anchor", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
@@ -97,6 +103,17 @@ const BUILTIN_META: Record<string, Meta> = {
 
 /** B.04 trendline tool pack. */
 const PRO_META: Record<string, Meta> = {
+  "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
+  "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
+  "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
+  "gann-box": { name: "Gann box", category: "gann", icon: "gann-box", geometry: "box between two anchors divided at the same ratios in time and price, with diagonals", defaultStyle: {}, styleKeys: [...GANN_KEYS, "timeLabels", "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-square-fixed": { name: "Gann square fixed", category: "gann", icon: "gann-square-fixed", geometry: "n bars × n·(price per bar) square from anchor 1, in eighths, with diagonals (stored ratio)", defaultStyle: {}, styleKeys: GANN_KEYS, scale: "price-per-bar", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-square": { name: "Gann square", category: "gann", icon: "gann-square", geometry: "square between two anchors whose diagonal is the 1×1; angle fan from anchor 1 clipped to the square, quarter lines", defaultStyle: {}, styleKeys: [...GANN_KEYS, "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-fan": { name: "Gann fan", category: "gann", icon: "gann-fan", geometry: "rays from anchor 1 at a·(price per bar) per bar, a = 1×8 … 8×1 (stored or anchor ratio)", defaultStyle: {}, styleKeys: [...GANN_KEYS, "extendRight"], scale: "price-per-bar", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-grid": { name: "Gann grid", category: "gann", icon: "gann-grid", geometry: "lattice of ±1×1 lines through anchor 1's price every n bars", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "pricePerBar", "period"], scale: "price-per-bar", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-time-projection": { name: "Gann time projection", category: "gann", icon: "gann-time-projection", geometry: "vertical lines at B + k·|bars A→B|, and the bar where time squares the price range (stored ratio)", defaultStyle: {}, styleKeys: GANN_KEYS, scale: "price-per-bar", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-price-projection": { name: "Gann price projection", category: "gann", icon: "gann-price-projection", geometry: "levels A + k·(B − A) in eighths and projections, and the price that squares the elapsed time (stored ratio)", defaultStyle: {}, styleKeys: [...GANN_KEYS, "extendRight"], scale: "price-per-bar", requires: ["ohlcv"], alerts: [], package: "B.07" },
+  "gann-square-of-nine": { name: "Gann Square of Nine", category: "gann", icon: "gann-square-of-nine", geometry: "horizontal levels (√P ± deg/180)² for each rotation in degrees", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "showLabels", "priceLabels"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.07" },
   "fib-trend-time": { name: "Trend-based Fib time", category: "fibonacci", icon: "fib-trend-time", geometry: "vertical lines at C + r·|bars(A→B)| (trading-bar count; session gaps skipped)", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
   "fib-circles": { name: "Fib circles", category: "fibonacci", icon: "fib-circles", geometry: "ellipses centred on anchor 1 in bar–price units; level 1 passes through anchor 2", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
   "fib-spiral": { name: "Fib spiral", category: "fibonacci", icon: "fib-spiral", geometry: "golden logarithmic spiral (×φ per quarter turn) centred on anchor 1 through anchor 2, in bar–price units", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "reverse"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },

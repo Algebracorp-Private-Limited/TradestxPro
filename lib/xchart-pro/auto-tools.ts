@@ -11,6 +11,10 @@ import type { AutoResult, OBar, Side } from "./analytics/core.ts";
 import * as T from "./analytics/trend.ts";
 import * as C from "./analytics/channel-auto.ts";
 import * as F from "./analytics/fib.ts";
+import * as PF from "./analytics/pitchfork.ts";
+import * as G from "./analytics/gann.ts";
+import type { AnalyticalEngine, EngineModule } from "./contracts/engines.ts";
+import { ok } from "./contracts/provenance.ts";
 
 export type AutoRun = { drawings: DrawingSpec[]; overlays: AnalyticalOverlay[]; unavailable: Unavailable[]; summary: string[] };
 export type AutoTool = { id: string; name: string; number: number; package: string; requires: DataCapability[]; run(bars: readonly OBar[], asOf: number): AutoRun };
@@ -80,5 +84,39 @@ export const AUTO_FIB_TOOLS: AutoTool[] = [
   A("fib-lifecycle", 22, "Fibonacci zone lifecycle", ["ohlcv"], one((b, a) => F.fibLifecycleZones(b, a)), "B.06"),
 ];
 
-export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS];
+/** B.07 automatic pitchfork tools (#5–12); the four standard pitchforks are drawing tools in the registry. */
+export const AUTO_PITCHFORK_TOOLS: AutoTool[] = [
+  A("pitchfork", 5, "Automatic pitchfork", ["ohlcv"], one((b, a) => PF.autoPitchfork(b, a)), "B.07"),
+  A("pitchfork-multi", 6, "Multi-level pitchfork (two swing degrees)", ["ohlcv"], one((b, a) => PF.multiLevelPitchfork(b, a)), "B.07"),
+  A("pitchfork-volume", 7, "Volume-confirmed pitchfork", ["ohlcv", "volume"], one((b, a) => PF.volumeConfirmedPitchfork(b, a)), "B.07"),
+  A("pitchfork-oi", 8, "OI-confirmed pitchfork", ["ohlcv", "oi"], one((b, a) => PF.oiConfirmedPitchfork(b, a)), "B.07"),
+  A("pitchfork-mtf", 9, "Multi-timeframe pitchfork (5×)", ["ohlcv"], one((b, a) => PF.mtfPitchfork(b, a)), "B.07"),
+  A("pitchfork-volatility", 10, "Volatility-adjusted pitchfork", ["ohlcv"], one((b, a) => PF.volatilityAdjustedPitchfork(b, a)), "B.07"),
+  A("pitchfork-liquidity", 11, "Liquidity-confirmed pitchfork", ["ohlcv", "depth"], one(() => PF.liquidityPitchfork()), "B.07"),
+  A("pitchfork-stats", 12, "Statistical median-line analysis", ["ohlcv"], one((b, a) => PF.medianLineAnalysis(b, a)), "B.07"),
+];
+
+/** B.07 automatic Gann tools (#8, 9, 11, 12); Gann tools 1–7 and the Square of Nine (#10) are drawing tools / a calculator. */
+export const AUTO_GANN_TOOLS: AutoTool[] = [
+  A("gann-confluence", 8, "Gann angle confluence", ["ohlcv"], one((b, a) => G.gannAngleConfluence(b, a)), "B.07"),
+  A("gann-matrix", 9, "Gann time–price matrix", ["ohlcv"], one((b, a) => G.gannTimePriceMatrix(b, a)), "B.07"),
+  A("gann-mtf", 11, "Multi-timeframe Gann analysis (5×)", ["ohlcv"], one((b, a) => G.mtfGann(b, a)), "B.07"),
+  A("gann-fib", 12, "Gann–Fibonacci confluence", ["ohlcv"], one((b, a) => G.gannFibConfluence(b, a)), "B.07"),
+];
+
+export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS, ...AUTO_PITCHFORK_TOOLS, ...AUTO_GANN_TOOLS];
 export const AUTO_TOOL_BY_ID: Readonly<Record<string, AutoTool>> = Object.fromEntries(AUTO_TOOLS.map((t) => [t.id, t]));
+
+/**
+ * Exposes an automatic tool through the shared engine interface (B.07.5), so a later engine module can publish the
+ * same overlays without its own drawing implementation. Unavailable results are passed through unchanged.
+ */
+export function engineFromAutoTool(t: AutoTool, module: EngineModule): AnalyticalEngine {
+  return {
+    id: t.id, module, version: `${t.package}-${t.number}`, requires: t.requires,
+    run(bars, asOf) {
+      const r = t.run(bars as readonly OBar[], asOf);
+      return r.overlays.length || !r.unavailable.length ? ok({ overlays: r.overlays }) : r.unavailable[0];
+    },
+  };
+}

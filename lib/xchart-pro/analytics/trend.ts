@@ -479,7 +479,7 @@ export function supplyDemandZones(bars: readonly OBar[], asOf: number, o: { base
 function zoneResult(bars: readonly OBar[], asOf: number, zones: Zone[], label: (z: Zone) => string, color: (z: Zone) => string, id: string, module: string, methodology: string): Result<AutoResult> {
   if (!zones.length) return notFound("zone");
   const drawings = zones.map((z) => {
-    const d = autoZone(bars, z.first, z.lo, z.hi, color(z), label(z));
+    const d = autoZone(bars, z.first, z.lo, z.hi, color(z), label(z), asOf);
     if (z.state === "invalidated") d.style = { ...d.style, fillOpacity: 0.05, lineStyle: "dotted" };
     return d;
   });

@@ -825,7 +825,7 @@
    "kind": "namespace",
    "module": "drawings/geometry.ts",
    "doc": "",
-   "signature": "namespace drawingGeometry (20 exports)"
+   "signature": "namespace drawingGeometry (25 exports)"
   },
   {
    "name": "ToolEnv",

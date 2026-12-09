@@ -115,8 +115,10 @@ export const ev = (bars: readonly OBar[], state: Lifecycle, i: number, reason: s
 export function autoLine(type: "trendline" | "extended-line" | "ray", bars: readonly OBar[], i1: number, p1: number, i2: number, p2: number, color: string, text: string, extendRight = true): DrawingSpec {
   return { type, points: [{ time: bars[i1].t, price: p1 }, { time: bars[i2].t, price: p2 }], style: { color, lineStyle: "dashed", lineWidth: 1.5, ...(type === "trendline" && extendRight ? { extendRight: true } : {}) }, text };
 }
-export function autoZone(bars: readonly OBar[], i: number, lo: number, hi: number, color: string, text: string): DrawingSpec {
-  return { type: "price-zone", points: [{ time: bars[i].t, price: hi }, { time: bars[Math.min(bars.length - 1, i + 1)].t, price: lo }], style: { color, fillOpacity: 0.14, lineStyle: "dashed", extendRight: true }, text };
+/** Zone anchored at bars i and i + 1, never beyond `last` (pass the evaluation bar so no anchor lies after it). */
+export function autoZone(bars: readonly OBar[], i: number, lo: number, hi: number, color: string, text: string, last = bars.length - 1): DrawingSpec {
+  const i0 = Math.min(i, last), i1 = Math.min(last, i0 + 1);
+  return { type: "price-zone", points: [{ time: bars[i0].t, price: hi }, { time: bars[i1].t, price: lo }], style: { color, fillOpacity: 0.14, lineStyle: "dashed", extendRight: true }, text };
 }
 export function autoLabel(bars: readonly OBar[], i: number, price: number, color: string, text: string): DrawingSpec {
   return { type: "text", points: [{ time: bars[i].t, price }], style: { color }, text };

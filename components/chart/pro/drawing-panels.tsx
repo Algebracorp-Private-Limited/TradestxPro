@@ -5,6 +5,13 @@ import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { ALERTABLE_TOOLS } from "@/lib/xchart-pro/alerts";
 import { readStyleTemplates, writeStyleTemplate } from "@/lib/xchart-pro/style-templates";
 import { FIB_DEFAULT_LEVELS, FIB_PRESETS } from "@/lib/xchart-pro/tools/fib";
+import { PITCHFORK_PRESETS } from "@/lib/xchart-pro/tools/pitchfork";
+import { GANN_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/gann";
+import { PITCHFORK_LEVELS } from "@/lib/xchart-sdk/drawings/tools";
+
+/** Default level list and presets of each level-based tool family (properties panel; Reset restores the default). */
+const LEVEL_DEFAULTS: Record<string, readonly number[]> = { ...FIB_DEFAULT_LEVELS, ...GANN_DEFAULT_LEVELS, pitchfork: PITCHFORK_LEVELS, "schiff-pitchfork": PITCHFORK_LEVELS, "modified-schiff-pitchfork": PITCHFORK_LEVELS, "inside-pitchfork": PITCHFORK_LEVELS };
+const LEVEL_PRESETS: Record<string, readonly { id: string; label: string; levels: readonly number[] }[]> = { fibonacci: FIB_PRESETS, pitchfork: PITCHFORK_PRESETS };
 import type { DrawingInstance } from "@/lib/xchart-pro/instance";
 import type { DrawingData, DrawingStyle } from "@/lib/xchart-sdk/drawings/types";
 import { fmtPrice } from "../engine";
@@ -71,10 +78,14 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         )}
         {keys.has("fillOpacity") && <label className={row}><span>Fill opacity</span><input type="range" min={0} max={1} step={0.05} value={d.style.fillOpacity ?? 0.12} onChange={(e) => style({ fillOpacity: Number(e.target.value) })} /></label>}
         {keys.has("extendLeft") && <label className={row}><span>Extend left</span><input type="checkbox" checked={!!d.style.extendLeft} onChange={(e) => style({ extendLeft: e.target.checked })} /></label>}
-        {keys.has("extendRight") && <label className={row}><span>Extend right</span><input type="checkbox" checked={!!d.style.extendRight} onChange={(e) => style({ extendRight: e.target.checked })} /></label>}
+        {keys.has("extendRight") && (
+          // Pitchforks and Gann rays extend to the right unless switched off; other tools are opt-in.
+          <label className={row}><span>Extend right</span><input type="checkbox" checked={def?.category === "pitchfork" || def?.category === "gann" ? d.style.extendRight !== false : !!d.style.extendRight} onChange={(e) => style({ extendRight: e.target.checked })} /></label>
+        )}
         {keys.has("showLabels") && <label className={row}><span>Labels</span><input type="checkbox" checked={d.style.showLabels !== false} onChange={(e) => style({ showLabels: e.target.checked })} /></label>}
         {keys.has("multiplier") && <NumField label="Band multiplier" value={d.style.multiplier} placeholder="2" min={0} max={10} step={0.25} onCommit={(v) => style({ multiplier: v })} />}
         {keys.has("quantile") && <NumField label="Lower quantile τ" value={d.style.quantile} placeholder="0.1" min={0.01} max={0.49} step={0.01} onCommit={(v) => style({ quantile: v })} />}
+        {keys.has("pricePerBar") && <NumField label="Price per bar (1×1)" value={d.style.pricePerBar} placeholder="from anchors" min={1e-9} max={1e9} step={0.01} onCommit={(v) => style({ pricePerBar: v })} />}
         {keys.has("period") && <NumField label="Period (bars)" value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
         {keys.has("levels") && def?.category === "channels" && <LevelsField value={d.style.levels} onCommit={(v) => style({ levels: v })} />}
         {(["priceLabels", "percentLabels", "timeLabels", "percentChange", "barCount", "reverse", "logScale"] as const).filter((k) => keys.has(k)).map((k) => {
@@ -92,7 +103,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
             </select>
           </label>
         )}
-        {keys.has("levels") && def?.category === "fibonacci" && <FibLevelsEditor d={d} style={style} />}
+        {keys.has("levels") && (def?.category === "fibonacci" || def?.category === "pitchfork" || def?.category === "gann") && <LevelsEditor d={d} style={style} presets={LEVEL_PRESETS[def.category] ?? []} unit={d.type === "gann-square-of-nine" ? "°" : ""} />}
         {(def?.editing.text || d.text !== undefined) && (
           <label className="block py-1"><span className="text-muted">Text</span>
             <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
@@ -190,11 +201,12 @@ function LevelsField({ value, onCommit }: { value?: number[]; onCommit(v: number
 }
 
 /**
- * Fibonacci levels: add a custom ratio (positive or negative), remove, hide, colour per level, apply a preset, reset.
- * `levels`, `levelColors` and `hiddenLevels` are kept aligned; values are validated again by the engine.
+ * Level editor for Fibonacci ratios, pitchfork parallels (median 0, tines ±1, internal / warning lines), Gann angles
+ * and eighths, and Square-of-Nine degrees: add a custom value (positive or negative), remove, hide, colour per level,
+ * apply a preset, reset. `levels`, `levelColors` and `hiddenLevels` are kept aligned; the engine validates them again.
  */
-function FibLevelsEditor({ d, style }: { d: DrawingData; style(s: Partial<DrawingStyle>): void }) {
-  const levels = [...(d.style.levels ?? FIB_DEFAULT_LEVELS[d.type] ?? [])];
+function LevelsEditor({ d, style, presets, unit }: { d: DrawingData; style(s: Partial<DrawingStyle>): void; presets: readonly { id: string; label: string; levels: readonly number[] }[]; unit: string }) {
+  const levels = [...(d.style.levels ?? LEVEL_DEFAULTS[d.type] ?? [])];
   const colors = levels.map((_, i) => d.style.levelColors?.[i] ?? d.style.color ?? "#2563eb");
   const hidden = new Set(d.style.hiddenLevels ?? []);
   const commit = (lv: number[], cs: string[], hd: Set<number>) => {
@@ -204,22 +216,24 @@ function FibLevelsEditor({ d, style }: { d: DrawingData; style(s: Partial<Drawin
   return (
     <div className="space-y-1 py-1">
       <div className="flex items-center justify-between"><span className="text-muted">Levels</span>
-        <select aria-label="Apply preset" value="" onChange={(e) => { const p = FIB_PRESETS.find((x) => x.id === e.target.value); if (p) style({ levels: [...p.levels], levelColors: undefined, hiddenLevels: undefined }); }} className="h-6 max-w-[9rem] rounded border border-line bg-ink px-1 text-[11px]">
-          <option value="">Preset…</option>{FIB_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
+        {presets.length > 0 && (
+          <select aria-label="Apply preset" value="" onChange={(e) => { const p = presets.find((x) => x.id === e.target.value); if (p) style({ levels: [...p.levels], levelColors: undefined, hiddenLevels: undefined }); }} className="h-6 max-w-[9rem] rounded border border-line bg-ink px-1 text-[11px]">
+            <option value="">Preset…</option>{presets.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        )}
       </div>
       <ul className="max-h-40 space-y-0.5 overflow-y-auto">
         {levels.map((v, i) => (
           <li key={`${v}-${i}`} className="flex items-center gap-1.5">
             <input type="checkbox" aria-label={`Show ${v}`} checked={!hidden.has(v)} onChange={(e) => { const h = new Set(hidden); if (e.target.checked) h.delete(v); else h.add(v); commit(levels, colors, h); }} />
             <input type="color" aria-label={`Colour of ${v}`} value={/^#[0-9a-f]{6}$/i.test(colors[i]) ? colors[i] : "#2563eb"} onChange={(e) => { const cs = [...colors]; cs[i] = e.target.value; commit(levels, cs, hidden); }} className="h-5 w-6" />
-            <span className="flex-1 tabular-nums">{v}</span>
+            <span className="flex-1 tabular-nums">{v}{unit}</span>
             <button type="button" aria-label={`Remove ${v}`} onClick={() => commit(levels.filter((_, j) => j !== i), colors.filter((_, j) => j !== i), hidden)} className="px-1 text-muted hover:text-down">×</button>
           </li>
         ))}
       </ul>
       <div className="flex gap-1">
-        <input aria-label="Custom ratio" placeholder="Add ratio, e.g. 1.272 or -0.618" className="h-7 flex-1 rounded border border-line bg-ink px-1.5 text-xs"
+        <input aria-label="Custom ratio" placeholder={unit ? "Add degrees, e.g. 720" : "Add value, e.g. 1.272 or -0.618"} className="h-7 flex-1 rounded border border-line bg-ink px-1.5 text-xs"
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             const v = Number((e.target as HTMLInputElement).value);

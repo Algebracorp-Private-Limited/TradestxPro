@@ -6,6 +6,8 @@
 import type { DrawingData } from "../xchart-sdk/drawings/types.ts";
 import { fitOn, type CBar, type ChannelMethod } from "./analytics/channel.ts";
 import { ANALYTICAL_CHANNELS } from "./tools/channels.ts";
+import { PITCHFORK_VARIANT_OF } from "./tools/pitchfork.ts";
+import { pitchforkModel } from "../xchart-sdk/drawings/geometry.ts";
 
 export type AlertBar = { t: number; h: number; l: number; c: number };
 export type AlertEvent = { kind: "cross-up" | "cross-down" | "enter-zone" | "exit-zone" | "breakout" | "breakdown"; time: number; level: number };
@@ -16,7 +18,7 @@ const LINE_KINDS: Record<string, "segment" | "ray" | "line" | "flat" | "flat-ray
 };
 const GEOMETRIC_CHANNELS = ["parallel-channel", "flat-channel", "disjoint-channel"];
 const FITTED_CHANNELS: Record<string, ChannelMethod> = { "regression-channel": "regression", ...ANALYTICAL_CHANNELS };
-export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle", ...GEOMETRIC_CHANNELS, ...Object.keys(FITTED_CHANNELS)]);
+export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle", ...GEOMETRIC_CHANNELS, ...Object.keys(FITTED_CHANNELS), ...Object.keys(PITCHFORK_VARIANT_OF)]);
 
 /** Price of a line drawing at fractional bar index `i`, or null where the drawing does not exist. */
 export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) => number): number | null {
@@ -41,6 +43,7 @@ export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) 
 /** Events triggered by the transition from `prev` to `bar` (closes are compared, so intrabar wicks do not trigger crosses). */
 export function evaluateAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number, bars?: readonly CBar[]): AlertEvent[] {
   if (!d.visible) return [];
+  if (d.type in PITCHFORK_VARIANT_OF) return evaluatePitchforkAlert(d, prev, bar, indexOfTime);
   if (GEOMETRIC_CHANNELS.includes(d.type) || d.type in FITTED_CHANNELS) return evaluateChannelAlert(d, prev, bar, indexOfTime, bars);
   if (d.type === "price-zone" || d.type === "rectangle") {
     const hi = Math.max(d.points[0].price, d.points[1].price), lo = Math.min(d.points[0].price, d.points[1].price);
@@ -97,4 +100,33 @@ export function evaluateChannelAlert(d: DrawingData, prev: AlertBar, bar: AlertB
   if (prev.c <= b0.upper && bar.c > b1.upper) return [{ kind: "breakout", time: bar.t, level: b1.upper }];
   if (prev.c >= b0.lower && bar.c < b1.lower) return [{ kind: "breakdown", time: bar.t, level: b1.lower }];
   return [];
+}
+
+/**
+ * Median and outer tines of a pitchfork drawing at bar `i` (bar–price geometry, identical to what is drawn on any
+ * scale). Null before the median's origin bar, or past the fork's end when it is not extended to the right.
+ */
+export function pitchforkAt(d: DrawingData, i: number, indexOfTime: (t: number) => number): { median: number; upper: number; lower: number } | null {
+  const v = PITCHFORK_VARIANT_OF[d.type];
+  if (!v || d.points.length < 3) return null;
+  const [a, b, c] = d.points.map((p) => ({ i: indexOfTime(p.time), p: p.price }));
+  const m = pitchforkModel(v, a, b, c);
+  if (!m) return null;
+  const dir = Math.sign(m.mid.i - m.origin.i);
+  if (!d.style.extendLeft && (i - m.origin.i) * dir < 0) return null;
+  if (d.style.extendRight === false && (i - (m.mid.i + (m.mid.i - m.origin.i))) * dir > 0) return null;
+  const t1 = m.priceAt(1, i), t2 = m.priceAt(-1, i);
+  return { median: m.priceAt(0, i), upper: Math.max(t1, t2), lower: Math.min(t1, t2) };
+}
+
+/** Median-line crossings (cross-up / cross-down) and closes through the outer tines (breakout / breakdown). */
+export function evaluatePitchforkAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number): AlertEvent[] {
+  const f0 = pitchforkAt(d, indexOfTime(prev.t), indexOfTime), f1 = pitchforkAt(d, indexOfTime(bar.t), indexOfTime);
+  if (!f0 || !f1) return [];
+  const out: AlertEvent[] = [];
+  if (prev.c <= f0.median && bar.c > f1.median) out.push({ kind: "cross-up", time: bar.t, level: f1.median });
+  if (prev.c >= f0.median && bar.c < f1.median) out.push({ kind: "cross-down", time: bar.t, level: f1.median });
+  if (prev.c <= f0.upper && bar.c > f1.upper) out.push({ kind: "breakout", time: bar.t, level: f1.upper });
+  if (prev.c >= f0.lower && bar.c < f1.lower) out.push({ kind: "breakdown", time: bar.t, level: f1.lower });
+  return out;
 }
