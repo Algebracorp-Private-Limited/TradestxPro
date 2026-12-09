@@ -10,6 +10,7 @@ import { GANN_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/gann";
 import { ELLIOTT_DEGREES, degreeLabel } from "@/lib/xchart-pro/tools/elliott";
 import { PROJECTION_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/forecast";
 import { DEFAULT_CONE_LEVELS } from "@/lib/xchart-pro/analytics/forecast";
+import { EMOJI_PALETTE, ICONS, ICON_NAMES, isEmoji } from "@/lib/xchart-pro/tools/annotations";
 import { PITCHFORK_LEVELS } from "@/lib/xchart-sdk/drawings/tools";
 
 /** Default level list and presets of each level-based tool family (properties panel; Reset restores the default). */
@@ -127,9 +128,26 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
           </label>
         )}
         {keys.has("levels") && (def?.category === "fibonacci" || def?.category === "pitchfork" || def?.category === "gann" || def?.category === "forecasting") && <LevelsEditor d={d} style={style} presets={LEVEL_PRESETS[def.category] ?? []} unit={d.type === "gann-square-of-nine" ? "°" : ""} />}
-        {(def?.editing.text || d.text !== undefined) && (
+        {keys.has("icon") && (
+          <label className={row}><span>Icon</span>
+            <select value={d.style.icon ?? "star"} onChange={(e) => style({ icon: e.target.value })} className="h-7 rounded border border-line bg-ink px-1 text-xs">
+              {ICON_NAMES.map((n) => <option key={n} value={n}>{ICONS[n].label}</option>)}
+            </select>
+          </label>
+        )}
+        {d.type === "emoji" ? (
+          <div className="py-1">
+            <p className="text-muted">Emoji</p>
+            <div className="mt-0.5 flex flex-wrap gap-0.5" role="group" aria-label="Choose an emoji">
+              {EMOJI_PALETTE.map((e) => <button key={e} type="button" aria-label={`Emoji ${e}`} aria-pressed={d.text === e} onClick={() => m.patch(d.id, { text: e })} className={`h-7 w-7 rounded border text-base ${d.text === e ? "border-gold" : "border-line"}`}>{e}</button>)}
+            </div>
+            <input value={d.text ?? ""} maxLength={16} placeholder="or type one emoji" onChange={(e) => { if (!e.target.value || isEmoji(e.target.value)) m.patch(d.id, { text: e.target.value }); }} aria-label="Emoji" className="mt-1 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
+          </div>
+        ) : (def?.editing.text || d.text !== undefined) && (
           <label className="block py-1"><span className="text-muted">Text</span>
-            <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
+            {def?.category === "annotations" && def.package === "B.14"
+              ? <textarea value={d.text ?? ""} maxLength={500} rows={3} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 w-full rounded border border-line bg-ink px-1.5 py-1 text-xs" />
+              : <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />}
           </label>
         )}
         <div className="py-1">

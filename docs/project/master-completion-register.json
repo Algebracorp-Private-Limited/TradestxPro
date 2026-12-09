@@ -8404,9 +8404,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.14 — Annotations, icons and emojis",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/drawing-panels.tsx",
+    "docs/project/XCHART_ANNOTATIONS_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/tools/annotations.ts",
+    "tests/xchart-pro-annotations.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8418,21 +8422,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.14; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.14: note, price note (shows the anchor's price), comment (speech bubble), signpost (attached to the anchor bar's high or low), flag mark, icon (original 24-icon set, path subset parsed and bounded), emoji (validated single emoji); word-wrapped text drawn only with fillText; icon style key validated; +7 manual tools; tests/xchart-pro-annotations.test.ts; see XCHART_ANNOTATIONS_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

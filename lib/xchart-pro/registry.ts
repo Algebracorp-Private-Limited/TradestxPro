@@ -17,9 +17,10 @@ import { ELLIOTT_TOOLS } from "./tools/elliott.ts";
 import { FORECAST_TOOLS } from "./tools/forecast.ts";
 import { VOLUME_TOOLS } from "./tools/volume.ts";
 import { SHAPE_TOOLS } from "./tools/shapes.ts";
+import { ANNOTATION_TOOLS } from "./tools/annotations.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS, ...VOLUME_TOOLS, ...SHAPE_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS, ...VOLUME_TOOLS, ...SHAPE_TOOLS, ...ANNOTATION_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "elliott" | "cycles" | "forecasting" | "volume" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -87,6 +88,7 @@ const STROKE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle"];
 const BRUSH_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth"];
 const MARK_KEYS: (keyof DrawingStyle)[] = ["color", "fontSize"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
+const NOTE_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fillOpacity", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
 
 /** Metadata for the 27 built-in engine tools (B.03 baseline). Later packages add theirs via `defineTools`. */
@@ -156,6 +158,13 @@ const PRO_META: Record<string, Meta> = {
   "arrow-marker": { name: "Arrow marker", category: "shapes", icon: "arrow-marker", geometry: "filled arrow from tail to tip anchor (screen geometry)", defaultStyle: { fillOpacity: 0.85 }, styleKeys: ["color", "fillColor", "fillOpacity", "lineWidth"], scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
   "arrow-up": { name: "Arrow mark up", category: "shapes", icon: "arrow-up", geometry: "one-anchor upward arrow whose tip touches the anchor price", defaultStyle: { color: "#16a34a" }, styleKeys: MARK_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
   "arrow-down": { name: "Arrow mark down", category: "shapes", icon: "arrow-down", geometry: "one-anchor downward arrow (the up mark mirrored; not counted separately)", defaultStyle: { color: "#dc2626" }, styleKeys: MARK_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  note: { name: "Note", category: "annotations", icon: "note", geometry: "pin at the anchor with a word-wrapped text box (≤ 8 lines, ellipsis when cut)", defaultStyle: {}, styleKeys: NOTE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  "price-note": { name: "Price note", category: "annotations", icon: "price-note", geometry: "leader line from a price anchor to a label showing that anchor's price and optional text", defaultStyle: {}, styleKeys: NOTE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  comment: { name: "Comment", category: "annotations", icon: "comment", geometry: "speech bubble whose tail points at the anchor", defaultStyle: {}, styleKeys: NOTE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  signpost: { name: "Signpost", category: "annotations", icon: "signpost", geometry: "post from the anchor bar's high (anchor at or above the bar midpoint) or low, 40 px to a sign with text", defaultStyle: {}, styleKeys: NOTE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  flag: { name: "Flag mark", category: "annotations", icon: "flag", geometry: "pole on the anchor with a pennant; optional text", defaultStyle: {}, styleKeys: MARK_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  icon: { name: "Icon", category: "annotations", icon: "icon", geometry: "one icon from an original 24-icon set at the anchor (icon choices are not counted separately)", defaultStyle: { icon: "star" }, styleKeys: ["color", "fontSize", "icon"], scale: "screen-geometry", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
+  emoji: { name: "Emoji", category: "annotations", icon: "emoji", geometry: "one Unicode emoji at the anchor, drawn by the system emoji font", defaultStyle: {}, styleKeys: ["fontSize"], scale: "screen-geometry", requires: ["ohlcv"], alerts: [], editing: { move: true, anchorEdit: true, rotate: false, text: true }, package: "B.14" },
   "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
