@@ -8274,9 +8274,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.11 — Volume-based drawing tools",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_VOLUME_TOOLS_METHODOLOGY.md",
+    "lib/xchart-pro/analytics/volume-profile.ts",
+    "lib/xchart-pro/tools/volume.ts",
+    "tests/xchart-pro-volume-tools.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8288,21 +8292,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.11; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.11: fixed range volume profile (OHLCV approximation, uniform over each bar's range; POC, 70% value area, up/down by bar direction; refuses to draw when volume is missing), anchored profile and anchored VWAP (presets of already-counted calculations, not counted); conservation, value-area and scale-invariance properties tested in tests/xchart-pro-volume-tools.test.ts; see XCHART_VOLUME_TOOLS_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
