@@ -7950,9 +7950,18 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.04 — Trendline tools",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_TRENDLINE_METHODOLOGY.md",
+    "lib/xchart-pro/alerts.ts",
+    "lib/xchart-pro/analytics/core.ts",
+    "lib/xchart-pro/analytics/trend.ts",
+    "lib/xchart-pro/auto-tools.ts",
+    "lib/xchart-pro/style-templates.ts",
+    "lib/xchart-pro/tools/lines.ts",
+    "lib/xchart-sdk/drawings/tools.ts",
+    "tests/xchart-pro-trendlines.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -7964,21 +7973,23 @@
    "priority": "P1",
    "correctiveAction": "Implement per Phase 4.1B specification",
    "acceptanceCriteria": "Phase 4.1B specification for B.04; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.04: 30 trendline capabilities — standard 1–10 on the single SDK engine (6 SDK + info-line, trend-angle, cross-line, price-zone via registerTool); settings incl. price/time/%/bar-count labels, per-tool style templates, close-based alerts; automatic 11–30 causal generators (pivots confirmed at i+k), 17 operational, 3 explicitly unavailable (liquidity B.40, order flow B.34, gamma B.42 without verified chain); methodology docs/project/XCHART_TRENDLINE_METHODOLOGY.md; tests/xchart-pro-trendlines.test.ts 26/26 (exact quantile vs brute force, WLS closed form, no-lookahead on all 20 tools); full suite 588 tests, 577 pass, 0 fail, 11 skipped"
+   ],
    "milestone": "4.1B-M1",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Implementation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Review PR"
    }
   },

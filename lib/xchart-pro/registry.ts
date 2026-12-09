@@ -7,6 +7,10 @@
 import { TOOLS, type ToolSpec } from "../xchart-sdk/drawings/tools.ts";
 import type { DrawingStyle } from "../xchart-sdk/drawings/types.ts";
 import type { DataCapability } from "./contracts/market-data.ts";
+import { LINE_TOOLS } from "./tools/lines.ts";
+
+/** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -48,7 +52,7 @@ export type ToolDefinition = {
 type Meta = Omit<ToolDefinition, "id" | "anchors" | "coordinateSystem" | "serialization" | "render" | "hitTest" | "editing" | "version" | "supportedScales" | "styleKeys"> &
   Partial<Pick<ToolDefinition, "editing" | "supportedScales" | "styleKeys" | "version">>;
 
-const LINE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "extendLeft", "extendRight", "showLabels"];
+const LINE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const LEVEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "extendLeft", "extendRight", "showLabels", "fillOpacity"];
@@ -85,6 +89,14 @@ const BUILTIN_META: Record<string, Meta> = {
   "short-position": { name: "Short position", category: "position", icon: "short-position", geometry: "entry, target and stop with risk/reward (illustration; no orders)", defaultStyle: {}, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
 };
 
+/** B.04 trendline tool pack. */
+const PRO_META: Record<string, Meta> = {
+  "info-line": { name: "Information line", category: "lines", icon: "info-line", geometry: "segment labelled with price change, %, bars, duration and screen angle", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "priceLabels", "timeLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },
+  "trend-angle": { name: "Trend angle", category: "lines", icon: "trend-angle", geometry: "segment with screen angle plus scale-invariant slope (price/bar, compounded %/bar)", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle"], scale: "screen-geometry", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },
+  "cross-line": { name: "Cross line", category: "lines", icon: "cross-line", geometry: "horizontal and vertical line through one anchor", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "showLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.04" },
+  "price-zone": { name: "Price zone", category: "lines", icon: "price-zone", geometry: "time-anchored price band (support, resistance, supply or demand), extended right", defaultStyle: { fillOpacity: 0.14, extendRight: true }, styleKeys: ["color", "lineWidth", "fillOpacity", "extendRight", "showLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["enter-zone", "exit-zone", "breakout", "breakdown"], package: "B.04", editing: { move: true, anchorEdit: true, rotate: false, text: true } },
+};
+
 const DEFAULT_EDITING: ToolDefinition["editing"] = { move: true, anchorEdit: true, rotate: "via-anchors", text: false };
 
 export function defineTool(id: string, spec: ToolSpec, meta: Meta): ToolDefinition {
@@ -95,7 +107,7 @@ export function defineTool(id: string, spec: ToolSpec, meta: Meta): ToolDefiniti
 }
 
 /** Registry of every tool the engine can render. Throws at load time if a tool lacks metadata (or vice versa). */
-export function buildRegistry(tools: Readonly<Record<string, ToolSpec>> = TOOLS, meta: Record<string, Meta> = BUILTIN_META): Record<string, ToolDefinition> {
+export function buildRegistry(tools: Readonly<Record<string, ToolSpec>> = PRO_TOOLS, meta: Record<string, Meta> = { ...BUILTIN_META, ...PRO_META }): Record<string, ToolDefinition> {
   const out: Record<string, ToolDefinition> = {};
   for (const id of Object.keys(tools)) {
     const m = meta[id];
@@ -106,7 +118,9 @@ export function buildRegistry(tools: Readonly<Record<string, ToolSpec>> = TOOLS,
   return out;
 }
 
-export const REGISTRY_META = BUILTIN_META;
+export const REGISTRY_META = { ...BUILTIN_META, ...PRO_META };
+/** Ids of tools registered on top of the SDK built-ins (the drawing manager must registerTool these). */
+export const EXTENSION_TOOL_IDS = Object.keys(PRO_META);
 export const TOOL_REGISTRY: Readonly<Record<string, ToolDefinition>> = buildRegistry();
 export const REGISTERED_TOOL_IDS: ReadonlySet<string> = new Set(Object.keys(TOOL_REGISTRY));
 

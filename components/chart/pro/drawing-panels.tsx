@@ -1,7 +1,9 @@
 "use client";
 
 /** Object tree and per-drawing properties for the single drawing engine (B.03.4 style modification). */
-import { TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
+import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
+import { ALERTABLE_TOOLS } from "@/lib/xchart-pro/alerts";
+import { readStyleTemplates, writeStyleTemplate } from "@/lib/xchart-pro/style-templates";
 import type { DrawingInstance } from "@/lib/xchart-pro/instance";
 import type { DrawingData, DrawingStyle } from "@/lib/xchart-sdk/drawings/types";
 import { fmtPrice } from "../engine";
@@ -70,6 +72,9 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         {keys.has("extendLeft") && <label className={row}><span>Extend left</span><input type="checkbox" checked={!!d.style.extendLeft} onChange={(e) => style({ extendLeft: e.target.checked })} /></label>}
         {keys.has("extendRight") && <label className={row}><span>Extend right</span><input type="checkbox" checked={!!d.style.extendRight} onChange={(e) => style({ extendRight: e.target.checked })} /></label>}
         {keys.has("showLabels") && <label className={row}><span>Labels</span><input type="checkbox" checked={d.style.showLabels !== false} onChange={(e) => style({ showLabels: e.target.checked })} /></label>}
+        {(["priceLabels", "timeLabels", "percentChange", "barCount"] as const).filter((k) => keys.has(k)).map((k) => (
+          <label key={k} className={row}><span>{{ priceLabels: "Price labels", timeLabels: "Time labels", percentChange: "% change", barCount: "Bar count" }[k]}</span><input type="checkbox" checked={!!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
+        ))}
         {(def?.editing.text || d.text !== undefined) && (
           <label className="block py-1"><span className="text-muted">Text</span>
             <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
@@ -106,6 +111,17 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
           </div>
         </div>
       )}
+      {inst && ALERTABLE_TOOLS.has(d.type) && (
+        <label className={row}>
+          <span>Alert on {d.type === "price-zone" || d.type === "rectangle" ? "zone entry/exit" : "close crossing"}<br /><span className="text-[10px] text-muted">In this chart tab; notifications arrive with B.15</span></span>
+          <input type="checkbox" checked={!!inst.alert?.enabled} onChange={(e) => onInstance({ ...inst, alert: { enabled: e.target.checked, ...(inst.alert?.lastTime ? { lastTime: inst.alert.lastTime } : {}) } })} />
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button onClick={() => writeStyleTemplate(REGISTERED_TOOL_IDS, d.type, d.style)} title="New drawings of this tool start with this style" className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Save style as default</button>
+        <button disabled={locked} onClick={() => { const t = readStyleTemplates(REGISTERED_TOOL_IDS)[d.type]; if (t) style(t); }} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5 disabled:opacity-40">Apply saved style</button>
+        <button onClick={() => writeStyleTemplate(REGISTERED_TOOL_IDS, d.type, null)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Reset default</button>
+      </div>
       <div className="flex gap-2 pt-1">
         <button onClick={() => m.duplicate(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5">Duplicate</button>
         <button disabled={locked} onClick={() => m.remove(d.id)} className="rounded border border-line px-2 py-0.5 text-xs hover:bg-white/5 disabled:opacity-40">Delete</button>

@@ -19,7 +19,14 @@ import { ThemeToggle } from "../theme-toggle";
 import { useChartDrawings } from "./pro/use-chart-drawings";
 import { DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
-import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
+import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
+import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
+
+/** Manual tools plus automatic tools whose data capabilities are verified (others stay planned in the rail). */
+const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, ...AUTO_TOOLS.filter((t) => t.requires.every((c) => VERIFIED_CAPABILITIES.has(c))).map((t) => t.id)]);
+import { evaluateAlert } from "@/lib/xchart-pro/alerts";
+import { timeAxis } from "@/lib/xchart-pro/time-axis";
+import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawingData, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
 const EOD_TFS = ["1D", "1W", "1M"];
 const LIVE_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"];
@@ -165,7 +172,8 @@ export function ChartTerminal() {
   }, [applied, data.bars]);
 
   const setIndicators = (indicators: ActiveIndicator[]) => setLayout((l) => ({ ...l, indicators }));
-  const registered = REGISTERED_TOOL_IDS;
+  const registered = RAIL_TOOLS;
+  const [autoRun, setAutoRun] = useState<(AutoRun & { name: string }) | null>(null);
   const chartReady = data.status === "ready" && data.bars.length > 0;
   const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => ({ ...l, drawings })), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
@@ -179,9 +187,45 @@ export function ChartTerminal() {
     ctx,
     paneKey: `${layout.indicators.map((i) => i.uid + (i.placement ?? "")).join(",")}|${results.length}`,
   });
+  // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
+  const lastBarT = data.bars[data.bars.length - 1]?.t;
+  useEffect(() => {
+    const m = dr.manager;
+    const n = data.bars.length;
+    if (!m || n < 2 || loadedFor !== symbol) return;
+    const armed = layout.drawings.filter((d) => d.alert?.enabled && (d.alert.lastTime ?? 0) < data.bars[n - 1].t);
+    if (!armed.length) return;
+    const ax = timeAxis(data.bars.map((b) => b.t));
+    const fired: { id: string; text: string }[] = [];
+    for (const inst of armed) {
+      const evs = evaluateAlert(toDrawingData(inst, tf), data.bars[n - 2], data.bars[n - 1], ax.indexOfTime);
+      for (const e of evs) fired.push({ id: inst.id, text: `${TOOL_REGISTRY[inst.tool]?.name ?? inst.tool}: ${e.kind.replace("-", " ")} at ${fmtPrice(e.level)}` });
+    }
+    if (!fired.length) return;
+    const t = data.bars[n - 1].t;
+    Promise.resolve().then(() => {
+      note(`Alert · ${fired.map((f) => f.text).join(" · ")}`);
+      setLayout((l) => ({ ...l, drawings: l.drawings.map((d) => (fired.some((f) => f.id === d.id) ? { ...d, alert: { enabled: true, lastTime: t } } : d)) }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- evaluate on a new last bar only
+  }, [lastBarT, dr.manager]);
+
   const tool = dr.tool ?? "cursor";
   const drSetTool = dr.setTool;
-  const setTool = useCallback((id: string) => drSetTool(id === "cursor" || id === tool || !REGISTERED_TOOL_IDS.has(id) ? null : id), [drSetTool, tool]);
+  const drAddAll = dr.addAll;
+  const setTool = useCallback((id: string) => {
+    const auto = AUTO_TOOL_BY_ID[id];
+    if (auto) {
+      // Automatic tools run once at the last completed bar; results are ordinary drawings (undoable) plus evidence.
+      if (!data.bars.length) return;
+      const r = auto.run(data.bars, data.bars.length - 1);
+      const added = drAddAll(r.drawings);
+      setAutoRun({ ...r, name: auto.name, summary: [...r.summary, ...(added < r.drawings.length ? [`${r.drawings.length - added} drawing(s) not added (500-drawing limit)`] : [])] });
+      drSetTool(null);
+      return;
+    }
+    drSetTool(id === "cursor" || id === tool || !REGISTERED_TOOL_IDS.has(id) ? null : id);
+  }, [drSetTool, drAddAll, tool, data.bars]);
 
   // Tool keyboard shortcuts (Alt+key); ignored while typing in a field.
   useEffect(() => {
@@ -401,6 +445,17 @@ export function ChartTerminal() {
         )}
         {savedNote && <span role="status" className="text-xs text-up">{savedNote}</span>}
       </div>
+      {autoRun && (
+        <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p><span className="font-medium" style={{ color: MODULE_COLORS.XDraw }}>{autoRun.name}</span> · {autoRun.drawings.length} drawing(s) added at the last completed bar · model output, not advice</p>
+            {autoRun.summary.filter(Boolean).map((s, i) => <p key={i} className="truncate font-mono text-muted" title={s}>{s}</p>)}
+            {autoRun.overlays.slice(0, 2).map((o) => <p key={o.id} className="truncate text-muted" title={o.methodology}>Method: {o.methodology}</p>)}
+            {autoRun.unavailable.map((u, i) => <p key={i} className="text-gold">Unavailable ({u.missing.join(", ")}{u.blocker !== "none" ? ` · ${u.blocker}` : ""}): {u.reason}</p>)}
+          </div>
+          <button onClick={() => setAutoRun(null)} aria-label="Dismiss automatic tool result" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+        </div>
+      )}
 
       <div className={`grid min-h-0 flex-1 ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
         <div className="relative flex min-h-0">

@@ -88,12 +88,31 @@ const ext = (d: DrawingData, fallback: "segment" | "ray" | "line") => {
 const pct = (a: number, b: number) => (a !== 0 ? ((b - a) / a) * 100 : NaN);
 const fmtPct = (v: number) => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(2)}%` : "—");
 
+/** Optional statistics labels shared by line tools: anchor prices/times, % change and bar count. */
+function lineStats(env: ToolEnv, d: DrawingData, a: P, b: P) {
+  const s = d.style;
+  const [pa, pb] = d.points;
+  if (s.priceLabels) {
+    label(env, d, env.fmt(pa.price), a.x + 4, a.y + (a.y <= b.y ? -10 : 10));
+    label(env, d, env.fmt(pb.price), b.x + 4, b.y + (b.y < a.y ? -10 : 10));
+  }
+  if (s.timeLabels) {
+    label(env, d, env.timeLabel(pa.time), a.x, env.top + env.height - 10, "center");
+    label(env, d, env.timeLabel(pb.time), b.x, env.top + env.height - 10, "center");
+  }
+  const parts: string[] = [];
+  if (s.percentChange) parts.push(`${env.fmt(pb.price - pa.price)} (${fmtPct(pct(pa.price, pb.price))})`);
+  if (s.barCount) parts.push(`${Math.round(env.bars(pa, pb))} bars`);
+  if (parts.length) label(env, d, parts.join(" · "), (a.x + b.x) / 2, (a.y + b.y) / 2 - 12, "center", true);
+}
+
 function twoLine(mode: "segment" | "ray" | "line"): ToolSpec {
   return {
     anchors: 2,
     render(env, [a, b], d) {
       const [p, q] = extendLine(a, b, 0, env.width, ext(d, mode));
       line(env, d, p, q);
+      lineStats(env, d, a, b);
     },
     hit(env, [a, b], p, d) {
       const [x, y] = extendLine(a, b, 0, env.width, ext(d, mode));
@@ -147,6 +166,7 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
     anchors: 2,
     render(env, [a, b], d) {
       line(env, d, a, b);
+      lineStats(env, d, a, b);
       const ang = Math.atan2(b.y - a.y, b.x - a.x);
       const s = 10 + (d.style.lineWidth ?? 1.5) * 2;
       env.ctx.fillStyle = d.style.color ?? env.color;
@@ -431,5 +451,8 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
   "long-position": positionTool("long"),
   "short-position": positionTool("short"),
 };
+
+/** Rendering helpers for tools registered on top of the built-ins (XChart PRO tool packs; not part of the public SDK index). */
+export const toolKit = { stroke, fill, label, line, near, ext, pct, fmtPct, lineStats, TOL };
 
 export const MIN_ANCHORS = (t: DrawingType) => (TOOLS[t].anchors === "multi" ? 3 : (TOOLS[t].anchors as number));

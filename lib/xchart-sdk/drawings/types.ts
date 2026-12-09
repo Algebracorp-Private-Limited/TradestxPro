@@ -34,6 +34,11 @@ export type DrawingStyle = {
   extendLeft?: boolean;
   extendRight?: boolean;
   showLabels?: boolean;
+  /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */
+  priceLabels?: boolean;
+  timeLabels?: boolean;
+  percentChange?: boolean;
+  barCount?: boolean;
 };
 
 export type DrawingSpec = {

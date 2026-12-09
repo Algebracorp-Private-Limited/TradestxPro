@@ -191,6 +191,14 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("trend-angle", "Trend angle", "B.04"), t("horizontal-line", "Horizontal line", "existing"), t("horizontal-ray", "Horizontal ray", "B.04"),
       t("vertical-line", "Vertical line", "B.04"), t("cross-line", "Cross line", "B.04"), t("arrow", "Directional arrow line", "B.04"),
       t("price-zone", "Support / resistance / supply / demand zone", "B.04"),
+      // Automatic and intelligent trend tools (B.04 #11–30): run at the last completed bar, never on future bars.
+      t("auto-swing-trendline", "Auto: swing trendline", "B.04"), t("auto-support-zone", "Auto: support zones", "B.04"), t("auto-resistance-zone", "Auto: resistance zones", "B.04"),
+      t("auto-supply-zone", "Auto: supply zones", "B.04"), t("auto-demand-zone", "Auto: demand zones", "B.04"), t("auto-multi-touch", "Auto: multi-touch trendline", "B.04"),
+      t("auto-breakout", "Auto: breakout trendline", "B.04"), t("auto-atr-trendline", "Auto: ATR-adjusted trendline", "B.04"), t("auto-mtf-trendline", "Auto: multi-timeframe trendline", "B.04"),
+      t("auto-volume-trendline", "Auto: volume-weighted trendline", "B.04"), t("auto-oi-trendline", "Auto: OI-confirmed trendline", "B.04"), t("auto-vwap-trendline", "Auto: VWAP-aligned trendline", "B.04"),
+      t("auto-regression-trendline", "Auto: regression trendline", "B.04"), t("auto-quantile-trendline", "Auto: quantile trendline", "B.04"), t("auto-adaptive-trendline", "Auto: adaptive trendline", "B.04"),
+      t("auto-trend-strength", "Auto: trend strength overlay", "B.04"), t("auto-trend-exhaustion", "Auto: trend exhaustion overlay", "B.04"),
+      t("auto-liquidity-trendline", "Auto: liquidity-confirmed trendline", "B.40"), t("auto-orderflow-trendline", "Auto: order-flow-confirmed trendline", "B.34"), t("auto-gamma-trendline", "Auto: gamma-confluence trendline", "B.42"),
     ],
   },
   {
