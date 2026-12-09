@@ -1,0 +1,27 @@
+# XChart PRO — Strategy Inventory (B.01)
+
+## Existing (audit of `main` @ 6287b9b)
+
+| Family | Location | Count | Status |
+|---|---|---|---|
+| Options strategy structures (leg-based) | `lib/intelligence/strategy/registry.ts` (`allStrategies()`) | 260 definitions | Completed and validated (OptionVision) — options structures, **not** technical strategies |
+| Technical algo examples | `lib/algo-examples.ts`: `ema-cross`, `rsi-reversion`, `orb`, `supertrend` | 4 | Implemented (examples; not a registry) |
+| Options algo example | `lib/algo-examples.ts`: `short-straddle` | 1 | Example only; no live trading |
+| Equity setup engine | `lib/intelligence/equity/setup.ts` + walk-forward backtest `lib/intelligence/backtest/engine.ts` | 1 rule engine | Completed and validated (daily bars) |
+| XScript user scripts | `lib/xscript/xscript.ts` (sandboxed DSL, no JS eval) | n/a | Indicators/overlays only |
+
+Distinct technical strategies today: **5** (4 examples + equity setup engine). The ~230 target is not met and is
+scheduled for B.19 (registry and execution engine) and B.20 (library). The TradingView built-in set (~20, see
+comparison) is a reference for coverage, not for code.
+
+## Planned registry (B.19) — categories from B.02.4
+
+Moving Average · Trend Following · Bollinger Bands · MACD · RSI and Momentum · Supertrend · Channels · Keltner ·
+Donchian · Breakout · Mean Reversion · Volatility · Volume · Open Interest · Candlestick · Chart Pattern ·
+Intraday · Multi-timeframe · Statistical · Futures and Basis · Options Technical · Order Flow · Liquidity · Gamma
+Exposure · Advanced Studies · User-defined.
+
+Counting rule: a strategy is distinct only if its entry/exit logic differs; parameter presets (EMA 9/21 vs 20/50)
+and mirrored long/short variants of one rule are not counted twice. Strategies are typed declarative rule objects
+(B.03 rule contract) executed by one engine (no duplicate backtester). Order-flow, liquidity and gamma categories
+remain unavailable until their data and engines exist.

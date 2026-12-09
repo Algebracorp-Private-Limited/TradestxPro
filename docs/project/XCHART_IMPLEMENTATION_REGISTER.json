@@ -1,0 +1,773 @@
+{
+ "title": "XChart PRO Phase 4.1B implementation register",
+ "version": 1,
+ "baseline": "main@6287b9b",
+ "statusVocabulary": [
+  "NOT STARTED",
+  "IN PROGRESS",
+  "IMPLEMENTED",
+  "INTEGRATED",
+  "TESTED",
+  "MERGED",
+  "DEPLOYED",
+  "OPERATIONAL",
+  "VALIDATED",
+  "COMPLETED",
+  "BLOCKED",
+  "FAILED",
+  "DEFERRED WITH APPROVAL"
+ ],
+ "authorization": "B.01–B.07",
+ "counts": {
+  "technicalIndicators": 202,
+  "technicalStrategies": 5,
+  "optionsStrategyDefinitions": 260,
+  "candlestickDetectors": 61,
+  "chartPatternDetectors": 24,
+  "manualDrawingTools": 27,
+  "automaticAnalyticalTools": 0,
+  "operationalAnalyticalOverlays": 0,
+  "validatedAdvancedStudies": 0
+ },
+ "countsNote": "Audit baseline before B.02–B.07; updated by each package.",
+ "packages": [
+  {
+   "id": "B.01",
+   "name": "Audit and feasibility",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IMPLEMENTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "",
+   "evidence": "B.01: 12 documents written (audit, TradingView/DeepCharts assessments from search-summary evidence, Dhan feasibility — all fields NOT TESTED pending owner session, capability matrix, library assessment, architecture, register)."
+  },
+  {
+   "id": "B.02",
+   "name": "Premium workspace and navigation",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.03",
+   "name": "Universal drawing and analytical architecture",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [
+    "4.1A"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.04",
+   "name": "Trendline tools",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.05",
+   "name": "Channel tools",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.06",
+   "name": "Fibonacci tools",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.07",
+   "name": "Pitchfork and Gann tools",
+   "milestone": 1,
+   "authorized": true,
+   "status": "IN PROGRESS",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.08",
+   "name": "Manual pattern drawing tools",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.09",
+   "name": "Elliott Waves and cycles",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.10",
+   "name": "Forecasting and projections",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.11",
+   "name": "Volume-based drawing tools",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.12",
+   "name": "Measurement and monetary risk",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.13",
+   "name": "Geometric shapes, brushes and arrows",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.14",
+   "name": "Annotations, icons and emojis",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.15",
+   "name": "Drawing management",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.16",
+   "name": "Persistence and synchronization",
+   "milestone": 2,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.17",
+   "name": "Candlestick pattern library",
+   "milestone": 3,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.18",
+   "name": "Automatic chart and harmonic patterns",
+   "milestone": 3,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.19",
+   "name": "Strategy registry and execution engine",
+   "milestone": 3,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1A"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.20",
+   "name": "Complete technical strategy library",
+   "milestone": 3,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.21",
+   "name": "No-code Strategy Builder",
+   "milestone": 4,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.22",
+   "name": "Strategy Tester and Optimizer",
+   "milestone": 4,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1A"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.23",
+   "name": "XVolume Intelligence",
+   "milestone": 5,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.24",
+   "name": "XInterest Intelligence",
+   "milestone": 5,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.25",
+   "name": "XRisk entry, exit and stop-loss",
+   "milestone": 5,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.26",
+   "name": "Advanced chart types",
+   "milestone": 6,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.27",
+   "name": "XReplay and strategy comparison",
+   "milestone": 6,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.28",
+   "name": "OptionVision and TradeVision integration",
+   "milestone": 6,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1D",
+    "4.1E"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.29",
+   "name": "XChart Multi-AI Intelligence",
+   "milestone": 6,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1G-O"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.30",
+   "name": "Core financial and technical validation",
+   "milestone": 7,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.31",
+   "name": "DeepCharts competitive feature audit",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+  },
+  {
+   "id": "B.32",
+   "name": "Dhan and NSE data capability assessment",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1A"
+   ],
+   "notes": "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+  },
+  {
+   "id": "B.33",
+   "name": "Trade-level and order-book architecture",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.34",
+   "name": "XFlow footprint engine",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.35",
+   "name": "Delta and cumulative volume delta",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.36",
+   "name": "Absorption, exhaustion and imbalance",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.37",
+   "name": "XTape Time and Sales",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.38",
+   "name": "Big Trades and aggregated transactions",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.39",
+   "name": "XLiquidity Depth of Market",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.40",
+   "name": "Historical liquidity heatmaps",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.41",
+   "name": "Iceberg, stop-run and order-book analysis",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.42",
+   "name": "XGamma Exposure engine",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1E"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.43",
+   "name": "Delta, Vanna, Charm and Vega Exposure",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.44",
+   "name": "Gamma flip, walls and regimes",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.45",
+   "name": "Options flow and premium flow",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.46",
+   "name": "Advanced volume and exposure profiles",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.47",
+   "name": "Order-flow strategy library",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.48",
+   "name": "Order-flow and liquidity backtesting",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.49",
+   "name": "Multi-AI microstructure analysis",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1G-O"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.50",
+   "name": "Microstructure integration and acceptance",
+   "milestone": 8,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.51",
+   "name": "Proprietary study competitive assessment",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+  },
+  {
+   "id": "B.52",
+   "name": "XFrame Intelligence",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.53",
+   "name": "XReversal Intelligence",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.54",
+   "name": "XMarket Radar",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.55",
+   "name": "XVolume Tracker",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.56",
+   "name": "XFlow Momentum",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.57",
+   "name": "XSmart Zones",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.58",
+   "name": "XEffort Intelligence",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.59",
+   "name": "Advanced XTrade classification",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+  },
+  {
+   "id": "B.60",
+   "name": "XPattern Builder",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.61",
+   "name": "Automatic pattern backtesting",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.62",
+   "name": "XGamma Chain",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.63",
+   "name": "XGamma Prime",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.64",
+   "name": "XGamma Institutional research",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.65",
+   "name": "XPortfolio Risk Manager",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [
+    "4.1A"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "B.66",
+   "name": "XFreeze and analytical snapshots",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.67",
+   "name": "XTemplates and workspace management",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.68",
+   "name": "XReplay PRO and simulated trading",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.69",
+   "name": "Advanced study strategy integration",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  },
+  {
+   "id": "B.70",
+   "name": "Final advanced intelligence acceptance",
+   "milestone": 9,
+   "authorized": false,
+   "status": "NOT STARTED",
+   "pr": null,
+   "crossReferences": [],
+   "notes": ""
+  }
+ ],
+ "futureCommercial": [
+  "XAcademy",
+  "Order Flow Mastery courses",
+  "Volume Profile courses",
+  "Open Interest courses",
+  "Gamma Exposure courses",
+  "Options Strategy Academy",
+  "Quantitative Trading courses",
+  "TradestXPro Trading Championship",
+  "Trader Community",
+  "Community strategy templates",
+  "Weekly market research",
+  "AI usage credits",
+  "Subscription management",
+  "Help Centre",
+  "Support ticket management",
+  "XTrade Sync and authorized multi-account execution"
+ ]
+}
