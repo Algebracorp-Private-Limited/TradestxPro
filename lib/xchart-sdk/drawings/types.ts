@@ -62,6 +62,8 @@ export type DrawingStyle = {
   pricePerBar?: number;
   /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */
   period?: number;
+  /** Relative tolerance (0–0.5) when comparing measured ratios with a pattern's conventional definition (B.08). */
+  tolerance?: number;
 };
 
 export type DrawingSpec = {

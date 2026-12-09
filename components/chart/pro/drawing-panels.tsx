@@ -86,6 +86,7 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         {keys.has("multiplier") && <NumField label="Band multiplier" value={d.style.multiplier} placeholder="2" min={0} max={10} step={0.25} onCommit={(v) => style({ multiplier: v })} />}
         {keys.has("quantile") && <NumField label="Lower quantile τ" value={d.style.quantile} placeholder="0.1" min={0.01} max={0.49} step={0.01} onCommit={(v) => style({ quantile: v })} />}
         {keys.has("pricePerBar") && <NumField label="Price per bar (1×1)" value={d.style.pricePerBar} placeholder="from anchors" min={1e-9} max={1e9} step={0.01} onCommit={(v) => style({ pricePerBar: v })} />}
+        {keys.has("tolerance") && <NumField label="Ratio tolerance (±, relative)" value={d.style.tolerance} placeholder="0.05" min={0} max={0.5} step={0.01} onCommit={(v) => style({ tolerance: v })} />}
         {keys.has("period") && <NumField label="Period (bars)" value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
         {keys.has("levels") && def?.category === "channels" && <LevelsField value={d.style.levels} onCommit={(v) => style({ levels: v })} />}
         {(["priceLabels", "percentLabels", "timeLabels", "percentChange", "barCount", "reverse", "logScale"] as const).filter((k) => keys.has(k)).map((k) => {
