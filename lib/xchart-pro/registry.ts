@@ -12,11 +12,12 @@ import { CHANNEL_TOOLS } from "./tools/channels.ts";
 import { FIB_TOOLS } from "./tools/fib.ts";
 import { PITCHFORK_TOOLS } from "./tools/pitchfork.ts";
 import { GANN_TOOLS } from "./tools/gann.ts";
+import { PATTERN_TOOLS } from "./tools/patterns.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS };
 
-export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
+export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
 /**
  * How a tool's meaning depends on the price scale:
@@ -66,6 +67,8 @@ const FIB_GEO_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle",
 const FORK_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "extendLeft", "extendRight", "showLabels", "priceLabels", "fillOpacity"];
 /** Gann: stored price-to-time ratio, angle/level list, colours, labels, fill, extension. */
 const GANN_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "pricePerBar", "showLabels", "priceLabels"];
+/** Manual patterns: labels, fill, ratio tolerance against the conventional definition, extension of neckline / boundaries. */
+const PATTERN_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillOpacity", "showLabels", "tolerance"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
@@ -103,6 +106,12 @@ const BUILTIN_META: Record<string, Meta> = {
 
 /** B.04 trendline tool pack. */
 const PRO_META: Record<string, Meta> = {
+  xabcd: { name: "XABCD pattern", category: "patterns", icon: "xabcd", geometry: "five alternating anchors; AB/XA, BC/AB, CD/BC, AD/XA compared with the Gartley, Bat, Butterfly, Crab and Deep Crab ratio definitions", defaultStyle: { fillOpacity: 0.1 }, styleKeys: PATTERN_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.08" },
+  cypher: { name: "Cypher pattern", category: "patterns", icon: "cypher", geometry: "five anchors; AB/XA, XC/XA (C beyond A) and D's retracement of XC compared with the Cypher definition", defaultStyle: { fillOpacity: 0.1 }, styleKeys: PATTERN_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.08" },
+  abcd: { name: "ABCD pattern", category: "patterns", icon: "abcd", geometry: "four alternating anchors; BC/AB, CD/BC, price and time CD/AB (AB=CD and 1.272 / 1.618 alternates)", defaultStyle: {}, styleKeys: PATTERN_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.08" },
+  "three-drives": { name: "Three drives pattern", category: "patterns", icon: "three-drives", geometry: "six alternating anchors; corrections as retracements of the prior drive, drives as extensions of the prior correction, time symmetry", defaultStyle: {}, styleKeys: PATTERN_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.08" },
+  "head-shoulders": { name: "Head and shoulders", category: "patterns", icon: "head-shoulders", geometry: "seven anchors; bar–price neckline through the two neckline points, height at the head, conventional measured move from the neckline", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...PATTERN_KEYS, "extendLeft", "extendRight"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.08" },
+  "triangle-pattern": { name: "Triangle pattern", category: "patterns", icon: "triangle-pattern", geometry: "four alternating anchors; bar–price upper and lower boundaries, classification (ascending, descending, symmetrical, wedges, expanding) and apex", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...PATTERN_KEYS, "extendLeft", "extendRight"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.08" },
   "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },

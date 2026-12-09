@@ -247,7 +247,13 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("auto-gann-confluence", "Auto: Gann angle confluence", "B.07"), t("auto-gann-matrix", "Auto: Gann time–price matrix", "B.07"), t("auto-gann-mtf", "Auto: multi-timeframe Gann", "B.07"), t("auto-gann-fib", "Auto: Gann–Fibonacci confluence", "B.07"),
     ],
   },
-  { id: "patterns", label: "Patterns", module: "XPattern", tools: [t("xabcd", "XABCD pattern", "B.08"), t("head-shoulders", "Head and shoulders", "B.08")] },
+  {
+    id: "patterns", label: "Patterns", module: "XPattern",
+    tools: [
+      t("xabcd", "XABCD pattern", "B.08"), t("cypher", "Cypher pattern", "B.08"), t("abcd", "ABCD pattern", "B.08"), t("three-drives", "Three drives pattern", "B.08"),
+      t("head-shoulders", "Head and shoulders", "B.08"), t("triangle-pattern", "Triangle pattern", "B.08"),
+    ],
+  },
   { id: "elliott", label: "Elliott Waves", module: "XDraw", tools: [t("elliott-impulse", "Elliott impulse wave", "B.09")] },
   { id: "cycles", label: "Cycles", module: "XDraw", tools: [t("cyclic-lines", "Cyclic lines", "B.09")] },
   { id: "forecasting", label: "Forecasting", module: "XForecast", tools: [t("forecast", "Forecast", "B.10")] },

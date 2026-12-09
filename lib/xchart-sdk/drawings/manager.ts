@@ -41,7 +41,7 @@ export type Geo = {
 const ANCHOR_HIT = 8;
 const MAX_HISTORY = 100;
 const MAX_POLY = 64;
-const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar"];
+const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance"];
 
 const clone = (d: DrawingData): DrawingData => {
   const style: DrawingStyle = { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined };
@@ -66,6 +66,7 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
   num("multiplier", 0, 10);
   num("quantile", 0.01, 0.49);
   num("period", 2, 500);
+  num("tolerance", 0, 0.5);
   if (o.pricePerBar !== undefined && (typeof o.pricePerBar !== "number" || !Number.isFinite(o.pricePerBar) || o.pricePerBar <= 0 || o.pricePerBar > 1e9)) throw new XChartError("INVALID_DRAWING", "Drawing pricePerBar must be a positive number");
   if (o.period !== undefined && !Number.isInteger(o.period)) throw new XChartError("INVALID_DRAWING", "Drawing period must be an integer");
   if (o.lineStyle !== undefined && !["solid", "dashed", "dotted"].includes(o.lineStyle as string)) throw new XChartError("INVALID_DRAWING", "Drawing lineStyle must be solid, dashed or dotted");

@@ -8,6 +8,7 @@ import { fitOn, type CBar, type ChannelMethod } from "./analytics/channel.ts";
 import { ANALYTICAL_CHANNELS } from "./tools/channels.ts";
 import { PITCHFORK_VARIANT_OF } from "./tools/pitchfork.ts";
 import { pitchforkModel } from "../xchart-sdk/drawings/geometry.ts";
+import { patternLinesAt } from "./tools/patterns.ts";
 
 export type AlertBar = { t: number; h: number; l: number; c: number };
 export type AlertEvent = { kind: "cross-up" | "cross-down" | "enter-zone" | "exit-zone" | "breakout" | "breakdown"; time: number; level: number };
@@ -18,7 +19,7 @@ const LINE_KINDS: Record<string, "segment" | "ray" | "line" | "flat" | "flat-ray
 };
 const GEOMETRIC_CHANNELS = ["parallel-channel", "flat-channel", "disjoint-channel"];
 const FITTED_CHANNELS: Record<string, ChannelMethod> = { "regression-channel": "regression", ...ANALYTICAL_CHANNELS };
-export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle", ...GEOMETRIC_CHANNELS, ...Object.keys(FITTED_CHANNELS), ...Object.keys(PITCHFORK_VARIANT_OF)]);
+export const ALERTABLE_TOOLS: ReadonlySet<string> = new Set([...Object.keys(LINE_KINDS), "price-zone", "rectangle", ...GEOMETRIC_CHANNELS, ...Object.keys(FITTED_CHANNELS), ...Object.keys(PITCHFORK_VARIANT_OF), "head-shoulders", "triangle-pattern"]);
 
 /** Price of a line drawing at fractional bar index `i`, or null where the drawing does not exist. */
 export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) => number): number | null {
@@ -44,6 +45,7 @@ export function linePriceAt(d: DrawingData, i: number, indexOfTime: (t: number) 
 export function evaluateAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number, bars?: readonly CBar[]): AlertEvent[] {
   if (!d.visible) return [];
   if (d.type in PITCHFORK_VARIANT_OF) return evaluatePitchforkAlert(d, prev, bar, indexOfTime);
+  if (d.type === "head-shoulders" || d.type === "triangle-pattern") return evaluatePatternAlert(d, prev, bar, indexOfTime);
   if (GEOMETRIC_CHANNELS.includes(d.type) || d.type in FITTED_CHANNELS) return evaluateChannelAlert(d, prev, bar, indexOfTime, bars);
   if (d.type === "price-zone" || d.type === "rectangle") {
     const hi = Math.max(d.points[0].price, d.points[1].price), lo = Math.min(d.points[0].price, d.points[1].price);
@@ -129,4 +131,18 @@ export function evaluatePitchforkAlert(d: DrawingData, prev: AlertBar, bar: Aler
   if (prev.c <= f0.upper && bar.c > f1.upper) out.push({ kind: "breakout", time: bar.t, level: f1.upper });
   if (prev.c >= f0.lower && bar.c < f1.lower) out.push({ kind: "breakdown", time: bar.t, level: f1.lower });
   return out;
+}
+
+/** Head and shoulders: closes crossing the neckline. Triangle pattern: closes through the upper (breakout) or lower (breakdown) boundary. */
+export function evaluatePatternAlert(d: DrawingData, prev: AlertBar, bar: AlertBar, indexOfTime: (t: number) => number): AlertEvent[] {
+  const a = patternLinesAt(d, indexOfTime(prev.t), indexOfTime), b = patternLinesAt(d, indexOfTime(bar.t), indexOfTime);
+  if (!a || !b) return [];
+  if (a.neckline !== undefined && b.neckline !== undefined) {
+    if (prev.c <= a.neckline && bar.c > b.neckline) return [{ kind: "cross-up", time: bar.t, level: b.neckline }];
+    if (prev.c >= a.neckline && bar.c < b.neckline) return [{ kind: "cross-down", time: bar.t, level: b.neckline }];
+    return [];
+  }
+  if (a.upper !== undefined && b.upper !== undefined && prev.c <= a.upper && bar.c > b.upper) return [{ kind: "breakout", time: bar.t, level: b.upper }];
+  if (a.lower !== undefined && b.lower !== undefined && prev.c >= a.lower && bar.c < b.lower) return [{ kind: "breakdown", time: bar.t, level: b.lower }];
+  return [];
 }
