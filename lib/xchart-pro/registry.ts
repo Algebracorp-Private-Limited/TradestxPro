@@ -78,6 +78,8 @@ const CYCLE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "
 /** Forecasting: labels; projection ratios; cone horizon (period) and band coverages (levels). */
 const FORECAST_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "showLabels"];
 /** Volume profile: rows (period), colours (up = color, down = fillColor), opacity, labels. */
+/** Monetary risk settings (B.12) for the position tools and price range. */
+const RISK_KEYS: (keyof DrawingStyle)[] = ["accountSize", "riskPercent", "quantity", "lotSize", "tickSize", "costs"];
 const PROFILE_KEYS: (keyof DrawingStyle)[] = ["color", "fillColor", "fillOpacity", "lineWidth", "showLabels", "period"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
@@ -107,11 +109,11 @@ const BUILTIN_META: Record<string, Meta> = {
   text: { name: "Text", category: "annotations", icon: "text", geometry: "text at an anchor", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK", editing: { move: true, anchorEdit: true, rotate: false, text: true } },
   "price-label": { name: "Price label", category: "annotations", icon: "price-label", geometry: "boxed price at an anchor", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
   callout: { name: "Callout", category: "annotations", icon: "callout", geometry: "text box with a pointer", defaultStyle: {}, styleKeys: TEXT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK", editing: { move: true, anchorEdit: true, rotate: false, text: true } },
-  "price-range": { name: "Price range", category: "measurement", icon: "price-range", geometry: "price difference and percent between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
+  "price-range": { name: "Price range", category: "measurement", icon: "price-range", geometry: "price difference and percent between anchors, in ticks and money for a quantity when set", defaultStyle: { fillOpacity: 0.1 }, styleKeys: [...SHAPE_KEYS, "quantity", "tickSize"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
   "date-range": { name: "Date range", category: "measurement", icon: "date-range", geometry: "bar count and duration between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
   "date-price-range": { name: "Date and price range", category: "measurement", icon: "date-price-range", geometry: "price and time difference between anchors", defaultStyle: { fillOpacity: 0.1 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
-  "long-position": { name: "Long position", category: "position", icon: "long-position", geometry: "entry, target and stop with risk/reward (illustration; no orders)", defaultStyle: {}, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
-  "short-position": { name: "Short position", category: "position", icon: "short-position", geometry: "entry, target and stop with risk/reward (illustration; no orders)", defaultStyle: {}, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "long-position": { name: "Long position", category: "position", icon: "long-position", geometry: "entry, target and stop with risk/reward; optional sizing from account size and risk % (lots, tick size, costs) and the outcome on bars after entry (target, stop, gap fills, ambiguous bars) (illustration; no orders)", defaultStyle: {}, styleKeys: [...SHAPE_KEYS, ...RISK_KEYS], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "short-position": { name: "Short position", category: "position", icon: "short-position", geometry: "entry, target and stop with risk/reward; optional sizing from account size and risk % (lots, tick size, costs) and the outcome on bars after entry (target, stop, gap fills, ambiguous bars) (illustration; no orders)", defaultStyle: {}, styleKeys: [...SHAPE_KEYS, ...RISK_KEYS], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
 };
 
 /** B.04 trendline tool pack. */
