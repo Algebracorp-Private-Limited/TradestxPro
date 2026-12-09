@@ -38,7 +38,7 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Elliott Waves | Impulse, correction, triangle, double/triple combo waves | ✅ all five, with rule checks and 7 degree notations (B.09) | B.09 |
 | Cycles | Cyclic lines, time cycles, sine line | ✅ all three, plus a significance-tested dominant cycle (B.09) | B.09 |
 | Forecasting / projections | Long/short position, forecast, bar pattern, ghost feed, projection, price/date ranges | ✅ forecast (evaluated on real bars), projection, bar pattern and scenario path (labelled hypothetical), volatility cone with measured coverage (B.10); long/short position, ranges | B.10, B.12 |
-| Volume profiles | Fixed range, anchored, session/visible range profiles | ✗ (no drawing) | B.11, B.23 |
+| Volume profiles | Fixed range, anchored, session/visible range profiles | ◐ fixed range and anchored profiles, labelled OHLCV approximation (B.11); session/visible range pending | B.11, B.23 |
 | Measurement | Price range, date range, date & price range | ✅ | B.12 (monetary risk) |
 | Geometric shapes | Rectangle, rotated rectangle, path, circle, ellipse, polyline, triangle, arc, curve, double curve | ◐ rectangle, ellipse, triangle, polygon | B.13 |
 | Brushes | Brush, highlighter | ✗ | B.13 |

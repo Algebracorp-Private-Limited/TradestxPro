@@ -62,7 +62,7 @@ export const TOP_MENUS: TopMenu[] = [
     id: "volume-oi", label: "Volume & OI", module: "XVolume", status: "active",
     items: [
       { id: "volume-indicators", label: "Volume indicators", ...act("indicators") },
-      { id: "volume-profile", label: "Volume profiles", ...planned("B.11, B.23", "Volume-at-price (true or labelled approximation)") },
+      { id: "volume-profile", label: "Volume profiles", ...planned("B.23", "Session and visible-range profiles; fixed-range and anchored profiles are on the drawing rail (B.11)") },
       { id: "oi", label: "Open Interest analytics", ...planned("B.24", "Per-contract OI history not stored yet") },
     ],
   },
@@ -273,7 +273,10 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     id: "projections", label: "Projections", module: "XForecast",
     tools: [t("projection", "Projection", "B.10"), t("bar-pattern", "Bar pattern (hypothetical copy)", "B.10"), t("scenario-path", "Scenario path (hypothetical)", "B.10")],
   },
-  { id: "volume-tools", label: "Volume-based tools", module: "XVolume", tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11")] },
+  {
+    id: "volume-tools", label: "Volume-based tools", module: "XVolume",
+    tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11"), t("anchored-profile", "Anchored volume profile", "B.11")],
+  },
   { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "OI profile", "B.24")], reason: "Per-contract OI series not stored yet" },
   { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.34")], reason: DATA_N },
   { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },

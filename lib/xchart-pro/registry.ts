@@ -15,11 +15,12 @@ import { GANN_TOOLS } from "./tools/gann.ts";
 import { PATTERN_TOOLS } from "./tools/patterns.ts";
 import { ELLIOTT_TOOLS } from "./tools/elliott.ts";
 import { FORECAST_TOOLS } from "./tools/forecast.ts";
+import { VOLUME_TOOLS } from "./tools/volume.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS, ...VOLUME_TOOLS };
 
-export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "elliott" | "cycles" | "forecasting" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
+export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "elliott" | "cycles" | "forecasting" | "volume" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
 /**
  * How a tool's meaning depends on the price scale:
@@ -76,6 +77,8 @@ const ELLIOTT_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle",
 const CYCLE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "showLabels", "extendLeft", "extendRight"];
 /** Forecasting: labels; projection ratios; cone horizon (period) and band coverages (levels). */
 const FORECAST_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "showLabels"];
+/** Volume profile: rows (period), colours (up = color, down = fillColor), opacity, labels. */
+const PROFILE_KEYS: (keyof DrawingStyle)[] = ["color", "fillColor", "fillOpacity", "lineWidth", "showLabels", "period"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
@@ -132,6 +135,9 @@ const PRO_META: Record<string, Meta> = {
   "bar-pattern": { name: "Bar pattern", category: "forecasting", icon: "bar-pattern", geometry: "hypothetical copy of the real bars between anchors 1 and 2, placed at anchor 3 and scaled multiplicatively (keeps % moves); labelled as not market data", defaultStyle: {}, styleKeys: FORECAST_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.10" },
   "scenario-path": { name: "Scenario path", category: "forecasting", icon: "scenario-path", geometry: "hypothetical path through 3–64 points with per-leg % change; labelled as not market data", defaultStyle: {}, styleKeys: FORECAST_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.10" },
   "volatility-cone": { name: "Volatility cone", category: "forecasting", icon: "volatility-cone", geometry: "empirical quantiles of 1…h-bar log returns over the 500 bars up to the anchor, applied to the anchor close; bands at the level coverages (default 50/80/95%)", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...FORECAST_KEYS, "period", "levels", "fillOpacity"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.10" },
+  "fixed-range-profile": { name: "Fixed range volume profile", category: "volume", icon: "fixed-range-profile", geometry: "volume by price rows between two anchors, each bar's volume spread uniformly over its high–low range (OHLCV approximation); POC, 70% value area (VAH/VAL), up/down split by bar direction", defaultStyle: {}, styleKeys: PROFILE_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
+  "anchored-profile": { name: "Anchored volume profile", category: "volume", icon: "anchored-profile", geometry: "the fixed range profile from the anchor to the last loaded bar (a preset, not counted separately)", defaultStyle: {}, styleKeys: PROFILE_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
+  "anchored-vwap": { name: "Anchored VWAP", category: "volume", icon: "anchored-vwap", geometry: "VWAP of typical price from the anchor to the last loaded bar ± k volume-weighted σ (the B.05 VWAP channel calculation; not counted separately)", defaultStyle: { multiplier: 1, fillOpacity: 0.05 }, styleKeys: [...STAT_KEYS], scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
   "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
