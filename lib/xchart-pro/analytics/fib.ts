@@ -136,7 +136,7 @@ export function mtfFibConfluence(bars: readonly OBar[], asOf: number, o: FibOpts
   const hits: { lo: number; hi: number; a: number; b: number }[] = [];
   for (const x of bl) for (const y of hl) if (Math.abs(x.price - y.price) <= tol) hits.push({ lo: Math.min(x.price, y.price), hi: Math.max(x.price, y.price), a: x.level, b: y.level });
   const confirm = Math.max(known(bs, be), map[known(hs, he)].end);
-  const drawings = hits.map((h) => autoZone(bars, confirm, h.lo - tol / 2, h.hi + tol / 2, MODULE_COLORS.XDraw, `Fib confluence · chart ${(h.a * 100).toFixed(1)}% · ${factor}× ${(h.b * 100).toFixed(1)}%`));
+  const drawings = hits.map((h) => autoZone(bars, confirm, h.lo - tol / 2, h.hi + tol / 2, MODULE_COLORS.XDraw, `Fib confluence · chart ${(h.a * 100).toFixed(1)}% · ${factor}× ${(h.b * 100).toFixed(1)}%`, asOf));
   if (!drawings.length) drawings.push(autoLabel(bars, asOf, bars[asOf].c, SEMANTIC_COLORS.unavailable, "No multi-timeframe Fibonacci confluence"));
   return ok({
     drawings,
@@ -187,7 +187,7 @@ export function fibClusters(bars: readonly OBar[], asOf: number, o: FibOpts & { 
 function clusterResult(bars: readonly OBar[], asOf: number, zones: (FibCluster & { note?: string; color?: string })[], id: string, methodology: string, stats: AutoResult["stats"]): Result<AutoResult> {
   if (!zones.length) return unavailable(["pattern"], "none", "No Fibonacci cluster with ≥ 3 levels from ≥ 2 swings");
   const confirm = Math.max(...zones.map((z) => z.confirmedAt));
-  const drawings = zones.map((z) => autoZone(bars, z.confirmedAt, z.lo, z.hi, z.color ?? MODULE_COLORS.XDraw, `Fib cluster · ${z.members.length} levels${z.note ? ` · ${z.note}` : ""}`));
+  const drawings = zones.map((z) => autoZone(bars, z.confirmedAt, z.lo, z.hi, z.color ?? MODULE_COLORS.XDraw, `Fib cluster · ${z.members.length} levels${z.note ? ` · ${z.note}` : ""}`, asOf));
   return ok({
     drawings,
     overlay: overlay({
@@ -234,7 +234,7 @@ export function volumeConfirmedFibZones(bars: readonly OBar[], asOf: number, o: 
 }
 
 // ---------------------------------------------------------------- 17. OI-confirmed zones
-const reading = (dir: number, dOi: number, min: number) => (dOi >= min ? (dir > 0 ? "long build-up" : "short build-up") : dOi <= -min ? (dir > 0 ? "short covering" : "long unwinding") : "no material OI change");
+export const oiReading = (dir: number, dOi: number, min: number) => (dOi >= min ? (dir > 0 ? "long build-up" : "short build-up") : dOi <= -min ? (dir > 0 ? "short covering" : "long unwinding") : "no material OI change");
 export function oiConfirmedFib(bars: readonly OBar[], asOf: number, o: FibOpts & { minOiChangePct?: number } = {}): Result<AutoResult> {
   checkAsOf(bars, asOf);
   if (bars.slice(0, asOf + 1).filter((b) => (b.oi ?? 0) > 0).length < 0.8 * (asOf + 1)) return unavailable(["oi"], "data", "Open Interest is not available on this series (cash equities and indices have none; use a futures or options contract)");
@@ -243,7 +243,7 @@ export function oiConfirmedFib(bars: readonly OBar[], asOf: number, o: FibOpts &
   const [s, e] = zz.slice(-2), min = o.minOiChangePct ?? 2, dir = Math.sign(e.price - s.price);
   const oi = (i: number) => bars[i].oi!;
   const legOi = ((oi(e.i) - oi(s.i)) / oi(s.i)) * 100, pbOi = ((oi(asOf) - oi(e.i)) / oi(e.i)) * 100;
-  const legR = reading(dir, legOi, min), pbR = asOf > e.i ? reading(-dir, pbOi, min) : "no pullback yet";
+  const legR = oiReading(dir, legOi, min), pbR = asOf > e.i ? oiReading(-dir, pbOi, min) : "no pullback yet";
   const confirmed = /build-up/.test(legR) && /covering|unwinding/.test(pbR);
   const d = retracementDrawing(bars, s, e, confirmed ? MODULE_COLORS.XInterest : SEMANTIC_COLORS.unavailable, `OI · swing ${legR} · pullback ${pbR}`);
   const from = known(s, e);
@@ -358,7 +358,7 @@ export function fibLifecycleZones(bars: readonly OBar[], asOf: number, o: FibOpt
   for (let j = zz.length - 1 - legs; j < zz.length - 1; j++) {
     const s = zz[j], e = zz[j + 1], from = known(s, e), life = fibZoneLifecycle(bars, s, e, from, asOf, tol);
     const [a, b] = retr(s, e, GOLDEN).map((l) => l.price);
-    drawings.push(autoZone(bars, from, Math.min(a, b), Math.max(a, b), life.state === "invalidated" || life.state === "expired" ? SEMANTIC_COLORS.unavailable : MODULE_COLORS.XDraw, `Fib 50–61.8% · ${life.state}`));
+    drawings.push(autoZone(bars, from, Math.min(a, b), Math.max(a, b), life.state === "invalidated" || life.state === "expired" ? SEMANTIC_COLORS.unavailable : MODULE_COLORS.XDraw, `Fib 50–61.8% · ${life.state}`, asOf));
     events.push(life.events);
     states.push(life.state);
   }

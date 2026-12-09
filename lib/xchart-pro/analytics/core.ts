@@ -25,8 +25,21 @@ export function atrSeries(bars: readonly OBar[], asOf: number, n = 14): number[]
   return atrTa(b.map((x) => x.h), b.map((x) => x.l), b.map((x) => x.c), n);
 }
 /** ATR at asOf, falling back to the mean true range of the available bars during warm-up. */
+/**
+ * ATR is a causal recursion: its value at bar i depends only on bars 0..i, so one series over all bars gives the
+ * same value at i as a series truncated at i. Cached per bars array (and invalidated if its length or last bar
+ * changes) so that callers evaluating ATR at many bars, such as the zigzag, stay linear instead of quadratic.
+ */
+const atrCache = new WeakMap<readonly OBar[], { len: number; last: OBar; byN: Map<number, number[]> }>();
+function atrFull(bars: readonly OBar[], n: number): number[] {
+  let c = atrCache.get(bars);
+  if (!c || c.len !== bars.length || c.last !== bars[bars.length - 1]) atrCache.set(bars, (c = { len: bars.length, last: bars[bars.length - 1], byN: new Map() }));
+  let a = c.byN.get(n);
+  if (!a) c.byN.set(n, (a = atrSeries(bars, bars.length - 1, n)));
+  return a;
+}
 export function atrAt(bars: readonly OBar[], asOf: number, n = 14): number {
-  const a = atrSeries(bars, asOf, n)[asOf];
+  const a = atrFull(bars, n)[asOf];
   if (Number.isFinite(a) && a > 0) return a;
   let s = 0, k = 0;
   for (let i = Math.max(0, asOf - n + 1); i <= asOf; i++) {
@@ -115,8 +128,10 @@ export const ev = (bars: readonly OBar[], state: Lifecycle, i: number, reason: s
 export function autoLine(type: "trendline" | "extended-line" | "ray", bars: readonly OBar[], i1: number, p1: number, i2: number, p2: number, color: string, text: string, extendRight = true): DrawingSpec {
   return { type, points: [{ time: bars[i1].t, price: p1 }, { time: bars[i2].t, price: p2 }], style: { color, lineStyle: "dashed", lineWidth: 1.5, ...(type === "trendline" && extendRight ? { extendRight: true } : {}) }, text };
 }
-export function autoZone(bars: readonly OBar[], i: number, lo: number, hi: number, color: string, text: string): DrawingSpec {
-  return { type: "price-zone", points: [{ time: bars[i].t, price: hi }, { time: bars[Math.min(bars.length - 1, i + 1)].t, price: lo }], style: { color, fillOpacity: 0.14, lineStyle: "dashed", extendRight: true }, text };
+/** Zone anchored at bars i and i + 1, never beyond `last` (pass the evaluation bar so no anchor lies after it). */
+export function autoZone(bars: readonly OBar[], i: number, lo: number, hi: number, color: string, text: string, last = bars.length - 1): DrawingSpec {
+  const i0 = Math.min(i, last), i1 = Math.min(last, i0 + 1);
+  return { type: "price-zone", points: [{ time: bars[i0].t, price: hi }, { time: bars[i1].t, price: lo }], style: { color, fillOpacity: 0.14, lineStyle: "dashed", extendRight: true }, text };
 }
 export function autoLabel(bars: readonly OBar[], i: number, price: number, color: string, text: string): DrawingSpec {
   return { type: "text", points: [{ time: bars[i].t, price }], style: { color }, text };

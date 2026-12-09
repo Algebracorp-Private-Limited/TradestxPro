@@ -228,8 +228,25 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("auto-fib-stats", "Auto: Fibonacci outcome statistics", "B.06"), t("auto-fib-lifecycle", "Auto: Fibonacci zone lifecycle", "B.06"),
     ],
   },
-  { id: "pitchfork", label: "Pitchfork", module: "XDraw", tools: [t("pitchfork", "Andrews pitchfork", "B.07"), t("schiff-pitchfork", "Schiff pitchfork", "B.07"), t("modified-schiff-pitchfork", "Modified Schiff pitchfork", "B.07"), t("inside-pitchfork", "Inside pitchfork", "B.07")] },
-  { id: "gann", label: "Gann", module: "XDraw", tools: [t("gann-box", "Gann box", "B.07"), t("gann-square-fixed", "Gann square fixed", "B.07"), t("gann-square", "Gann square", "B.07"), t("gann-fan", "Gann fan", "B.07"), t("gann-grid", "Gann grid", "B.07")] },
+  {
+    id: "pitchfork", label: "Pitchfork", module: "XDraw",
+    tools: [
+      t("pitchfork", "Andrews pitchfork", "existing"), t("schiff-pitchfork", "Schiff pitchfork", "B.07"), t("modified-schiff-pitchfork", "Modified Schiff pitchfork", "B.07"), t("inside-pitchfork", "Inside pitchfork", "B.07"),
+      // Automatic pitchfork tools (B.07 #5–12).
+      t("auto-pitchfork", "Auto: pitchfork", "B.07"), t("auto-pitchfork-multi", "Auto: multi-level pitchfork", "B.07"), t("auto-pitchfork-volume", "Auto: volume-confirmed pitchfork", "B.07"),
+      t("auto-pitchfork-oi", "Auto: OI-confirmed pitchfork", "B.07"), t("auto-pitchfork-mtf", "Auto: multi-timeframe pitchfork", "B.07"), t("auto-pitchfork-volatility", "Auto: volatility-adjusted pitchfork", "B.07"),
+      t("auto-pitchfork-liquidity", "Auto: liquidity-confirmed pitchfork", "B.40"), t("auto-pitchfork-stats", "Auto: median-line statistics", "B.07"),
+    ],
+  },
+  {
+    id: "gann", label: "Gann", module: "XDraw",
+    tools: [
+      t("gann-box", "Gann box", "B.07"), t("gann-square-fixed", "Gann square fixed", "B.07"), t("gann-square", "Gann square", "B.07"), t("gann-fan", "Gann fan", "B.07"), t("gann-grid", "Gann grid", "B.07"),
+      t("gann-time-projection", "Gann time projection", "B.07"), t("gann-price-projection", "Gann price projection", "B.07"), t("gann-square-of-nine", "Gann Square of Nine", "B.07"),
+      // Automatic Gann tools (B.07 #8, 9, 11, 12).
+      t("auto-gann-confluence", "Auto: Gann angle confluence", "B.07"), t("auto-gann-matrix", "Auto: Gann time–price matrix", "B.07"), t("auto-gann-mtf", "Auto: multi-timeframe Gann", "B.07"), t("auto-gann-fib", "Auto: Gann–Fibonacci confluence", "B.07"),
+    ],
+  },
   { id: "patterns", label: "Patterns", module: "XPattern", tools: [t("xabcd", "XABCD pattern", "B.08"), t("head-shoulders", "Head and shoulders", "B.08")] },
   { id: "elliott", label: "Elliott Waves", module: "XDraw", tools: [t("elliott-impulse", "Elliott impulse wave", "B.09")] },
   { id: "cycles", label: "Cycles", module: "XDraw", tools: [t("cyclic-lines", "Cyclic lines", "B.09")] },

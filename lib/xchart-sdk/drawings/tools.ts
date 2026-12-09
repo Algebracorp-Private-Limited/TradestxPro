@@ -2,7 +2,7 @@
  * Drawing tool definitions: anchor counts, rendering and body hit-testing for every tool.
  * Rendering receives a controlled environment (coordinate conversion only).
  */
-import { FIB_EXTENSION, FIB_FAN, FIB_RETRACEMENT, FIB_TIME, distToEllipse, distToSegment, extendLine, fibExtensionLevels, fibRetracementLevels, linearRegression, pitchfork, pointInPolygon, riskReward, type P } from "./geometry.ts";
+import { FIB_EXTENSION, FIB_FAN, FIB_RETRACEMENT, FIB_TIME, distToEllipse, distToSegment, extendLine, fibExtensionLevels, fibRetracementLevels, linearRegression, pitchforkModel, pointInPolygon, type PitchforkVariant, riskReward, type P } from "./geometry.ts";
 import type { DrawingData, DrawingPoint, DrawingType } from "./types.ts";
 
 export type ToolEnv = {
@@ -310,24 +310,7 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
     },
     hit: (env, [a, b], p) => p.x >= Math.min(a.x, b.x) - TOL && p.x <= Math.max(a.x, b.x) + TOL && near(p, a, b) || (p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && Math.abs(p.y - (a.y + b.y) / 2) < Math.abs(b.y - a.y) / 2 + 30),
   },
-  pitchfork: {
-    anchors: 3,
-    render(env, [a, b, c], d) {
-      const { median, mid } = pitchfork(a, b, c);
-      const dx = mid.x - a.x, dy = mid.y - a.y;
-      const far = (p: P) => extendLine(p, { x: p.x + dx, y: p.y + dy }, 0, env.width, "ray")[1];
-      line(env, d, median[0], far(a));
-      line(env, d, b, far(b));
-      line(env, d, c, far(c));
-      line(env, { ...d, style: { ...d.style, lineStyle: "dotted" } }, b, c);
-    },
-    hit(env, [a, b, c], p) {
-      const { mid } = pitchfork(a, b, c);
-      const dx = mid.x - a.x, dy = mid.y - a.y;
-      const far = (q: P) => extendLine(q, { x: q.x + dx, y: q.y + dy }, 0, env.width, "ray")[1];
-      return near(p, a, far(a)) || near(p, b, far(b)) || near(p, c, far(c));
-    },
-  },
+  pitchfork: pitchforkTool("andrews"),
   "fib-retracement": {
     anchors: 2,
     render(env, [a, b], d) {
@@ -526,6 +509,63 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
 };
 
 /** Rendering helpers for tools registered on top of the built-ins (XChart PRO tool packs; not part of the public SDK index). */
+// ---------------------------------------------------------------- pitchforks (B.07)
+/** Default pitchfork levels: median (0) and tines (±1). Internal ratios (e.g. ±0.5) and warning lines (±2, ±3) are extra levels. */
+export const PITCHFORK_LEVELS = [-1, 0, 1];
+type ForkLine = { r: number; idx: number; pts: P[]; endPrice: number };
+/**
+ * Lines of a pitchfork drawing, computed in bar–price space (pitchforkModel) and sampled to screen through the pane's
+ * price scale, so every line keeps its bar/price meaning on any zoom or scale (straight on linear scales).
+ */
+function forkLines(env: ToolEnv, d: DrawingData, variant: PitchforkVariant) {
+  const [A, B, C] = d.points;
+  const m = pitchforkModel(variant, { i: 0, p: A.price }, { i: env.bars(A, B), p: B.price }, { i: env.bars(A, C), p: C.price });
+  if (!m) return null;
+  const x0 = env.px(A).x, dx = env.xAt(1) - env.xAt(0) || 1;
+  const iOf = (x: number) => (x - x0) / dx, xOf = (i: number) => x0 + i * dx;
+  const dir = Math.sign(m.mid.i - m.origin.i);
+  const far = dir > 0 ? iOf(env.width) : iOf(0), near0 = dir > 0 ? iOf(0) : iOf(env.width);
+  const iEnd = d.style.extendRight === false ? m.mid.i + (m.mid.i - m.origin.i) : far;
+  const lines: ForkLine[] = (d.style.levels ?? PITCHFORK_LEVELS).map((r, idx) => {
+    const i0 = d.style.extendLeft ? near0 : m.startBar(r), pts: P[] = [];
+    if ((iEnd - i0) * dir > 0) for (let s = 0; s <= 24; s++) {
+      const i = i0 + ((iEnd - i0) * s) / 24;
+      pts.push({ x: xOf(i), y: env.yOf(m.priceAt(r, i)) });
+    }
+    return { r, idx, pts, endPrice: m.priceAt(r, iEnd) };
+  });
+  return { m, lines, originPx: { x: xOf(m.origin.i), y: env.yOf(m.origin.p) } };
+}
+const polyPath = (env: ToolEnv, pts: P[]) => pts.forEach((q, j) => (j ? env.ctx.lineTo(q.x, q.y) : env.ctx.moveTo(q.x, q.y)));
+/** A pitchfork tool for one variant: median, tines, extra levels (internal / warning), extensions, labels, colours, fill. */
+export function pitchforkTool(variant: PitchforkVariant): ToolSpec {
+  return {
+    anchors: 3,
+    render(env, [a, b, c], d) {
+      const g = forkLines(env, d, variant);
+      line(env, { ...d, style: { ...d.style, lineStyle: "dotted" } }, b, c);
+      if (!g) return label(env, d, "Median line undefined (origin and handle on the same bar)", a.x + 4, a.y - 6);
+      if (variant !== "andrews") line(env, { ...d, style: { ...d.style, lineStyle: "dotted" } }, a, g.originPx);
+      const shown = g.lines.map((l) => ({ ...l, ds: levelStyle(d, l.r, l.idx) })).filter((l) => l.ds && l.pts.length > 1) as (ForkLine & { ds: DrawingData })[];
+      if (d.style.fillOpacity) {
+        const sorted = [...shown].sort((p, q) => p.r - q.r);
+        for (let k = 1; k < sorted.length; k++) fill(env, sorted[k].ds, () => { polyPath(env, sorted[k - 1].pts); [...sorted[k].pts].reverse().forEach((q) => env.ctx.lineTo(q.x, q.y)); env.ctx.closePath(); }, d.style.fillOpacity, sorted[k].ds.style.color ?? env.color);
+      }
+      for (const l of shown) {
+        stroke(env, l.r === 0 || Math.abs(l.r) === 1 ? l.ds : { ...l.ds, style: { ...l.ds.style, lineStyle: l.ds.style.lineStyle ?? "dashed" } }, () => polyPath(env, l.pts));
+        const q = l.pts[l.pts.length - 1], parts: string[] = [];
+        if (d.style.showLabels && l.r !== 0) parts.push(String(l.r));
+        if (d.style.priceLabels) parts.push(env.fmt(l.endPrice));
+        if (parts.length) label(env, l.ds, parts.join("  "), q.x - 60, q.y - 4);
+      }
+    },
+    hit(env, [, b, c], p, d) {
+      const g = forkLines(env, d, variant);
+      return near(p, b, c) || !!g?.lines.some((l) => l.pts.some((q, j) => j > 0 && distToSegment(p, l.pts[j - 1], q) <= TOL));
+    },
+  };
+}
+
 export const toolKit = { stroke, fill, label, line, near, ext, pct, fmtPct, lineStats, levelStyle, levelLabel, fibLevels, TOL };
 
 export const MIN_ANCHORS = (t: DrawingType) => (TOOLS[t].anchors === "multi" ? 3 : (TOOLS[t].anchors as number));
