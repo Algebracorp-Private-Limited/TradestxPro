@@ -13,11 +13,12 @@ import { FIB_TOOLS } from "./tools/fib.ts";
 import { PITCHFORK_TOOLS } from "./tools/pitchfork.ts";
 import { GANN_TOOLS } from "./tools/gann.ts";
 import { PATTERN_TOOLS } from "./tools/patterns.ts";
+import { ELLIOTT_TOOLS } from "./tools/elliott.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS };
 
-export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
+export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "elliott" | "cycles" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
 /**
  * How a tool's meaning depends on the price scale:
@@ -69,6 +70,9 @@ const FORK_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "l
 const GANN_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "pricePerBar", "showLabels", "priceLabels"];
 /** Manual patterns: labels, fill, ratio tolerance against the conventional definition, extension of neckline / boundaries. */
 const PATTERN_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillOpacity", "showLabels", "tolerance"];
+/** Elliott waves: wave degree (label notation), labels. Cycles: extension and labels. */
+const ELLIOTT_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "showLabels", "fontSize", "degree"];
+const CYCLE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "showLabels", "extendLeft", "extendRight"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
@@ -112,6 +116,14 @@ const PRO_META: Record<string, Meta> = {
   "three-drives": { name: "Three drives pattern", category: "patterns", icon: "three-drives", geometry: "six alternating anchors; corrections as retracements of the prior drive, drives as extensions of the prior correction, time symmetry", defaultStyle: {}, styleKeys: PATTERN_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.08" },
   "head-shoulders": { name: "Head and shoulders", category: "patterns", icon: "head-shoulders", geometry: "seven anchors; bar–price neckline through the two neckline points, height at the head, conventional measured move from the neckline", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...PATTERN_KEYS, "extendLeft", "extendRight"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "B.08" },
   "triangle-pattern": { name: "Triangle pattern", category: "patterns", icon: "triangle-pattern", geometry: "four alternating anchors; bar–price upper and lower boundaries, classification (ascending, descending, symmetrical, wedges, expanding) and apex", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...PATTERN_KEYS, "extendLeft", "extendRight"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.08" },
+  "elliott-impulse": { name: "Elliott impulse wave", category: "elliott", icon: "elliott-impulse", geometry: "six anchors 0–5; checks the impulse rules (wave 2 within wave 1, wave 3 not shortest and beyond wave 1, no wave 4 overlap) and reports wave ratios and the extended wave", defaultStyle: {}, styleKeys: ELLIOTT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "elliott-correction": { name: "Elliott correction wave (ABC)", category: "elliott", icon: "elliott-correction", geometry: "four anchors 0–A–B–C; B's retracement of A and C's extent classify zigzag, regular / expanded / running flat with documented thresholds", defaultStyle: {}, styleKeys: ELLIOTT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "elliott-triangle": { name: "Elliott triangle wave (ABCDE)", category: "elliott", icon: "elliott-triangle", geometry: "six anchors 0–A–B–C–D–E; A–C and B–D boundaries, contracting / expanding / barrier, wave-length progression and E inside A–C", defaultStyle: {}, styleKeys: ELLIOTT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "elliott-double-combo": { name: "Elliott double combination (WXY)", category: "elliott", icon: "elliott-double-combo", geometry: "four anchors 0–W–X–Y; X retracement of W, Y/W and net progress", defaultStyle: {}, styleKeys: ELLIOTT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "elliott-triple-combo": { name: "Elliott triple combination (WXYXZ)", category: "elliott", icon: "elliott-triple-combo", geometry: "six anchors 0–W–X–Y–X–Z; X retracements, Y/W and Z/W and net progress", defaultStyle: {}, styleKeys: ELLIOTT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "cyclic-lines": { name: "Cyclic lines", category: "cycles", icon: "cyclic-lines", geometry: "vertical lines every |bars anchor 1→2| trading bars from anchor 1 (whole bars), to the right edge or one period", defaultStyle: {}, styleKeys: CYCLE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "time-cycles": { name: "Time cycles", category: "cycles", icon: "time-cycles", geometry: "arcs between successive cycle times (period = bars anchor 1→2) on anchor 1's price; arc height is visual", defaultStyle: {}, styleKeys: CYCLE_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.09" },
+  "sine-line": { name: "Sine line", category: "cycles", icon: "sine-line", geometry: "price-space sine through two extremes: mid + amp·cos(π·bars/h), half period h = bars anchor 1→2", defaultStyle: {}, styleKeys: CYCLE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.09" },
   "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },

@@ -13,6 +13,7 @@ import * as C from "./analytics/channel-auto.ts";
 import * as F from "./analytics/fib.ts";
 import * as PF from "./analytics/pitchfork.ts";
 import * as G from "./analytics/gann.ts";
+import * as CY from "./analytics/cycle.ts";
 import type { AnalyticalEngine, EngineModule } from "./contracts/engines.ts";
 import { ok } from "./contracts/provenance.ts";
 
@@ -104,7 +105,12 @@ export const AUTO_GANN_TOOLS: AutoTool[] = [
   A("gann-fib", 12, "Gann–Fibonacci confluence", ["ohlcv"], one((b, a) => G.gannFibConfluence(b, a)), "B.07"),
 ];
 
-export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS, ...AUTO_PITCHFORK_TOOLS, ...AUTO_GANN_TOOLS];
+/** B.09 automatic cycle tool: reported only when significant against red noise. */
+export const AUTO_CYCLE_TOOLS: AutoTool[] = [
+  A("dominant-cycle", 1, "Dominant cycle (significance-tested)", ["ohlcv"], one((b, a) => CY.autoDominantCycle(b, a)), "B.09"),
+];
+
+export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS, ...AUTO_PITCHFORK_TOOLS, ...AUTO_GANN_TOOLS, ...AUTO_CYCLE_TOOLS];
 export const AUTO_TOOL_BY_ID: Readonly<Record<string, AutoTool>> = Object.fromEntries(AUTO_TOOLS.map((t) => [t.id, t]));
 
 /**

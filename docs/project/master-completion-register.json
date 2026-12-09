@@ -8188,9 +8188,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.09 — Elliott Waves and cycles",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_ELLIOTT_CYCLES_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/analytics/cycle.ts",
+    "lib/xchart-pro/tools/elliott.ts",
+    "tests/xchart-pro-elliott-cycles.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8202,21 +8206,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.09; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.09: 5 manual Elliott tools (impulse with the standard rules, correction ABC classification, triangle ABCDE, double and triple combinations, 7 degree notations) and 3 cycle tools (cyclic lines, time cycles, sine line); automatic dominant cycle tested against seeded AR(1) red-noise surrogates (global max-ratio test, calibrated false-positive rate); tests/xchart-pro-elliott-cycles.test.ts; see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

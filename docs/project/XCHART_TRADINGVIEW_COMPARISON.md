@@ -35,8 +35,8 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Fibonacci | Retracement, trend-based extension, channel, time zone, speed resistance fan, trend-based time, circles, spiral, speed resistance arcs, wedge | ◐ retracement, extension, channel, time zones, fan | B.06 |
 | Pitchfork | Andrews, Schiff, Modified Schiff, Inside; Pitchfan | ◐ Andrews | B.07 |
 | Gann | Gann box, square fixed, square, fan | ✗ | B.07 |
-| Elliott Waves | Impulse, correction, triangle, double/triple combo waves | ✗ | B.09 |
-| Cycles | Cyclic lines, time cycles, sine line | ✗ | B.09 |
+| Elliott Waves | Impulse, correction, triangle, double/triple combo waves | ✅ all five, with rule checks and 7 degree notations (B.09) | B.09 |
+| Cycles | Cyclic lines, time cycles, sine line | ✅ all three, plus a significance-tested dominant cycle (B.09) | B.09 |
 | Forecasting / projections | Long/short position, forecast, bar pattern, ghost feed, projection, price/date ranges | ◐ long/short position, price/date/date-price range | B.10, B.12 |
 | Volume profiles | Fixed range, anchored, session/visible range profiles | ✗ (no drawing) | B.11, B.23 |
 | Measurement | Price range, date range, date & price range | ✅ | B.12 (monetary risk) |

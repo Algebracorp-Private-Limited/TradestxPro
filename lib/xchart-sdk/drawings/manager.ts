@@ -41,7 +41,7 @@ export type Geo = {
 const ANCHOR_HIT = 8;
 const MAX_HISTORY = 100;
 const MAX_POLY = 64;
-const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance"];
+const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance", "degree"];
 
 const clone = (d: DrawingData): DrawingData => {
   const style: DrawingStyle = { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined };
@@ -76,6 +76,7 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
     if (v !== undefined && (!Array.isArray(v) || v.length > 32 || v.some((x) => typeof x !== "number" || !Number.isFinite(x) || Math.abs(x) > 1000))) throw new XChartError("INVALID_DRAWING", `Drawing ${k} must be up to 32 finite numbers in [-1000, 1000]`);
   }
   if (o.levelColors !== undefined && (!Array.isArray(o.levelColors) || o.levelColors.length > 32 || o.levelColors.some((c) => !isCssColor(c)))) throw new XChartError("INVALID_COLOR", "Drawing levelColors must be up to 32 colours");
+  if (o.degree !== undefined && !["supercycle", "cycle", "primary", "intermediate", "minor", "minute", "minuette"].includes(o.degree as string)) throw new XChartError("INVALID_DRAWING", "Drawing degree must be an Elliott wave degree (supercycle … minuette)");
   if (o.labelAlign !== undefined && !["left", "center", "right"].includes(o.labelAlign as string)) throw new XChartError("INVALID_DRAWING", "Drawing labelAlign must be left, center or right");
 }
 

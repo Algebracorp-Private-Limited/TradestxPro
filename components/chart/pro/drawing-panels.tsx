@@ -7,6 +7,7 @@ import { readStyleTemplates, writeStyleTemplate } from "@/lib/xchart-pro/style-t
 import { FIB_DEFAULT_LEVELS, FIB_PRESETS } from "@/lib/xchart-pro/tools/fib";
 import { PITCHFORK_PRESETS } from "@/lib/xchart-pro/tools/pitchfork";
 import { GANN_DEFAULT_LEVELS } from "@/lib/xchart-pro/tools/gann";
+import { ELLIOTT_DEGREES, degreeLabel } from "@/lib/xchart-pro/tools/elliott";
 import { PITCHFORK_LEVELS } from "@/lib/xchart-sdk/drawings/tools";
 
 /** Default level list and presets of each level-based tool family (properties panel; Reset restores the default). */
@@ -97,6 +98,13 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
               <input type="checkbox" checked={onByDefault ? d.style[k] !== false : !!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
           );
         })}
+        {keys.has("degree") && (
+          <label className={row}><span>Wave degree</span>
+            <select value={d.style.degree ?? "minor"} onChange={(e) => style({ degree: e.target.value as DrawingStyle["degree"] })} className="h-7 rounded border border-line bg-ink px-1 text-xs">
+              {ELLIOTT_DEGREES.map((g) => <option key={g} value={g}>{g[0].toUpperCase() + g.slice(1)} · {degreeLabel("1", g)} {degreeLabel("A", g)}</option>)}
+            </select>
+          </label>
+        )}
         {keys.has("labelAlign") && (
           <label className={row}><span>Label alignment</span>
             <select value={d.style.labelAlign ?? "left"} onChange={(e) => style({ labelAlign: e.target.value as DrawingStyle["labelAlign"] })} className="h-7 rounded border border-line bg-ink px-1 text-xs">

@@ -160,18 +160,18 @@ export function trianglePattern(pts: readonly BP[], flatTol = 0.1) {
 
 // ---------------------------------------------------------------- rendering helpers
 /** Anchors as bar–price, relative to the first anchor (bar 0). */
-function bp(env: ToolEnv, d: DrawingData): BP[] {
+export function bp(env: ToolEnv, d: DrawingData): BP[] {
   return d.points.map((q) => ({ i: env.bars(d.points[0], q), p: q.price }));
 }
-function frame(env: ToolEnv, d: DrawingData) {
+export function frame(env: ToolEnv, d: DrawingData) {
   const x0 = env.px(d.points[0]).x, dx = env.xAt(1) - env.xAt(0) || 1;
   return { at: (i: number, p: number): P => ({ x: x0 + i * dx, y: env.yOf(p) }), iOf: (x: number) => (x - x0) / dx };
 }
-function poly(env: ToolEnv, d: DrawingData, pts: P[]) {
+export function poly(env: ToolEnv, d: DrawingData, pts: P[]) {
   if (pts.length > 1) stroke(env, d, () => pts.forEach((q, j) => (j ? env.ctx.lineTo(q.x, q.y) : env.ctx.moveTo(q.x, q.y))));
 }
 /** Samples a bar–price straight line between bars i0 and i1. */
-function sampled(env: ToolEnv, d: DrawingData, a: BP, b: BP, i0: number, i1: number, n = 16): P[] {
+export function sampled(env: ToolEnv, d: DrawingData, a: BP, b: BP, i0: number, i1: number, n = 16): P[] {
   const f = frame(env, d), out: P[] = [];
   for (let s = 0; s <= n; s++) {
     const i = i0 + ((i1 - i0) * s) / n;
@@ -179,11 +179,11 @@ function sampled(env: ToolEnv, d: DrawingData, a: BP, b: BP, i0: number, i1: num
   }
   return out;
 }
-const nearPoly = (p: P, pts: P[]) => pts.some((q, j) => j > 0 && distToSegment(p, pts[j - 1], q) <= TOL);
+export const nearPoly = (p: P, pts: P[]) => pts.some((q, j) => j > 0 && distToSegment(p, pts[j - 1], q) <= TOL);
 const r3 = (x: number | null) => (x === null || !Number.isFinite(x) ? "—" : x.toFixed(3));
 const tolOf = (d: DrawingData) => d.style.tolerance ?? DEFAULT_TOLERANCE;
 /** Letter at a turning point, above a swing high and below a swing low. */
-function pointLabels(env: ToolEnv, d: DrawingData, pts: P[], names: readonly string[]) {
+export function pointLabels(env: ToolEnv, d: DrawingData, pts: P[], names: readonly string[]) {
   const ps = d.points.map((q) => q.price);
   pts.forEach((q, k) => {
     const prev = ps[k - 1] ?? ps[k + 1], next = ps[k + 1] ?? ps[k - 1];
@@ -192,8 +192,8 @@ function pointLabels(env: ToolEnv, d: DrawingData, pts: P[], names: readonly str
   });
 }
 /** Ratio label at the midpoint of the segment between two screen points. */
-const midLabel = (env: ToolEnv, d: DrawingData, a: P, b: P, text: string) => label(env, d, text, (a.x + b.x) / 2 + 4, (a.y + b.y) / 2, "left");
-const statusBox = (env: ToolEnv, d: DrawingData, at: P, text: string) => label(env, { ...d, style: { ...d.style, fontSize: d.style.fontSize ?? 11 } }, text, at.x, at.y, "center", true);
+export const midLabel = (env: ToolEnv, d: DrawingData, a: P, b: P, text: string) => label(env, d, text, (a.x + b.x) / 2 + 4, (a.y + b.y) / 2, "left");
+export const statusBox = (env: ToolEnv, d: DrawingData, at: P, text: string) => label(env, { ...d, style: { ...d.style, fontSize: d.style.fontSize ?? 11 } }, text, at.x, at.y, "center", true);
 const legs = (pts: P[]) => pts.slice(1).map((q, k) => [pts[k], q] as const);
 
 /** Generic leg-pattern tool: polyline through every anchor, optional filled triangles, labels and a status line. */
