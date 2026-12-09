@@ -6,7 +6,7 @@
 import type { EngineLayer, InteractionDelegate, LayerApi, PointerInfo } from "../../../components/chart/engine.ts";
 import { XChartError, isCssColor } from "../validation.ts";
 import { snapToOhlc, type P } from "./geometry.ts";
-import { TOOLS, type ToolEnv, type ToolSpec } from "./tools.ts";
+import { TOOLS, type OhlcvBar, type ToolEnv, type ToolSpec } from "./tools.ts";
 
 export type ToolTable = Readonly<Record<string, ToolSpec>>;
 const minAnchors = (t: ToolSpec) => (t.anchors === "multi" ? 3 : t.anchors);
@@ -17,7 +17,7 @@ export type DrawingHost = {
   timeAt(i: number): number;
   /** Coordinate domain of the chart right now ("logical" on price-based chart types). */
   domain(): DrawingDomain;
-  bar(i: number): { o: number; h: number; l: number; c: number } | undefined;
+  bar(i: number): { o: number; h: number; l: number; c: number; v?: number; oi?: number } | undefined;
   barCount(): number;
   /** Live geometry of a pane (and scale) for hit-testing outside a frame; null when absent. */
   geometry(paneId?: string, scaleId?: string): Geo | null;
@@ -41,7 +41,7 @@ export type Geo = {
 const ANCHOR_HIT = 8;
 const MAX_HISTORY = 100;
 const MAX_POLY = 64;
-const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"];
+const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period"];
 
 const clone = (d: DrawingData): DrawingData => ({ ...d, points: d.points.map((p) => ({ ...p })), style: { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined } });
 
@@ -58,6 +58,10 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
   num("lineWidth", 0.5, 10);
   num("fillOpacity", 0, 1);
   num("fontSize", 6, 72);
+  num("multiplier", 0, 10);
+  num("quantile", 0.01, 0.49);
+  num("period", 2, 500);
+  if (o.period !== undefined && !Number.isInteger(o.period)) throw new XChartError("INVALID_DRAWING", "Drawing period must be an integer");
   if (o.lineStyle !== undefined && !["solid", "dashed", "dotted"].includes(o.lineStyle as string)) throw new XChartError("INVALID_DRAWING", "Drawing lineStyle must be solid, dashed or dotted");
   for (const k of ["extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"]) if (o[k] !== undefined && typeof o[k] !== "boolean") throw new XChartError("INVALID_DRAWING", `Drawing ${k} must be a boolean`);
   if (o.levels !== undefined && (!Array.isArray(o.levels) || o.levels.length > 32 || o.levels.some((v) => typeof v !== "number" || !Number.isFinite(v)))) throw new XChartError("INVALID_DRAWING", "Drawing levels must be up to 32 finite numbers");
@@ -459,6 +463,19 @@ export class DrawingManager {
         }
         return { x, price };
       },
+      ohlcv: (p1, p2) => {
+        const i1 = this.idx(dom, p1), i2 = this.idx(dom, p2);
+        const from = Math.max(0, Math.ceil(Math.min(i1, i2))), to = Math.min(h.barCount() - 1, Math.floor(Math.max(i1, i2)));
+        const bars: OhlcvBar[] = [];
+        for (let i = from; i <= to; i++) {
+          const b = h.bar(i);
+          if (!b) break;
+          bars.push({ o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, oi: b.oi });
+        }
+        return { from, bars };
+      },
+      xAt: (i) => g.xOfIndex(i),
+      priceOf: (y) => g.priceOfY(y),
       yOf: (p) => g.yOfPrice(p),
     };
   }

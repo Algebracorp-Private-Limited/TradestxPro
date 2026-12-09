@@ -7998,9 +7998,17 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.05 — Channel tools",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_CHANNEL_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/alerts.ts",
+    "lib/xchart-pro/analytics/channel-auto.ts",
+    "lib/xchart-pro/analytics/channel.ts",
+    "lib/xchart-pro/tools/channels.ts",
+    "lib/xchart-sdk/drawings/manager.ts",
+    "lib/xchart-sdk/drawings/tools.ts",
+    "tests/xchart-pro-channels.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8012,21 +8020,23 @@
    "priority": "P1",
    "correctiveAction": "Implement per Phase 4.1B specification",
    "acceptanceCriteria": "Phase 4.1B specification for B.05; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.05: 18 channel capabilities — parallel and regression channels enhanced (internal levels, extension, price labels, σ multiplier, fit statistics); 11 new engine tools (flat, disjoint and 9 anchored analytical channels: ATR, standard deviation, exact quantile, adaptive, volume-weighted, VWAP deviation, Keltner, Donchian, EWMA volatility) reading only the anchored window; automatic OI-confirmed (#10) and multi-timeframe (#15) channels; liquidity (B.40), order flow (B.34), gamma (B.42 without verified chain) explicitly unavailable; breakout/breakdown alerts, touch/breakout/retest/failure lifecycle and in/out-of-sample containment; methodology docs/project/XCHART_CHANNEL_METHODOLOGY.md; tests/xchart-pro-channels.test.ts 21/21 incl. cross-validation against the quant-engine regression service and statsmodels QuantReg; full suite 609 tests, 598 pass, 0 fail, 11 skipped"
+   ],
    "milestone": "4.1B-M1",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Implementation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Review PR"
    }
   },

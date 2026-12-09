@@ -12,7 +12,7 @@ import { VERIFIED_CAPABILITIES } from "../lib/xchart-pro/contracts/market-data.t
 import { evaluateAlert, linePriceAt } from "../lib/xchart-pro/alerts.ts";
 import { sanitizeStyleTemplates } from "../lib/xchart-pro/style-templates.ts";
 import { createDrawingHost } from "../lib/xchart-pro/drawing-host.ts";
-import type { DrawingData } from "../lib/xchart-sdk/drawings/types.ts";
+import { DRAWING_TYPES, type DrawingData } from "../lib/xchart-sdk/drawings/types.ts";
 import type { Provenance } from "../lib/xchart-pro/contracts/provenance.ts";
 
 const DAY = 86400, T0 = 1_600_000_000 - (1_600_000_000 % DAY);
@@ -53,7 +53,9 @@ test("standard trendline tools 1–10 are all real engine tools with metadata", 
     assert.ok(REGISTERED_TOOL_IDS.has(id), id);
     assert.ok(TOOL_REGISTRY[id].styleKeys.includes("color"));
   }
-  assert.deepEqual(EXTENSION_TOOL_IDS.sort(), Object.keys(LINE_TOOLS).sort());
+  // Extension tools are exactly the PRO tools that are not SDK built-ins; every B.04 line tool is one of them.
+  assert.deepEqual([...EXTENSION_TOOL_IDS].sort(), Object.keys(PRO_TOOLS).filter((id) => !(DRAWING_TYPES as readonly string[]).includes(id)).sort());
+  for (const id of Object.keys(LINE_TOOLS)) assert.ok(EXTENSION_TOOL_IDS.includes(id), id);
   assert.equal(Object.keys(TOOL_REGISTRY).length, Object.keys(PRO_TOOLS).length);
   // Statistic labels are validated style keys; unknown keys are still rejected.
   validateStyle({ priceLabels: true, timeLabels: false, percentChange: true, barCount: true });

@@ -203,7 +203,16 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
   },
   {
     id: "channels", label: "Channels", module: "XDraw",
-    tools: [t("parallel-channel", "Parallel channel", "B.05"), t("regression-channel", "Regression trend channel", "B.05"), t("flat-channel", "Flat top/bottom channel", "B.05"), t("disjoint-channel", "Disjoint channel", "B.05"), t("quantile-channel", "Quantile regression channel", "B.05"), t("donchian-range", "Donchian range", "B.05")],
+    tools: [
+      t("parallel-channel", "Parallel channel", "existing"), t("regression-channel", "Regression trend channel", "existing"), t("flat-channel", "Flat top/bottom channel", "B.05"), t("disjoint-channel", "Disjoint channel", "B.05"),
+      // Anchored analytical channels: the band is computed from the bars between the two anchors only.
+      t("atr-channel", "ATR channel", "B.05"), t("stdev-channel", "Standard deviation channel", "B.05"), t("quantile-channel", "Quantile regression channel", "B.05"),
+      t("adaptive-channel", "Adaptive trend channel", "B.05"), t("volume-channel", "Volume-weighted channel", "B.05"), t("vwap-channel", "VWAP deviation channel", "B.05"),
+      t("keltner-channel", "Keltner channel drawing", "B.05"), t("donchian-channel", "Donchian range drawing", "B.05"), t("volatility-channel", "Volatility-adjusted channel", "B.05"),
+      // Automatic channels (B.05 #10, #15–18).
+      t("auto-oi-channel", "Auto: OI-confirmed channel", "B.05"), t("auto-mtf-channel", "Auto: multi-timeframe channel", "B.05"),
+      t("auto-liquidity-channel", "Auto: liquidity channel", "B.40"), t("auto-orderflow-channel", "Auto: order-flow-confirmed channel", "B.34"), t("auto-gamma-channel", "Auto: gamma-confluence channel", "B.42"),
+    ],
   },
   {
     id: "fibonacci", label: "Fibonacci", module: "XDraw",

@@ -832,7 +832,7 @@
    "kind": "type",
    "module": "drawings/tools.ts",
    "doc": "",
-   "signature": "export type ToolEnv = { ctx: CanvasRenderingContext2D; width: number; top: number; height: number; /** Default drawing colour for the theme. */ color: string; text: string; bg: string; px(p: DrawingPoint): P; fmt(price: number): string; timeLabel(t: number): string; /** Bars between two anchors (signed, fractional), in the drawing's coordinate domain. */ bars(a: DrawingPoint, b: DrawingPoint): number; /** x of the n-th bar after an anchor (Fibonacci time zones). */ xAfter(a: DrawingPoint, n: number): number; /** Closes between two anchors as screen-x and price (regression channel). */ closes(a: DrawingPoint, b: DrawingPoint): { x: number[]; price: number[] }; yOf(price: number): number; };"
+   "signature": "export type ToolEnv = { ctx: CanvasRenderingContext2D; width: number; top: number; height: number; /** Default drawing colour for the theme. */ color: string; text: string; bg: string; px(p: DrawingPoint): P; fmt(price: number): string; timeLabel(t: number): string; /** Bars between two anchors (signed, fractional), in the drawing's coordinate domain. */ bars(a: DrawingPoint, b: DrawingPoint): number; /** x of the n-th bar after an anchor (Fibonacci time zones). */ xAfter(a: DrawingPoint, n: number): number; /** Closes between two anchors as screen-x and price (regression channel). */ closes(a: DrawingPoint, b: DrawingPoint): { x: number[]; price: number[] }; yOf(price: number): number; /** OHLCV bars between two anchors (inclusive, clipped to loaded data); `from` is the first bar's index. */ ohlcv(a: DrawingPoint, b: DrawingPoint): { from: number; bars: OhlcvBar[] }; /** Price at a screen y on the drawing's scale (exact inverse of yOf, log scales included). */ priceOf(y: number): number; /** Screen x of a (fractional) bar index. */ xAt(i: number): number; };"
   },
   {
    "name": "ToolSpec",
@@ -937,7 +937,7 @@
    "kind": "type",
    "module": "drawings/types.ts",
    "doc": "",
-   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */ priceLabels?: boolean; timeLabels?: boolean; percentChange?: boolean; barCount?: boolean; };"
+   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */ priceLabels?: boolean; timeLabels?: boolean; percentChange?: boolean; barCount?: boolean; /** Channel band width multiplier (σ, ATR or EWMA-σ units, by tool). */ multiplier?: number; /** Quantile-channel lower quantile τ (upper = 1 − τ), in (0, 0.5). */ quantile?: number; /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */ period?: number; };"
   },
   {
    "name": "DrawingType",

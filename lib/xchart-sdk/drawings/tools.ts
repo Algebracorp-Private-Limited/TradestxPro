@@ -24,7 +24,14 @@ export type ToolEnv = {
   /** Closes between two anchors as screen-x and price (regression channel). */
   closes(a: DrawingPoint, b: DrawingPoint): { x: number[]; price: number[] };
   yOf(price: number): number;
+  /** OHLCV bars between two anchors (inclusive, clipped to loaded data); `from` is the first bar's index. */
+  ohlcv(a: DrawingPoint, b: DrawingPoint): { from: number; bars: OhlcvBar[] };
+  /** Price at a screen y on the drawing's scale (exact inverse of yOf, log scales included). */
+  priceOf(y: number): number;
+  /** Screen x of a (fractional) bar index. */
+  xAt(i: number): number;
 };
+export type OhlcvBar = { o: number; h: number; l: number; c: number; v?: number; oi?: number };
 
 export type ToolSpec = {
   /** Anchors required; "multi" = 3 or more, finished with a double click. */
@@ -158,6 +165,15 @@ function positionTool(side: "long" | "short"): ToolSpec {
   };
 }
 
+/** Channel boundary end points after left/right extension to the plot edges. */
+function channelEnds(env: ToolEnv, d: DrawingData, a: P, b: P): [P, P] {
+  const l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
+  const k = (r.y - l.y) / (r.x - l.x || 1);
+  const L = d.style.extendLeft ? { x: 0, y: l.y - k * l.x } : l;
+  const R = d.style.extendRight ? { x: env.width, y: r.y + k * (env.width - r.x) } : r;
+  return [L, R];
+}
+
 export const TOOLS: Record<DrawingType, ToolSpec> = {
   trendline: twoLine("segment"),
   ray: twoLine("ray"),
@@ -206,24 +222,34 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
     anchors: 3,
     render(env, [a, b, c], d) {
       const dy = c.y - (a.y + ((b.y - a.y) * (c.x - a.x)) / (b.x - a.x || 1));
-      const a2 = { x: a.x, y: a.y + dy }, b2 = { x: b.x, y: b.y + dy };
+      const [a1, b1] = channelEnds(env, d, a, b);
+      const a2 = { x: a1.x, y: a1.y + dy }, b2 = { x: b1.x, y: b1.y + dy };
       fill(env, d, () => {
-        env.ctx.moveTo(a.x, a.y);
-        env.ctx.lineTo(b.x, b.y);
+        env.ctx.moveTo(a1.x, a1.y);
+        env.ctx.lineTo(b1.x, b1.y);
         env.ctx.lineTo(b2.x, b2.y);
         env.ctx.lineTo(a2.x, a2.y);
         env.ctx.closePath();
       });
-      line(env, d, a, b);
+      line(env, d, a1, b1);
       line(env, d, a2, b2);
-      stroke(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, () => {
-        env.ctx.moveTo(a.x, a.y + dy / 2);
-        env.ctx.lineTo(b.x, b.y + dy / 2);
-      }, 1);
+      // Internal levels: fractions of the way from the anchored line (0) to the parallel (1); default midline.
+      for (const f of d.style.levels ?? [0.5]) {
+        if (!(f > 0 && f < 1)) continue;
+        stroke(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, () => {
+          env.ctx.moveTo(a1.x, a1.y + dy * f);
+          env.ctx.lineTo(b1.x, b1.y + dy * f);
+        }, 1);
+      }
+      if (d.style.priceLabels) {
+        const r = b1.x >= a1.x ? b1 : a1;
+        for (const yy of [r.y, r.y + dy]) label(env, d, env.fmt(env.priceOf(yy)), r.x + 4, yy - 3);
+      }
     },
-    hit(env, [a, b, c], p) {
+    hit(env, [a, b, c], p, d) {
       const dy = c.y - (a.y + ((b.y - a.y) * (c.x - a.x)) / (b.x - a.x || 1));
-      return near(p, a, b) || near(p, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }) || pointInPolygon(p, [a, b, { x: b.x, y: b.y + dy }, { x: a.x, y: a.y + dy }]);
+      const [a1, b1] = channelEnds(env, d, a, b);
+      return near(p, a1, b1) || near(p, { x: a1.x, y: a1.y + dy }, { x: b1.x, y: b1.y + dy }) || pointInPolygon(p, [a1, b1, { x: b1.x, y: b1.y + dy }, { x: a1.x, y: a1.y + dy }]);
     },
   },
   "regression-channel": {
@@ -235,8 +261,9 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
         line(env, d, a, b);
         return;
       }
-      const xa = Math.min(a.x, b.x), xb = Math.max(a.x, b.x);
-      const y = (x: number, k: number) => env.yOf(r.intercept + r.slope * x + k * 2 * r.sd);
+      const k = d.style.multiplier ?? 2;
+      const xa = d.style.extendLeft ? 0 : Math.min(a.x, b.x), xb = d.style.extendRight ? env.width : Math.max(a.x, b.x);
+      const y = (x: number, m: number) => env.yOf(r.intercept + r.slope * x + m * k * r.sd);
       fill(env, d, () => {
         env.ctx.moveTo(xa, y(xa, 1));
         env.ctx.lineTo(xb, y(xb, 1));
@@ -244,8 +271,9 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
         env.ctx.lineTo(xa, y(xa, -1));
         env.ctx.closePath();
       }, 0.08);
-      for (const k of [1, 0, -1]) line(env, k ? { ...d, style: { ...d.style, lineStyle: "dashed" } } : d, { x: xa, y: y(xa, k) }, { x: xb, y: y(xb, k) });
-      if (d.style.showLabels !== false) label(env, d, `±2σ · ${c.x.length} bars`, xb + 4, y(xb, 0));
+      for (const m of [1, 0, -1]) line(env, m ? { ...d, style: { ...d.style, lineStyle: "dashed" } } : d, { x: xa, y: y(xa, m) }, { x: xb, y: y(xb, m) });
+      if (d.style.showLabels !== false) label(env, d, `±${k}σ · ${c.x.length} bars`, xb + 4, y(xb, 0));
+      if (d.style.priceLabels) for (const m of [1, -1]) label(env, d, env.fmt(r.intercept + r.slope * xb + m * k * r.sd), xb + 4, y(xb, m) - 3);
     },
     hit: (env, [a, b], p) => p.x >= Math.min(a.x, b.x) - TOL && p.x <= Math.max(a.x, b.x) + TOL && near(p, a, b) || (p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && Math.abs(p.y - (a.y + b.y) / 2) < Math.abs(b.y - a.y) / 2 + 30),
   },

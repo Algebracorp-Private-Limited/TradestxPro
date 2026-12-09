@@ -39,6 +39,12 @@ export type DrawingStyle = {
   timeLabels?: boolean;
   percentChange?: boolean;
   barCount?: boolean;
+  /** Channel band width multiplier (σ, ATR or EWMA-σ units, by tool). */
+  multiplier?: number;
+  /** Quantile-channel lower quantile τ (upper = 1 − τ), in (0, 0.5). */
+  quantile?: number;
+  /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */
+  period?: number;
 };
 
 export type DrawingSpec = {

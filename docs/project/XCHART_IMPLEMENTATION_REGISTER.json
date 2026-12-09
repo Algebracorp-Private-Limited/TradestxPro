@@ -24,12 +24,12 @@
   "optionsStrategyDefinitions": 260,
   "candlestickDetectors": 61,
   "chartPatternDetectors": 24,
-  "manualDrawingTools": 31,
-  "automaticAnalyticalTools": 17,
+  "manualDrawingTools": 42,
+  "automaticAnalyticalTools": 19,
   "operationalAnalyticalOverlays": 0,
   "validatedAdvancedStudies": 0
  },
- "countsNote": "Audit baseline before B.02–B.07; updated by each package. B.04: +4 manual tools (info line, trend angle, cross line, price zone); +17 operational automatic trend tools (3 more implemented but unavailable until depth B.40 / order flow B.34 / verified option chain B.42). Shared routines (S/R zones, supply/demand) counted once per numbered capability, see XCHART_TRENDLINE_METHODOLOGY.md §6.",
+ "countsNote": "Audit baseline before B.02–B.07; updated by each package. B.04: +4 manual tools (info line, trend angle, cross line, price zone); +17 operational automatic trend tools (3 more implemented but unavailable until depth B.40 / order flow B.34 / verified option chain B.42). Shared routines (S/R zones, supply/demand) counted once per numbered capability, see XCHART_TRENDLINE_METHODOLOGY.md §6. B.05: +11 manual channel tools (flat, disjoint, 9 anchored analytical channels; parallel and regression were already counted); +2 operational automatic channels (OI-confirmed, multi-timeframe); liquidity/order-flow/gamma channels implemented as explicit unavailable results. Anchored Keltner/Donchian/VWAP drawings are counted separately from the rolling indicators (different objects), see XCHART_CHANNEL_METHODOLOGY.md §1.",
  "packages": [
   {
    "id": "B.01",
@@ -72,7 +72,7 @@
    "milestone": 1,
    "authorized": true,
    "status": "TESTED",
-   "pr": null,
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/53",
    "crossReferences": [],
    "notes": "",
    "evidence": "B.04: 30 trendline capabilities — standard 1–10 on the single SDK engine (6 SDK + info-line, trend-angle, cross-line, price-zone via registerTool); settings incl. price/time/%/bar-count labels, per-tool style templates, close-based alerts; automatic 11–30 causal generators (pivots confirmed at i+k), 17 operational, 3 explicitly unavailable (liquidity B.40, order flow B.34, gamma B.42 without verified chain); methodology docs/project/XCHART_TRENDLINE_METHODOLOGY.md; tests/xchart-pro-trendlines.test.ts 26/26 (exact quantile vs brute force, WLS closed form, no-lookahead on all 20 tools); full suite 588 tests, 577 pass, 0 fail, 11 skipped"
@@ -82,10 +82,11 @@
    "name": "Channel tools",
    "milestone": 1,
    "authorized": true,
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "pr": null,
    "crossReferences": [],
-   "notes": ""
+   "notes": "",
+   "evidence": "B.05: 18 channel capabilities — parallel and regression channels enhanced (internal levels, extension, price labels, σ multiplier, fit statistics); 11 new engine tools (flat, disjoint and 9 anchored analytical channels: ATR, standard deviation, exact quantile, adaptive, volume-weighted, VWAP deviation, Keltner, Donchian, EWMA volatility) reading only the anchored window; automatic OI-confirmed (#10) and multi-timeframe (#15) channels; liquidity (B.40), order flow (B.34), gamma (B.42 without verified chain) explicitly unavailable; breakout/breakdown alerts, touch/breakout/retest/failure lifecycle and in/out-of-sample containment; methodology docs/project/XCHART_CHANNEL_METHODOLOGY.md; tests/xchart-pro-channels.test.ts 21/21 incl. cross-validation against the quant-engine regression service and statsmodels QuantReg; full suite 609 tests, 598 pass, 0 fail, 11 skipped"
   },
   {
    "id": "B.06",
