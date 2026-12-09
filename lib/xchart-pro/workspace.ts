@@ -265,8 +265,14 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     id: "cycles", label: "Cycles", module: "XDraw",
     tools: [t("cyclic-lines", "Cyclic lines", "B.09"), t("time-cycles", "Time cycles", "B.09"), t("sine-line", "Sine line", "B.09"), t("auto-dominant-cycle", "Auto: dominant cycle (significance-tested)", "B.09")],
   },
-  { id: "forecasting", label: "Forecasting", module: "XForecast", tools: [t("forecast", "Forecast", "B.10")] },
-  { id: "projections", label: "Projections", module: "XForecast", tools: [t("projection", "Projection", "B.10")] },
+  {
+    id: "forecasting", label: "Forecasting", module: "XForecast",
+    tools: [t("forecast", "Forecast", "B.10"), t("volatility-cone", "Volatility cone", "B.10"), t("auto-volatility-cone", "Auto: XForecast volatility cone (coverage-tested)", "B.10")],
+  },
+  {
+    id: "projections", label: "Projections", module: "XForecast",
+    tools: [t("projection", "Projection", "B.10"), t("bar-pattern", "Bar pattern (hypothetical copy)", "B.10"), t("scenario-path", "Scenario path (hypothetical)", "B.10")],
+  },
   { id: "volume-tools", label: "Volume-based tools", module: "XVolume", tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11")] },
   { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "OI profile", "B.24")], reason: "Per-contract OI series not stored yet" },
   { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.34")], reason: DATA_N },

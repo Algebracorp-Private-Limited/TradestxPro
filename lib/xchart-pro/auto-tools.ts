@@ -14,6 +14,7 @@ import * as F from "./analytics/fib.ts";
 import * as PF from "./analytics/pitchfork.ts";
 import * as G from "./analytics/gann.ts";
 import * as CY from "./analytics/cycle.ts";
+import * as FC from "./analytics/forecast.ts";
 import type { AnalyticalEngine, EngineModule } from "./contracts/engines.ts";
 import { ok } from "./contracts/provenance.ts";
 
@@ -110,7 +111,12 @@ export const AUTO_CYCLE_TOOLS: AutoTool[] = [
   A("dominant-cycle", 1, "Dominant cycle (significance-tested)", ["ohlcv"], one((b, a) => CY.autoDominantCycle(b, a)), "B.09"),
 ];
 
-export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS, ...AUTO_PITCHFORK_TOOLS, ...AUTO_GANN_TOOLS, ...AUTO_CYCLE_TOOLS];
+/** B.10 XForecast: empirical volatility cone with measured out-of-sample coverage. */
+export const AUTO_FORECAST_TOOLS: AutoTool[] = [
+  A("volatility-cone", 1, "XForecast volatility cone (coverage-tested)", ["ohlcv"], one((b, a) => FC.autoVolatilityCone(b, a)), "B.10"),
+];
+
+export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS, ...AUTO_PITCHFORK_TOOLS, ...AUTO_GANN_TOOLS, ...AUTO_CYCLE_TOOLS, ...AUTO_FORECAST_TOOLS];
 export const AUTO_TOOL_BY_ID: Readonly<Record<string, AutoTool>> = Object.fromEntries(AUTO_TOOLS.map((t) => [t.id, t]));
 
 /**
@@ -126,3 +132,6 @@ export function engineFromAutoTool(t: AutoTool, module: EngineModule): Analytica
     },
   };
 }
+
+/** XForecast engine (B.10): the coverage-tested volatility cone published through the shared engine interface. */
+export const XFORECAST_ENGINE: AnalyticalEngine = engineFromAutoTool(AUTO_FORECAST_TOOLS[0], "XForecast");

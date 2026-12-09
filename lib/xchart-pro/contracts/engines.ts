@@ -30,7 +30,7 @@ export interface AnalyticalEngine {
   run(bars: readonly EngineBar[], asOf: number, ctx: EngineContext): Result<EngineOutput>;
 }
 
-/** What each engine consumes and publishes (planning contract; status of every engine is "interface only" until its package). */
+/** What each engine consumes and publishes (planning contract; every engine is "interface only" until its package — XForecast is implemented in B.10 as XFORECAST_ENGINE in auto-tools.ts). */
 export const ENGINE_INTERFACES: Readonly<Record<EngineModule, { consumes: DataCapability[]; publishes: ("overlays" | "zones" | "levels")[]; drawings: string[]; package: string }>> = {
   XFrame: { consumes: ["ohlcv"], publishes: ["overlays", "levels"], drawings: ["horizontal-line", "price-zone", "pitchfork", "gann-fan"], package: "B.52" },
   "XSmart Zones": { consumes: ["ohlcv"], publishes: ["overlays", "zones"], drawings: ["price-zone", "rectangle"], package: "B.57" },
@@ -38,7 +38,7 @@ export const ENGINE_INTERFACES: Readonly<Record<EngineModule, { consumes: DataCa
   XReversal: { consumes: ["ohlcv"], publishes: ["overlays"], drawings: ["trendline", "price-zone", "text", "pitchfork"], package: "B.53" },
   XInterest: { consumes: ["ohlcv", "oi"], publishes: ["overlays", "zones"], drawings: ["price-zone", "horizontal-line", "text"], package: "B.24" },
   XGamma: { consumes: ["ohlcv", "option-chain", "greeks"], publishes: ["overlays", "levels"], drawings: ["horizontal-line", "price-zone"], package: "B.42" },
-  XForecast: { consumes: ["ohlcv"], publishes: ["overlays"], drawings: ["trendline", "price-zone", "date-price-range"], package: "B.10" },
+  XForecast: { consumes: ["ohlcv"], publishes: ["overlays"], drawings: ["volatility-cone", "forecast", "projection"], package: "B.10" },
   "XChart AI": { consumes: ["ohlcv"], publishes: ["overlays"], drawings: ["trendline", "price-zone", "fib-retracement", "horizontal-line", "text"], package: "B.29" },
 };
 
