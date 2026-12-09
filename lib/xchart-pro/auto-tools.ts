@@ -10,6 +10,7 @@ import type { DataCapability } from "./contracts/market-data.ts";
 import type { AutoResult, OBar, Side } from "./analytics/core.ts";
 import * as T from "./analytics/trend.ts";
 import * as C from "./analytics/channel-auto.ts";
+import * as F from "./analytics/fib.ts";
 
 export type AutoRun = { drawings: DrawingSpec[]; overlays: AnalyticalOverlay[]; unavailable: Unavailable[]; summary: string[] };
 export type AutoTool = { id: string; name: string; number: number; package: string; requires: DataCapability[]; run(bars: readonly OBar[], asOf: number): AutoRun };
@@ -64,5 +65,20 @@ export const AUTO_CHANNEL_TOOLS: AutoTool[] = [
   A("gamma-channel", 18, "Gamma-confluence channel", ["ohlcv", "option-chain", "greeks"], one((b, a) => C.gammaChannel(b, a)), "B.05"),
 ];
 
-export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS];
+/** B.06 automatic Fibonacci tools (#12–22); tools 1–11 are drawing tools in the registry. */
+export const AUTO_FIB_TOOLS: AutoTool[] = [
+  A("fib-retracement", 12, "Automatic Fibonacci retracement", ["ohlcv"], one((b, a) => F.autoFibRetracement(b, a)), "B.06"),
+  A("fib-extension", 13, "Automatic Fibonacci extension", ["ohlcv"], one((b, a) => F.autoFibExtension(b, a)), "B.06"),
+  A("fib-mtf", 14, "Multi-timeframe Fibonacci confluence (5×)", ["ohlcv"], one((b, a) => F.mtfFibConfluence(b, a)), "B.06"),
+  A("fib-cluster", 15, "Fibonacci cluster zones", ["ohlcv"], one((b, a) => F.fibClusterZones(b, a)), "B.06"),
+  A("fib-volume", 16, "Volume-confirmed Fibonacci zones", ["ohlcv", "volume"], one((b, a) => F.volumeConfirmedFibZones(b, a)), "B.06"),
+  A("fib-oi", 17, "OI-confirmed Fibonacci zones", ["ohlcv", "oi"], one((b, a) => F.oiConfirmedFib(b, a)), "B.06"),
+  A("fib-vwap", 18, "VWAP–Fibonacci confluence", ["ohlcv", "volume"], one((b, a) => F.vwapFibConfluence(b, a)), "B.06"),
+  A("fib-liquidity", 19, "Liquidity–Fibonacci confluence", ["ohlcv", "depth"], one(() => F.liquidityFib()), "B.06"),
+  A("fib-gamma", 20, "Gamma–Fibonacci confluence", ["ohlcv", "option-chain", "greeks"], one((b, a) => F.gammaFib(b, a)), "B.06"),
+  A("fib-stats", 21, "Statistical Fibonacci outcome analysis", ["ohlcv"], one((b, a) => F.fibOutcomeAnalysis(b, a)), "B.06"),
+  A("fib-lifecycle", 22, "Fibonacci zone lifecycle", ["ohlcv"], one((b, a) => F.fibLifecycleZones(b, a)), "B.06"),
+];
+
+export const AUTO_TOOLS: AutoTool[] = [...AUTO_TREND_TOOLS, ...AUTO_CHANNEL_TOOLS, ...AUTO_FIB_TOOLS];
 export const AUTO_TOOL_BY_ID: Readonly<Record<string, AutoTool>> = Object.fromEntries(AUTO_TOOLS.map((t) => [t.id, t]));

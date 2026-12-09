@@ -4,6 +4,7 @@
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { ALERTABLE_TOOLS } from "@/lib/xchart-pro/alerts";
 import { readStyleTemplates, writeStyleTemplate } from "@/lib/xchart-pro/style-templates";
+import { FIB_DEFAULT_LEVELS, FIB_PRESETS } from "@/lib/xchart-pro/tools/fib";
 import type { DrawingInstance } from "@/lib/xchart-pro/instance";
 import type { DrawingData, DrawingStyle } from "@/lib/xchart-sdk/drawings/types";
 import { fmtPrice } from "../engine";
@@ -76,9 +77,22 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
         {keys.has("quantile") && <NumField label="Lower quantile τ" value={d.style.quantile} placeholder="0.1" min={0.01} max={0.49} step={0.01} onCommit={(v) => style({ quantile: v })} />}
         {keys.has("period") && <NumField label="Period (bars)" value={d.style.period} placeholder="default" min={2} max={500} step={1} integer onCommit={(v) => style({ period: v })} />}
         {keys.has("levels") && def?.category === "channels" && <LevelsField value={d.style.levels} onCommit={(v) => style({ levels: v })} />}
-        {(["priceLabels", "timeLabels", "percentChange", "barCount"] as const).filter((k) => keys.has(k)).map((k) => (
-          <label key={k} className={row}><span>{{ priceLabels: "Price labels", timeLabels: "Time labels", percentChange: "% change", barCount: "Bar count" }[k]}</span><input type="checkbox" checked={!!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
-        ))}
+        {(["priceLabels", "percentLabels", "timeLabels", "percentChange", "barCount", "reverse", "logScale"] as const).filter((k) => keys.has(k)).map((k) => {
+          // Fibonacci price and ratio labels are on unless switched off; the other toggles are opt-in.
+          const onByDefault = def?.category === "fibonacci" && (k === "priceLabels" || k === "percentLabels");
+          return (
+            <label key={k} className={row}><span>{{ priceLabels: "Price labels", percentLabels: "Ratio labels", timeLabels: "Time labels", percentChange: "% change", barCount: "Bar count", reverse: "Reverse", logScale: "Logarithmic levels" }[k]}</span>
+              <input type="checkbox" checked={onByDefault ? d.style[k] !== false : !!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
+          );
+        })}
+        {keys.has("labelAlign") && (
+          <label className={row}><span>Label alignment</span>
+            <select value={d.style.labelAlign ?? "left"} onChange={(e) => style({ labelAlign: e.target.value as DrawingStyle["labelAlign"] })} className="h-7 rounded border border-line bg-ink px-1 text-xs">
+              <option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option>
+            </select>
+          </label>
+        )}
+        {keys.has("levels") && def?.category === "fibonacci" && <FibLevelsEditor d={d} style={style} />}
         {(def?.editing.text || d.text !== undefined) && (
           <label className="block py-1"><span className="text-muted">Text</span>
             <input value={d.text ?? ""} maxLength={500} onChange={(e) => m.patch(d.id, { text: e.target.value })} className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
@@ -172,5 +186,49 @@ function LevelsField({ value, onCommit }: { value?: number[]; onCommit(v: number
         }}
         className="mt-0.5 h-7 w-full rounded border border-line bg-ink px-1.5 text-xs" />
     </label>
+  );
+}
+
+/**
+ * Fibonacci levels: add a custom ratio (positive or negative), remove, hide, colour per level, apply a preset, reset.
+ * `levels`, `levelColors` and `hiddenLevels` are kept aligned; values are validated again by the engine.
+ */
+function FibLevelsEditor({ d, style }: { d: DrawingData; style(s: Partial<DrawingStyle>): void }) {
+  const levels = [...(d.style.levels ?? FIB_DEFAULT_LEVELS[d.type] ?? [])];
+  const colors = levels.map((_, i) => d.style.levelColors?.[i] ?? d.style.color ?? "#2563eb");
+  const hidden = new Set(d.style.hiddenLevels ?? []);
+  const commit = (lv: number[], cs: string[], hd: Set<number>) => {
+    const order = lv.map((v, i) => i).sort((a, b) => lv[a] - lv[b]);
+    style({ levels: order.map((i) => lv[i]), levelColors: order.map((i) => cs[i]), hiddenLevels: [...hd].filter((h) => lv.includes(h)) });
+  };
+  return (
+    <div className="space-y-1 py-1">
+      <div className="flex items-center justify-between"><span className="text-muted">Levels</span>
+        <select aria-label="Apply preset" value="" onChange={(e) => { const p = FIB_PRESETS.find((x) => x.id === e.target.value); if (p) style({ levels: [...p.levels], levelColors: undefined, hiddenLevels: undefined }); }} className="h-6 max-w-[9rem] rounded border border-line bg-ink px-1 text-[11px]">
+          <option value="">Preset…</option>{FIB_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </div>
+      <ul className="max-h-40 space-y-0.5 overflow-y-auto">
+        {levels.map((v, i) => (
+          <li key={`${v}-${i}`} className="flex items-center gap-1.5">
+            <input type="checkbox" aria-label={`Show ${v}`} checked={!hidden.has(v)} onChange={(e) => { const h = new Set(hidden); if (e.target.checked) h.delete(v); else h.add(v); commit(levels, colors, h); }} />
+            <input type="color" aria-label={`Colour of ${v}`} value={/^#[0-9a-f]{6}$/i.test(colors[i]) ? colors[i] : "#2563eb"} onChange={(e) => { const cs = [...colors]; cs[i] = e.target.value; commit(levels, cs, hidden); }} className="h-5 w-6" />
+            <span className="flex-1 tabular-nums">{v}</span>
+            <button type="button" aria-label={`Remove ${v}`} onClick={() => commit(levels.filter((_, j) => j !== i), colors.filter((_, j) => j !== i), hidden)} className="px-1 text-muted hover:text-down">×</button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex gap-1">
+        <input aria-label="Custom ratio" placeholder="Add ratio, e.g. 1.272 or -0.618" className="h-7 flex-1 rounded border border-line bg-ink px-1.5 text-xs"
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            const v = Number((e.target as HTMLInputElement).value);
+            if (!Number.isFinite(v) || Math.abs(v) > 1000 || levels.includes(v) || levels.length >= 32) return;
+            commit([...levels, v], [...colors, d.style.color ?? "#2563eb"], hidden);
+            (e.target as HTMLInputElement).value = "";
+          }} />
+        <button type="button" onClick={() => style({ levels: undefined, levelColors: undefined, hiddenLevels: undefined, reverse: undefined, logScale: undefined, labelAlign: undefined })} className="rounded border border-line px-2 text-[11px]">Reset</button>
+      </div>
+    </div>
   );
 }
