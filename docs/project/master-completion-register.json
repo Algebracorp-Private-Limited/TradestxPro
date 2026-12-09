@@ -8494,9 +8494,16 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.16 — Persistence and synchronization",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/drawings/route.ts",
+    "components/chart/pro/use-drawing-sync.ts",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_PERSISTENCE_SYNC_METHODOLOGY.md",
+    "lib/migrations/010-chart-drawings.ts",
+    "lib/xchart-pro/drawing-store.ts",
+    "lib/xchart-pro/sync.ts",
+    "tests/xchart-pro-sync.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8508,21 +8515,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.16; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.16: migration 010 chart_drawings (local scratch DB only; not applied to production); GET/PUT /api/charts/drawings with session ownership, validation, rate limit, per-drawing optimistic concurrency (all-or-nothing 409), tombstones and incremental reads; client last-writer-wins merge, offline browser copy, BroadcastChannel across tabs, refetch on focus/online; two-device convergence test on Postgres; no new tools; tests/xchart-pro-sync.test.ts; see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

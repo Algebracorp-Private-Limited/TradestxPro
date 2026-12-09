@@ -18,6 +18,7 @@ import { BottomPanel, DrawingRail, QuickToolbar, SidePanel, TopMenuBar, type Dra
 import { ThemeToggle } from "../theme-toggle";
 import { useChartDrawings } from "./pro/use-chart-drawings";
 import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
+import { useDrawingSync } from "./pro/use-drawing-sync";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
 import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
@@ -190,6 +191,7 @@ export function ChartTerminal() {
     onPasted: (meta) => setLayout((l) => ({ ...l, drawings: l.drawings.map((d) => { const x = meta.find((q) => q.id === d.id); return x ? { ...d, ...(x.name ? { name: x.name } : {}), ...(x.group ? { group: x.group } : {}), ...(x.timeframes ? { timeframes: x.timeframes } : {}) } : d; }) })),
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
+  const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
   useEffect(() => {
@@ -454,6 +456,9 @@ export function ChartTerminal() {
           </span>
         )}
         {savedNote && <span role="status" className="text-xs text-up">{savedNote}</span>}
+        <span className="hidden text-[10px] text-muted sm:inline" title={sync.status === "local" ? "Drawings are saved in this browser (sign in to sync across devices)" : sync.lastSync ? `Last synced ${new Date(sync.lastSync).toLocaleTimeString()}` : undefined}>
+          {sync.status === "synced" ? "Drawings synced" : sync.status === "syncing" ? "Syncing…" : sync.status === "offline" ? "Offline: saved in this browser" : sync.status === "error" ? "Sync error: saved in this browser" : "Saved in this browser"}
+        </span>
       </div>
       {autoRun && (
         <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
