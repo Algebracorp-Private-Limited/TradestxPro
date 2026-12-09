@@ -8447,9 +8447,17 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.15 — Drawing management",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/drawing-panels.tsx",
+    "components/chart/pro/use-chart-drawings.ts",
+    "docs/project/XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/instance.ts",
+    "lib/xchart-pro/management.ts",
+    "lib/xchart-sdk/drawings/manager.ts",
+    "tests/xchart-pro-management.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8461,21 +8469,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.15; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.15: rename (validated instance name), z-order (front/forward/backward/back, undoable, keyboard, persisted as layerOrder), groups (one-step show/hide/lock/delete), copy/paste via validated browser clipboard (fresh ids, no owner/alert copied, cross-instrument warning), box zoom, drawing-alert list with last trigger and on/off; retained object tree, timeframe visibility, style templates; no new tools; tests/xchart-pro-management.test.ts; see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

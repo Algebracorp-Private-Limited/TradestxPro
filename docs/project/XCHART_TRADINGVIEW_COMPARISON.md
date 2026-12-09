@@ -45,15 +45,15 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Arrows | Arrow marker, arrow, arrow up/down | ✅ arrow line, arrow marker, arrow marks up/down (B.13) | B.13 |
 | Annotations | Text, anchored text, note, price note, callout, comment, price label, signpost, flag | ✅ text, price label, callout; note, price note, comment, signpost, flag mark (B.14); anchored text pending | B.14 |
 | Icons / emojis / stickers | Icon and emoji sets | ✅ original 24-icon set and Unicode emoji (B.14); no competitor assets, no stickers | B.14 |
-| Drawing management | Object tree, lock/hide all, magnet, stay-in-drawing mode, sync drawings across layouts, templates | ◐ SDK lock/hide per drawing, magnet snapping, undo/redo | B.02 (toolbar), B.15 |
+| Drawing management | Object tree, lock/hide all, magnet, stay-in-drawing mode, sync drawings across layouts, templates | ✅ object tree with rename, groups and z-order, lock/hide all, magnet, stay-in-drawing, undo/redo, copy/paste, box zoom, per-timeframe visibility (B.03–B.15); cross-layout sync is B.16 | B.02 (toolbar), B.15 |
 | Chart types | Bars, candles, hollow candles, line, area, baseline, Heikin Ashi, Renko, Kagi, P&F, line break, range, volume candles (UNVERIFIED for some) | ✅ 16 SDK types | B.26 (advanced) |
 | Strategy Tester | Performance summary, list of trades, properties, deep backtesting (plan-gated) | ◐ equity setup walk-forward backtest | B.22 |
 | Bar Replay | Replay from a selected bar, speeds | ✗ | B.27, B.68 |
 | Footprint charts | Volume footprint (plan-gated; UNVERIFIED details) | ✗ | B.34 |
 | Chart synchronisation | Symbol/interval/crosshair/time/drawings sync in multi-chart layouts | ◐ SDK sync APIs exist (docs/xchart/sync-and-calendars.md) | B.15–B.16 |
-| Alerts | Price, indicator, drawing and strategy alerts | ◐ platform alerts (migration 006); no drawing alerts | B.15 |
-| Templates | Indicator and drawing templates | ✗ | B.15, B.67 |
-| Object tree | Panel listing all chart objects | ✗ on /charts | B.02 (panel), B.15 |
+| Alerts | Price, indicator, drawing and strategy alerts | ◐ platform alerts (migration 006); drawing alerts evaluated in the chart tab with a management list (B.04, B.15); delivery outside the tab pending | B.15 |
+| Templates | Indicator and drawing templates | ◐ per-tool drawing style templates and indicator templates; workspace templates are B.67 | B.15, B.67 |
+| Object tree | Panel listing all chart objects | ✅ drawings (rename, groups, z-order, show/hide, lock, delete) and indicators (B.15) | B.02 (panel), B.15 |
 | Multi-chart layouts | Up to 8–16 charts per layout (plan-gated) | ◐ SDK multi-chart; /charts single | B.02 (presets), B.67 |
 
 ## Differentiation (Section 3 of the brief)

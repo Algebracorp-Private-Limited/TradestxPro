@@ -33,6 +33,8 @@ export type DrawingInstance = {
   /** Higher draws later (on top). */
   layerOrder: number;
   group?: string;
+  /** User-given name shown in the object tree (B.15); absent = the tool name. */
+  name?: string;
   /** Timeframes (e.g. "5m", "1D") on which the drawing shows; empty/absent = all. */
   timeframes?: string[];
   /** In-chart alert on cross / zone entry-exit (B.04); lastTime prevents repeat notifications for the same bar. */
@@ -87,7 +89,7 @@ export function fromDrawingData(d: DrawingData, idx: number, ctx: InstanceContex
     schemaVersion: 2, id: d.id, tool: d.type, owner: prev?.owner ?? ctx.owner, instrument: prev?.instrument ?? ctx.instrument, chartId: prev?.chartId ?? ctx.chartId,
     paneId: d.paneId ?? "main", ...(d.scaleId ? { scaleId: d.scaleId } : {}), points: d.points.map((p) => ({ ...p })), ...(d.domain ? { domain: d.domain } : {}),
     style: { ...d.style, ...(d.style.levels ? { levels: [...d.style.levels] } : {}) }, ...(d.text !== undefined ? { text: d.text } : {}),
-    visible: d.visible, locked: d.locked, layerOrder: idx, ...(prev?.group ? { group: prev.group } : {}), ...(prev?.alert ? { alert: { ...prev.alert } } : {}), ...(prev?.timeframes ? { timeframes: [...prev.timeframes] } : {}),
+    visible: d.visible, locked: d.locked, layerOrder: idx, ...(prev?.group ? { group: prev.group } : {}), ...(prev?.name ? { name: prev.name } : {}), ...(prev?.alert ? { alert: { ...prev.alert } } : {}), ...(prev?.timeframes ? { timeframes: [...prev.timeframes] } : {}),
     createdAt: prev?.createdAt ?? now, modifiedAt: prev && sameGeometry(prev, d) ? prev.modifiedAt : now,
   };
 }
@@ -124,6 +126,7 @@ export function validateInstance(x: unknown, tools: ToolTable = TOOLS): string[]
   if (!finite(o.createdAt) || !finite(o.modifiedAt) || o.modifiedAt < o.createdAt) e.push("timestamps invalid");
   if (o.alert !== undefined && (typeof o.alert !== "object" || typeof o.alert.enabled !== "boolean" || (o.alert.lastTime !== undefined && !finite(o.alert.lastTime)))) e.push("alert invalid");
   if (o.group !== undefined && (typeof o.group !== "string" || o.group.length > 64)) e.push("group invalid");
+  if (o.name !== undefined && (typeof o.name !== "string" || !o.name || o.name.length > 64 || /[\u0000-\u001f\u007f]/.test(o.name))) e.push("name invalid");
   if (o.timeframes !== undefined && (!Array.isArray(o.timeframes) || o.timeframes.length > 16 || o.timeframes.some((t) => typeof t !== "string" || !/^\d{1,4}[smhDWM]$/.test(t)))) e.push("timeframes invalid");
   if (!e.length) {
     try {

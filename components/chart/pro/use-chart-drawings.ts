@@ -5,8 +5,8 @@
  * persisted v2 DrawingInstance list in sync. The legacy 5-tool /charts drawing engine is no longer used for
  * new drawings; its saved drawings are migrated on load (lib/xchart-pro/instance.ts).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChartEngine } from "../engine";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ChartEngine, EngineLayer, InteractionDelegate } from "../engine";
 import { fmtPrice } from "../engine";
 import { DrawingManager } from "@/lib/xchart-sdk/drawings/manager";
 import type { DrawingData, DrawingEvent, DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
@@ -14,6 +14,7 @@ import { EXTENSION_TOOL_IDS, PRO_TOOLS, REGISTERED_TOOL_IDS } from "@/lib/xchart
 import { readStyleTemplates } from "@/lib/xchart-pro/style-templates";
 import { createDrawingHost, type HostBar } from "@/lib/xchart-pro/drawing-host";
 import { fromDrawingData, toDrawingData, visibleOnTimeframe, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
+import { CLIPBOARD_KEY, boxZoomRange, fromClipboard, toClipboard, type BoxPoint } from "@/lib/xchart-pro/management";
 
 export type DrawingsApi = {
   manager: DrawingManager | null;
@@ -41,7 +42,24 @@ export type DrawingsApi = {
   hideAll(): void;
   allLocked: boolean;
   allHidden: boolean;
+  /** Z-order (one undo step). */
+  reorder(id: string, op: "front" | "back" | "forward" | "backward"): void;
+  /** Shows/hides or locks/unlocks several drawings (a group) as one undo step. */
+  setMany(ids: string[], patch: { visible?: boolean; locked?: boolean }): void;
+  /** Removes several unlocked drawings as one undo step; returns how many were removed. */
+  removeMany(ids: string[]): number;
+  /** Copies drawings to the clipboard (this browser); returns how many were copied. */
+  copy(ids: string[]): number;
+  /** Pastes the clipboard onto this chart (one undo step); returns a message for the user. */
+  paste(): string;
+  /** Pastes and shows the result as a notice. */
+  notifyPaste(): void;
+  boxZoom: boolean;
+  setBoxZoom(v: boolean): void;
 };
+
+/** Pastes carry over instance metadata (name, group, timeframes) through this callback. */
+export type PasteMeta = { id: string; name?: string; group?: string; timeframes?: string[] };
 
 const timeLabel = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
 
@@ -56,6 +74,10 @@ export function useChartDrawings(o: {
   /** Changes when panes are added/removed (re-registers per-pane layers). */
   paneKey: string;
   onToolDone?(): void;
+  /** Called after a paste with the metadata of the pasted drawings. */
+  onPasted?(meta: PasteMeta[]): void;
+  /** User-facing notices (copy/paste results). */
+  notify?(msg: string): void;
 }): DrawingsApi {
   const mgr = useRef<DrawingManager | null>(null);
   const [version, setVersionRaw] = useState(0);
@@ -71,6 +93,28 @@ export function useChartDrawings(o: {
   const [tool, setToolState] = useState<string | null>(null);
   const [magnet, setMagnetState] = useState(true);
   const [stay, setStay] = useState(false);
+  const [boxZoom, setBoxZoomState] = useState(false);
+  const boxRef = useRef<{ on: boolean; a: BoxPoint | null; b: BoxPoint | null }>({ on: false, a: null, b: null });
+  const boxLayer = useMemo<EngineLayer>(() => ({
+    pane: "main",
+    z: "above",
+    draw: (api) => {
+      const { a, b } = boxRef.current;
+      if (!a || !b) return;
+      const x0 = api.xOfIndex(a.index), x1 = api.xOfIndex(b.index), y0 = api.yOfPrice(a.price), y1 = api.yOfPrice(b.price);
+      const ctx = api.ctx;
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = api.theme.select;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.9;
+      ctx.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = api.theme.select;
+      ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      ctx.restore();
+    },
+  }), []);
   const live = useRef(o);
   const lastTool = useRef<string | null>(null);
   const justCreated = useRef(false);
@@ -153,7 +197,13 @@ export function useChartDrawings(o: {
     setManager(m);
     persisted.current = "";
     load(live.current.drawings);
-    engine.setInteraction(m.delegate());
+    m.onCopy = (id) => void copyIds([id]);
+    m.onPaste = () => {
+      const msg = pasteNow();
+      if (msg) live.current.notify?.(msg);
+      return true;
+    };
+    engine.setInteraction(withBoxZoom(m.delegate()));
     return () => {
       engine.setInteraction(null);
       engine.setLayers([]);
@@ -173,15 +223,104 @@ export function useChartDrawings(o: {
       const e = o.engineRef.current, m = mgr.current;
       if (!e || !m) return;
       const panes = new Set([...e.getPanes().map((p) => p.id), ...m.paneIds()]);
-      e.setLayers([...panes].map((p) => m.layer(p)));
+      e.setLayers([...[...panes].map((p) => m.layer(p)), boxLayer]);
     });
     return () => cancelAnimationFrame(id);
-  }, [o.mounted, o.paneKey, o.engineRef, version]);
+  }, [o.mounted, o.paneKey, o.engineRef, version, boxLayer]);
 
   // External changes (symbol switch, import, timeframe change) reload the engine.
   useEffect(() => {
     load(o.drawings);
   }, [o.drawings, o.timeframe, load]);
+
+  /** Box zoom: while armed, a drag on the main pane draws a rectangle and zooms to it (bars and price). */
+  function withBoxZoom(inner: InteractionDelegate): InteractionDelegate {
+    const st = boxRef.current;
+    const at = (p: { index: number; price: number | null }): BoxPoint | null => (p.price === null ? null : { index: p.index, price: p.price });
+    return {
+      ...inner,
+      hover: (p) => (st.on ? "crosshair" : inner.hover?.(p) ?? null),
+      down: (p) => {
+        if (!st.on) return inner.down?.(p) ?? false;
+        if (p.paneId !== "main") return true;
+        st.a = at(p);
+        st.b = st.a;
+        return true;
+      },
+      move: (p) => {
+        if (!st.on) return inner.move?.(p);
+        if (st.a && p.paneId === "main") {
+          st.b = at(p) ?? st.b;
+          o.engineRef.current?.requestRedraw();
+        }
+      },
+      up: (p) => {
+        if (!st.on) return inner.up?.(p);
+        const a = st.a, b = (p.paneId === "main" ? at(p) : null) ?? st.b;
+        st.a = st.b = null;
+        const r = a && b ? boxZoomRange(a, b) : null;
+        const e = o.engineRef.current;
+        if (r && e) {
+          e.setViewRange(r.from, r.to);
+          e.setScale({ range: [r.lo, r.hi], auto: false });
+        }
+        st.on = false;
+        setBoxZoomState(false);
+        e?.requestRedraw();
+      },
+      key: (ev) => {
+        if (st.on && ev.key === "Escape") {
+          st.on = false;
+          st.a = st.b = null;
+          setBoxZoomState(false);
+          return true;
+        }
+        return inner.key?.(ev) ?? false;
+      },
+    };
+  }
+
+  function copyIds(ids: string[]): number {
+    const mm = mgr.current;
+    if (!mm) return 0;
+    const items = mm.serialize().filter((d) => ids.includes(d.id));
+    if (!items.length) return 0;
+    const clip = toClipboard(items, live.current.drawings, live.current.ctx.instrument);
+    try {
+      localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(clip));
+    } catch {
+      live.current.notify?.("Copy failed: browser storage is unavailable");
+      return 0;
+    }
+    live.current.notify?.(`Copied ${items.length} drawing(s)`);
+    return items.length;
+  }
+  function pasteNow(): string {
+    const mm = mgr.current;
+    if (!mm) return "";
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(CLIPBOARD_KEY);
+    } catch {}
+    if (!raw) return "Nothing to paste";
+    const stamp = Date.now().toString(36);
+    const r = fromClipboard(raw, live.current.ctx.instrument, (k) => `paste-${stamp}-${k + 1}`);
+    if ("error" in r) return `Paste refused: ${r.error}`;
+    const cur = mm.serialize();
+    const room = Math.max(0, 500 - cur.length);
+    const specs = r.specs.slice(0, room);
+    if (!specs.length) return room ? "Nothing to paste" : "Paste refused: 500-drawing limit";
+    try {
+      bulk((x) => x.load([...cur, ...specs], true));
+    } catch (e) {
+      console.error("[XChart] paste rejected", e);
+      return "Paste refused: invalid drawings";
+    }
+    live.current.onPasted?.(specs.map((sp, k) => ({ id: sp.id!, ...r.meta[k] })));
+    mm.select(specs[specs.length - 1].id!);
+    const skipped = r.rejected + (r.specs.length - specs.length);
+    return `Pasted ${specs.length} drawing(s)${skipped ? `, skipped ${skipped}` : ""}${r.warning ? ` · ${r.warning}` : ""}`;
+  }
 
   /** Applies a bulk change as ONE undo step and ONE persistence write. */
   const bulk = (fn: (mm: DrawingManager) => void) => {
@@ -270,6 +409,35 @@ export function useChartDrawings(o: {
     },
     allLocked: all.length > 0 && all.every((d) => d.locked),
     allHidden: all.length > 0 && all.every((d) => !d.visible),
+    reorder: (id, op) => void mgr.current?.reorder(id, op),
+    setMany: (ids, patch) => {
+      const mm = mgr.current;
+      if (!mm || !ids.length) return;
+      const cur = mm.serialize();
+      if (patch.visible === false && mm.selected && ids.includes(mm.selected)) mm.select(null);
+      bulk((x) => x.load(cur.map((d) => (ids.includes(d.id) ? { ...d, ...patch } : d)), true));
+    },
+    removeMany: (ids) => {
+      const mm = mgr.current;
+      if (!mm) return 0;
+      const cur = mm.serialize();
+      const keep = cur.filter((d) => !ids.includes(d.id) || d.locked);
+      if (keep.length === cur.length) return 0;
+      bulk((x) => x.load(keep, true));
+      return cur.length - keep.length;
+    },
+    copy: (ids) => copyIds(ids),
+    paste: () => pasteNow(),
+    notifyPaste: () => {
+      const msg = pasteNow();
+      if (msg) live.current.notify?.(msg);
+    },
+    boxZoom,
+    setBoxZoom: (v) => {
+      boxRef.current = { on: v, a: null, b: null };
+      setBoxZoomState(v);
+      if (v) mgr.current?.setTool(null);
+    },
   };
   return api;
 }

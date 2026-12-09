@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 60 |
-| IMPLEMENTED | 18 |
+| NOT STARTED | 59 |
+| IMPLEMENTED | 19 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,21 +73,21 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 58 |
+| NOT_STARTED → NOT STARTED | 57 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
+| NOT_STARTED → IMPLEMENTED | 8 |
 | NOT_STARTED → INTEGRATED | 7 |
-| NOT_STARTED → IMPLEMENTED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 167 |
-| NOT STARTED | 67 |
+| DONE | 168 |
+| NOT STARTED | 66 |
 
 | Integration | Requirements |
 |---|---|
@@ -299,7 +299,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B12 | B.12 — Measurement and monetary risk | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_RISK_METHODOLOGY.md<br>lib/xchart-sdk/drawings/risk.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-risk.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B13 | B.13 — Geometric shapes, brushes and arrows | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_SHAPES_METHODOLOGY.md<br>lib/xchart-pro/tools/shapes.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-shapes.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B14 | B.14 — Annotations, icons and emojis | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/drawing-panels.tsx<br>docs/project/XCHART_ANNOTATIONS_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tools/annotations.ts<br>tests/xchart-pro-annotations.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B15 | B.15 — Drawing management | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B15 | B.15 — Drawing management | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/management.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-management.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B16 | B.16 — Persistence and synchronization | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B17 | B.17 — Candlestick pattern library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -908,7 +908,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B12 | B.12 — Measurement and monetary risk | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.12; Section 6 tests; Section 9 report |
 | XP-B13 | B.13 — Geometric shapes, brushes and arrows | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.13; Section 6 tests; Section 9 report |
 | XP-B14 | B.14 — Annotations, icons and emojis | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.14; Section 6 tests; Section 9 report |
-| XP-B15 | B.15 — Drawing management | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.15; Section 6 tests; Section 9 report |
+| XP-B15 | B.15 — Drawing management | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.15; Section 6 tests; Section 9 report |
 | XP-B16 | B.16 — Persistence and synchronization | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.16; Section 6 tests; Section 9 report |
 | XP-B17 | B.17 — Candlestick pattern library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.17; Section 6 tests; Section 9 report |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.18; Section 6 tests; Section 9 report |
@@ -1147,7 +1147,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B12 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_RISK_METHODOLOGY.md<br>lib/xchart-sdk/drawings/risk.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-risk.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.12: long/short position monetary risk (account size, risk %, quantity, lot size rounding, tick size, user-entered round-trip costs; net R:R, % of account) and outcome on real bars after entry (target, stop, gap fills at the open, ambiguous bars, open, pending); price range in ticks and money; no new tools counted; tests/xchart-pro-risk.test.ts; see XCHART_RISK_METHODOLOGY.md | — |
 | XP-B13 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_SHAPES_METHODOLOGY.md<br>lib/xchart-pro/tools/shapes.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-shapes.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.13: rotated rectangle (parallelogram D = A + C − B in bar–price space), circle, polyline, path, arc (circle through three points), curve (quadratic Bézier), double curve (cubic Bézier), brush and highlighter (freehand capture at ≥1.5 px, RDP simplification to ≤512 bar–price points, validated on load), arrow marker, arrow marks up/down; +9 manual tools (path, highlighter, arrow-down not counted); tests/xchart-pro-shapes.test.ts; see XCHART_SHAPES_METHODOLOGY.md | — |
 | XP-B14 | components/chart/pro/drawing-panels.tsx<br>docs/project/XCHART_ANNOTATIONS_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tools/annotations.ts<br>tests/xchart-pro-annotations.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.14: note, price note (shows the anchor's price), comment (speech bubble), signpost (attached to the anchor bar's high or low), flag mark, icon (original 24-icon set, path subset parsed and bounded), emoji (validated single emoji); word-wrapped text drawn only with fillText; icon style key validated; +7 manual tools; tests/xchart-pro-annotations.test.ts; see XCHART_ANNOTATIONS_METHODOLOGY.md | — |
-| XP-B15 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B15 | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/management.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-management.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.15: rename (validated instance name), z-order (front/forward/backward/back, undoable, keyboard, persisted as layerOrder), groups (one-step show/hide/lock/delete), copy/paste via validated browser clipboard (fresh ids, no owner/alert copied, cross-instrument warning), box zoom, drawing-alert list with last trigger and on/off; retained object tree, timeframe visibility, style templates; no new tools; tests/xchart-pro-management.test.ts; see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md | — |
 | XP-B16 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B17 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B18 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
