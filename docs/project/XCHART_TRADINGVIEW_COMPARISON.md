@@ -50,7 +50,7 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Strategy Tester | Performance summary, list of trades, properties, deep backtesting (plan-gated) | ◐ equity setup walk-forward backtest | B.22 |
 | Bar Replay | Replay from a selected bar, speeds | ✗ | B.27, B.68 |
 | Footprint charts | Volume footprint (plan-gated; UNVERIFIED details) | ✗ | B.34 |
-| Chart synchronisation | Symbol/interval/crosshair/time/drawings sync in multi-chart layouts | ◐ SDK sync APIs exist (docs/xchart/sync-and-calendars.md) | B.15–B.16 |
+| Chart synchronisation | Symbol/interval/crosshair/time/drawings sync in multi-chart layouts | ◐ SDK sync APIs exist; drawings sync across tabs and devices for signed-in users once migration 010 is applied (B.16); multi-chart layout sync pending | B.15–B.16 |
 | Alerts | Price, indicator, drawing and strategy alerts | ◐ platform alerts (migration 006); drawing alerts evaluated in the chart tab with a management list (B.04, B.15); delivery outside the tab pending | B.15 |
 | Templates | Indicator and drawing templates | ◐ per-tool drawing style templates and indicator templates; workspace templates are B.67 | B.15, B.67 |
 | Object tree | Panel listing all chart objects | ✅ drawings (rename, groups, z-order, show/hide, lock, delete) and indicators (B.15) | B.02 (panel), B.15 |
