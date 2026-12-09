@@ -55,6 +55,35 @@ export function fibExtension(a: number, b: number, c: number, levels = FIB_EXTEN
   return levels.map((level) => ({ level, price: c + (b - a) * level }));
 }
 
+/** Common ratio sets (presets); custom positive and negative ratios are also allowed. */
+export const FIB_RETRACEMENT_COMMON = [0, 0.236, 0.382, 0.5, 0.618, 0.65, 0.705, 0.786, 0.886, 1];
+export const FIB_EXTENSION_COMMON = [1.272, 1.414, 1.618, 2, 2.272, 2.618, 3.618, 4.236];
+export type FibOptions = { log?: boolean; reverse?: boolean };
+
+/**
+ * Retracement levels with options. Linear: price = b − (b − a)·r. Logarithmic (positive prices only):
+ * price = exp(ln b − (ln b − ln a)·r), i.e. equal ratios are equal percentage moves. Reverse measures from a instead
+ * of b (0% at a). Returns null for log with a non-positive price. Zero-length anchors give every level the same price.
+ */
+export function fibRetracementLevels(a: number, b: number, levels: readonly number[], o: FibOptions = {}): { level: number; price: number }[] | null {
+  const [from, to] = o.reverse ? [b, a] : [a, b];
+  if (o.log) {
+    if (!(from > 0 && to > 0)) return null;
+    const la = Math.log(from), lb = Math.log(to);
+    return levels.map((level) => ({ level, price: Math.exp(lb - (lb - la) * level) }));
+  }
+  return levels.map((level) => ({ level, price: to - (to - from) * level }));
+}
+
+/** Extension of A→B from C. Linear: C + (B − A)·r. Logarithmic: C·(B/A)^r (positive prices only, else null). */
+export function fibExtensionLevels(a: number, b: number, c: number, levels: readonly number[], o: FibOptions = {}): { level: number; price: number }[] | null {
+  if (o.log) {
+    if (!(a > 0 && b > 0 && c > 0)) return null;
+    return levels.map((level) => ({ level, price: c * Math.pow(b / a, level) }));
+  }
+  return levels.map((level) => ({ level, price: c + (b - a) * level }));
+}
+
 /** Least-squares line through (x_i, y_i) and the standard deviation of residuals. */
 export function linearRegression(xs: number[], ys: number[]): { slope: number; intercept: number; sd: number } | null {
   const n = xs.length;

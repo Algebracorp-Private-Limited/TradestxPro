@@ -2,7 +2,7 @@
  * Drawing tool definitions: anchor counts, rendering and body hit-testing for every tool.
  * Rendering receives a controlled environment (coordinate conversion only).
  */
-import { FIB_EXTENSION, FIB_FAN, FIB_RETRACEMENT, FIB_TIME, distToEllipse, distToSegment, extendLine, fibExtension, fibRetracement, linearRegression, pitchfork, pointInPolygon, riskReward, type P } from "./geometry.ts";
+import { FIB_EXTENSION, FIB_FAN, FIB_RETRACEMENT, FIB_TIME, distToEllipse, distToSegment, extendLine, fibExtensionLevels, fibRetracementLevels, linearRegression, pitchfork, pointInPolygon, riskReward, type P } from "./geometry.ts";
 import type { DrawingData, DrawingPoint, DrawingType } from "./types.ts";
 
 export type ToolEnv = {
@@ -128,16 +128,49 @@ function twoLine(mode: "segment" | "ray" | "line"): ToolSpec {
   };
 }
 
+/** Per-level style: colour (levelColors by index, else the drawing colour) and visibility (hiddenLevels). */
+function levelStyle(d: DrawingData, level: number, i: number): DrawingData | null {
+  if (d.style.hiddenLevels?.some((h) => Math.abs(h - level) < 1e-9)) return null;
+  const c = d.style.levelColors?.[i];
+  return c ? { ...d, style: { ...d.style, color: c } } : d;
+}
+function levelLabel(env: ToolEnv, d: DrawingData, level: number, price: number): string {
+  const parts: string[] = [];
+  if (d.style.percentLabels !== false) parts.push(`${(level * 100).toFixed(1)}%`);
+  if (d.style.priceLabels !== false) parts.push(env.fmt(price));
+  return parts.join("  ");
+}
 function fibLevels(env: ToolEnv, d: DrawingData, x0: number, x1: number, items: { level: number; price: number }[]) {
-  items.forEach(({ level, price }, i) => {
+  const shown = items.map((it, i) => ({ ...it, ds: levelStyle(d, it.level, i) })).filter((it) => it.ds) as { level: number; price: number; ds: DrawingData }[];
+  if (d.style.fillOpacity) {
+    const sorted = [...shown].sort((p, q) => p.price - q.price);
+    for (let i = 1; i < sorted.length; i++) {
+      const y0 = env.yOf(sorted[i - 1].price), y1 = env.yOf(sorted[i].price);
+      fill(env, sorted[i].ds, () => env.ctx.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)), d.style.fillOpacity, sorted[i].ds.style.color ?? env.color);
+    }
+  }
+  const align = d.style.labelAlign ?? "left";
+  for (const { level, price, ds } of shown) {
     const y = env.yOf(price);
-    stroke(env, d, () => {
+    stroke(env, ds, () => {
       env.ctx.moveTo(x0, y);
       env.ctx.lineTo(x1, y);
-    }, i === 0 || level === 1 ? 1.5 : 1);
-    // Keep labels readable when the drawing's left edge is scrolled out of view.
-    if (d.style.showLabels !== false) label(env, d, `${(level * 100).toFixed(1)}%  ${env.fmt(price)}`, Math.max(4, Math.min(x0, x1) + 4), y - 8);
-  });
+    }, level === 0 || level === 1 ? 1.5 : 1);
+    // Keep left labels readable when the drawing's left edge is scrolled out of view.
+    if (d.style.showLabels === false) continue;
+    const text = levelLabel(env, d, level, price);
+    if (!text) continue;
+    const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+    if (align === "right") label(env, ds, text, Math.min(hi, env.width) - 4, y - 8, "right");
+    else if (align === "center") label(env, ds, text, (Math.max(lo, 0) + Math.min(hi, env.width)) / 2, y - 8, "center");
+    else label(env, ds, text, Math.max(4, lo + 4), y - 8);
+  }
+}
+/** Fan ray target: fraction f of the price distance at the second anchor's time, measured from b (or from a when reversed). */
+const fanPoint = (a: P, b: P, f: number, reverse?: boolean): P => (reverse ? { x: b.x, y: a.y + (b.y - a.y) * f } : { x: b.x, y: b.y + (a.y - b.y) * f });
+function logUnavailable(env: ToolEnv, d: DrawingData, a: P, b: P) {
+  line(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, a, b);
+  label(env, d, "Log levels need positive prices", Math.min(a.x, b.x), Math.min(a.y, b.y) - 6);
 }
 
 function positionTool(side: "long" | "short"): ToolSpec {
@@ -298,8 +331,10 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
   "fib-retracement": {
     anchors: 2,
     render(env, [a, b], d) {
-      const x1 = d.style.extendRight ? env.width : Math.max(a.x, b.x);
-      fibLevels(env, d, Math.min(a.x, b.x), x1, fibRetracement(d.points[0].price, d.points[1].price, d.style.levels ?? FIB_RETRACEMENT));
+      const items = fibRetracementLevels(d.points[0].price, d.points[1].price, d.style.levels ?? FIB_RETRACEMENT, { log: d.style.logScale, reverse: d.style.reverse });
+      if (!items) return logUnavailable(env, d, a, b);
+      const x0 = d.style.extendLeft ? 0 : Math.min(a.x, b.x), x1 = d.style.extendRight ? env.width : Math.max(a.x, b.x);
+      fibLevels(env, d, x0, x1, items);
       stroke(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, () => {
         env.ctx.moveTo(a.x, a.y);
         env.ctx.lineTo(b.x, b.y);
@@ -312,7 +347,9 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
     render(env, [a, b, c], d) {
       line(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, a, b);
       line(env, { ...d, style: { ...d.style, lineStyle: "dashed" } }, b, c);
-      fibLevels(env, d, c.x, d.style.extendRight ? env.width : Math.max(c.x + 120, b.x), fibExtension(d.points[0].price, d.points[1].price, d.points[2].price, d.style.levels ?? FIB_EXTENSION));
+      const items = fibExtensionLevels(d.points[0].price, d.points[1].price, d.points[2].price, d.style.levels ?? FIB_EXTENSION, { log: d.style.logScale });
+      if (!items) return logUnavailable(env, d, a, c);
+      fibLevels(env, d, d.style.extendLeft ? 0 : c.x, d.style.extendRight ? env.width : Math.max(c.x + 120, b.x), items);
     },
     hit: (env, [a, b, c], p) => near(p, a, b) || near(p, b, c) || (p.x >= c.x && p.x <= Math.max(c.x + 120, b.x)),
   },
@@ -335,16 +372,18 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
   "fib-fan": {
     anchors: 2,
     render(env, [a, b], d) {
-      for (const f of d.style.levels ?? FIB_FAN) {
-        const q = { x: b.x, y: b.y + (a.y - b.y) * f };
+      (d.style.levels ?? FIB_FAN).forEach((f, i) => {
+        const ds = levelStyle(d, f, i);
+        if (!ds) return;
+        const q = fanPoint(a, b, f, d.style.reverse);
         const [p, r] = extendLine(a, q, 0, env.width, "ray");
-        line(env, d, p, r);
-        if (d.style.showLabels !== false) label(env, d, `${(f * 100).toFixed(1)}%`, q.x + 4, q.y);
-      }
+        line(env, ds, p, r);
+        if (d.style.showLabels !== false && d.style.percentLabels !== false) label(env, ds, `${(f * 100).toFixed(1)}%`, q.x + 4, q.y);
+      });
       line(env, d, a, b);
     },
     hit: (env, [a, b], p, d) => near(p, a, b) || (d.style.levels ?? FIB_FAN).some((f) => {
-      const [x, y] = extendLine(a, { x: b.x, y: b.y + (a.y - b.y) * f }, 0, env.width, "ray");
+      const [x, y] = extendLine(a, fanPoint(a, b, f, d.style.reverse), 0, env.width, "ray");
       return near(p, x, y);
     }),
   },
@@ -352,15 +391,21 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
     anchors: 3,
     render(env, [a, b, c], d) {
       const off = c.y - (a.y + ((b.y - a.y) * (c.x - a.x)) / (b.x - a.x || 1));
-      for (const f of d.style.levels ?? [0, 0.382, 0.618, 1, 1.618]) {
+      (d.style.levels ?? [0, 0.382, 0.618, 1, 1.618]).forEach((f0, i) => {
+        const ds = levelStyle(d, f0, i);
+        if (!ds) return;
+        const f = d.style.reverse ? 1 - f0 : f0;
         const [p, q] = extendLine({ x: a.x, y: a.y + off * f }, { x: b.x, y: b.y + off * f }, 0, env.width, ext(d, "segment"));
-        line(env, d, p, q);
-        if (d.style.showLabels !== false) label(env, d, `${(f * 100).toFixed(1)}%`, q.x + 4, q.y);
-      }
+        line(env, ds, p, q);
+        if (d.style.showLabels !== false && d.style.percentLabels !== false) label(env, ds, `${(f0 * 100).toFixed(1)}%`, q.x + 4, q.y);
+      });
     },
     hit(env, [a, b, c], p, d) {
       const off = c.y - (a.y + ((b.y - a.y) * (c.x - a.x)) / (b.x - a.x || 1));
-      return (d.style.levels ?? [0, 0.382, 0.618, 1, 1.618]).some((f) => near(p, { x: a.x, y: a.y + off * f }, { x: b.x, y: b.y + off * f }));
+      return (d.style.levels ?? [0, 0.382, 0.618, 1, 1.618]).some((f0) => {
+        const f = d.style.reverse ? 1 - f0 : f0;
+        return near(p, { x: a.x, y: a.y + off * f }, { x: b.x, y: b.y + off * f });
+      });
     },
   },
   rectangle: {
@@ -481,6 +526,6 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
 };
 
 /** Rendering helpers for tools registered on top of the built-ins (XChart PRO tool packs; not part of the public SDK index). */
-export const toolKit = { stroke, fill, label, line, near, ext, pct, fmtPct, lineStats, TOL };
+export const toolKit = { stroke, fill, label, line, near, ext, pct, fmtPct, lineStats, levelStyle, levelLabel, fibLevels, TOL };
 
 export const MIN_ANCHORS = (t: DrawingType) => (TOOLS[t].anchors === "multi" ? 3 : (TOOLS[t].anchors as number));

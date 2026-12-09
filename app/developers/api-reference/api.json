@@ -825,7 +825,7 @@
    "kind": "namespace",
    "module": "drawings/geometry.ts",
    "doc": "",
-   "signature": "namespace drawingGeometry (15 exports)"
+   "signature": "namespace drawingGeometry (20 exports)"
   },
   {
    "name": "ToolEnv",
@@ -937,7 +937,7 @@
    "kind": "type",
    "module": "drawings/types.ts",
    "doc": "",
-   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */ priceLabels?: boolean; timeLabels?: boolean; percentChange?: boolean; barCount?: boolean; /** Channel band width multiplier (σ, ATR or EWMA-σ units, by tool). */ multiplier?: number; /** Quantile-channel lower quantile τ (upper = 1 − τ), in (0, 0.5). */ quantile?: number; /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */ period?: number; };"
+   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */ priceLabels?: boolean; timeLabels?: boolean; percentChange?: boolean; barCount?: boolean; /** Channel band width multiplier (σ, ATR or EWMA-σ units, by tool). */ multiplier?: number; /** Quantile-channel lower quantile τ (upper = 1 − τ), in (0, 0.5). */ quantile?: number; /** Fibonacci: colour per level (same order as `levels`). */ levelColors?: string[]; /** Fibonacci: ratios that stay defined but are not drawn. */ hiddenLevels?: number[]; /** Fibonacci: measure from the other anchor (0% and 100% swap). */ reverse?: boolean; /** Fibonacci: show the ratio label (default true; prices follow `priceLabels`, default true for Fibonacci tools). */ percentLabels?: boolean; /** Fibonacci: label position along each level. */ labelAlign?: \"left\" | \"center\" | \""
   },
   {
    "name": "DrawingType",

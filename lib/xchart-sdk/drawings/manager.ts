@@ -41,9 +41,14 @@ export type Geo = {
 const ANCHOR_HIT = 8;
 const MAX_HISTORY = 100;
 const MAX_POLY = 64;
-const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period"];
+const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale"];
 
-const clone = (d: DrawingData): DrawingData => ({ ...d, points: d.points.map((p) => ({ ...p })), style: { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined } });
+const clone = (d: DrawingData): DrawingData => {
+  const style: DrawingStyle = { ...d.style, levels: d.style.levels ? [...d.style.levels] : undefined };
+  if (d.style.levelColors) style.levelColors = [...d.style.levelColors];
+  if (d.style.hiddenLevels) style.hiddenLevels = [...d.style.hiddenLevels];
+  return { ...d, points: d.points.map((p) => ({ ...p })), style };
+};
 
 export function validateStyle(s: unknown): asserts s is DrawingStyle {
   if (s === undefined) return;
@@ -63,8 +68,13 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
   num("period", 2, 500);
   if (o.period !== undefined && !Number.isInteger(o.period)) throw new XChartError("INVALID_DRAWING", "Drawing period must be an integer");
   if (o.lineStyle !== undefined && !["solid", "dashed", "dotted"].includes(o.lineStyle as string)) throw new XChartError("INVALID_DRAWING", "Drawing lineStyle must be solid, dashed or dotted");
-  for (const k of ["extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"]) if (o[k] !== undefined && typeof o[k] !== "boolean") throw new XChartError("INVALID_DRAWING", `Drawing ${k} must be a boolean`);
-  if (o.levels !== undefined && (!Array.isArray(o.levels) || o.levels.length > 32 || o.levels.some((v) => typeof v !== "number" || !Number.isFinite(v)))) throw new XChartError("INVALID_DRAWING", "Drawing levels must be up to 32 finite numbers");
+  for (const k of ["extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "reverse", "percentLabels", "logScale"]) if (o[k] !== undefined && typeof o[k] !== "boolean") throw new XChartError("INVALID_DRAWING", `Drawing ${k} must be a boolean`);
+  for (const k of ["levels", "hiddenLevels"]) {
+    const v = o[k];
+    if (v !== undefined && (!Array.isArray(v) || v.length > 32 || v.some((x) => typeof x !== "number" || !Number.isFinite(x) || Math.abs(x) > 1000))) throw new XChartError("INVALID_DRAWING", `Drawing ${k} must be up to 32 finite numbers in [-1000, 1000]`);
+  }
+  if (o.levelColors !== undefined && (!Array.isArray(o.levelColors) || o.levelColors.length > 32 || o.levelColors.some((c) => !isCssColor(c)))) throw new XChartError("INVALID_COLOR", "Drawing levelColors must be up to 32 colours");
+  if (o.labelAlign !== undefined && !["left", "center", "right"].includes(o.labelAlign as string)) throw new XChartError("INVALID_DRAWING", "Drawing labelAlign must be left, center or right");
 }
 
 export function validatePoints(type: string, pts: unknown, tools: ToolTable = TOOLS) {

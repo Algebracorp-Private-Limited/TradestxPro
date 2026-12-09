@@ -43,6 +43,18 @@ export type DrawingStyle = {
   multiplier?: number;
   /** Quantile-channel lower quantile τ (upper = 1 − τ), in (0, 0.5). */
   quantile?: number;
+  /** Fibonacci: colour per level (same order as `levels`). */
+  levelColors?: string[];
+  /** Fibonacci: ratios that stay defined but are not drawn. */
+  hiddenLevels?: number[];
+  /** Fibonacci: measure from the other anchor (0% and 100% swap). */
+  reverse?: boolean;
+  /** Fibonacci: show the ratio label (default true; prices follow `priceLabels`, default true for Fibonacci tools). */
+  percentLabels?: boolean;
+  /** Fibonacci: label position along each level. */
+  labelAlign?: "left" | "center" | "right";
+  /** Fibonacci: logarithmic level calculation (equal ratios = equal percentage moves; positive prices only). */
+  logScale?: boolean;
   /** Look-back length in bars for tools with an internal average (ATR, EMA, efficiency ratio). */
   period?: number;
 };

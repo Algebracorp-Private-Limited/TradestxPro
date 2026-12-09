@@ -9,9 +9,10 @@ import type { DrawingStyle } from "../xchart-sdk/drawings/types.ts";
 import type { DataCapability } from "./contracts/market-data.ts";
 import { LINE_TOOLS } from "./tools/lines.ts";
 import { CHANNEL_TOOLS } from "./tools/channels.ts";
+import { FIB_TOOLS } from "./tools/fib.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -56,9 +57,11 @@ type Meta = Omit<ToolDefinition, "id" | "anchors" | "coordinateSystem" | "serial
 const LINE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount"];
 const CHANNEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillOpacity", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels"];
 const STAT_KEYS: (keyof DrawingStyle)[] = [...CHANNEL_KEYS, "multiplier"];
+/** Fibonacci level settings: ratios (add/remove/custom ±), per-level colour, visibility, reverse, labels, alignment, fill, extension, log. */
+const FIB_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "reverse", "priceLabels", "percentLabels", "labelAlign", "extendLeft", "extendRight", "showLabels", "fillOpacity", "logScale"];
+const FIB_GEO_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "levelColors", "hiddenLevels", "showLabels"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
-const LEVEL_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "levels", "extendLeft", "extendRight", "showLabels", "fillOpacity"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
 
 /** Metadata for the 27 built-in engine tools (B.03 baseline). Later packages add theirs via `defineTools`. */
@@ -73,11 +76,11 @@ const BUILTIN_META: Record<string, Meta> = {
   "parallel-channel": { name: "Parallel channel", category: "channels", icon: "parallel-channel", geometry: "base segment plus parallel offset through a third anchor", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown", "enter-zone", "exit-zone"], package: "SDK" },
   "regression-channel": { name: "Regression channel", category: "channels", icon: "regression-channel", geometry: "OLS fit of closes between anchors ± k population standard deviations of residuals (k = multiplier, default 2)", defaultStyle: { fillOpacity: 0.08 }, styleKeys: STAT_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "SDK" },
   pitchfork: { name: "Andrews pitchfork", category: "pitchfork", icon: "pitchfork", geometry: "median line from pivot to midpoint of two reaction anchors, with parallels", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
-  "fib-retracement": { name: "Fib retracement", category: "fibonacci", icon: "fib-retracement", geometry: "price levels b − (b − a)·r", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
-  "fib-extension": { name: "Trend-based Fib extension", category: "fibonacci", icon: "fib-extension", geometry: "levels c + (b − a)·r from three anchors", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "fib-retracement": { name: "Fib retracement", category: "fibonacci", icon: "fib-retracement", geometry: "price levels b − (b − a)·r", defaultStyle: {}, styleKeys: FIB_KEYS, scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
+  "fib-extension": { name: "Trend-based Fib extension", category: "fibonacci", icon: "fib-extension", geometry: "levels c + (b − a)·r from three anchors", defaultStyle: {}, styleKeys: FIB_KEYS.filter((k) => k !== "reverse"), scale: "log-aware", requires: ["ohlcv"], alerts: ["cross", "touch"], package: "SDK" },
   "fib-timezones": { name: "Fib time zones", category: "fibonacci", icon: "fib-timezones", geometry: "vertical lines at Fibonacci bar counts from an anchor", defaultStyle: {}, styleKeys: LINE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
-  "fib-fan": { name: "Fib speed resistance fan", category: "fibonacci", icon: "fib-fan", geometry: "rays from an anchor through Fibonacci price fractions at the second anchor's time", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
-  "fib-channel": { name: "Fib channel", category: "fibonacci", icon: "fib-channel", geometry: "base segment with parallels at Fibonacci multiples of the third anchor's offset", defaultStyle: {}, styleKeys: LEVEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "fib-fan": { name: "Fib speed resistance fan", category: "fibonacci", icon: "fib-fan", geometry: "rays from an anchor through Fibonacci price fractions at the second anchor's time", defaultStyle: {}, styleKeys: [...FIB_GEO_KEYS, "reverse", "percentLabels"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
+  "fib-channel": { name: "Fib channel", category: "fibonacci", icon: "fib-channel", geometry: "base segment with parallels at Fibonacci multiples of the third anchor's offset", defaultStyle: {}, styleKeys: [...FIB_GEO_KEYS, "reverse", "percentLabels", "extendLeft", "extendRight"], scale: "price-time", requires: ["ohlcv"], alerts: ["cross"], package: "SDK" },
   rectangle: { name: "Rectangle", category: "shapes", icon: "rectangle", geometry: "time-price box", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["enter-zone", "exit-zone"], package: "SDK" },
   ellipse: { name: "Ellipse", category: "shapes", icon: "ellipse", geometry: "ellipse inscribed in a time-price box", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "SDK" },
   triangle: { name: "Triangle", category: "shapes", icon: "triangle", geometry: "three-anchor polygon", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "SDK" },
@@ -94,6 +97,12 @@ const BUILTIN_META: Record<string, Meta> = {
 
 /** B.04 trendline tool pack. */
 const PRO_META: Record<string, Meta> = {
+  "fib-trend-time": { name: "Trend-based Fib time", category: "fibonacci", icon: "fib-trend-time", geometry: "vertical lines at C + r·|bars(A→B)| (trading-bar count; session gaps skipped)", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
+  "fib-circles": { name: "Fib circles", category: "fibonacci", icon: "fib-circles", geometry: "ellipses centred on anchor 1 in bar–price units; level 1 passes through anchor 2", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
+  "fib-spiral": { name: "Fib spiral", category: "fibonacci", icon: "fib-spiral", geometry: "golden logarithmic spiral (×φ per quarter turn) centred on anchor 1 through anchor 2, in bar–price units", defaultStyle: {}, styleKeys: ["color", "lineWidth", "lineStyle", "reverse"], scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
+  "fib-arcs": { name: "Fib speed resistance arcs", category: "fibonacci", icon: "fib-arcs", geometry: "half-ellipses forward in time centred on anchor 2, radius r·|anchor 1→2| in bar–price units", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
+  "fib-wedge": { name: "Fib wedge", category: "fibonacci", icon: "fib-wedge", geometry: "apex anchor 1, edges through anchors 2 and 3, arcs at r·|apex→anchor 2| in bar–price units", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
+  "fib-pitchfan": { name: "Pitchfan", category: "fibonacci", icon: "fib-pitchfan", geometry: "rays from the pivot through B + r·(C − B) in bar–price space (0.5 = median line)", defaultStyle: {}, styleKeys: FIB_GEO_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.06" },
   "flat-channel": { name: "Flat top/bottom channel", category: "channels", icon: "flat-channel", geometry: "sloped boundary through anchors 1–2 and a horizontal boundary at anchor 3", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
   "disjoint-channel": { name: "Disjoint channel", category: "channels", icon: "disjoint-channel", geometry: "two independent boundaries (anchors 1–2 and 3–4) over their common span", defaultStyle: { fillOpacity: 0.08 }, styleKeys: CHANNEL_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },
   "atr-channel": { name: "ATR channel", category: "channels", icon: "atr-channel", geometry: "OLS of closes in the anchored range ± k·ATR(n) at its last bar", defaultStyle: { fillOpacity: 0.08 }, styleKeys: [...STAT_KEYS, "period"], scale: "price-time", requires: ["ohlcv"], alerts: ["breakout", "breakdown"], package: "B.05" },

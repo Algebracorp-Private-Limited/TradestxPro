@@ -8045,9 +8045,22 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.06 — Fibonacci tools",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/drawing-panels.tsx",
+    "docs/project/XCHART_FIBONACCI_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/analytics/fib.ts",
+    "lib/xchart-pro/auto-tools.ts",
+    "lib/xchart-pro/contracts/zones.ts",
+    "lib/xchart-pro/registry.ts",
+    "lib/xchart-pro/tools/fib.ts",
+    "lib/xchart-pro/workspace.ts",
+    "lib/xchart-sdk/drawings/geometry.ts",
+    "lib/xchart-sdk/drawings/manager.ts",
+    "lib/xchart-sdk/drawings/tools.ts",
+    "lib/xchart-sdk/drawings/types.ts",
+    "tests/xchart-pro-fibonacci.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8059,21 +8072,23 @@
    "priority": "P1",
    "correctiveAction": "Implement per Phase 4.1B specification",
    "acceptanceCriteria": "Phase 4.1B specification for B.06; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.06: 22 Fibonacci capabilities — SDK retracement/extension/channel/time zones/fan enhanced (custom ± ratios ≤32, per-level colour, show/hide, reverse, price/% labels, alignment, fill, left/right extension, log calculation, presets, reset); 6 new engine tools (trend-based time, circles, spiral, speed resistance arcs, wedge, pitchfan) defined in bar–price units so meaning is invariant under zoom/pan/resize/log scale; bar-index time convention across session gaps; automatic retracement, extension, MTF confluence, cluster zones, volume-confirmed (OHLCV approximation), OI-confirmed, VWAP-Fib, statistical outcome analysis (Fibonacci vs control ratios, Wilson 95%), zone lifecycle (#12–18, 21, 22) — causal, pivots confirmed at i+k; liquidity-Fib unavailable (B.40), gamma-Fib gated on verified chain (B.42); typed XSmart Zones (SmartZoneProvider) and XFrame (FrameLevelSource) contracts; methodology docs/project/XCHART_FIBONACCI_METHODOLOGY.md; tests/xchart-pro-fibonacci.test.ts 16/16; full suite 625 tests, 614 pass, 0 fail, 11 skipped"
+   ],
    "milestone": "4.1B-M1",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Implementation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Review PR"
    }
   },

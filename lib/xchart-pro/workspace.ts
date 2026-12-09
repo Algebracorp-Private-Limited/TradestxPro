@@ -217,12 +217,18 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
   {
     id: "fibonacci", label: "Fibonacci", module: "XDraw",
     tools: [
-      t("fib-retracement", "Fibonacci retracement", "existing"), t("fib-extension", "Trend-based Fibonacci extension", "B.06"), t("fib-channel", "Fibonacci channel", "B.06"),
-      t("fib-timezones", "Fibonacci time zone", "B.06"), t("fib-fan", "Fibonacci speed resistance fan", "B.06"), t("fib-trend-time", "Trend-based Fibonacci time", "B.06"),
+      t("fib-retracement", "Fibonacci retracement", "existing"), t("fib-extension", "Trend-based Fibonacci extension", "existing"), t("fib-channel", "Fibonacci channel", "existing"),
+      t("fib-timezones", "Fibonacci time zone", "existing"), t("fib-fan", "Fibonacci speed resistance fan", "existing"), t("fib-trend-time", "Trend-based Fibonacci time", "B.06"),
       t("fib-circles", "Fibonacci circles", "B.06"), t("fib-spiral", "Fibonacci spiral", "B.06"), t("fib-arcs", "Fibonacci speed resistance arcs", "B.06"), t("fib-wedge", "Fibonacci wedge", "B.06"),
+      t("fib-pitchfan", "Pitchfan", "B.06"),
+      // Automatic Fibonacci and confluence tools (B.06 #12–22).
+      t("auto-fib-retracement", "Auto: Fibonacci retracement", "B.06"), t("auto-fib-extension", "Auto: Fibonacci extension", "B.06"), t("auto-fib-mtf", "Auto: multi-timeframe Fibonacci confluence", "B.06"),
+      t("auto-fib-cluster", "Auto: Fibonacci cluster zones", "B.06"), t("auto-fib-volume", "Auto: volume-confirmed Fibonacci zones", "B.06"), t("auto-fib-oi", "Auto: OI-confirmed Fibonacci zones", "B.06"),
+      t("auto-fib-vwap", "Auto: VWAP–Fibonacci confluence", "B.06"), t("auto-fib-liquidity", "Auto: liquidity–Fibonacci confluence", "B.40"), t("auto-fib-gamma", "Auto: gamma–Fibonacci confluence", "B.42"),
+      t("auto-fib-stats", "Auto: Fibonacci outcome statistics", "B.06"), t("auto-fib-lifecycle", "Auto: Fibonacci zone lifecycle", "B.06"),
     ],
   },
-  { id: "pitchfork", label: "Pitchfork", module: "XDraw", tools: [t("pitchfork", "Andrews pitchfork", "B.07"), t("schiff-pitchfork", "Schiff pitchfork", "B.07"), t("modified-schiff-pitchfork", "Modified Schiff pitchfork", "B.07"), t("inside-pitchfork", "Inside pitchfork", "B.07"), t("pitchfan", "Pitchfan", "B.07")] },
+  { id: "pitchfork", label: "Pitchfork", module: "XDraw", tools: [t("pitchfork", "Andrews pitchfork", "B.07"), t("schiff-pitchfork", "Schiff pitchfork", "B.07"), t("modified-schiff-pitchfork", "Modified Schiff pitchfork", "B.07"), t("inside-pitchfork", "Inside pitchfork", "B.07")] },
   { id: "gann", label: "Gann", module: "XDraw", tools: [t("gann-box", "Gann box", "B.07"), t("gann-square-fixed", "Gann square fixed", "B.07"), t("gann-square", "Gann square", "B.07"), t("gann-fan", "Gann fan", "B.07"), t("gann-grid", "Gann grid", "B.07")] },
   { id: "patterns", label: "Patterns", module: "XPattern", tools: [t("xabcd", "XABCD pattern", "B.08"), t("head-shoulders", "Head and shoulders", "B.08")] },
   { id: "elliott", label: "Elliott Waves", module: "XDraw", tools: [t("elliott-impulse", "Elliott impulse wave", "B.09")] },
