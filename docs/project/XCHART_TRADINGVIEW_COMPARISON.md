@@ -39,7 +39,7 @@ Legend for "XChart today": ✅ exists and tested · ◐ partial · ✗ absent. "
 | Cycles | Cyclic lines, time cycles, sine line | ✅ all three, plus a significance-tested dominant cycle (B.09) | B.09 |
 | Forecasting / projections | Long/short position, forecast, bar pattern, ghost feed, projection, price/date ranges | ✅ forecast (evaluated on real bars), projection, bar pattern and scenario path (labelled hypothetical), volatility cone with measured coverage (B.10); long/short position, ranges | B.10, B.12 |
 | Volume profiles | Fixed range, anchored, session/visible range profiles | ◐ fixed range and anchored profiles, labelled OHLCV approximation (B.11); session/visible range pending | B.11, B.23 |
-| Measurement | Price range, date range, date & price range | ✅ | B.12 (monetary risk) |
+| Measurement | Price range, date range, date & price range | ✅ plus ticks/money on price range and monetary sizing with real-bar outcomes on positions (B.12) | B.12 (monetary risk) |
 | Geometric shapes | Rectangle, rotated rectangle, path, circle, ellipse, polyline, triangle, arc, curve, double curve | ◐ rectangle, ellipse, triangle, polygon | B.13 |
 | Brushes | Brush, highlighter | ✗ | B.13 |
 | Arrows | Arrow marker, arrow, arrow up/down | ◐ arrow | B.13 |

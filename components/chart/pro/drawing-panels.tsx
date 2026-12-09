@@ -100,6 +100,17 @@ export function DrawingProperties({ api, instances, onInstance }: { api: Drawing
               <input type="checkbox" checked={onByDefault ? d.style[k] !== false : !!d.style[k]} onChange={(e) => style({ [k]: e.target.checked })} /></label>
           );
         })}
+        {keys.has("quantity") && (
+          <div className="mt-1 border-t border-line pt-1">
+            <p className="text-[11px] text-muted">{keys.has("accountSize") ? "Position sizing (illustration only; no orders are placed)" : "Ticks and money"}</p>
+            {keys.has("accountSize") && <NumField label="Account size" value={d.style.accountSize} placeholder="—" min={0} max={1e13} step={1000} onCommit={(v) => style({ accountSize: v })} />}
+            {keys.has("riskPercent") && <NumField label="Risk per trade (%)" value={d.style.riskPercent} placeholder="—" min={0} max={100} step={0.25} onCommit={(v) => style({ riskPercent: v })} />}
+            <NumField label={keys.has("accountSize") ? "Quantity (overrides risk sizing)" : "Quantity"} value={d.style.quantity} placeholder="—" min={0} max={1e9} step={1} onCommit={(v) => style({ quantity: v })} />
+            {keys.has("lotSize") && <NumField label="Lot size (units)" value={d.style.lotSize} placeholder="1" min={0.000001} max={1e9} step={1} onCommit={(v) => style({ lotSize: v })} />}
+            <NumField label="Tick size" value={d.style.tickSize} placeholder="—" min={0.000001} max={1e9} step={0.05} onCommit={(v) => style({ tickSize: v })} />
+            {keys.has("costs") && <NumField label="Round-trip costs" value={d.style.costs} placeholder="0" min={0} max={1e12} step={1} onCommit={(v) => style({ costs: v })} />}
+          </div>
+        )}
         {keys.has("degree") && (
           <label className={row}><span>Wave degree</span>
             <select value={d.style.degree ?? "minor"} onChange={(e) => style({ degree: e.target.value as DrawingStyle["degree"] })} className="h-7 rounded border border-line bg-ink px-1 text-xs">

@@ -66,6 +66,14 @@ export type DrawingStyle = {
   tolerance?: number;
   /** Elliott wave degree (B.09); selects the label notation. */
   degree?: ElliottDegree;
+  /** Monetary risk (B.12, position and price range tools). Illustrations only: no orders are placed. */
+  accountSize?: number;
+  riskPercent?: number;
+  quantity?: number;
+  lotSize?: number;
+  tickSize?: number;
+  /** Round-trip costs of the whole position in account currency, entered by the user. */
+  costs?: number;
 };
 
 export type ElliottDegree = "supercycle" | "cycle" | "primary" | "intermediate" | "minor" | "minute" | "minuette";

@@ -4,6 +4,7 @@
  */
 import { FIB_EXTENSION, FIB_FAN, FIB_RETRACEMENT, FIB_TIME, distToEllipse, distToSegment, extendLine, fibExtensionLevels, fibRetracementLevels, linearRegression, pitchforkModel, pointInPolygon, type PitchforkVariant, riskReward, type P } from "./geometry.ts";
 import type { DrawingData, DrawingPoint, DrawingType } from "./types.ts";
+import { fmtMoney, outcomePnl, positionOutcome, positionSizing, type RiskSettings } from "./risk.ts";
 
 export type ToolEnv = {
   ctx: CanvasRenderingContext2D;
@@ -173,6 +174,10 @@ function logUnavailable(env: ToolEnv, d: DrawingData, a: P, b: P) {
   label(env, d, "Log levels need positive prices", Math.min(a.x, b.x), Math.min(a.y, b.y) - 6);
 }
 
+const riskOf = (d: DrawingData): RiskSettings => ({ accountSize: d.style.accountSize, riskPercent: d.style.riskPercent, quantity: d.style.quantity, lotSize: d.style.lotSize, tickSize: d.style.tickSize, costs: d.style.costs });
+/** Absolute (fractional) bar index of an anchor. */
+const absIdx = (env: ToolEnv, p: DrawingPoint) => (env.px(p).x - env.xAt(0)) / (env.xAt(1) - env.xAt(0) || 1);
+
 function positionTool(side: "long" | "short"): ToolSpec {
   return {
     anchors: 3,
@@ -184,11 +189,28 @@ function positionTool(side: "long" | "short"): ToolSpec {
       fill(env, d, () => env.ctx.rect(x0, Math.min(e.y, t.y), x1 - x0, Math.abs(t.y - e.y)), 0.18, profit);
       fill(env, d, () => env.ctx.rect(x0, Math.min(e.y, s.y), x1 - x0, Math.abs(s.y - e.y)), 0.18, loss);
       line(env, d, { x: x0, y: e.y }, { x: x1, y: e.y });
-      const rr = riskReward(side, entry, stop, target);
-      const tag = rr.valid ? `${side === "long" ? "Long" : "Short"} · R:R ${rr.ratio.toFixed(2)}` : `${side === "long" ? "Long" : "Short"} · invalid levels`;
-      label(env, d, `Target ${env.fmt(target)} (${fmtPct(side === "long" ? rr.rewardPct : rr.rewardPct)})`, x0 + 4, t.y + (t.y < e.y ? 10 : -10));
-      label(env, d, `Stop ${env.fmt(stop)} (−${Number.isFinite(rr.riskPct) ? Math.abs(rr.riskPct).toFixed(2) : "—"}%)`, x0 + 4, s.y + (s.y < e.y ? 10 : -10));
+      const rr = riskReward(side, entry, stop, target), cfg = riskOf(d), z = positionSizing(side, entry, stop, target, cfg);
+      const ticks = (n: number | null) => (n === null ? "" : ` · ${n} ticks`);
+      const name = side === "long" ? "Long" : "Short";
+      let tag = rr.valid ? `${name} · R:R ${rr.ratio.toFixed(2)}` : `${name} · invalid levels`;
+      if (rr.valid && z.quantity > 0) {
+        tag += ` · qty ${z.quantity}${cfg.lotSize ? ` (${+z.lots.toFixed(2)} lots)` : ""} · risk ${fmtMoney(z.moneyRisk)}${z.accountRiskPct !== null ? ` (${z.accountRiskPct.toFixed(2)}% of account)` : ""} · reward ${fmtMoney(z.moneyReward)}${cfg.costs ? ` · net R:R ${z.netRatio.toFixed(2)} after costs ${fmtMoney(cfg.costs)}` : ""}`;
+      } else if (rr.valid && z.source === "none" && (cfg.accountSize || cfg.riskPercent)) tag += " · set account size and risk % (or a quantity) to size";
+      label(env, d, `Target ${env.fmt(target)} (${fmtPct(rr.rewardPct)})${ticks(z.rewardTicks)}`, x0 + 4, t.y + (t.y < e.y ? 10 : -10));
+      label(env, d, `Stop ${env.fmt(stop)} (−${Number.isFinite(rr.riskPct) ? Math.abs(rr.riskPct).toFixed(2) : "—"}%)${ticks(z.riskTicks)}`, x0 + 4, s.y + (s.y < e.y ? 10 : -10));
       label(env, d, tag, (x0 + x1) / 2, e.y - 10, "center", true);
+      if (rr.valid) {
+        const eIdx = Math.floor(absIdx(env, d.points[0]) + 1e-9), end = Math.max(absIdx(env, d.points[1]), absIdx(env, d.points[2]));
+        const o = env.ohlcv(d.points[0], { time: Math.max(d.points[1].time, d.points[2].time), price: entry });
+        const out = positionOutcome(side, entry, stop, target, eIdx, end, o.from, o.bars);
+        const pnl = outcomePnl(side, entry, out, z, cfg.costs ?? 0), money = pnl === null ? "" : ` (${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)})`;
+        const text = out.status === "target" ? `Outcome: target reached after ${out.at - eIdx} bars${out.gap ? `, gap fill at open ${env.fmt(out.exit)}` : ""}${money}`
+          : out.status === "stop" ? `Outcome: stopped after ${out.at - eIdx} bars${out.gap ? `, gap fill at open ${env.fmt(out.exit)}` : ""}${money}`
+          : out.status === "ambiguous" ? `Outcome: ambiguous (both levels inside one bar, ${out.at - eIdx} bars after entry)`
+          : out.status === "open" ? `Outcome: open · last close ${env.fmt(out.mark)}${money}`
+          : "Outcome: pending (no bars after entry)";
+        label(env, d, text, (x0 + x1) / 2, e.y + 14, "center");
+      }
     },
     hit(env, [e, t, s], p) {
       const x0 = e.x, x1 = Math.max(t.x, s.x, e.x + 40);
@@ -475,8 +497,11 @@ export const TOOLS: Record<DrawingType, ToolSpec> = {
       const x = (a.x + b.x) / 2;
       fill(env, d, () => env.ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x) || 2, Math.abs(b.y - a.y)), 0.1);
       line(env, d, { x, y: a.y }, { x, y: b.y });
-      const p1 = d.points[0].price, p2 = d.points[1].price;
-      label(env, d, `${env.fmt(p2 - p1)} (${fmtPct(pct(p1, p2))})`, x, b.y + (b.y < a.y ? -14 : 14), "center", true);
+      const p1 = d.points[0].price, p2 = d.points[1].price, cfg = riskOf(d);
+      const ticks = cfg.tickSize && cfg.tickSize > 0 ? ` · ${Math.round((p2 - p1) / cfg.tickSize)} ticks` : "";
+      const qty = cfg.quantity && cfg.quantity > 0 ? cfg.quantity : 0;
+      const money = qty ? ` · ${fmtMoney((p2 - p1) * qty)} for qty ${qty}` : "";
+      label(env, d, `${env.fmt(p2 - p1)} (${fmtPct(pct(p1, p2))})${ticks}${money}`, x, b.y + (b.y < a.y ? -14 : 14), "center", true);
     },
     hit: (env, [a, b], p) => p.x >= Math.min(a.x, b.x) - TOL && p.x <= Math.max(a.x, b.x) + TOL && p.y >= Math.min(a.y, b.y) - TOL && p.y <= Math.max(a.y, b.y) + TOL,
   },
