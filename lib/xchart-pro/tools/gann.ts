@@ -82,10 +82,18 @@ const fmtBars = (n: number) => `${+n.toFixed(1)} bars`;
 
 /** Paths of one tool for rendering and hit-testing: each path has its own style (level colour / hidden). */
 type Path = { pts: P[]; d: DrawingData; text?: string; at?: P };
+/** Approximate label box (11px UI font) used to skip a label that would overprint one already drawn. */
+const LABEL_W = 6.2, LABEL_H = 12;
 function draw(env: ToolEnv, paths: Path[]) {
+  const placed: { x: number; y: number; w: number }[] = [];
   for (const p of paths) {
     poly(env, p.d, p.pts);
-    if (p.text && p.at) label(env, p.d, p.text, p.at.x + 3, p.at.y - 3);
+    if (!p.text || !p.at) continue;
+    const x = p.at.x + 3, y = p.at.y - 3, w = p.text.length * LABEL_W;
+    // Lines are always drawn; only a colliding label is dropped (its value stays in the properties panel).
+    if (placed.some((q) => x < q.x + q.w && q.x < x + w && Math.abs(y - q.y) < LABEL_H)) continue;
+    placed.push({ x, y, w });
+    label(env, p.d, p.text, x, y);
   }
 }
 
@@ -252,7 +260,7 @@ function timePaths(env: ToolEnv, d: DrawingData): Path[] | null {
     const ds = Number.isNaN(t.k) ? { ...d, style: { ...d.style, lineStyle: "dotted" as const } } : levelStyle(d, t.k, idx);
     if (!ds) return;
     const x = f.xOf(t.bar);
-    out.push({ pts: [{ x, y: env.top }, { x, y: env.top + env.height }], d: ds, text: d.style.showLabels === false ? undefined : t.label, at: { x, y: env.top + 12 } });
+    out.push({ pts: [{ x, y: env.top }, { x, y: env.top + env.height }], d: ds, text: d.style.showLabels === false ? undefined : t.label, at: { x, y: env.top + 12 + (idx % 3) * 12 } }); // staggered so adjacent labels do not collide
   });
   return out;
 }

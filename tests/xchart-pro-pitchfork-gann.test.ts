@@ -8,7 +8,7 @@ import { gannAngleLabel, gannRatio, squareOfNine, squareOfNineAngle, squareOfNin
 import * as PF from "../lib/xchart-pro/analytics/pitchfork.ts";
 import * as G from "../lib/xchart-pro/analytics/gann.ts";
 import { zigzag } from "../lib/xchart-pro/analytics/fib.ts";
-import { atrAt, type OBar } from "../lib/xchart-pro/analytics/core.ts";
+import { atrAt, atrSeries, type OBar } from "../lib/xchart-pro/analytics/core.ts";
 import { validateOverlay } from "../lib/xchart-pro/contracts/overlay.ts";
 import { ENGINE_INTERFACES, ENGINE_MODULES, runEngine, validateEngineOutput, type AnalyticalEngine } from "../lib/xchart-pro/contracts/engines.ts";
 import { ok } from "../lib/xchart-pro/contracts/provenance.ts";
@@ -268,9 +268,16 @@ test("Gann projections, Square of Nine overlay, grid and box labels", () => {
   const t9 = texts(q.draw());
   for (const s of ["+180°  121.00", "−180°  81.00", "+360°  144.00", "−360°  64.00"]) assert.ok(t9.includes(s), s);
   const b = harness(bars, LIN);
-  b.m.add({ type: "gann-box", points: [pt(10, 100), pt(30, 140)], style: { levels: [0, 0.5, 1] } });
-  const tb = texts(b.draw());
-  assert.ok(tb.includes("0.5  120.00") && tb.includes("0.5 · 10 bars"));
+  b.m.add({ type: "gann-box", points: [pt(10, 100), pt(50, 140)], style: { levels: [0, 0.5, 1] } });
+  const bc = b.draw(), tb = texts(bc), wideStrokes = bc.filter((x) => x.k === "stroke").length;
+  assert.ok(tb.includes("0.5  120.00") && tb.includes("0.5 · 20 bars"));
+  // Narrow box (60 px between time divisions, ~62 px labels): lines are all drawn, overprinting labels are skipped.
+  const nb = harness(bars, LIN);
+  nb.m.add({ type: "gann-box", points: [pt(10, 100), pt(30, 140)], style: { levels: [0, 0.5, 1] } });
+  const nc = nb.draw(), nt = texts(nc);
+  assert.equal(nc.filter((x) => x.k === "stroke").length, wideStrokes, "same number of strokes as the wide box");
+  assert.ok(nt.includes("0.5  120.00"), "price labels do not collide");
+  assert.ok(nt.filter((x) => / bars$/.test(x)).length < 3, "a colliding time label is skipped");
   const gr = harness(bars, LIN);
   gr.m.add({ type: "gann-grid", points: [pt(10, 100), pt(20, 120)], style: { pricePerBar: 2 } });
   const gi = inverted(gr.draw(), LIN);
@@ -434,4 +441,26 @@ test("every automatic pitchfork and Gann tool is causal and passes the engine in
   assert.equal(badStyle.status, "unavailable");
   const gamma = runEngine({ ...fake([]), module: "XGamma", requires: ["option-chain", "greeks"] }, bars, asOf, ctx, REGISTERED_TOOL_IDS);
   assert.equal(gamma.status, "unavailable");
+});
+
+test("cached ATR equals the series truncated at each bar, is invalidated on append, and keeps the zigzag linear", () => {
+  let seed = 5;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const mk = (n: number): OBar[] => Array.from({ length: n }, (_, i) => { const c = 100 + Math.sin(i / 7) * 10 + rnd() * 5; return { t: i, o: c - 1, h: c + rnd() * 3, l: c - 1 - rnd() * 3, c }; });
+  const bars = mk(400);
+  for (let i = 0; i < bars.length; i++) {
+    const ref = atrSeries(bars, i)[i];
+    if (Number.isFinite(ref) && ref > 0) assert.equal(atrAt(bars, i), ref, `bar ${i}`);
+  }
+  // Same array extended in place: the cache must not serve the old series.
+  const grow = mk(100);
+  const before = atrAt(grow, 99);
+  grow.push(...mk(50).map((b, j) => ({ ...b, t: 100 + j, h: b.h + 40 })));
+  assert.equal(atrAt(grow, 149), atrSeries(grow, 149)[149]);
+  assert.equal(atrAt(grow, 99), before, "earlier values are unchanged (causal)");
+  // Linear-time guard: 20× the bars must not cost anywhere near 400× (the quadratic behaviour this replaces).
+  const time = (n: number) => { const b = mk(n); const t0 = performance.now(); zigzag(b, n - 1); return performance.now() - t0; };
+  time(2000);
+  const small = Math.max(1, time(2000)), big = time(40000);
+  assert.ok(big < small * 100, `zigzag 2k ${small.toFixed(1)} ms vs 40k ${big.toFixed(1)} ms`);
 });

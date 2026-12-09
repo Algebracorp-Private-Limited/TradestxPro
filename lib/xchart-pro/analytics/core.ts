@@ -25,8 +25,21 @@ export function atrSeries(bars: readonly OBar[], asOf: number, n = 14): number[]
   return atrTa(b.map((x) => x.h), b.map((x) => x.l), b.map((x) => x.c), n);
 }
 /** ATR at asOf, falling back to the mean true range of the available bars during warm-up. */
+/**
+ * ATR is a causal recursion: its value at bar i depends only on bars 0..i, so one series over all bars gives the
+ * same value at i as a series truncated at i. Cached per bars array (and invalidated if its length or last bar
+ * changes) so that callers evaluating ATR at many bars, such as the zigzag, stay linear instead of quadratic.
+ */
+const atrCache = new WeakMap<readonly OBar[], { len: number; last: OBar; byN: Map<number, number[]> }>();
+function atrFull(bars: readonly OBar[], n: number): number[] {
+  let c = atrCache.get(bars);
+  if (!c || c.len !== bars.length || c.last !== bars[bars.length - 1]) atrCache.set(bars, (c = { len: bars.length, last: bars[bars.length - 1], byN: new Map() }));
+  let a = c.byN.get(n);
+  if (!a) c.byN.set(n, (a = atrSeries(bars, bars.length - 1, n)));
+  return a;
+}
 export function atrAt(bars: readonly OBar[], asOf: number, n = 14): number {
-  const a = atrSeries(bars, asOf, n)[asOf];
+  const a = atrFull(bars, n)[asOf];
   if (Number.isFinite(a) && a > 0) return a;
   let s = 0, k = 0;
   for (let i = Math.max(0, asOf - n + 1); i <= asOf; i++) {
