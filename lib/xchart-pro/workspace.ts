@@ -150,7 +150,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "indecision", label: "Indecision Patterns", ...planned("B.17", "Category view of detector results") },
   { id: "chart", label: "Chart Patterns", ...link("/ai-intelligence/market-scan") },
   { id: "harmonic", label: "Harmonic Patterns", ...planned("B.18", "No harmonic detectors yet") },
-  { id: "elliott", label: "Elliott Wave Patterns", ...planned("B.09", "Elliott Wave tools") },
+  { id: "elliott", label: "Elliott Wave Patterns", ...planned("B.18", "Automatic wave counting is not implemented; manual Elliott tools are on the drawing rail (B.09)") },
   { id: "structure", label: "Market Structure Patterns", ...planned("B.18", "Swing structure detectors") },
   { id: "volume", label: "Volume Patterns", ...planned("B.23", "XVolume Intelligence") },
   { id: "oi", label: "OI Patterns", ...planned("B.24", "XInterest Intelligence") },
@@ -254,8 +254,17 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("head-shoulders", "Head and shoulders", "B.08"), t("triangle-pattern", "Triangle pattern", "B.08"),
     ],
   },
-  { id: "elliott", label: "Elliott Waves", module: "XDraw", tools: [t("elliott-impulse", "Elliott impulse wave", "B.09")] },
-  { id: "cycles", label: "Cycles", module: "XDraw", tools: [t("cyclic-lines", "Cyclic lines", "B.09")] },
+  {
+    id: "elliott", label: "Elliott Waves", module: "XDraw",
+    tools: [
+      t("elliott-impulse", "Elliott impulse wave", "B.09"), t("elliott-correction", "Elliott correction wave (ABC)", "B.09"), t("elliott-triangle", "Elliott triangle wave (ABCDE)", "B.09"),
+      t("elliott-double-combo", "Elliott double combination (WXY)", "B.09"), t("elliott-triple-combo", "Elliott triple combination (WXYXZ)", "B.09"),
+    ],
+  },
+  {
+    id: "cycles", label: "Cycles", module: "XDraw",
+    tools: [t("cyclic-lines", "Cyclic lines", "B.09"), t("time-cycles", "Time cycles", "B.09"), t("sine-line", "Sine line", "B.09"), t("auto-dominant-cycle", "Auto: dominant cycle (significance-tested)", "B.09")],
+  },
   { id: "forecasting", label: "Forecasting", module: "XForecast", tools: [t("forecast", "Forecast", "B.10")] },
   { id: "projections", label: "Projections", module: "XForecast", tools: [t("projection", "Projection", "B.10")] },
   { id: "volume-tools", label: "Volume-based tools", module: "XVolume", tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11")] },

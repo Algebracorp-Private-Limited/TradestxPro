@@ -64,7 +64,11 @@ export type DrawingStyle = {
   period?: number;
   /** Relative tolerance (0–0.5) when comparing measured ratios with a pattern's conventional definition (B.08). */
   tolerance?: number;
+  /** Elliott wave degree (B.09); selects the label notation. */
+  degree?: ElliottDegree;
 };
+
+export type ElliottDegree = "supercycle" | "cycle" | "primary" | "intermediate" | "minor" | "minute" | "minuette";
 
 export type DrawingSpec = {
   id?: string;
