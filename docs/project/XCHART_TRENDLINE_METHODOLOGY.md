@@ -86,22 +86,22 @@ The overlay contract (`validateOverlay`) rejects a confirmation earlier than for
 | # | Tool | Method | Data |
 |---|------|--------|------|
 | 11 | Auto swing trendline | Latest pair of confirmed same-kind pivots, at most 5 pivots apart, with no close violation between them. | OHLC |
-| 12 | Multi-touch trendline | Searches all pivot pairs among the last 40 pivots and keeps the line with the most touches within `tol` (at least 3). Ties go to the line with the latest touch. There must be no violation from the first touch to the last. | OHLC |
-| 13 | Breakout trendline | Line from #12 with a 2-touch minimum, falling back to #11. Breakout = 2 consecutive closes beyond `tol`, then the retest and failure states above. States reported: watching, broken, retested, failed. | OHLC |
-| 14 | ATR-adjusted trendline | Swing line ± `m·ATR(14)` at `asOf` (default `m = 1`). | OHLC |
-| 15 | MTF trendline | Resamples into groups of `factor` bars (default 5) and uses **completed groups only**: the group that is still forming is excluded. Pivots are found on the higher timeframe. The line is mapped back to the base bars that hold each group's extreme. Confirmation = the close of the group that confirms the pivot. | OHLC |
-| 16 | Regression trendline | OLS fit of close on bar index over a window (default 100). Reports slope, R², σ, standard error and t. This is the centre line of the B.05 regression channel; the channel adds the bands. | Close |
-| 17 | Volume-weighted trendline | WLS fit of typical price `(h+l+c)/3`, weighted by volume over the window (default 50). Unavailable when fewer than 80% of bars have positive volume. | OHLCV |
-| 18 | Quantile trendline | Exact linear quantile regression (see §4). Support uses τ = 0.1 on lows. Resistance uses τ = 0.9 on highs. | OHLC |
-| 19 | Adaptive trendline | WLS with exponential weights. The half-life is set by Kaufman's efficiency ratio `ER = |c[t]−c[t−n]| / Σ|Δc|` (n = 20): `HL = HLmax − ER·(HLmax − HLmin)`, with defaults 50 and 5. A straight path gives `ER = 1`, which gives the shortest half-life. | Close |
-| 20 | Trend strength | Score = **100·R²** of the OLS fit of log(close) on bar index (window 50). Direction is set only when \|t\| ≥ 2. The % per bar equals `(e^slope − 1)·100`. The score measures fit quality. **It is not a probability.** | Close |
-| 21 | Trend exhaustion | A count from 0 to 3 of independent signals: (a) \|close − OLS fit\| ≥ 2σ of residuals; (b) ≥ 9 consecutive closes beyond the close 4 bars earlier; (c) RSI(14) divergence between the last two confirmed pivots. **It is a count, not a forecast.** | OHLC |
-| 22 | Support zones | Confirmed pivot lows within the lookback are sorted by price and clustered when they lie within 0.5·ATR of each other. A zone needs ≥ 2 members and is at least 0.2·ATR wide. It is confirmed when its 2nd member is confirmed, and invalidated after a close beyond the zone by more than tol. | OHLC |
-| 23 | Resistance zones | Same method as #22, using pivot highs. | OHLC |
-| 24 | Demand zones | A base of ≤ 5 bars whose range is ≤ 0.6·ATR, followed by an impulse bar whose body is ≥ 1.5·ATR upward. The zone spans the base's low to high. States: fresh, tested (price returned into it), invalidated (a close below it). | OHLC |
-| 25 | Supply zones | Mirror of #24: an impulse downward. | OHLC |
-| 26 | OI-confirmed trendline | Swing line plus the change in OI from the first anchor to `asOf`. The direction comes from the line's slope. The reading uses standard F&O build-up terms: rising line with ΔOI ≥ +2% = long build-up; falling line with ΔOI ≥ +2% = short build-up; rising line with ΔOI ≤ −2% = short covering; falling line with ΔOI ≤ −2% = long unwinding. Support counts as confirmed only on long build-up, resistance only on short build-up. **Unavailable** when fewer than 80% of bars carry OI. This reading **does not describe dealer positioning**. | OHLC+OI |
-| 27 | VWAP-aligned trendline | Swing line compared with the VWAP anchored at its first pivot: `ΣTP·v / Σv` from the anchor. Aligned = the slopes share a sign and differ by ≤ 0.05·ATR per bar. **Unavailable** without volume. | OHLCV |
+| 12 | Support zones | Confirmed pivot lows within the lookback are sorted by price and clustered when they lie within 0.5·ATR of each other. A zone needs ≥ 2 members and is at least 0.2·ATR wide. It is confirmed when its 2nd member is confirmed, and invalidated after a close beyond the zone by more than tol. | OHLC |
+| 13 | Resistance zones | Same method as #12, using pivot highs. | OHLC |
+| 14 | Supply zones | Mirror of #15: an impulse downward. | OHLC |
+| 15 | Demand zones | A base of ≤ 5 bars whose range is ≤ 0.6·ATR, followed by an impulse bar whose body is ≥ 1.5·ATR upward. The zone spans the base's low to high. States: fresh, tested (price returned into it), invalidated (a close below it). | OHLC |
+| 16 | Multi-touch trendline | Searches all pivot pairs among the last 40 pivots and keeps the line with the most touches within `tol` (at least 3). Ties go to the line with the latest touch. There must be no violation from the first touch to the last. | OHLC |
+| 17 | Breakout trendline | Line from #16 with a 2-touch minimum, falling back to #11. Breakout = 2 consecutive closes beyond `tol`, then the retest and failure states above. States reported: watching, broken, retested, failed. | OHLC |
+| 18 | ATR-adjusted trendline | Swing line ± `m·ATR(14)` at `asOf` (default `m = 1`). | OHLC |
+| 19 | MTF trendline | Resamples into groups of `factor` bars (default 5) and uses **completed groups only**: the group that is still forming is excluded. Pivots are found on the higher timeframe. The line is mapped back to the base bars that hold each group's extreme. Confirmation = the close of the group that confirms the pivot. | OHLC |
+| 20 | Volume-weighted trendline | WLS fit of typical price `(h+l+c)/3`, weighted by volume over the window (default 50). Unavailable when fewer than 80% of bars have positive volume. | OHLCV |
+| 21 | OI-confirmed trendline | Swing line plus the change in OI from the first anchor to `asOf`. The direction comes from the line's slope. The reading uses standard F&O build-up terms: rising line with ΔOI ≥ +2% = long build-up; falling line with ΔOI ≥ +2% = short build-up; rising line with ΔOI ≤ −2% = short covering; falling line with ΔOI ≤ −2% = long unwinding. Support counts as confirmed only on long build-up, resistance only on short build-up. **Unavailable** when fewer than 80% of bars carry OI. This reading **does not describe dealer positioning**. | OHLC+OI |
+| 22 | VWAP-aligned trendline | Swing line compared with the VWAP anchored at its first pivot: `ΣTP·v / Σv` from the anchor. Aligned = the slopes share a sign and differ by ≤ 0.05·ATR per bar. **Unavailable** without volume. | OHLCV |
+| 23 | Regression trendline | OLS fit of close on bar index over a window (default 100). Reports slope, R², σ, standard error and t. This is the centre line of the B.05 regression channel; the channel adds the bands. | Close |
+| 24 | Quantile trendline | Exact linear quantile regression (see §4). Support uses τ = 0.1 on lows. Resistance uses τ = 0.9 on highs. | OHLC |
+| 25 | Adaptive trendline | WLS with exponential weights. The half-life is set by Kaufman's efficiency ratio `ER = |c[t]−c[t−n]| / Σ|Δc|` (n = 20): `HL = HLmax − ER·(HLmax − HLmin)`, with defaults 50 and 5. A straight path gives `ER = 1`, which gives the shortest half-life. | Close |
+| 26 | Trend strength | Score = **100·R²** of the OLS fit of log(close) on bar index (window 50). Direction is set only when \|t\| ≥ 2. The % per bar equals `(e^slope − 1)·100`. The score measures fit quality. **It is not a probability.** | Close |
+| 27 | Trend exhaustion | A count from 0 to 3 of independent signals: (a) \|close − OLS fit\| ≥ 2σ of residuals; (b) ≥ 9 consecutive closes beyond the close 4 bars earlier; (c) RSI(14) divergence between the last two confirmed pivots. **It is a count, not a forecast.** | OHLC |
 | 28 | Liquidity-confirmed trendline | **Unavailable** (blocker B.40). It needs verified market-depth history. Displayed book quantity is not executed volume. | Depth |
 | 29 | Order-flow-confirmed trendline | **Unavailable** (blocker B.34). Changes in cumulative volume between quotes are not trade events. | Trades |
 | 30 | Gamma-confluence trendline | Needs an option chain with verified provenance whose exchange time is ≤ the chart's `asOf`. Confluence = one of the 3 strikes with the largest **unsigned** Γ·OI·lot·S²·1% lies within 1·ATR of the line's price. Without a chain it is **unavailable** (blocker B.42). No direction and no dealer position is implied. | Chain |
@@ -147,7 +147,7 @@ The test compares the result with brute-force enumeration of every interpolating
 
 ## 6. Overlaps (to avoid inflating counts)
 
-- The regression trendline (#16) and the B.05 regression channel share the same OLS fit. B.04 counts the line; B.05 counts the bands and statistics.
-- The support and resistance zones (#22, #23) share one clustering routine but are counted separately: they use different pivot kinds and different alerts.
-- The demand and supply zones (#24, #25) also share one routine and are mirror images, so the same reasoning applies.
-- The auto swing (#11) and multi-touch (#12) tools use different search rules (latest valid pair versus most touches). Both feed the breakout tool (#13), which adds only the lifecycle.
+- The regression trendline (#23) and the B.05 regression channel share the same OLS fit. B.04 counts the line; B.05 counts the bands and statistics.
+- The support and resistance zones (#12, #13) share one clustering routine but are counted separately: they use different pivot kinds and different alerts.
+- The supply and demand zones (#14, #15) also share one routine and are mirror images, so the same reasoning applies.
+- The auto swing (#11) and multi-touch (#16) tools use different search rules (latest valid pair versus most touches). Both feed the breakout tool (#17), which adds only the lifecycle.
