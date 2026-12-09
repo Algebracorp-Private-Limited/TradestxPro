@@ -16,9 +16,10 @@ import { PATTERN_TOOLS } from "./tools/patterns.ts";
 import { ELLIOTT_TOOLS } from "./tools/elliott.ts";
 import { FORECAST_TOOLS } from "./tools/forecast.ts";
 import { VOLUME_TOOLS } from "./tools/volume.ts";
+import { SHAPE_TOOLS } from "./tools/shapes.ts";
 
 /** Every tool the single drawing engine can render: SDK built-ins plus XChart PRO tool packs (registered via registerTool). */
-export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS, ...VOLUME_TOOLS };
+export const PRO_TOOLS: Readonly<Record<string, ToolSpec>> = { ...TOOLS, ...LINE_TOOLS, ...CHANNEL_TOOLS, ...FIB_TOOLS, ...PITCHFORK_TOOLS, ...GANN_TOOLS, ...PATTERN_TOOLS, ...ELLIOTT_TOOLS, ...FORECAST_TOOLS, ...VOLUME_TOOLS, ...SHAPE_TOOLS };
 
 export type ToolCategory = "lines" | "channels" | "fibonacci" | "pitchfork" | "gann" | "patterns" | "elliott" | "cycles" | "forecasting" | "volume" | "shapes" | "annotations" | "measurement" | "position" | "analytics";
 
@@ -39,7 +40,7 @@ export type ToolDefinition = {
   category: ToolCategory;
   /** Icon id in components/chart/pro/icons.tsx (original artwork). */
   icon: string;
-  anchors: number | "multi";
+  anchors: number | "multi" | "freehand";
   coordinateSystem: "time-price";
   geometry: string;
   editing: { move: boolean; anchorEdit: boolean; rotate: false | "via-anchors"; text: boolean };
@@ -82,6 +83,9 @@ const FORECAST_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle"
 const RISK_KEYS: (keyof DrawingStyle)[] = ["accountSize", "riskPercent", "quantity", "lotSize", "tickSize", "costs"];
 const PROFILE_KEYS: (keyof DrawingStyle)[] = ["color", "fillColor", "fillOpacity", "lineWidth", "showLabels", "period"];
 const SHAPE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity"];
+const STROKE_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth", "lineStyle"];
+const BRUSH_KEYS: (keyof DrawingStyle)[] = ["color", "lineWidth"];
+const MARK_KEYS: (keyof DrawingStyle)[] = ["color", "fontSize"];
 const TEXT_KEYS: (keyof DrawingStyle)[] = ["color", "textColor", "fillColor", "fontSize"];
 const ALL_SCALES: ToolDefinition["supportedScales"] = ["linear", "log", "percent"];
 
@@ -140,6 +144,18 @@ const PRO_META: Record<string, Meta> = {
   "fixed-range-profile": { name: "Fixed range volume profile", category: "volume", icon: "fixed-range-profile", geometry: "volume by price rows between two anchors, each bar's volume spread uniformly over its high–low range (OHLCV approximation); POC, 70% value area (VAH/VAL), up/down split by bar direction", defaultStyle: {}, styleKeys: PROFILE_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
   "anchored-profile": { name: "Anchored volume profile", category: "volume", icon: "anchored-profile", geometry: "the fixed range profile from the anchor to the last loaded bar (a preset, not counted separately)", defaultStyle: {}, styleKeys: PROFILE_KEYS, scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
   "anchored-vwap": { name: "Anchored VWAP", category: "volume", icon: "anchored-vwap", geometry: "VWAP of typical price from the anchor to the last loaded bar ± k volume-weighted σ (the B.05 VWAP channel calculation; not counted separately)", defaultStyle: { multiplier: 1, fillOpacity: 0.05 }, styleKeys: [...STAT_KEYS], scale: "price-time", requires: ["ohlcv", "volume"], alerts: [], package: "B.11" },
+  "rotated-rectangle": { name: "Rotated rectangle", category: "shapes", icon: "rotated-rectangle", geometry: "parallelogram A, B, C, D = A + C − B in bar–price space (a rectangle on screen when the sides are drawn perpendicular)", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  circle: { name: "Circle", category: "shapes", icon: "circle", geometry: "centre anchor and a point on the circumference; radius is the screen distance (screen geometry)", defaultStyle: { fillOpacity: 0.12 }, styleKeys: SHAPE_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  polyline: { name: "Polyline", category: "shapes", icon: "polyline", geometry: "open chain of 3–64 bar–price anchors (double click to finish)", defaultStyle: {}, styleKeys: STROKE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  path: { name: "Path", category: "shapes", icon: "path", geometry: "polyline with an arrow head on the last segment (a variant, not counted separately)", defaultStyle: {}, styleKeys: STROKE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  arc: { name: "Arc", category: "shapes", icon: "arc", geometry: "circular arc from start to end through a third anchor (screen geometry; straight segment when collinear)", defaultStyle: {}, styleKeys: STROKE_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  curve: { name: "Curve", category: "shapes", icon: "curve", geometry: "quadratic Bézier: start, end, control (bar–price space)", defaultStyle: {}, styleKeys: STROKE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  "double-curve": { name: "Double curve", category: "shapes", icon: "double-curve", geometry: "cubic Bézier: start, control 1, control 2, end (bar–price space)", defaultStyle: {}, styleKeys: STROKE_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  brush: { name: "Brush", category: "shapes", icon: "brush", geometry: "freehand stroke sampled at ≥1.5 px, simplified (Ramer–Douglas–Peucker) to ≤512 bar–price points", defaultStyle: {}, styleKeys: BRUSH_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  highlighter: { name: "Highlighter", category: "shapes", icon: "highlighter", geometry: "brush stroke, wide and translucent (a preset, not counted separately)", defaultStyle: { color: "#facc15", lineWidth: 2 }, styleKeys: BRUSH_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  "arrow-marker": { name: "Arrow marker", category: "shapes", icon: "arrow-marker", geometry: "filled arrow from tail to tip anchor (screen geometry)", defaultStyle: { fillOpacity: 0.85 }, styleKeys: ["color", "fillColor", "fillOpacity", "lineWidth"], scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  "arrow-up": { name: "Arrow mark up", category: "shapes", icon: "arrow-up", geometry: "one-anchor upward arrow whose tip touches the anchor price", defaultStyle: { color: "#16a34a" }, styleKeys: MARK_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
+  "arrow-down": { name: "Arrow mark down", category: "shapes", icon: "arrow-down", geometry: "one-anchor downward arrow (the up mark mirrored; not counted separately)", defaultStyle: { color: "#dc2626" }, styleKeys: MARK_KEYS, scale: "screen-geometry", requires: ["ohlcv"], alerts: [], package: "B.13" },
   "schiff-pitchfork": { name: "Schiff pitchfork", category: "pitchfork", icon: "schiff-pitchfork", geometry: "median from the price midpoint of A–B (at A's bar) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "modified-schiff-pitchfork": { name: "Modified Schiff pitchfork", category: "pitchfork", icon: "modified-schiff-pitchfork", geometry: "median from the midpoint of A–B (bar and price) through the midpoint of B–C; tines through B and C", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },
   "inside-pitchfork": { name: "Inside pitchfork", category: "pitchfork", icon: "inside-pitchfork", geometry: "the Andrews fork (same slope and width) translated to start at the midpoint of A–B", defaultStyle: {}, styleKeys: FORK_KEYS, scale: "price-time", requires: ["ohlcv"], alerts: ["cross", "breakout", "breakdown"], package: "B.07" },

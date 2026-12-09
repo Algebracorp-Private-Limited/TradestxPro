@@ -35,8 +35,11 @@ export type ToolEnv = {
 export type OhlcvBar = { o: number; h: number; l: number; c: number; v?: number; oi?: number };
 
 export type ToolSpec = {
-  /** Anchors required; "multi" = 3 or more, finished with a double click. */
-  anchors: number | "multi";
+  /**
+   * Anchors required. "multi" = 3 or more, finished with a double click. "freehand" = captured while the pointer is
+   * pressed and dragged (2–512 points after simplification, unsnapped, fractional bar positions).
+   */
+  anchors: number | "multi" | "freehand";
   render(env: ToolEnv, pts: P[], d: DrawingData): void;
   hit(env: ToolEnv, pts: P[], p: P, d: DrawingData): boolean;
 };
@@ -593,4 +596,4 @@ export function pitchforkTool(variant: PitchforkVariant): ToolSpec {
 
 export const toolKit = { stroke, fill, label, line, near, ext, pct, fmtPct, lineStats, levelStyle, levelLabel, fibLevels, TOL };
 
-export const MIN_ANCHORS = (t: DrawingType) => (TOOLS[t].anchors === "multi" ? 3 : (TOOLS[t].anchors as number));
+export const MIN_ANCHORS = (t: DrawingType) => (TOOLS[t].anchors === "multi" ? 3 : TOOLS[t].anchors === "freehand" ? 2 : (TOOLS[t].anchors as number));

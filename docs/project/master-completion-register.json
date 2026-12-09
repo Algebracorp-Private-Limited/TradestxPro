@@ -8360,9 +8360,14 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.13 — Geometric shapes, brushes and arrows",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_SHAPES_METHODOLOGY.md",
+    "lib/xchart-pro/tools/shapes.ts",
+    "lib/xchart-sdk/drawings/geometry.ts",
+    "lib/xchart-sdk/drawings/manager.ts",
+    "tests/xchart-pro-shapes.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8374,21 +8379,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.13; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.13: rotated rectangle (parallelogram D = A + C − B in bar–price space), circle, polyline, path, arc (circle through three points), curve (quadratic Bézier), double curve (cubic Bézier), brush and highlighter (freehand capture at ≥1.5 px, RDP simplification to ≤512 bar–price points, validated on load), arrow marker, arrow marks up/down; +9 manual tools (path, highlighter, arrow-down not counted); tests/xchart-pro-shapes.test.ts; see XCHART_SHAPES_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M2",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

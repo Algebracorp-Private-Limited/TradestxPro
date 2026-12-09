@@ -5,11 +5,11 @@
  */
 import type { EngineLayer, InteractionDelegate, LayerApi, PointerInfo } from "../../../components/chart/engine.ts";
 import { XChartError, isCssColor } from "../validation.ts";
-import { snapToOhlc, type P } from "./geometry.ts";
+import { simplifyPath, snapToOhlc, type P } from "./geometry.ts";
 import { TOOLS, type OhlcvBar, type ToolEnv, type ToolSpec } from "./tools.ts";
 
 export type ToolTable = Readonly<Record<string, ToolSpec>>;
-const minAnchors = (t: ToolSpec) => (t.anchors === "multi" ? 3 : t.anchors);
+const minAnchors = (t: ToolSpec) => (t.anchors === "multi" ? 3 : t.anchors === "freehand" ? 2 : t.anchors);
 import { type DrawingDomain, type DrawingApi, type DrawingData, type DrawingEvent, type DrawingPoint, type DrawingSpec, type DrawingStyle, type DrawingType } from "./types.ts";
 
 export type DrawingHost = {
@@ -41,6 +41,9 @@ export type Geo = {
 const ANCHOR_HIT = 8;
 const MAX_HISTORY = 100;
 const MAX_POLY = 64;
+/** Freehand strokes: raw samples while dragging, and stored points after simplification. */
+const MAX_FREEHAND_RAW = 4096;
+export const MAX_FREEHAND = 512;
 const STYLE_KEYS = ["color", "lineWidth", "lineStyle", "fillColor", "fillOpacity", "textColor", "fontSize", "levels", "extendLeft", "extendRight", "showLabels", "priceLabels", "timeLabels", "percentChange", "barCount", "multiplier", "quantile", "period", "levelColors", "hiddenLevels", "reverse", "percentLabels", "labelAlign", "logScale", "pricePerBar", "tolerance", "degree", "accountSize", "riskPercent", "quantity", "lotSize", "tickSize", "costs"];
 
 const clone = (d: DrawingData): DrawingData => {
@@ -88,8 +91,8 @@ export function validateStyle(s: unknown): asserts s is DrawingStyle {
 export function validatePoints(type: string, pts: unknown, tools: ToolTable = TOOLS) {
   if (!Array.isArray(pts)) throw new XChartError("INVALID_DRAWING", "Drawing points must be an array");
   const need = tools[type].anchors;
-  if (need === "multi" ? pts.length < 3 || pts.length > MAX_POLY : pts.length !== need) {
-    throw new XChartError("INVALID_DRAWING", `"${type}" needs ${need === "multi" ? `3–${MAX_POLY}` : need} point(s), got ${pts.length}`);
+  if (need === "multi" ? pts.length < 3 || pts.length > MAX_POLY : need === "freehand" ? pts.length < 2 || pts.length > MAX_FREEHAND : pts.length !== need) {
+    throw new XChartError("INVALID_DRAWING", `"${type}" needs ${need === "multi" ? `3–${MAX_POLY}` : need === "freehand" ? `2–${MAX_FREEHAND}` : need} point(s), got ${pts.length}`);
   }
   pts.forEach((p, i) => {
     if (!p || typeof p !== "object" || typeof p.time !== "number" || !Number.isFinite(p.time) || typeof p.price !== "number" || !Number.isFinite(p.price)) {
@@ -173,8 +176,8 @@ export class DrawingManager {
     if (typeof type !== "string" || !/^[a-z][a-z0-9-]{1,40}$/.test(type)) throw new XChartError("INVALID_DRAWING", "Tool id must be 2–41 lowercase letters, digits or -, starting with a letter");
     if (Object.prototype.hasOwnProperty.call(this.tools, type)) throw new XChartError("DUPLICATE_DRAWING", `Drawing tool "${type}" already exists`);
     const a = spec?.anchors;
-    if (!spec || typeof spec.render !== "function" || typeof spec.hit !== "function" || !(a === "multi" || (Number.isInteger(a) && (a as number) >= 1 && (a as number) <= 16))) {
-      throw new XChartError("INVALID_DRAWING", "A drawing tool needs anchors (1–16 or \"multi\"), render(env, points, drawing) and hit(env, points, p, drawing)");
+    if (!spec || typeof spec.render !== "function" || typeof spec.hit !== "function" || !(a === "multi" || a === "freehand" || (Number.isInteger(a) && (a as number) >= 1 && (a as number) <= 16))) {
+      throw new XChartError("INVALID_DRAWING", "A drawing tool needs anchors (1–16, \"multi\" or \"freehand\"), render(env, points, drawing) and hit(env, points, p, drawing)");
     }
     this.tools[type] = { anchors: a, render: spec.render, hit: spec.hit };
   }
@@ -414,7 +417,7 @@ export class DrawingManager {
       const need = minAnchors(this.tools[c.type]);
       const temp: DrawingData = { id: "__preview", type: c.type, points: pts, style: {}, locked: false, visible: true, ...(this.host.domain() === "logical" ? { domain: "logical" as const } : {}) };
       const tool = this.tools[c.type];
-      if (tool.anchors === "multi" || pts.length >= need) this.renderOne(env, temp, api.theme.select, true);
+      if (tool.anchors === "multi" || tool.anchors === "freehand" || pts.length >= need) this.renderOne(env, temp, api.theme.select, true);
       else {
         // Not enough anchors yet: show the anchors and a guide segment.
         const s = pts.map((p) => env.px(p));
@@ -540,16 +543,16 @@ export class DrawingManager {
 
   // ---------- interaction ----------
   /** Anchor at the pointer, in `paneId`'s own value units (the pointer may be over another pane while dragging). */
-  private pointAt(p: PointerInfo, snap: boolean, paneId: string | null = p.paneId, scaleId?: string): DrawingPoint | null {
+  private pointAt(p: PointerInfo, snap: boolean, paneId: string | null = p.paneId, scaleId?: string, fractional = false): DrawingPoint | null {
     if (!paneId) return null;
     const h = this.host;
     const g = h.geometry(paneId, scaleId);
     if (!g) return null;
     const n = h.barCount();
-    const i = Math.round(p.index);
+    const i = fractional ? p.index : Math.round(p.index);
     let price = g.priceOfY(p.y);
     if (!Number.isFinite(price)) return null;
-    if (snap && this.snap && !p.ctrl && i >= 0 && i < n) {
+    if (snap && !fractional && this.snap && !p.ctrl && i >= 0 && i < n) {
       const vals = paneId === "main" ? (() => { const b = h.bar(i); return b ? [b.o, b.h, b.l, b.c] : []; })() : h.snapValues?.(paneId, i) ?? [];
       if (vals.length) price = snapToOhlc(price, p.y, vals, g.yOfPrice);
     }
@@ -580,12 +583,14 @@ export class DrawingManager {
         if (c) {
           // The first anchor fixes the pane; later anchors use that pane's scale.
           if (!c.points.length) c.paneId = p.paneId;
-          const pt = this.pointAt(p, true, c.paneId);
+          const free = this.tools[c.type].anchors === "freehand";
+          const pt = this.pointAt(p, !free, c.paneId, undefined, free);
           if (!pt) return true; // swallow presses outside any pane while a tool is active
           c.points.push(pt);
           c.preview = pt;
           c.dragging = true;
-          if (this.tools[c.type].anchors !== "multi" && c.points.length >= minAnchors(this.tools[c.type])) this.finishCreate();
+          if (free) c.points = [pt];
+          else if (this.tools[c.type].anchors !== "multi" && c.points.length >= minAnchors(this.tools[c.type])) this.finishCreate();
           this.host.redraw();
           return true;
         }
@@ -603,6 +608,11 @@ export class DrawingManager {
       move: (p) => {
         const c = this.creating;
         if (c) {
+          if (this.tools[c.type].anchors === "freehand") {
+            if (c.dragging) this.freehandSample(c, p);
+            this.host.redraw();
+            return;
+          }
           // Press-drag-release creation for two-anchor tools (and touch).
           c.preview = this.pointAt(p, true, c.paneId) ?? c.preview;
           this.host.redraw();
@@ -631,6 +641,16 @@ export class DrawingManager {
       up: (p) => {
         const c = this.creating;
         if (c) {
+          if (this.tools[c.type].anchors === "freehand") {
+            if (c.dragging) this.freehandSample(c, p);
+            c.dragging = false;
+            c.preview = null;
+            c.points = this.simplifyFreehand(c);
+            if (c.points.length >= 2) this.finishCreate();
+            else c.points = [];
+            this.host.redraw();
+            return;
+          }
           c.dragging = false;
           // A drag that ends away from the first anchor completes a two-anchor tool.
           const need = this.tools[c.type].anchors;
@@ -703,6 +723,30 @@ export class DrawingManager {
       return true;
     }
     return false;
+  }
+
+  /** Appends a freehand sample when the pointer has moved at least 1.5 px since the last one. */
+  private freehandSample(c: Creating, p: PointerInfo) {
+    if (c.points.length >= MAX_FREEHAND_RAW) return;
+    const pt = this.pointAt(p, false, c.paneId, undefined, true);
+    const g = this.host.geometry(c.paneId ?? "main");
+    if (!pt || !g) return;
+    const last = c.points[c.points.length - 1];
+    if (last) {
+      const dom = { domain: this.host.domain() };
+      if (Math.hypot(g.xOfIndex(this.idx(dom, last)) - p.x, g.yOfPrice(last.price) - p.y) < 1.5) return;
+    }
+    c.points.push(pt);
+  }
+  /** Simplifies a freehand stroke in screen space (RDP), widening the tolerance until it fits MAX_FREEHAND points. */
+  private simplifyFreehand(c: Creating): DrawingPoint[] {
+    const g = this.host.geometry(c.paneId ?? "main");
+    if (!g || c.points.length < 2) return c.points;
+    const dom = { domain: this.host.domain() };
+    const scr = c.points.map((q) => ({ x: g.xOfIndex(this.idx(dom, q)), y: g.yOfPrice(q.price) }));
+    let eps = 0.75, keep = simplifyPath(scr, eps);
+    while (keep.length > MAX_FREEHAND) keep = simplifyPath(scr, (eps *= 1.6));
+    return keep.map((i) => c.points[i]);
   }
 
   private finishCreate() {

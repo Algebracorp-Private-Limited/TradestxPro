@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 62 |
-| IMPLEMENTED | 16 |
+| NOT STARTED | 61 |
+| IMPLEMENTED | 17 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,21 +73,21 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 60 |
+| NOT_STARTED → NOT STARTED | 59 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
-| NOT_STARTED → IMPLEMENTED | 5 |
+| NOT_STARTED → IMPLEMENTED | 6 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 165 |
-| NOT STARTED | 69 |
+| DONE | 166 |
+| NOT STARTED | 68 |
 
 | Integration | Requirements |
 |---|---|
@@ -297,7 +297,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B10 | B.10 — Forecasting and projections | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_FORECAST_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/forecast.ts<br>lib/xchart-pro/tools/forecast.ts<br>tests/xchart-pro-forecast.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B11 | B.11 — Volume-based drawing tools | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_VOLUME_TOOLS_METHODOLOGY.md<br>lib/xchart-pro/analytics/volume-profile.ts<br>lib/xchart-pro/tools/volume.ts<br>tests/xchart-pro-volume-tools.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B12 | B.12 — Measurement and monetary risk | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_RISK_METHODOLOGY.md<br>lib/xchart-sdk/drawings/risk.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-risk.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B13 | B.13 — Geometric shapes, brushes and arrows | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B13 | B.13 — Geometric shapes, brushes and arrows | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_SHAPES_METHODOLOGY.md<br>lib/xchart-pro/tools/shapes.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-shapes.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B14 | B.14 — Annotations, icons and emojis | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B15 | B.15 — Drawing management | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B16 | B.16 — Persistence and synchronization | Phase 4.1B / 4.1B-M2 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -906,7 +906,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B10 | B.10 — Forecasting and projections | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.10; Section 6 tests; Section 9 report |
 | XP-B11 | B.11 — Volume-based drawing tools | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.11; Section 6 tests; Section 9 report |
 | XP-B12 | B.12 — Measurement and monetary risk | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.12; Section 6 tests; Section 9 report |
-| XP-B13 | B.13 — Geometric shapes, brushes and arrows | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.13; Section 6 tests; Section 9 report |
+| XP-B13 | B.13 — Geometric shapes, brushes and arrows | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.13; Section 6 tests; Section 9 report |
 | XP-B14 | B.14 — Annotations, icons and emojis | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.14; Section 6 tests; Section 9 report |
 | XP-B15 | B.15 — Drawing management | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.15; Section 6 tests; Section 9 report |
 | XP-B16 | B.16 — Persistence and synchronization | NOT STARTED | NOT STARTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.16; Section 6 tests; Section 9 report |
@@ -1145,7 +1145,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B10 | docs/project/XCHART_FORECAST_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/forecast.ts<br>lib/xchart-pro/tools/forecast.ts<br>tests/xchart-pro-forecast.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.10: 5 manual tools (forecast evaluated on real bars: reached / not reached / pending; measured-move projection; hypothetical bar pattern and scenario path labelled not market data; empirical volatility cone, causal); XForecast engine: coverage-tested volatility cone (out-of-sample hit rate with Wilson intervals, under-coverage after a volatility jump measured); tests/xchart-pro-forecast.test.ts; see XCHART_FORECAST_METHODOLOGY.md | — |
 | XP-B11 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_VOLUME_TOOLS_METHODOLOGY.md<br>lib/xchart-pro/analytics/volume-profile.ts<br>lib/xchart-pro/tools/volume.ts<br>tests/xchart-pro-volume-tools.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.11: fixed range volume profile (OHLCV approximation, uniform over each bar's range; POC, 70% value area, up/down by bar direction; refuses to draw when volume is missing), anchored profile and anchored VWAP (presets of already-counted calculations, not counted); conservation, value-area and scale-invariance properties tested in tests/xchart-pro-volume-tools.test.ts; see XCHART_VOLUME_TOOLS_METHODOLOGY.md | — |
 | XP-B12 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_RISK_METHODOLOGY.md<br>lib/xchart-sdk/drawings/risk.ts<br>lib/xchart-sdk/drawings/tools.ts<br>tests/xchart-pro-risk.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.12: long/short position monetary risk (account size, risk %, quantity, lot size rounding, tick size, user-entered round-trip costs; net R:R, % of account) and outcome on real bars after entry (target, stop, gap fills at the open, ambiguous bars, open, pending); price range in ticks and money; no new tools counted; tests/xchart-pro-risk.test.ts; see XCHART_RISK_METHODOLOGY.md | — |
-| XP-B13 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B13 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_SHAPES_METHODOLOGY.md<br>lib/xchart-pro/tools/shapes.ts<br>lib/xchart-sdk/drawings/geometry.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-shapes.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.13: rotated rectangle (parallelogram D = A + C − B in bar–price space), circle, polyline, path, arc (circle through three points), curve (quadratic Bézier), double curve (cubic Bézier), brush and highlighter (freehand capture at ≥1.5 px, RDP simplification to ≤512 bar–price points, validated on load), arrow marker, arrow marks up/down; +9 manual tools (path, highlighter, arrow-down not counted); tests/xchart-pro-shapes.test.ts; see XCHART_SHAPES_METHODOLOGY.md | — |
 | XP-B14 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B15 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B16 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
