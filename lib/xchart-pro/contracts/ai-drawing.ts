@@ -72,7 +72,7 @@ export function aiActionToDrawing(x: unknown, asOf: number, have: ReadonlySet<Da
   if (errs.length) return unavailable(errs, "B.03.13", "invalid AI drawing action");
   const a = x as AiDrawingAction;
   const cap = NEEDS[a.action];
-  if (cap && !have.has(cap)) return unavailable([cap], cap === "depth" ? "B.38" : cap === "option-chain" ? "B.44" : "B.03", `${a.action} needs verified ${cap} data`);
+  if (cap && !have.has(cap)) return unavailable([cap], cap === "depth" ? "B.40" : cap === "option-chain" ? "B.42" : "B.03", `${a.action} needs verified ${cap} data`);
   if (a.evidence.some((v) => v.time > asOf)) return unavailable(["evidence"], "B.03.13", "evidence after the chart's last bar (future data)");
   const color = COLOR[a.action];
   const text = `AI · ${a.rationale.slice(0, 80)}`;

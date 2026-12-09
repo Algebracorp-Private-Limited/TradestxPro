@@ -9,7 +9,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChartEngine } from "../engine";
 import { fmtPrice } from "../engine";
 import { DrawingManager } from "@/lib/xchart-sdk/drawings/manager";
-import type { DrawingData, DrawingEvent } from "@/lib/xchart-sdk/drawings/types";
+import type { DrawingData, DrawingEvent, DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
+import { EXTENSION_TOOL_IDS, PRO_TOOLS, REGISTERED_TOOL_IDS } from "@/lib/xchart-pro/registry";
+import { readStyleTemplates } from "@/lib/xchart-pro/style-templates";
 import { createDrawingHost, type HostBar } from "@/lib/xchart-pro/drawing-host";
 import { fromDrawingData, toDrawingData, visibleOnTimeframe, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
@@ -32,6 +34,8 @@ export type DrawingsApi = {
   deleteSelected(): void;
   /** Removes every unlocked drawing (locked drawings are kept). */
   deleteAllUnlocked(): number;
+  /** Adds generated drawings as one undo step; returns how many were added. */
+  addAll(specs: DrawingSpec[]): number;
   /** Toggles lock on all drawings (one undo step). */
   lockAll(): void;
   hideAll(): void;
@@ -70,6 +74,7 @@ export function useChartDrawings(o: {
   const live = useRef(o);
   const lastTool = useRef<string | null>(null);
   const justCreated = useRef(false);
+  const activeTool = useRef<string | null>(null);
   const loading = useRef(false);
   const persisted = useRef<string>("");
   const stayRef = useRef(stay);
@@ -117,10 +122,17 @@ export function useChartDrawings(o: {
     if (!o.mounted || !engine) return;
     const onEvent = (e: DrawingEvent) => {
       if (e.type === "select") setSelected(e.id);
-      if (e.type === "create" && !loading.current) justCreated.current = true;
+      // Only a drawing completed with an active tool counts as interactive creation (not undo/redo/duplicate/load).
+      if (e.type === "create" && !loading.current && activeTool.current === e.drawing.type) {
+        justCreated.current = true;
+        // Saved style template for this tool applies to interactively created drawings (no extra undo step).
+        const tpl = readStyleTemplates(REGISTERED_TOOL_IDS)[e.drawing.type];
+        if (tpl) queueMicrotask(() => { try { mgr.current?.patch(e.drawing.id, { style: tpl }, false); } catch {} });
+      }
       if (e.type === "tool") {
         const finished = justCreated.current;
         justCreated.current = false;
+        activeTool.current = e.tool;
         if (e.tool) lastTool.current = e.tool;
         // Stay-in-drawing mode re-arms the tool only after a completed drawing (never after Esc/cancel).
         else if (finished && stayRef.current && lastTool.current) {
@@ -135,6 +147,7 @@ export function useChartDrawings(o: {
     };
     const host = createDrawingHost({ engine: () => o.engineRef.current, bars: () => live.current.bars, fmt: fmtPrice, timeLabel, emit: onEvent });
     const m = new DrawingManager(host);
+    for (const id of EXTENSION_TOOL_IDS) m.registerTool(id, PRO_TOOLS[id]);
     m.snap = magnet;
     mgr.current = m;
     setManager(m);
@@ -223,6 +236,20 @@ export function useChartDrawings(o: {
       if (keep.length === cur.length) return 0;
       bulk((x) => x.load(keep, true));
       return cur.length - keep.length;
+    },
+    addAll: (specs) => {
+      const mm = mgr.current;
+      if (!mm || !specs.length) return 0;
+      const cur = mm.serialize();
+      const room = Math.max(0, 500 - cur.length);
+      const add = specs.slice(0, room);
+      try {
+        bulk((x) => x.load([...cur, ...add], true));
+      } catch (e) {
+        console.error("[XChart] generated drawings rejected", e);
+        return 0;
+      }
+      return add.length;
     },
     lockAll: () => {
       const mm = mgr.current;

@@ -937,7 +937,7 @@
    "kind": "type",
    "module": "drawings/types.ts",
    "doc": "",
-   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; };"
+   "signature": "export type DrawingStyle = { color?: string; lineWidth?: number; lineStyle?: \"solid\" | \"dashed\" | \"dotted\"; fillColor?: string; /** 0–1 */ fillOpacity?: number; textColor?: string; fontSize?: number; /** Fibonacci levels override (fractions, e.g. 0.618). */ levels?: number[]; extendLeft?: boolean; extendRight?: boolean; showLabels?: boolean; /** Line-tool statistics labels (B.04): anchor prices, anchor times, % change and bar count. */ priceLabels?: boolean; timeLabels?: boolean; percentChange?: boolean; barCount?: boolean; };"
   },
   {
    "name": "DrawingType",

@@ -16,6 +16,7 @@ import { OBSERVED_KINDS, PRIMITIVE_KINDS, hitPrimitive, renderPrimitive, validat
 import { createDrawingHost, type EngineGeometry } from "../lib/xchart-pro/drawing-host.ts";
 import { DrawingManager } from "../lib/xchart-sdk/drawings/manager.ts";
 import { TOOLS } from "../lib/xchart-sdk/drawings/tools.ts";
+import { PRO_TOOLS } from "../lib/xchart-pro/registry.ts";
 import { fibRetracement } from "../lib/xchart-sdk/drawings/geometry.ts";
 import type { DrawingEvent } from "../lib/xchart-sdk/drawings/types.ts";
 import type { PointerInfo } from "../components/chart/engine.ts";
@@ -126,7 +127,9 @@ test("XFreeze snapshot references (does not copy) data and is marked frozen", ()
 });
 
 test("registry: every engine tool has complete metadata, scale semantics and unsupported combinations", () => {
-  assert.equal(Object.keys(TOOL_REGISTRY).length, Object.keys(TOOLS).length);
+  // Every SDK engine tool is registered; the registry is exactly the PRO tool set (SDK + extension tools).
+  for (const id of Object.keys(TOOLS)) assert.ok(TOOL_REGISTRY[id], id);
+  assert.deepEqual(Object.keys(TOOL_REGISTRY).sort(), Object.keys(PRO_TOOLS).sort());
   for (const d of Object.values(TOOL_REGISTRY)) {
     assert.ok(d.name && d.category && d.icon && d.geometry, d.id);
     assert.equal(d.coordinateSystem, "time-price");

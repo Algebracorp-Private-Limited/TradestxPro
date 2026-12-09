@@ -24,12 +24,12 @@
   "optionsStrategyDefinitions": 260,
   "candlestickDetectors": 61,
   "chartPatternDetectors": 24,
-  "manualDrawingTools": 27,
-  "automaticAnalyticalTools": 0,
+  "manualDrawingTools": 31,
+  "automaticAnalyticalTools": 17,
   "operationalAnalyticalOverlays": 0,
   "validatedAdvancedStudies": 0
  },
- "countsNote": "Audit baseline before B.02–B.07; updated by each package.",
+ "countsNote": "Audit baseline before B.02–B.07; updated by each package. B.04: +4 manual tools (info line, trend angle, cross line, price zone); +17 operational automatic trend tools (3 more implemented but unavailable until depth B.40 / order flow B.34 / verified option chain B.42). Shared routines (S/R zones, supply/demand) counted once per numbered capability, see XCHART_TRENDLINE_METHODOLOGY.md §6.",
  "packages": [
   {
    "id": "B.01",
@@ -71,10 +71,11 @@
    "name": "Trendline tools",
    "milestone": 1,
    "authorized": true,
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "pr": null,
    "crossReferences": [],
-   "notes": ""
+   "notes": "",
+   "evidence": "B.04: 30 trendline capabilities — standard 1–10 on the single SDK engine (6 SDK + info-line, trend-angle, cross-line, price-zone via registerTool); settings incl. price/time/%/bar-count labels, per-tool style templates, close-based alerts; automatic 11–30 causal generators (pivots confirmed at i+k), 17 operational, 3 explicitly unavailable (liquidity B.40, order flow B.34, gamma B.42 without verified chain); methodology docs/project/XCHART_TRENDLINE_METHODOLOGY.md; tests/xchart-pro-trendlines.test.ts 26/26 (exact quantile vs brute force, WLS closed form, no-lookahead on all 20 tools); full suite 588 tests, 577 pass, 0 fail, 11 skipped"
   },
   {
    "id": "B.05",
