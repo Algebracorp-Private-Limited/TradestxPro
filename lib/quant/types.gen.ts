@@ -67,7 +67,7 @@ export type CandlestickRequest = {
   data: Series;
   /** Forward window for the in-sample evaluation */
   horizonBars?: number;
-  /** TA-Lib pattern codes (e.g. CDLENGULFING); omit for all 61 */
+  /** Pattern codes: TA-Lib (e.g. CDLENGULFING) or TradestXPro (TXP…, e.g. TXPTWEEZERS); omit for all 72 */
   patterns?: string[] | null;
 };
 

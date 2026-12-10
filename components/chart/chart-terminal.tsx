@@ -19,6 +19,8 @@ import { ThemeToggle } from "../theme-toggle";
 import { useChartDrawings } from "./pro/use-chart-drawings";
 import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
 import { useDrawingSync } from "./pro/use-drawing-sync";
+import { useChartPatterns } from "./pro/use-chart-patterns";
+import { FILTER_LABELS, PATTERN_FILTERS, type PatternFilter } from "@/lib/xchart-pro/pattern-markers";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
 import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
@@ -118,6 +120,8 @@ export function ChartTerminal() {
   const [bottom, setBottom] = useState(false);
   const [cross, setCross] = useState<CrosshairInfo>(null);
   const [colorBlind, setColorBlind] = useState(false);
+  const [patternsOn, setPatternsOn] = useState(false);
+  const [patternFilter, setPatternFilter] = useState<PatternFilter>("all");
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -191,6 +195,8 @@ export function ChartTerminal() {
     onPasted: (meta) => setLayout((l) => ({ ...l, drawings: l.drawings.map((d) => { const x = meta.find((q) => q.id === d.id); return x ? { ...d, ...(x.name ? { name: x.name } : {}), ...(x.group ? { group: x.group } : {}), ...(x.timeframes ? { timeframes: x.timeframes } : {}) } : d; }) })),
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
+  const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
+  const patterns = useChartPatterns({ enabled: patternsOn && chartReady, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
   const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
@@ -278,6 +284,7 @@ export function ChartTerminal() {
     "import-drawings": () => fileRef.current?.click(),
     "xscript-lab": () => setLab((v) => !v),
     "drawing-alerts": () => togglePanel(true, "object-tree"),
+    "pattern-markers": () => setPatternsOn((v) => !v),
   };
 
   const importFile = async (f: File | undefined) => {
@@ -472,6 +479,35 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {patternsOn && (
+        <div role="region" aria-label="Candlestick pattern markers" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-medium" style={{ color: MODULE_COLORS.XPattern }}>Candlestick patterns</span>
+              <label className="sr-only" htmlFor="pattern-filter">Pattern filter</label>
+              <select id="pattern-filter" value={patternFilter} onChange={(e) => setPatternFilter(e.target.value as PatternFilter)} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                {PATTERN_FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABELS[f]}</option>)}
+              </select>
+              {patterns.state.status === "loading" && <span className="text-muted">Detecting…</span>}
+              {patterns.state.status === "ok" && (
+                <span className="text-muted">
+                  {patterns.stats.total} detection(s) of {patterns.stats.patterns} pattern(s) on {patterns.state.bars} completed bars · {patterns.stats.bullish} bullish · {patterns.stats.bearish} bearish · {patterns.stats.neutral} neutral · {patterns.stats.confirmed} confirmed · {patterns.stats.invalidated} invalidated
+                  {patterns.state.excludedFormingBars ? ` · ${patterns.state.excludedFormingBars} forming bar(s) excluded` : ""}
+                </span>
+              )}
+            </p>
+            {patterns.state.status === "error" && <p className="text-gold">Unavailable: {patterns.state.message}</p>}
+            {patterns.state.status === "ok" && patterns.shown.slice(-4).reverse().map((d, i) => (
+              <p key={`${d.pattern}-${d.time}-${i}`} className="truncate font-mono text-muted" title={`${d.confirmation}. Invalidation: ${d.invalidation}`}>
+                {new Date(d.time * 1000).toISOString().slice(0, 10)} · {d.name} · {d.direction}{d.breakout ? ` (broke ${d.breakout})` : ""} · {d.status} · {d.type}{d.source === "tradestxpro" ? " · TXP" : ""}
+              </p>
+            ))}
+            {patterns.state.status === "ok" && <p className="text-muted">{patterns.state.disclaimer} {patterns.state.evaluationNote}</p>}
+          </div>
+          <button onClick={() => setPatternsOn(false)} aria-label="Hide pattern markers" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+        </div>
+      )}
+
       <div className={`grid min-h-0 flex-1 ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
         <div className="relative flex min-h-0">
           <DrawingRail s={drawingState} />
@@ -485,6 +521,7 @@ export function ChartTerminal() {
                   onIndicatorsChange={setIndicators}
                   tf={tf}
                   scripts={results}
+                  extraMarkers={patterns.markers}
                   intraday={!["1D", "1W", "1M"].includes(tf)}
                   engineRef={engineRef}
                   onCrosshair={setCross}

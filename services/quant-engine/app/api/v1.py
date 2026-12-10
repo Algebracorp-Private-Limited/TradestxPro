@@ -133,7 +133,7 @@ async def candlestick_patterns(body: CandlestickRequest, request: Request) -> di
             raise BadRequest(str(e)) from e
 
     res = await run_calc(run, s.calc_timeout_s)
-    return {"result": res, "provenance": {"engine": "python-talib-cdl", "engineVersion": ENGINE_VERSION, "library": LIBRARIES, "inputBars": len(c), "requestId": getattr(request.state, "request_id", None)}}
+    return {"result": res, "provenance": {"engine": "python-talib-cdl+txp", "engineVersion": ENGINE_VERSION, "library": LIBRARIES, "inputBars": len(c), "requestId": getattr(request.state, "request_id", None)}}
 
 
 @router.post("/patterns/chart", tags=["patterns"], dependencies=[Depends(authorized)])
@@ -154,7 +154,11 @@ async def chart_patterns(body: ChartPatternRequest, request: Request) -> dict[st
 @router.get("/patterns", tags=["patterns"], dependencies=[Depends(authorized)])
 def list_patterns() -> dict[str, Any]:
     return {
-        "candlestick": {"count": len(candle.PATTERNS), "patterns": [{"code": k, "name": v[0], "bias": v[1]} for k, v in candle.PATTERNS.items()]},
+        "candlestick": {
+            "count": len(candle.PATTERNS),
+            "bySource": {"talib": len(candle.TALIB_CODES), "tradestxpro": len(candle.PATTERNS) - len(candle.TALIB_CODES)},
+            "patterns": [{"code": k, "name": v[0], "bias": v[1], "type": candle.KIND[k], "source": "talib" if k in candle.TALIB_CODES else "tradestxpro"} for k, v in candle.PATTERNS.items()],
+        },
         "chart": {"count": len(chart.SUPPORTED), "patterns": chart.SUPPORTED},
         "note": "Pattern counts are reported separately from indicator counts.",
     }

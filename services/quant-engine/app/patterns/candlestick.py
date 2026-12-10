@@ -1,5 +1,6 @@
-"""Candlestick pattern recognition (TA-Lib's 61 rule-based detectors) with context, confirmation,
-invalidation and in-sample evaluation. A pattern alone is not a trade signal: every result says so.
+"""Candlestick pattern recognition with context, confirmation, invalidation and in-sample evaluation:
+TA-Lib's 61 rule-based detectors plus 11 original TradestXPro detectors (B.17, app/patterns/candle_ext.py)
+for patterns TA-Lib does not provide. A pattern alone is not a trade signal: every result says so.
 
 Detection uses only the bars up to and including the pattern's last bar (TA-Lib is causal). Confirmation
 and evaluation use later bars and are reported separately, so they are never mixed into detection.
@@ -11,6 +12,8 @@ from typing import Any, Literal
 
 import numpy as np
 import talib
+
+from . import candle_ext as ext
 
 Bias = Literal["bullish", "bearish", "either", "indecision"]
 
@@ -78,7 +81,22 @@ PATTERNS: dict[str, tuple[str, Bias]] = {
     "CDLUPSIDEGAP2CROWS": ("Upside Gap Two Crows", "bearish"),
     "CDLXSIDEGAP3METHODS": ("Upside/Downside Gap Three Methods", "either"),
 }
-assert len(PATTERNS) == 61
+TALIB_CODES: frozenset[str] = frozenset(PATTERNS)
+assert len(TALIB_CODES) == 61
+PATTERNS.update({code: (d[0], d[1]) for code, d in ext.DETECTORS.items()})  # type: ignore[misc]
+assert len(PATTERNS) == 72
+
+# Pattern type, used for the Patterns menu categories (reversal / continuation / indecision). A classification
+# of the textbook usage, not a claim about how the pattern performs.
+CONTINUATION = {
+    "CDL3LINESTRIKE", "CDLGAPSIDESIDEWHITE", "CDLINNECK", "CDLMATHOLD", "CDLONNECK", "CDLRISEFALL3METHODS",
+    "CDLSEPARATINGLINES", "CDLTASUKIGAP", "CDLTHRUSTING", "CDLXSIDEGAP3METHODS", "CDLLONGLINE", "CDLCLOSINGMARUBOZU", "CDLMARUBOZU",
+}
+INDECISION = {"CDLDOJI", "CDLHIGHWAVE", "CDLLONGLEGGEDDOJI", "CDLRICKSHAWMAN", "CDLSHORTLINE", "CDLSPINNINGTOP"}
+KIND: dict[str, str] = {
+    code: (ext.DETECTORS[code][2] if code in ext.DETECTORS else "continuation" if code in CONTINUATION else "indecision" if code in INDECISION else "reversal")
+    for code in PATTERNS
+}
 
 # Bars spanned by multi-candle patterns (for the pattern's high/low range). Default 1.
 SPAN = {
@@ -126,6 +144,7 @@ SPAN = {
     "CDLUNIQUE3RIVER": 3,
     "CDLUPSIDEGAP2CROWS": 3,
     "CDLXSIDEGAP3METHODS": 3,
+    **{code: d[3] for code, d in ext.DETECTORS.items()},
 }
 
 DISCLAIMER = "A candlestick pattern on its own is not a reliable trade signal; use it only with trend, level and volume context, and only after confirmation."
@@ -151,21 +170,27 @@ def detect(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, t: list[
     found: list[dict[str, Any]] = []
     stats: dict[str, dict[str, Any]] = {}
     for code in names:
-        sig = getattr(talib, code)(o, h, lo, c)
+        sig = getattr(talib, code)(o, h, lo, c) if code in TALIB_CODES else ext.run(code, o, h, lo, c)
         name, bias = PATTERNS[code]
         span = SPAN.get(code, 1)
+        neutral = bias == "indecision"
         fwd: list[float] = []
         for raw_i in np.flatnonzero(sig != 0):
             i = int(raw_i)
-            direction = "bullish" if sig[i] > 0 else "bearish"
+            # Indecision patterns carry no direction (TA-Lib returns +100 for them); they resolve to whichever side
+            # of the pattern range closes first.
+            direction = "neutral" if neutral else "bullish" if sig[i] > 0 else "bearish"
             ph, pl = float(h[max(0, i - span + 1) : i + 1].max()), float(lo[max(0, i - span + 1) : i + 1].min())
-            # Confirmation: a later close beyond the pattern range in the signalled direction within confirm_bars.
-            status, at = "pending", None
+            status, at, broke = "pending", None, None
             for j in range(i + 1, min(n, i + 1 + confirm_bars)):
-                if (direction == "bullish" and c[j] > ph) or (direction == "bearish" and c[j] < pl):
+                up, dn = c[j] > ph, c[j] < pl
+                if neutral and (up or dn):
+                    status, at, broke = "confirmed", j, "bullish" if up else "bearish"
+                    break
+                if (direction == "bullish" and up) or (direction == "bearish" and dn):
                     status, at = "confirmed", j
                     break
-                if (direction == "bullish" and c[j] < pl) or (direction == "bearish" and c[j] > ph):
+                if (direction == "bullish" and dn) or (direction == "bearish" and up):
                     status, at = "invalidated", j
                     break
             else:
@@ -173,20 +198,30 @@ def detect(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, t: list[
                     status = "unconfirmed"
             if i + horizon < n:
                 r = (c[i + horizon] / c[i] - 1) * 100
-                fwd.append(r if direction == "bullish" else -r)
+                fwd.append(abs(r) if neutral else r if direction == "bullish" else -r)
+            if neutral:
+                conf = f"A close above {ph:.4g} or below {pl:.4g} within {confirm_bars} bars (the side that breaks first gives the direction)"
+                inval = "None: an indecision pattern has no direction to invalidate"
+            else:
+                conf = f"A close {'above' if direction == 'bullish' else 'below'} {ph if direction == 'bullish' else pl:.4g} within {confirm_bars} bars"
+                inval = f"A close {'below' if direction == 'bullish' else 'above'} {pl if direction == 'bullish' else ph:.4g}"
             found.append(
                 {
                     "pattern": code,
                     "name": name,
                     "bias": bias,
+                    "type": KIND[code],
+                    "source": "talib" if code in TALIB_CODES else "tradestxpro",
                     "direction": direction,
+                    "breakout": broke,
                     "strength": int(abs(sig[i])),
                     "bar": i,
+                    "startBar": max(0, i - span + 1),
                     "time": t[i] if t else None,
                     "patternHigh": ph,
                     "patternLow": pl,
-                    "confirmation": f"A close {'above' if direction == 'bullish' else 'below'} {ph if direction == 'bullish' else pl:.4g} within {confirm_bars} bars",
-                    "invalidation": f"A close {'below' if direction == 'bullish' else 'above'} {pl if direction == 'bullish' else ph:.4g}",
+                    "confirmation": conf,
+                    "invalidation": inval,
                     "status": status,
                     "statusBar": at,
                     "context": _context(c, i),
@@ -194,7 +229,10 @@ def detect(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray, t: list[
             )
         if fwd:
             a = np.array(fwd)
-            stats[code] = {"occurrences": len(a), "horizonBars": horizon, "hitRatePct": round(float((a > 0).mean() * 100), 1), "avgMoveInSignalDirectionPct": round(float(a.mean()), 3)}
+            if neutral:
+                stats[code] = {"occurrences": len(a), "horizonBars": horizon, "avgAbsMovePct": round(float(a.mean()), 3), "note": "indecision pattern: size of the move only, no direction"}
+            else:
+                stats[code] = {"occurrences": len(a), "horizonBars": horizon, "hitRatePct": round(float((a > 0).mean() * 100), 1), "avgMoveInSignalDirectionPct": round(float(a.mean()), 3)}
     found.sort(key=lambda x: (x["bar"], x["pattern"]))
     return {
         "patternsChecked": len(names),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine, fmtPrice, fmtValue, type ChartData, type ChartType, type CrosshairInfo, type Drawing, type DrawingTool, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
+import { ChartEngine, fmtPrice, fmtValue, type ChartData, type ChartType, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
 import { heikinAshi, type Bar } from "@/lib/ta/catalog";
 import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, inputSummary, resolveIndicator, tfBucket, type ActiveIndicator } from "@/lib/ta/indicator-settings";
@@ -17,6 +17,8 @@ type Props = {
   indicators: ActiveIndicator[];
   onIndicatorsChange?: (items: ActiveIndicator[]) => void;
   scripts?: XResult[];
+  /** Extra view-only markers (pattern detections, B.17), indexed on `bars`. */
+  extraMarkers?: Marker[];
   intraday?: boolean;
   tf?: string;
   tool?: DrawingTool;
@@ -34,7 +36,7 @@ const fmtLegend = (v: number | undefined, precision?: number) => (v !== undefine
 
 type Group = { uid: string; title: string; series: PlotSeries[]; pane: string; indicator?: ActiveIndicator };
 
-export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair }: Props) {
+export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const [cross, setCross] = useState<CrosshairInfo>(null);
@@ -91,7 +93,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
       if (placement === "overlay") overlays.push(...series);
       else paneSpecs.push({ id: ind.uid, title: def.short, series, levels: resolved?.levels, bands: resolved?.bands, range: resolved?.range });
     }
-    const markers = [];
+    const markers: Marker[] = [...(extraMarkers ?? [])];
     for (const s of scripts) {
       const series = s.plots.map((p) => ({ label: p.title, values: p.values, color: p.color, style: p.style }));
       const id = "xs-" + s.title;
@@ -104,7 +106,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
     const future = overlays.reduce((m, s) => Math.max(m, s.values.length - shown.length), 0);
     const data: ChartData = { bars: shown, type: style === "heikin" ? "candles" : style, overlays, panes: paneSpecs, markers, intraday, future };
     return { data, groups };
-  }, [bars, style, indicators, scripts, intraday, bucket]);
+  }, [bars, style, indicators, scripts, intraday, bucket, extraMarkers]);
 
   const barsKey = bars.length ? `${bars[0].t}-${bars.length}` : "0";
   const lastKey = useRef("");

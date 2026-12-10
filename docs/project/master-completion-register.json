@@ -8540,9 +8540,17 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.17 — Candlestick pattern library",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/patterns/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/use-chart-patterns.ts",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/pattern-markers.ts",
+    "services/quant-engine/app/patterns/candle_ext.py",
+    "services/quant-engine/app/patterns/candlestick.py",
+    "services/quant-engine/tests/test_candle_ext.py",
+    "tests/xchart-pro-candlestick-markers.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8554,21 +8562,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.17; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "72 candlestick detectors (61 TA-Lib + 11 original); neutral indecision handling; completed bars only; chart markers; XCHART_CANDLESTICK_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M3",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
