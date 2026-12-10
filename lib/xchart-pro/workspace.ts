@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -46,6 +46,7 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "algo-examples", label: "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)", ...link("/algo-trading") },
       { id: "options-strategies", label: "Options strategy builder (260 structures)", ...link("/ai-intelligence/strategy") },
       { id: "strategy-run", label: "Technical strategy library on the chart (66 strategies)", ...act("strategy-run") },
+      { id: "strategy-builder", label: "No-code strategy builder (your own rules, no code)", ...act("strategy-builder") },
     ],
   },
   {
@@ -372,7 +373,7 @@ export const RIGHT_PANEL: MenuItem[] = [
 /** Bottom workspace tabs (B.02.10). Existing features link to their routes (no duplicate routes). */
 export const BOTTOM_PANEL: MenuItem[] = [
   { id: "tester", label: "Strategy Tester", ...planned("B.22", "Generalised tester on the strategy engine") },
-  { id: "builder", label: "Strategy Builder", ...planned("B.21", "No-code builder") },
+  { id: "builder", label: "Strategy Builder", ...act("strategy-builder") },
   { id: "pattern-builder", label: "Pattern Builder", ...planned("B.60", "XPattern Builder") },
   { id: "pattern-backtester", label: "Pattern Backtester", ...planned("B.61", "Automatic pattern backtesting") },
   { id: "optimizer", label: "Strategy Optimizer", ...planned("B.22", "XOptimizer") },
@@ -404,7 +405,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Multi-chart layouts on /charts") },
-  { id: "strategy-dev", label: "Strategy Development", ...planned("B.21–B.22", "Builder and tester") },
+  { id: "strategy-dev", label: "Strategy Development", ...planned("B.22", "Builder done (B.21); generalised tester and optimiser to come") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
   { id: "custom", label: "Custom Workspace", status: "active" },
 ];

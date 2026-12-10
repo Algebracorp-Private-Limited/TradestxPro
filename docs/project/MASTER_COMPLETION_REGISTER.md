@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 54 |
-| IMPLEMENTED | 24 |
+| NOT STARTED | 53 |
+| IMPLEMENTED | 25 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,10 +73,10 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 52 |
+| NOT_STARTED → NOT STARTED | 51 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
-| NOT_STARTED → IMPLEMENTED | 13 |
+| NOT_STARTED → IMPLEMENTED | 14 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 173 |
-| NOT STARTED | 61 |
+| DONE | 174 |
+| NOT STARTED | 60 |
 
 | Integration | Requirements |
 |---|---|
@@ -305,7 +305,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>docs/project/XCHART_CHART_HARMONIC_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/chart.py<br>services/quant-engine/app/patterns/chart_ext.py<br>services/quant-engine/app/patterns/harmonic.py | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B19 | B.19 — Strategy registry and execution engine | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-strategy.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_ENGINE_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/spec.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | see PR (not merged) | — | Review and merge authorisation; ~163 strategies to the ~230 target, mostly in data-gated categories | Authorise package | **IMPLEMENTED** |
-| XP-B21 | B.21 — No-code Strategy Builder | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B21 | B.21 — No-code Strategy Builder | Phase 4.1B / 4.1B-M4 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/strategies/route.ts<br>components/chart/pro/strategy-builder.tsx<br>components/chart/pro/use-user-strategies.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_BUILDER_METHODOLOGY.md<br>lib/migrations/011-user-strategies.ts<br>lib/xchart-pro/strategy/builder.ts<br>lib/xchart-pro/strategy/user-store.ts<br>tests/xchart-pro-strategy-builder.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B23 | B.23 — XVolume Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B24 | B.24 — XInterest Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -914,7 +914,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.18; Section 6 tests; Section 9 report |
 | XP-B19 | B.19 — Strategy registry and execution engine | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.19; Section 6 tests; Section 9 report |
 | XP-B20 | B.20 — Complete technical strategy library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
-| XP-B21 | B.21 — No-code Strategy Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.21; Section 6 tests; Section 9 report |
+| XP-B21 | B.21 — No-code Strategy Builder | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.21; Section 6 tests; Section 9 report |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.22; Section 6 tests; Section 9 report |
 | XP-B23 | B.23 — XVolume Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.23; Section 6 tests; Section 9 report |
 | XP-B24 | B.24 — XInterest Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.24; Section 6 tests; Section 9 report |
@@ -1153,7 +1153,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B18 | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>docs/project/XCHART_CHART_HARMONIC_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/chart.py<br>services/quant-engine/app/patterns/chart_ext.py<br>services/quant-engine/app/patterns/harmonic.py | — | — | — | — | Per package (Section 6 acceptance tests) | 10 harmonic + 5 chart + 2 structure + 1 Elliott-candidate detectors (42 chart types); causal swing-state detection; /api/charts/patterns kind=chart; terminal pattern strip with Draw; 15 Python + 5 TS tests | — |
 | XP-B19 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-strategy.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_ENGINE_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/spec.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Declarative strategy spec on the B.03 rule contract, causal bar-by-bar engine (next-open fills, stops/targets/trail/time/square-off, costs), registry of 4 ported strategies, terminal strategy strip; 12 TS tests incl. no-look-ahead for all strategies | — |
 | XP-B20 | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | 62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category | — |
-| XP-B21 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B21 | app/api/charts/strategies/route.ts<br>components/chart/pro/strategy-builder.tsx<br>components/chart/pro/use-user-strategies.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_BUILDER_METHODOLOGY.md<br>lib/migrations/011-user-strategies.ts<br>lib/xchart-pro/strategy/builder.ts<br>lib/xchart-pro/strategy/user-store.ts<br>tests/xchart-pro-strategy-builder.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | No-code strategy builder: form editor for the declarative StrategySpec (fields, 47 indicator blocks, numbers; all/any/not groups; parameters; stop, target, trail, time exit, square-off), strict shape check at every depth (no code), u- id space and User-defined category, JSON import/export, copy-and-edit of all 66 library strategies (identical trades), per-user store via migration 011 (not applied to production) with browser fallback; no change to strategy counts; tests/xchart-pro-strategy-builder.test.ts; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md | — |
 | XP-B22 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B23 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B24 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
