@@ -13,7 +13,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_TRADINGVIEW_COMPARISON.md` | TradingView public-documentation inventory and gap analysis |
 | `XCHART_DEEPCHARTS_COMPARISON.md` | The 30 DeepCharts features, each with the 13 required fields |
 | `XCHART_DRAWING_INVENTORY.md` | Existing drawing tools and the B.04–B.07 94-capability plan |
-| `XCHART_STRATEGY_INVENTORY.md` | Existing strategies, the B.19 registry and engine (`XCHART_STRATEGY_ENGINE_METHODOLOGY.md`), and the B.20 plan |
+| `XCHART_STRATEGY_INVENTORY.md` | Strategy inventory; B.19 engine (`XCHART_STRATEGY_ENGINE_METHODOLOGY.md`); B.20 library (`XCHART_STRATEGY_LIBRARY.md`, 67 distinct) |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
@@ -53,8 +53,8 @@ implemented · Not implemented · Blocked · Deferred with approval**.
 | Keyboard shortcuts | engine: Delete/Backspace, Escape; SDK manager: Ctrl+Z/Y, Delete | Partially implemented | No tool shortcuts on /charts → B.02 |
 | Candlestick detectors | `services/quant-engine/app/patterns/candlestick.py` (61 TA-Lib) + `candle_ext.py` (11 TradestXPro, B.17), chart markers via `/api/charts/patterns` | Implemented and tested (72) | TA-003 |
 | Chart pattern detectors | `services/quant-engine/app/patterns/chart.py` `SUPPORTED` | Completed and validated (24) | TA-004; **no harmonic patterns** |
-| Strategy registry | `lib/intelligence/strategy/registry.ts` | Completed and validated (options) | **260** leg-based options strategy definitions; technical strategy registry and engine in `lib/xchart-pro/strategy/` (B.19, 4 ported strategies) |
-| Technical strategies | `lib/algo-examples.ts` (4 equity/index examples + 1 options), equity setup engine `lib/intelligence/equity/setup.ts` | Partially implemented | 4 technical algo examples (EMA cross, RSI reversion, ORB, Supertrend) + rule-based equity setup engine |
+| Strategy registry | `lib/intelligence/strategy/registry.ts` | Completed and validated (options) | **260** leg-based options strategy definitions; technical strategy registry, engine and library in `lib/xchart-pro/strategy/` (B.19–B.20: 66 strategies; 67 distinct with the equity setup engine) |
+| Technical strategies | `lib/xchart-pro/strategy/` (registry, engine, library), equity setup engine `lib/intelligence/equity/setup.ts` | Partially implemented (67 of ~230) | 66 executable registry strategies (4 ported examples + 62 B.20) + rule-based equity setup engine; OI, basis, options, order-flow, liquidity, gamma and multi-timeframe categories await data |
 | Backtesting engine | `lib/intelligence/backtest/engine.ts`, `stats.ts` | Completed and validated (equity setup, daily bars, walk-forward, no look-ahead) | Limitations recorded in `BACKTEST_LIMITATIONS` |
 | Paper trading | `lib/intelligence/paper/engine.ts`, `store.ts`, migration 007 | Implemented, integrated | |
 | Risk management | `lib/intelligence/risk/costs.ts`, `sizing.ts` | Completed and validated | NSE cost model, position sizing |

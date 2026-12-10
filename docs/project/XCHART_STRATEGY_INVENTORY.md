@@ -1,4 +1,4 @@
-# XChart PRO — Strategy Inventory (B.01, updated B.19)
+# XChart PRO — Strategy Inventory (B.01, updated B.19–B.20)
 
 ## Existing (audit of `main` @ 6287b9b)
 
@@ -17,6 +17,10 @@ comparison) is a reference for coverage, not for code.
 ## B.19 registry and engine
 
 `lib/xchart-pro/strategy/` holds the declarative specification, the rule-based engine and the registry. It ports the 4 technical algo examples (EMA cross, RSI pullback, opening range breakout, Supertrend trail) into executable specs that run on the chart. These are the same strategies, so the distinct count stays **5**. The new-strategy library is B.20. See `XCHART_STRATEGY_ENGINE_METHODOLOGY.md`.
+
+## B.20 library
+
+62 new distinct strategies in `lib/xchart-pro/strategy/library.ts`, which brings the registry to 66. **Distinct technical strategies: 67** (the 66 registry strategies plus the equity setup engine). The ~230 target is not yet met; the categories still missing need data the platform does not yet verify. See `XCHART_STRATEGY_LIBRARY.md`.
 
 ## Registry categories (B.02.4)
 

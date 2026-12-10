@@ -22,6 +22,9 @@ import { useDrawingSync } from "./pro/use-drawing-sync";
 import { useChartPatterns } from "./pro/use-chart-patterns";
 import { useChartStrategy } from "./pro/use-chart-strategy";
 import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
+
+/** Registry strategies grouped by category, in registry order. */
+const STRATEGY_GROUPS = [...new Set(STRATEGIES.map((s) => s.category))].map((c) => [c, STRATEGIES.filter((s) => s.category === c)] as const);
 import { FILTER_LABELS, FILTERS_BY_KIND, toPolylineSpec, type PatternFilter, type PatternKind } from "@/lib/xchart-pro/pattern-markers";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
@@ -546,8 +549,12 @@ export function ChartTerminal() {
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-medium" style={{ color: MODULE_COLORS.XStrategy }}>Strategy</span>
               <label className="sr-only" htmlFor="strategy-id">Strategy</label>
-              <select id="strategy-id" value={strategyId} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
-                {STRATEGIES.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
+              <select id="strategy-id" title={STRATEGY_BY_ID[strategyId]?.description} value={strategyId} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                {STRATEGY_GROUPS.map(([cat, list]) => (
+                  <optgroup key={cat} label={`${cat} (${list.length})`}>
+                    {list.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
+                  </optgroup>
+                ))}
               </select>
               {STRATEGY_BY_ID[strategyId]?.params.map((p) => (
                 <label key={p.key} className="flex items-center gap-1 text-muted">

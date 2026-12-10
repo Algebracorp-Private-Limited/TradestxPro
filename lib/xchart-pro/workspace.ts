@@ -45,7 +45,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "algo-examples", label: "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)", ...link("/algo-trading") },
       { id: "options-strategies", label: "Options strategy builder (260 structures)", ...link("/ai-intelligence/strategy") },
-      { id: "strategy-run", label: "Run a strategy on the chart (4 registry strategies; library B.20)", ...act("strategy-run") },
+      { id: "strategy-run", label: "Technical strategy library on the chart (66 strategies)", ...act("strategy-run") },
     ],
   },
   {
@@ -133,7 +133,7 @@ export function indicatorCategories(d: { id: string; name: string; category: str
   return [...out];
 }
 
-/** Strategy categories (B.02.4); the library itself is B.19–B.20. */
+/** Strategy categories (B.02.4); the registry and library are in lib/xchart-pro/strategy (B.19–B.20). */
 export const STRATEGY_CATEGORIES = [
   "Moving Average", "Trend Following", "Bollinger Bands", "MACD", "RSI and Momentum", "Supertrend", "Channels", "Keltner Channels",
   "Donchian Channels", "Breakout", "Mean Reversion", "Volatility", "Volume", "Open Interest", "Candlestick", "Chart Pattern", "Intraday",
@@ -347,7 +347,7 @@ export const QUICK_TOOLBAR: QuickItem[] = [
 export const RIGHT_PANEL: MenuItem[] = [
   { id: "watchlist", label: "Watchlist", ...link("/watchlists") },
   { id: "instrument", label: "Instrument details", ...act("instrument-info") },
-  { id: "technical-summary", label: "Technical summary", ...planned("B.20", "Summary across the strategy library") },
+  { id: "technical-summary", label: "Technical summary", ...planned("B.22", "Signal summary across the library (Strategy Tester)") },
   { id: "strategy-signals", label: "Strategy signals", ...act("strategy-run") },
   { id: "pattern-detection", label: "Pattern detection", ...act("chart-pattern-markers") },
   { id: "advanced-studies", label: "Advanced Studies", ...planned("B.52–B.58", "Study engines") },
