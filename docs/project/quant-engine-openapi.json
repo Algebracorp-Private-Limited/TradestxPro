@@ -392,14 +392,14 @@
         "items": {
          "type": "string"
         },
-        "maxItems": 61,
+        "maxItems": 72,
         "type": "array"
        },
        {
         "type": "null"
        }
       ],
-      "description": "TA-Lib pattern codes (e.g. CDLENGULFING); omit for all 61",
+      "description": "Pattern codes: TA-Lib (e.g. CDLENGULFING) or TradestXPro (TXP\u2026, e.g. TXPTWEEZERS); omit for all 72",
       "title": "Patterns"
      }
     },

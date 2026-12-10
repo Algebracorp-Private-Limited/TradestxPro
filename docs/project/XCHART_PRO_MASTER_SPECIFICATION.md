@@ -14,7 +14,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_DEEPCHARTS_COMPARISON.md` | The 30 DeepCharts features, each with the 13 required fields |
 | `XCHART_DRAWING_INVENTORY.md` | Existing drawing tools and the B.04–B.07 94-capability plan |
 | `XCHART_STRATEGY_INVENTORY.md` | Existing strategies (options, equity setup, algo examples) and the B.19–B.20 plan |
-| `XCHART_PATTERN_INVENTORY.md` | Candlestick (61) and chart (24) detectors and the B.17–B.18 plan |
+| `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart (24) detectors and the B.18 plan |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
 | `XCHART_DHAN_FEASIBILITY_REPORT.md` | Dhan/NSE per-field feasibility (B.32 assessment brought forward) |
@@ -51,7 +51,7 @@ implemented · Not implemented · Blocked · Deferred with approval**.
 | Drawing persistence | SDK `serialize/load` (layout JSON); /charts `localStorage txp.layout.<symbol>` | Partially implemented | No schema version on /charts drawings, no server persistence, no ownership → B.03 (versioning, migration), B.16 (server sync) |
 | Chart layouts | SDK `saveLayout/loadLayout`; /charts localStorage | Partially implemented | Single-chart only on /charts |
 | Keyboard shortcuts | engine: Delete/Backspace, Escape; SDK manager: Ctrl+Z/Y, Delete | Partially implemented | No tool shortcuts on /charts → B.02 |
-| Candlestick detectors | `services/quant-engine/app/patterns/candlestick.py` (`assert len(PATTERNS) == 61`), TS `lib/intelligence/market-scan/patterns.ts` | Completed and validated (61) | TA-003 |
+| Candlestick detectors | `services/quant-engine/app/patterns/candlestick.py` (61 TA-Lib) + `candle_ext.py` (11 TradestXPro, B.17), chart markers via `/api/charts/patterns` | Implemented and tested (72) | TA-003 |
 | Chart pattern detectors | `services/quant-engine/app/patterns/chart.py` `SUPPORTED` | Completed and validated (24) | TA-004; **no harmonic patterns** |
 | Strategy registry | `lib/intelligence/strategy/registry.ts` | Completed and validated (options) | **260** leg-based options strategy definitions; **technical strategy registry not implemented** (B.19) |
 | Technical strategies | `lib/algo-examples.ts` (4 equity/index examples + 1 options), equity setup engine `lib/intelligence/equity/setup.ts` | Partially implemented | 4 technical algo examples (EMA cross, RSI reversion, ORB, Supertrend) + rule-based equity setup engine |

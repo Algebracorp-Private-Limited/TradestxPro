@@ -1,10 +1,11 @@
 # XChart PRO — Pattern Inventory (B.01)
 
-## Candlestick detectors — 61 (Completed and validated, TA-003)
+## Candlestick detectors — 72 (61 TA-Lib + 11 TradestXPro, B.17)
 
-Source: `services/quant-engine/app/patterns/candlestick.py` (`assert len(PATTERNS) == 61`, TA-Lib-backed and
-cross-checked), TS scan `lib/intelligence/market-scan/patterns.ts`. Target 70+ variants → B.17 (adds variants only
-where the definition differs, e.g. confirmation-required versions; bullish/bearish sides of one rule count once).
+Source: `services/quant-engine/app/patterns/candlestick.py` (`assert len(TALIB_CODES) == 61`, `assert len(PATTERNS) == 72`)
+and `candle_ext.py` (the 11 original detectors: tweezers, window, inside bar, outside bar, above/below the stomach,
+tower, fry-pan/dumpling, NR7, eight new price lines, key reversal, gapping two candles). Mirrors, presets and
+aliases are not counted; see `XCHART_CANDLESTICK_METHODOLOGY.md` §2. Shown on the chart as markers (B.17).
 
 ## Chart pattern detectors — 24 (Completed and validated, TA-004)
 

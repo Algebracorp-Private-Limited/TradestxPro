@@ -26,7 +26,7 @@ def _bars(closes: list[float], wick: float = 0.3, seed: int = 3) -> dict[str, np
 
 
 def test_sixty_one_candlestick_patterns_and_engulfing() -> None:
-    assert len(candle.PATTERNS) == 61
+    assert len(candle.TALIB_CODES) == 61 and len(candle.PATTERNS) == 72
     # downtrend, then a small red candle and a large green candle that engulfs it
     o = np.array([110, 108, 106, 104, 102, 100, 99.0, 97.5])
     c = np.array([108, 106, 104, 102, 100, 99, 98.0, 100.5])
@@ -101,13 +101,13 @@ def test_chart_patterns_have_no_look_ahead(name: str) -> None:
 def test_pattern_api(client: TestClient) -> None:
     d = ohlcv(300)
     r = client.post("/v1/patterns/candlestick", headers=AUTH, json={"data": d})
-    assert r.status_code == 200 and r.json()["result"]["patternsChecked"] == 61
+    assert r.status_code == 200 and r.json()["result"]["patternsChecked"] == 72
     r = client.post("/v1/patterns/candlestick", headers=AUTH, json={"data": d, "patterns": ["NOPE"]})
     assert r.status_code == 400
     r = client.post("/v1/patterns/chart", headers=AUTH, json={"data": d, "swingBars": 3})
     assert r.status_code == 200 and "lookAhead" in r.json()["result"]["method"]
     lst = client.get("/v1/patterns", headers=AUTH).json()
-    assert lst["candlestick"]["count"] == 61 and lst["chart"]["count"] == len(chart.SUPPORTED)
+    assert lst["candlestick"]["count"] == 72 and lst["candlestick"]["bySource"] == {"talib": 61, "tradestxpro": 11} and lst["chart"]["count"] == len(chart.SUPPORTED)
     bad = dict(d)
     bad["close"] = [None] + d["close"][1:]
     assert client.post("/v1/patterns/chart", headers=AUTH, json={"data": bad}).status_code == 400

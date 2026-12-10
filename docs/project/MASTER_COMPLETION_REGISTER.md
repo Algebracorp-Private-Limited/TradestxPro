@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 58 |
-| IMPLEMENTED | 20 |
+| NOT STARTED | 57 |
+| IMPLEMENTED | 21 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,12 +73,12 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 56 |
+| NOT_STARTED → NOT STARTED | 55 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
-| NOT_STARTED → IMPLEMENTED | 9 |
+| NOT_STARTED → IMPLEMENTED | 10 |
 | NOT_STARTED → INTEGRATED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 169 |
-| NOT STARTED | 65 |
+| DONE | 170 |
+| NOT STARTED | 64 |
 
 | Integration | Requirements |
 |---|---|
@@ -301,7 +301,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B14 | B.14 — Annotations, icons and emojis | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/drawing-panels.tsx<br>docs/project/XCHART_ANNOTATIONS_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tools/annotations.ts<br>tests/xchart-pro-annotations.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B15 | B.15 — Drawing management | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/management.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-management.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B16 | B.16 — Persistence and synchronization | Phase 4.1B / 4.1B-M2 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/drawings/route.ts<br>components/chart/pro/use-drawing-sync.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PERSISTENCE_SYNC_METHODOLOGY.md<br>lib/migrations/010-chart-drawings.ts<br>lib/xchart-pro/drawing-store.ts<br>lib/xchart-pro/sync.ts<br>tests/xchart-pro-sync.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B17 | B.17 — Candlestick pattern library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B17 | B.17 — Candlestick pattern library | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-patterns.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/candle_ext.py<br>services/quant-engine/app/patterns/candlestick.py<br>services/quant-engine/tests/test_candle_ext.py<br>tests/xchart-pro-candlestick-markers.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B19 | B.19 — Strategy registry and execution engine | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -910,7 +910,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B14 | B.14 — Annotations, icons and emojis | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.14; Section 6 tests; Section 9 report |
 | XP-B15 | B.15 — Drawing management | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.15; Section 6 tests; Section 9 report |
 | XP-B16 | B.16 — Persistence and synchronization | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M2 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.16; Section 6 tests; Section 9 report |
-| XP-B17 | B.17 — Candlestick pattern library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.17; Section 6 tests; Section 9 report |
+| XP-B17 | B.17 — Candlestick pattern library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.17; Section 6 tests; Section 9 report |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.18; Section 6 tests; Section 9 report |
 | XP-B19 | B.19 — Strategy registry and execution engine | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.19; Section 6 tests; Section 9 report |
 | XP-B20 | B.20 — Complete technical strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
@@ -1149,7 +1149,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B14 | components/chart/pro/drawing-panels.tsx<br>docs/project/XCHART_ANNOTATIONS_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/tools/annotations.ts<br>tests/xchart-pro-annotations.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.14: note, price note (shows the anchor's price), comment (speech bubble), signpost (attached to the anchor bar's high or low), flag mark, icon (original 24-icon set, path subset parsed and bounded), emoji (validated single emoji); word-wrapped text drawn only with fillText; icon style key validated; +7 manual tools; tests/xchart-pro-annotations.test.ts; see XCHART_ANNOTATIONS_METHODOLOGY.md | — |
 | XP-B15 | components/chart/chart-terminal.tsx<br>components/chart/pro/drawing-panels.tsx<br>components/chart/pro/use-chart-drawings.ts<br>docs/project/XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/instance.ts<br>lib/xchart-pro/management.ts<br>lib/xchart-sdk/drawings/manager.ts<br>tests/xchart-pro-management.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.15: rename (validated instance name), z-order (front/forward/backward/back, undoable, keyboard, persisted as layerOrder), groups (one-step show/hide/lock/delete), copy/paste via validated browser clipboard (fresh ids, no owner/alert copied, cross-instrument warning), box zoom, drawing-alert list with last trigger and on/off; retained object tree, timeframe visibility, style templates; no new tools; tests/xchart-pro-management.test.ts; see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md | — |
 | XP-B16 | app/api/charts/drawings/route.ts<br>components/chart/pro/use-drawing-sync.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PERSISTENCE_SYNC_METHODOLOGY.md<br>lib/migrations/010-chart-drawings.ts<br>lib/xchart-pro/drawing-store.ts<br>lib/xchart-pro/sync.ts<br>tests/xchart-pro-sync.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.16: migration 010 chart_drawings (local scratch DB only; not applied to production); GET/PUT /api/charts/drawings with session ownership, validation, rate limit, per-drawing optimistic concurrency (all-or-nothing 409), tombstones and incremental reads; client last-writer-wins merge, offline browser copy, BroadcastChannel across tabs, refetch on focus/online; two-device convergence test on Postgres; no new tools; tests/xchart-pro-sync.test.ts; see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md | — |
-| XP-B17 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B17 | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-patterns.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/candle_ext.py<br>services/quant-engine/app/patterns/candlestick.py<br>services/quant-engine/tests/test_candle_ext.py<br>tests/xchart-pro-candlestick-markers.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | 72 candlestick detectors (61 TA-Lib + 11 original); neutral indecision handling; completed bars only; chart markers; XCHART_CANDLESTICK_METHODOLOGY.md | — |
 | XP-B18 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B19 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B20 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

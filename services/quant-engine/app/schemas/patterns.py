@@ -12,7 +12,7 @@ from .indicators import Series
 class CandlestickRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     data: Series
-    patterns: list[str] | None = Field(default=None, max_length=61, description="TA-Lib pattern codes (e.g. CDLENGULFING); omit for all 61")
+    patterns: list[str] | None = Field(default=None, max_length=72, description="Pattern codes: TA-Lib (e.g. CDLENGULFING) or TradestXPro (TXP…, e.g. TXPTWEEZERS); omit for all 72")
     confirmBars: int = Field(default=3, ge=1, le=20)
     horizonBars: int = Field(default=5, ge=1, le=60, description="Forward window for the in-sample evaluation")
 
