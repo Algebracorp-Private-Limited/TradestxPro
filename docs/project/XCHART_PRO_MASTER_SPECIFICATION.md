@@ -14,6 +14,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_DEEPCHARTS_COMPARISON.md` | The 30 DeepCharts features, each with the 13 required fields |
 | `XCHART_DRAWING_INVENTORY.md` | Existing drawing tools and the B.04–B.07 94-capability plan |
 | `XCHART_STRATEGY_INVENTORY.md` | Strategy inventory; B.19 engine (`XCHART_STRATEGY_ENGINE_METHODOLOGY.md`); B.20 library (`XCHART_STRATEGY_LIBRARY.md`, 67 distinct); B.21 builder (`XCHART_STRATEGY_BUILDER_METHODOLOGY.md`); B.22 tester and optimiser (`XCHART_STRATEGY_TESTER_METHODOLOGY.md`) |
+| `XCHART_XVOLUME_METHODOLOGY.md` | B.23 XVolume Intelligence: periodic profiles (OHLCV approximation), naked POCs, value migration, relative volume, volume events; 3 operational overlays |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
