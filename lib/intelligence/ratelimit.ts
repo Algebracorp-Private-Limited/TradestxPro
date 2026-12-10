@@ -64,6 +64,7 @@ export const ENDPOINT_LIMITS = {
   drawings: 120,
   strategies: 60,
   patterns: 30,
+  oi: 60,
 } as const;
 const limiters = new Map<string, KeyedLimiter>();
 export function limitFor(endpoint: keyof typeof ENDPOINT_LIMITS): KeyedLimiter {

@@ -24,6 +24,8 @@ import { useChartStrategy } from "./pro/use-chart-strategy";
 import { DEFAULT_XVOLUME, useChartXVolume, type XVolumeSettings } from "./pro/use-chart-xvolume";
 import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
+import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
+import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
 import { StrategyTester } from "./pro/strategy-tester";
@@ -143,6 +145,8 @@ export function ChartTerminal() {
   const [testerOn, setTesterOn] = useState(false);
   const [xvOn, setXvOn] = useState(false);
   const [xv, setXv] = useState<XVolumeSettings>(DEFAULT_XVOLUME);
+  const [xiOn, setXiOn] = useState(false);
+  const [xi, setXi] = useState<XInterestSettings>(DEFAULT_XINTEREST);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -206,7 +210,8 @@ export function ChartTerminal() {
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
-  const xvLayers = useMemo(() => (xvolume.layer ? [xvolume.layer] : undefined), [xvolume.layer]);
+  const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind });
+  const xvLayers = useMemo(() => (xvolume.layer || xinterest.layer ? [xvolume.layer, xinterest.layer].filter((l): l is NonNullable<typeof l> => !!l) : undefined), [xvolume.layer, xinterest.layer]);
   const dr = useChartDrawings({
     extraLayers: xvLayers,
     engineRef,
@@ -226,11 +231,21 @@ export function ChartTerminal() {
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session"]), []);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers]);
+  const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
-  const quickActive = useMemo(() => new Set(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []), [xvOn, xv.period]);
+  const quickActive = useMemo(() => new Set([
+    ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
+    ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane]);
   const toggleQuick = (id: string) => {
+    if (id === "oi" || id === "oi-change") {
+      const k = id === "oi" ? "oiPane" : "changePane";
+      if (xiOn && xi[k]) setXi((x) => ({ ...x, [k]: false }));
+      else { setXiOn(true); setXi((x) => ({ ...x, [k]: true })); }
+      return;
+    }
     const p = quickPeriod[id];
     if (!p) return;
     if (xvOn && xv.period === p) setXv((s) => ({ ...s, period: null }));
@@ -326,6 +341,8 @@ export function ChartTerminal() {
     "pattern-markers": () => setPatternsOn((v) => !v),
     "strategy-run": () => setStrategyOn((v) => !v),
     "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
+    xinterest: () => setXiOn((v) => !v),
+    "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
     "chart-pattern-markers": () => {
@@ -412,6 +429,7 @@ export function ChartTerminal() {
         </dl>
       );
     }
+    if (id === "oi") return <XInterestDetails summary={xinterest.summary} enabled={xiOn} onEnable={() => setXiOn(true)} times={barTimes} />;
     if (id === "volume") return <XVolumeDetails summary={xvolume.summary} enabled={xvOn} onEnable={handlers.xvolume} />;
     if (id === "data-window") {
       const b = cross?.bar;
@@ -574,6 +592,7 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
       {strategyOn && (
@@ -651,7 +670,7 @@ export function ChartTerminal() {
                   indicators={layout.indicators}
                   onIndicatorsChange={setIndicators}
                   tf={tf}
-                  scripts={results}
+                  scripts={chartScripts}
                   extraMarkers={extraMarkers}
                   intraday={intradayTf}
                   engineRef={engineRef}
