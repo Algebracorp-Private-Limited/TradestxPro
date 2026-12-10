@@ -8956,9 +8956,18 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.26 — Advanced chart types",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/price-chart.tsx",
+    "components/chart/pro/chart-type-panel.tsx",
+    "components/chart/pro/use-chart-drawings.ts",
+    "components/chart/symbol-search.tsx",
+    "docs/project/XCHART_CHART_TYPES_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/chart-types.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-chart-types.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8970,21 +8979,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.26; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Terminal chart types 5 → 16 from the existing engine/SDK: 11 time types (hollow, high-low, line with markers, step, baseline, columns added) and 5 price types built by the SDK DerivedSeriesEngine (identity with computeDerived tested), validated settings with SDK resolveSettings, methodology and path-assumption notes, provisional counts, SDK error surfaced; incompatible indicators/drawings/markers hidden on logical axes; Heikin-Ashi real last price; compare up to 3 symbols rebased on exact timestamps without gap filling; tests/xchart-pro-chart-types.test.ts; see XCHART_CHART_TYPES_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M6",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

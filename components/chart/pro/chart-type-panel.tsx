@@ -14,7 +14,7 @@ export function ChartTypeStrip({ kind, settings, onSettings, info, onReset }: {
   const eff = b?.ok ? b.settings : settings;
   const label = TERMINAL_CHART_TYPES.find((t) => t.id === kind)?.label ?? kind;
   return (
-    <div role="region" aria-label="Chart type settings" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+    <div role="region" aria-label="Chart type settings" className="flex max-h-[40vh] items-start gap-3 overflow-y-auto border-b md:max-h-none md:overflow-visible border-line bg-panel px-3 py-1.5 text-[11px]">
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="flex flex-wrap items-center gap-2">
           <span className="font-medium" style={{ color: MODULE_COLORS["XChart PRO"] }}>{label}</span>

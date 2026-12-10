@@ -45,7 +45,10 @@ const fmtLegend = (v: number | undefined, precision?: number) => (v !== undefine
 
 type Group = { uid: string; title: string; series: PlotSeries[]; pane: string; indicator?: ActiveIndicator };
 
-export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair, typeSettings, compare, onDerived }: Props) {
+/** Stable default: a fresh [] each render would recompute the chart data and re-fire onDerived in a loop. */
+const NO_SCRIPTS: NonNullable<Props["scripts"]> = [];
+
+export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = NO_SCRIPTS, extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair, typeSettings, compare, onDerived }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const [cross, setCross] = useState<CrosshairInfo>(null);

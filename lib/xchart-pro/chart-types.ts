@@ -57,13 +57,21 @@ export const SETTINGS_FIELDS: Record<DerivedKind, Field[]> = {
   "range-bars": [{ key: "method", label: "Range", kind: "select", options: [{ v: "atr", l: "ATR" }, { v: "percentage", l: "% of price" }, { v: "fixed", l: "Fixed" }] }, { key: "range", label: "Range (price or %)", kind: "number", min: 0.0001, max: 1e7, step: 0.1 }, ATR, { key: "wicks", label: "Wicks", kind: "bool" }],
 };
 
-/** Validated settings (SDK rules); unknown keys are dropped, invalid values fall back to the SDK defaults. */
+/**
+ * Terminal defaults on top of the SDK's: sizes scale with the instrument (1 × ATR(14)) instead of the SDK's fixed
+ * 1-point size, which on index-level prices produces thousands of points or hits the SDK's point limit.
+ */
+export const TERMINAL_DEFAULTS: Record<DerivedKind, Record<string, unknown>> = {
+  renko: { method: "atr" }, kagi: { method: "atr" }, "point-and-figure": { method: "atr" }, "line-break": {}, "range-bars": { method: "atr" },
+};
+
+/** Validated settings (SDK rules); unknown keys are dropped, invalid values fall back to the terminal/SDK defaults. */
 export function cleanSettings(kind: DerivedKind, raw: unknown): Record<string, unknown> {
   const allowed = new Set(SETTINGS_FIELDS[kind].map((f) => f.key));
-  const pick: Record<string, unknown> = {};
+  const pick: Record<string, unknown> = { ...TERMINAL_DEFAULTS[kind] };
   if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw)) if (allowed.has(k)) pick[k] = v;
   try { return resolveDerivedSettings(kind, pick) as Record<string, unknown>; } catch {
-    const out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = { ...TERMINAL_DEFAULTS[kind] };
     for (const [k, v] of Object.entries(pick)) { try { resolveDerivedSettings(kind, { ...out, [k]: v }); out[k] = v; } catch {} }
     return resolveDerivedSettings(kind, out) as Record<string, unknown>;
   }
@@ -113,4 +121,4 @@ export function rebaseCompare(main: readonly { t: number; c: number }[], other: 
   return { values, anchorIndex: i0 < 0 ? null : i0, matched };
 }
 
-export const PRICE_AXIS_HIDDEN = "Price-based charts use a logical axis without time: drawings, markers, scripts, compare series, volume/OI overlays and indicators that need volume or session time are hidden. Switch to a time-based type to see them.";
+export const PRICE_AXIS_HIDDEN = "Price-based charts use a logical axis without time: drawings, markers, scripts, compare series, volume/OI overlays and indicators that need volume or session time are hidden. Other indicators are computed on the derived bars, not on the candles. Switch to a time-based type to see the hidden items.";
