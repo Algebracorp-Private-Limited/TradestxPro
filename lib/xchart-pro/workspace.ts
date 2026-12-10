@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -38,7 +38,7 @@ export const TOP_MENUS: TopMenu[] = [
   { id: "instrument", label: "Instrument", module: "XChart PRO", ...act("instrument-info"), items: [] },
   { id: "timeframe", label: "Timeframe", module: "XChart PRO", ...act("timeframe"), items: [] },
   { id: "chart-type", label: "Chart type", module: "XChart PRO", ...act("chart-type"), items: [] },
-  { id: "compare", label: "Compare", module: "XChart PRO", ...planned("B.26", "Comparison series on /charts (the SDK supports compare series; terminal integration pending)"), items: [] },
+  { id: "compare", label: "Compare", module: "XChart PRO", ...act("compare"), items: [] },
   { id: "indicators", label: "Indicators", module: "XIndicators", ...act("indicators"), items: [] },
   {
     id: "strategies", label: "Strategies", module: "XStrategy", status: "active",

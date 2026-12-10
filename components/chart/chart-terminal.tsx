@@ -26,6 +26,10 @@ import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
 import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
+import { ChartTypeStrip, CompareStrip, type CompareItem } from "./pro/chart-type-panel";
+import { TERMINAL_CHART_TYPES, isPriceStyle, isTerminalStyle, rebaseCompare } from "@/lib/xchart-pro/chart-types";
+import type { DerivedKind } from "@/lib/xchart-sdk/derived/types";
+import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
 import { StrategyTester } from "./pro/strategy-tester";
@@ -48,16 +52,11 @@ import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawi
 
 const EOD_TFS = ["1D", "1W", "1M"];
 const LIVE_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"];
-const STYLES: { id: ChartStyle; label: string }[] = [
-  { id: "candles", label: "Candles" },
-  { id: "heikin", label: "Heikin-Ashi" },
-  { id: "bars", label: "Bars" },
-  { id: "line", label: "Line" },
-  { id: "area", label: "Area" },
-];
+const COMPARE_COLORS = ["#38bdf8", "#f472b6", "#facc15"];
+const MAX_COMPARE = 3;
 
 /** Drawings are v2 instances rendered by the single SDK drawing engine (B.03); legacy saves are migrated on load. */
-type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle };
+type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>> };
 const CHART_ID = "charts-main";
 const instrumentOf = (symbol: string) => ({ exchange: symbol.split(":")[0], symbol: symbol.split(":").slice(1).join(":") || symbol });
 /** Local (browser) drawings are owned by the local workspace; server ownership arrives with B.16/B.67 sync. */
@@ -90,7 +89,7 @@ function loadLayout(symbol: string): Layout {
     const raw = localStorage.getItem(`txp.layout.${symbol}`) ?? localStorage.getItem("txp.layout.default");
     if (raw) {
       const l = JSON.parse(raw) as Partial<Layout>;
-      return { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: localStorage.getItem(`txp.layout.${symbol}`) ? restoreDrawings(l.drawings, symbol) : [], style: l.style ?? "candles" };
+      return { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: localStorage.getItem(`txp.layout.${symbol}`) ? restoreDrawings(l.drawings, symbol) : [], style: isTerminalStyle(l.style) ? l.style : "candles", typeSettings: l.typeSettings && typeof l.typeSettings === "object" ? l.typeSettings : undefined };
     }
   } catch {}
   return DEFAULT_LAYOUT;
@@ -146,6 +145,10 @@ export function ChartTerminal() {
   const [xvOn, setXvOn] = useState(false);
   const [xv, setXv] = useState<XVolumeSettings>(DEFAULT_XVOLUME);
   const [xiOn, setXiOn] = useState(false);
+  const [derivedInfo, setDerivedInfo] = useState<DerivedInfo>(null);
+  const [compareOn, setCompareOn] = useState(false);
+  const [compareSyms, setCompareSyms] = useState<{ symbol: string; color: string }[]>([]);
+  const [compareData, setCompareData] = useState<Record<string, { status: "loading" | "ok" | "error"; bars?: { t: number; c: number }[]; note?: string }>>({});
   const [xi, setXi] = useState<XInterestSettings>(DEFAULT_XINTEREST);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
@@ -208,12 +211,14 @@ export function ChartTerminal() {
   const chartReady = data.status === "ready" && data.bars.length > 0;
   const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => ({ ...l, drawings })), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
+  const priceAxis = isPriceStyle(layout.style);
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind });
   const xvLayers = useMemo(() => (xvolume.layer || xinterest.layer ? [xvolume.layer, xinterest.layer].filter((l): l is NonNullable<typeof l> => !!l) : undefined), [xvolume.layer, xinterest.layer]);
   const dr = useChartDrawings({
-    extraLayers: xvLayers,
+    extraLayers: priceAxis ? undefined : xvLayers,
+    suspended: priceAxis,
     engineRef,
     mounted: chartReady,
     bars: data.bars,
@@ -232,6 +237,32 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
   const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers]);
+  // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
+  const compareInFlight = useRef(new Set<string>());
+  useEffect(() => {
+    for (const c of compareSyms) {
+      const key = `${c.symbol}|${tf}`;
+      if (compareData[key] || compareInFlight.current.has(key)) continue;
+      compareInFlight.current.add(key);
+      fetch(`/api/charts/bars?symbol=${encodeURIComponent(c.symbol)}&tf=${encodeURIComponent(tf)}`)
+        .then(async (r) => { const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error ?? "Bars unavailable"); return j as { bars: { t: number; c: number }[] }; })
+        .then((j) => setCompareData((d) => ({ ...d, [key]: { status: "ok", bars: j.bars } })))
+        .catch((e: Error) => setCompareData((d) => ({ ...d, [key]: { status: "error", note: e.message } })))
+        .finally(() => compareInFlight.current.delete(key));
+    }
+  }, [compareSyms, tf, compareData]);
+  const compareView = useMemo(() => {
+    const items: CompareItem[] = [], series: CompareSeries[] = [];
+    for (const c of compareSyms) {
+      const d = compareData[`${c.symbol}|${tf}`];
+      if (!d || d.status !== "ok") { items.push({ symbol: c.symbol, color: c.color, status: d?.status ?? "loading", note: d?.note }); continue; }
+      const r = rebaseCompare(data.bars, d.bars ?? []);
+      const at = r.anchorIndex !== null ? data.bars[r.anchorIndex]?.t : undefined;
+      items.push({ symbol: c.symbol, color: c.color, status: r.matched ? "ok" : "error", note: r.matched ? `rebased at ${at ? new Date(at * 1000).toISOString().slice(0, 10) : "–"}, ${r.matched} of ${data.bars.length} bars matched` : "no bars at the same times as the main chart" });
+      if (r.matched) series.push({ label: c.symbol.split(":").slice(1).join(":"), color: c.color, values: r.values });
+    }
+    return { items, series };
+  }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
   const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
@@ -342,6 +373,7 @@ export function ChartTerminal() {
     "strategy-run": () => setStrategyOn((v) => !v),
     "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
     xinterest: () => setXiOn((v) => !v),
+    compare: () => setCompareOn((v) => !v),
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
@@ -482,7 +514,8 @@ export function ChartTerminal() {
         <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />
         <label className="sr-only" htmlFor="chart-style">Chart type</label>
         <select id="chart-style" value={layout.style} onChange={(e) => setLayout((l) => ({ ...l, style: e.target.value as ChartStyle }))} className="h-8 rounded-md border border-line bg-ink px-2 text-xs text-soft hover:border-white/20">
-          {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          <optgroup label="Time-based">{TERMINAL_CHART_TYPES.filter((t) => t.axis === "time").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</optgroup>
+          <optgroup label="Price-based (no time axis)">{TERMINAL_CHART_TYPES.filter((t) => t.axis === "price").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</optgroup>
         </select>
         <button onClick={() => setPicker(true)} className="h-8 rounded-md border px-2.5 text-xs font-medium hover:bg-white/5" style={{ borderColor: tint(MODULE_COLORS.XIndicators, 0.45), background: tint(MODULE_COLORS.XIndicators, 0.08) }}><span className="font-serif italic" style={{ color: MODULE_COLORS.XIndicators }}>ƒx</span> Indicators{layout.indicators.length ? <span className="ml-1 rounded bg-white/10 px-1 text-[10px] text-muted">{layout.indicators.length}</span> : null}</button>
         <button
@@ -592,6 +625,18 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {priceAxis && (
+        <ChartTypeStrip
+          kind={layout.style as DerivedKind}
+          settings={layout.typeSettings?.[layout.style as DerivedKind] ?? {}}
+          onSettings={(st) => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: st } }))}
+          onReset={() => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: {} } }))}
+          info={derivedInfo}
+        />
+      )}
+      {compareOn && <CompareStrip items={compareView.items} max={MAX_COMPARE} priceAxis={priceAxis} onClose={() => setCompareOn(false)}
+        onAdd={(sym) => setCompareSyms((c) => (c.length >= MAX_COMPARE || c.some((x) => x.symbol === sym) || sym === symbol ? c : [...c, { symbol: sym, color: COMPARE_COLORS.find((k) => !c.some((x) => x.color === k)) ?? COMPARE_COLORS[0] }]))}
+        onRemove={(sym) => setCompareSyms((c) => c.filter((x) => x.symbol !== sym))} />}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
@@ -671,6 +716,9 @@ export function ChartTerminal() {
                   onIndicatorsChange={setIndicators}
                   tf={tf}
                   scripts={chartScripts}
+                  typeSettings={priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined}
+                  compare={compareOn && compareView.series.length ? compareView.series : undefined}
+                  onDerived={setDerivedInfo}
                   extraMarkers={extraMarkers}
                   intraday={intradayTf}
                   engineRef={engineRef}
