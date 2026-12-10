@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -65,7 +65,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "volume-indicators", label: "Volume indicators", ...act("indicators") },
       { id: "volume-profile", label: "Volume intelligence: session/week/month profiles, naked POCs, relative volume, volume events", ...act("xvolume") },
-      { id: "oi", label: "Open Interest analytics", ...planned("B.24", "Per-contract OI history not stored yet") },
+      { id: "oi", label: "Open interest: futures OI, OI change, put-call OI ratio, strike OI profile (end of day)", ...act("xinterest") },
     ],
   },
   { id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.34–B.36", DATA_N), items: [] },
@@ -108,8 +108,8 @@ export const INDICATOR_CATEGORIES = [
 export type IndicatorCategory = (typeof INDICATOR_CATEGORIES)[number];
 export const INDICATOR_CATEGORY_PLANNED: Partial<Record<IndicatorCategory, Planned>> = {
   "Market breadth": planned("B.54", "Breadth needs constituent-level series (advances/declines, share above a moving average); not available from a single chart series"),
-  "Open Interest": planned("B.24", "Per-contract OI series not stored yet"),
-  Futures: planned("B.24", "Basis and rollover series"),
+  "Open Interest": planned("B.33", "OI-based indicator formulas need per-contract OI history; daily per-underlying OI panes are in XInterest (B.24)"),
+  Futures: planned("B.33", "Basis and rollover series need per-contract futures history (only the latest session is stored)"),
   "Options and Greeks": planned("B.28", "OptionVision integration on the chart"),
   "Order flow": planned("B.34–B.36", DATA_N),
 };
@@ -155,7 +155,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "elliott", label: "Elliott Wave Patterns (impulse candidates)", description: "Five-wave sequences that satisfy the three hard impulse rules; candidates, not a unique count", ...act("chart-pattern-markers") },
   { id: "structure", label: "Market Structure Patterns", ...act("chart-pattern-markers") },
   { id: "volume", label: "Volume Patterns", description: "Statistical bar-volume events: spikes, high-volume range extremes (climax) and dry-ups", ...act("xvolume") },
-  { id: "oi", label: "OI Patterns", ...planned("B.24", "XInterest Intelligence") },
+  { id: "oi", label: "OI Patterns", description: "Price/OI combinations and unusual OI changes (end of day)", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Patterns", ...planned("B.36", DATA_N) },
   { id: "liquidity", label: "Liquidity Patterns", ...planned("B.41", DATA_DEPTH) },
   { id: "custom", label: "Custom Patterns", ...planned("B.60", "XPattern Builder") },
@@ -279,7 +279,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     id: "volume-tools", label: "Volume-based tools", module: "XVolume",
     tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11"), t("anchored-profile", "Anchored volume profile", "B.11")],
   },
-  { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "OI profile", "B.24")], reason: "Per-contract OI series not stored yet" },
+  { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "Anchored OI profile", "B.46")], reason: "A drawable OI profile needs per-contract OI history; the latest-session strike OI profile is an XInterest overlay (B.24)" },
   { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.34")], reason: DATA_N },
   { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },
   { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level", "B.44")], reason: DATA_GEX },
@@ -331,8 +331,8 @@ export const QUICK_TOOLBAR: QuickItem[] = [
   q("vp-session", "Session Profile", "XVolume", "overlay:vp-session", "B.23", "Needs intraday NSE bars"),
   q("vp-composite", "Composite Profile", "XVolume", "overlay:vp-composite", "B.46", "Volume-at-price overlay engine"),
   q("avwap", "Anchored VWAP", "XVolume", "tool:anchored-vwap", "B.11", "Anchored VWAP drawing tool"),
-  q("oi", "OI", "XInterest", "overlay:oi", "B.24", "Per-contract OI series"),
-  q("oi-change", "OI Change", "XInterest", "overlay:oi-change", "B.24", "Per-contract OI series"),
+  q("oi", "OI", "XInterest", "overlay:oi", "B.24", "Daily futures OI pane"),
+  q("oi-change", "OI Change", "XInterest", "overlay:oi-change", "B.24", "Daily futures OI change pane"),
   q("gex", "GEX", "XGamma", "overlay:gex", "B.42", DATA_GEX),
   q("dex", "DEX", "XGamma", "overlay:dex", "B.43", DATA_GEX),
   q("big-trades", "Big Trades", "XTrade Intelligence", "overlay:big-trades", "B.38", DATA_N),
@@ -355,7 +355,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "advanced-studies", label: "Advanced Studies", ...planned("B.52–B.58", "Study engines") },
   { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
   { id: "volume", label: "Volume Intelligence", ...act("xvolume") },
-  { id: "oi", label: "Open Interest Intelligence", ...planned("B.24", "XInterest") },
+  { id: "oi", label: "Open Interest Intelligence", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.34–B.36", DATA_N) },
   { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
@@ -381,7 +381,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "journal", label: "Trade Journal", ...planned("B.65", "Journal on paper/broker trades") },
   { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
-  { id: "volume-oi", label: "Volume Analytics (OI analytics: B.24)", ...act("xvolume") },
+  { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
   { id: "order-flow", label: "Order Flow Analytics", ...planned("B.34–B.36", DATA_N) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "risk-sim", label: "Risk Simulator", ...planned("B.25", "XRisk entry, exit and stop-loss engine") },
@@ -399,7 +399,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "swing", label: "Swing Trading", status: "active", config: { style: "candles", indicators: [{ id: "ema", params: { length: 20 } }, { id: "ema", params: { length: 50 } }, { id: "macd", params: { fast: 12, slow: 26, signal: 9 } }, { id: "rsi", params: { length: 14 } }] } },
   { id: "positional", label: "Positional Research", status: "active", config: { style: "candles", indicators: [{ id: "sma", params: { length: 50 } }, { id: "sma", params: { length: 200 } }, { id: "volume", params: { length: 20 } }] } },
   { id: "options", label: "Options Research", ...planned("B.28", "OptionVision panel on the chart") },
-  { id: "futures", label: "Futures Research", ...planned("B.24", "Basis and OI series") },
+  { id: "futures", label: "Futures Research", ...planned("B.33", "Basis and rollover need per-contract futures history; daily futures OI is in XInterest") },
   { id: "volume-profile", label: "Volume Profile", ...act("xvolume") },
   { id: "order-flow", label: "Order Flow", ...planned("B.34", DATA_N) },
   { id: "footprint", label: "Footprint", ...planned("B.34", DATA_N) },

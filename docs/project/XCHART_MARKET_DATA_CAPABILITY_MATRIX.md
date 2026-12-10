@@ -15,7 +15,7 @@ owner test in `XCHART_DHAN_FEASIBILITY_REPORT.md` passes.
 | Technical indicators | OHLCV | S | 202 indicators on daily bars; intraday NSE bars **D** (Dhan intraday) |
 | Statistical trendlines | Historical prices | S | B.04 regression/quantile/swing tools |
 | Volume profiles | Trade-level volume-at-price or labelled approximation | A now; D/R for true | OHLCV approximation spreads each bar's volume over its range — labelled "approximate profile" |
-| OI intelligence | Timestamped futures/options OI | S (daily per underlying); D (per contract intraday) | |
+| OI intelligence | Timestamped futures/options OI | S (daily per underlying); D (per contract intraday) | B.24 uses the S part: daily per-underlying OI and the latest-session chain (`XCHART_XINTEREST_METHODOLOGY.md`) |
 | Modelled GEX | Option chain, OI, Greeks, lot size | D (Dhan chain) / S (EOD chain + computed Greeks, labelled modelled) | Never dealer positioning |
 | DOM | Market-depth feed | D | Dhan 5/20-level; 200-level possibly paid tier (not purchased) |
 | Liquidity heatmap | Historical depth observations | R | Requires recording depth snapshots ourselves |
