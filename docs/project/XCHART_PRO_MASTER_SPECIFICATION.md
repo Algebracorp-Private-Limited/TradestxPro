@@ -16,6 +16,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_STRATEGY_INVENTORY.md` | Strategy inventory; B.19 engine (`XCHART_STRATEGY_ENGINE_METHODOLOGY.md`); B.20 library (`XCHART_STRATEGY_LIBRARY.md`, 67 distinct); B.21 builder (`XCHART_STRATEGY_BUILDER_METHODOLOGY.md`); B.22 tester and optimiser (`XCHART_STRATEGY_TESTER_METHODOLOGY.md`) |
 | `XCHART_XVOLUME_METHODOLOGY.md` | B.23 XVolume Intelligence: periodic profiles (OHLCV approximation), naked POCs, value migration, relative volume, volume events; 3 operational overlays |
 | `XCHART_XINTEREST_METHODOLOGY.md` | B.24 XInterest Intelligence: daily futures OI, OI change, put-call OI ratio, unusual OI changes, latest-session strike OI profile; end-of-day NSE F&O data; 4 operational overlays |
+| `XCHART_XRISK_METHODOLOGY.md` | B.25 XRisk planner: ATR/swing/percent/manual stops, R-multiple and structure targets, trailing stop, time exit, sizing and estimated costs, confirmations, rule history, linked position drawing |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |

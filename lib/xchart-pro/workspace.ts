@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "xrisk",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -384,7 +384,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
   { id: "order-flow", label: "Order Flow Analytics", ...planned("B.34–B.36", DATA_N) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
-  { id: "risk-sim", label: "Risk Simulator", ...planned("B.25", "XRisk entry, exit and stop-loss engine") },
+  { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...planned("B.27", "XReplay") },
   { id: "ai", label: "AI Analysis", ...link("/ai-intelligence/tradevision") },
   { id: "reports", label: "Research Reports", ...planned("B.29", "AI research reports") },
