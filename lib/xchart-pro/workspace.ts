@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -45,7 +45,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "algo-examples", label: "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)", ...link("/algo-trading") },
       { id: "options-strategies", label: "Options strategy builder (260 structures)", ...link("/ai-intelligence/strategy") },
-      { id: "technical-library", label: "Technical strategy library on the chart", ...planned("B.19–B.20", "Strategy registry and execution engine") },
+      { id: "strategy-run", label: "Run a strategy on the chart (4 registry strategies; library B.20)", ...act("strategy-run") },
     ],
   },
   {
@@ -347,8 +347,8 @@ export const QUICK_TOOLBAR: QuickItem[] = [
 export const RIGHT_PANEL: MenuItem[] = [
   { id: "watchlist", label: "Watchlist", ...link("/watchlists") },
   { id: "instrument", label: "Instrument details", ...act("instrument-info") },
-  { id: "technical-summary", label: "Technical summary", ...planned("B.19", "Strategy/indicator summary from the strategy engine") },
-  { id: "strategy-signals", label: "Strategy signals", ...planned("B.19", "Strategy engine") },
+  { id: "technical-summary", label: "Technical summary", ...planned("B.20", "Summary across the strategy library") },
+  { id: "strategy-signals", label: "Strategy signals", ...act("strategy-run") },
   { id: "pattern-detection", label: "Pattern detection", ...act("chart-pattern-markers") },
   { id: "advanced-studies", label: "Advanced Studies", ...planned("B.52–B.58", "Study engines") },
   { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
