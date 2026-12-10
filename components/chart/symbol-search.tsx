@@ -6,7 +6,7 @@ type Sym = { symbol: string; name: string; kind: "index" | "stock" | "crypto"; e
 
 const KIND_LABEL = { index: "Index", stock: "NSE", crypto: "Crypto" };
 
-export function SymbolSearch({ symbol, name, onPick }: { symbol: string; name: string; onPick: (s: string) => void }) {
+export function SymbolSearch({ symbol, name, onPick, buttonId = "xpro-symbol-button", label }: { symbol: string; name: string; onPick: (s: string) => void; buttonId?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Sym[]>([]);
@@ -41,7 +41,7 @@ export function SymbolSearch({ symbol, name, onPick }: { symbol: string; name: s
   return (
     <div className="relative">
       <button
-        id="xpro-symbol-button"
+        id={buttonId}
         onClick={() => {
           setOpen(true);
           setTimeout(() => input.current?.focus(), 0);
@@ -51,7 +51,7 @@ export function SymbolSearch({ symbol, name, onPick }: { symbol: string; name: s
         title={name}
       >
         <span className="text-muted" aria-hidden>⌕</span>
-        <span className="truncate font-mono text-sm font-semibold">{short}</span>
+        <span className={`truncate font-mono font-semibold ${label ? "text-[11px]" : "text-sm"}`}>{label ?? short}</span>
       </button>
       {open && (
         <>

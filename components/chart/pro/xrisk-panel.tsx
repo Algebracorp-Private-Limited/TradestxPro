@@ -30,12 +30,14 @@ function Field({ id, label, value, onChange, width = "w-16", placeholder }: { id
  * history, at the last completed bar. A plan can be drawn as a Long/Short position drawing; while linked, moving the
  * drawing's entry, stop or target recalculates the plan.
  */
-export function XRiskStrip({ bars, tf, intraday, oiCombination, oiNote, readPosition, selectedId, version, onDraw, onClose }: {
+export function XRiskStrip({ bars, tf, intraday, oiCombination, oiNote, readPosition, selectedId, version, onDraw, onClose, drawDisabled }: {
   bars: readonly Bar[]; tf: string; intraday: boolean;
   /** Conventional price/OI combination of the latest session; undefined when OI is off, null when there is none. */
   oiCombination: string | null | undefined; oiNote: string | null;
   readPosition(id: string | null): PositionLevels | null; selectedId: string | null; version: number;
   onDraw(specs: DrawingSpec[]): number; onClose(): void;
+  /** Reason drawing is unavailable (e.g. a price-based chart type); the plan is still computed on time bars. */
+  drawDisabled?: string | null;
 }) {
   const [p, setP] = useState<RiskPlanInput>(DEFAULT_PLAN);
   const [linked, setLinked] = useState<string | null>(null);
@@ -109,12 +111,13 @@ export function XRiskStrip({ bars, tf, intraday, oiCombination, oiNote, readPosi
             <option value="equity-intraday">Costs: equity intraday</option>
             <option value="futures">Costs: futures</option>
           </select>
-          <button type="button" onClick={draw} disabled={!ok} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover disabled:opacity-40">Draw on chart</button>
-          <button type="button" onClick={useSelected} disabled={!selectedPos} title={selectedPos ? "Recalculate from the selected Long/Short position drawing" : "Select a Long or Short position drawing first"} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover disabled:opacity-40">Use selected position</button>
+          <button type="button" onClick={draw} disabled={!ok || !!drawDisabled} title={drawDisabled ?? undefined} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover disabled:opacity-40">Draw on chart</button>
+          <button type="button" onClick={useSelected} disabled={!selectedPos || !!drawDisabled} title={selectedPos ? "Recalculate from the selected Long/Short position drawing" : "Select a Long or Short position drawing first"} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover disabled:opacity-40">Use selected position</button>
           {linked && <button type="button" onClick={() => setLinked(null)} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover">Unlink</button>}
           <button type="button" onClick={() => { setP(DEFAULT_PLAN); setLinked(null); setMsg(null); }} className="rounded border border-line px-1.5 py-0.5 hover:bg-hover">Defaults</button>
         </div>
         {msg && <p className="text-muted" role="status">{msg}{linkLost ? " The linked drawing was removed; the plan uses the inputs above." : ""}</p>}
+        {drawDisabled && <p className="text-muted">{drawDisabled}</p>}
         {plan.status !== "ok" && <p className="text-gold">{plan.reason}</p>}
         {ok && z && (
           <>

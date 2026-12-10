@@ -80,6 +80,8 @@ export function useChartDrawings(o: {
   notify?(msg: string): void;
   /** Analytical layers registered alongside the drawing layers (e.g. XVolume profiles). */
   extraLayers?: readonly EngineLayer[];
+  /** Hides drawing layers and disables drawing interaction (price-based chart types have no time axis). */
+  suspended?: boolean;
 }): DrawingsApi {
   const mgr = useRef<DrawingManager | null>(null);
   const [version, setVersionRaw] = useState(0);
@@ -224,11 +226,21 @@ export function useChartDrawings(o: {
     const id = requestAnimationFrame(() => {
       const e = o.engineRef.current, m = mgr.current;
       if (!e || !m) return;
+      if (o.suspended) { e.setLayers([...(o.extraLayers ?? [])]); return; }
       const panes = new Set([...e.getPanes().map((p) => p.id), ...m.paneIds()]);
       e.setLayers([...(o.extraLayers ?? []), ...[...panes].map((p) => m.layer(p)), boxLayer]);
     });
     return () => cancelAnimationFrame(id);
-  }, [o.mounted, o.paneKey, o.engineRef, version, boxLayer, o.extraLayers]);
+  }, [o.mounted, o.paneKey, o.engineRef, version, boxLayer, o.extraLayers, o.suspended]);
+
+  // Drawing interaction is off while suspended (anchors are market times; a logical axis has none).
+  useEffect(() => {
+    const e = o.engineRef.current;
+    if (!o.mounted || !e || !manager) return;
+    if (o.suspended) { manager.setTool(null); e.setInteraction(null); }
+    else e.setInteraction(withBoxZoom(manager.delegate()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- withBoxZoom is stable per mount
+  }, [o.suspended, o.mounted, manager]);
 
   // External changes (symbol switch, import, timeframe change) reload the engine.
   useEffect(() => {

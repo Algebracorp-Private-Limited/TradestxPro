@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine, fmtPrice, fmtValue, type ChartData, type ChartType, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
+import { ChartEngine, fmtPrice, fmtValue, type ChartData, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
 import { heikinAshi, type Bar } from "@/lib/ta/catalog";
 import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, inputSummary, resolveIndicator, tfBucket, type ActiveIndicator } from "@/lib/ta/indicator-settings";
 import type { XResult } from "@/lib/xscript/xscript";
+import { buildDerived, engineStyle, isPriceStyle, usableOnPriceAxis, type DerivedBuild, type TerminalStyle } from "@/lib/xchart-pro/chart-types";
 import { IndicatorSettingsDialog } from "./indicator-settings";
 
 export type { ActiveIndicator };
-export type ChartStyle = ChartType | "heikin";
+export type ChartStyle = TerminalStyle;
+/** Compare series (time-based types only), already aligned to `bars`. */
+export type CompareSeries = { label: string; color: string; values: number[] };
+export type DerivedInfo = { build: DerivedBuild; hiddenIndicators: string[] } | null;
 
 type Props = {
   bars: Bar[];
@@ -29,6 +33,11 @@ type Props = {
   engineRef?: React.MutableRefObject<ChartEngine | null>;
   /** Crosshair position (data window). */
   onCrosshair?: (c: CrosshairInfo) => void;
+  /** Settings of the selected price-based chart type (Renko box size, …). */
+  typeSettings?: Record<string, unknown>;
+  compare?: CompareSeries[];
+  /** Reports the derived build (price-based types) or null. */
+  onDerived?: (info: DerivedInfo) => void;
 };
 
 const fmt = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? fmtPrice(v) : "—");
@@ -36,7 +45,10 @@ const fmtLegend = (v: number | undefined, precision?: number) => (v !== undefine
 
 type Group = { uid: string; title: string; series: PlotSeries[]; pane: string; indicator?: ActiveIndicator };
 
-export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = [], extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair }: Props) {
+/** Stable default: a fresh [] each render would recompute the chart data and re-fire onDerived in a loop. */
+const NO_SCRIPTS: NonNullable<Props["scripts"]> = [];
+
+export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = NO_SCRIPTS, extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair, typeSettings, compare, onDerived }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const [cross, setCross] = useState<CrosshairInfo>(null);
@@ -71,20 +83,26 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
 
   const bucket = tfBucket(tf);
 
-  const { data, groups } = useMemo(() => {
-    const shown = style === "heikin" ? heikinAshi(bars) : bars;
+  const { data, groups, derivedInfo } = useMemo(() => {
+    // Price-based types: derived bars on a logical axis (SDK DerivedSeriesEngine); time-anchored items are hidden.
+    const build = isPriceStyle(style) ? buildDerived(style, bars, typeSettings) : null;
+    const derived = build?.ok ? build : null;
+    const es = derived ? null : engineStyle(isPriceStyle(style) ? "candles" : style);
+    const shown: Bar[] = derived ? derived.bars : es!.heikin ? heikinAshi(bars) : bars;
+    const hiddenIndicators: string[] = [];
     const overlays: PlotSeries[] = [];
     const paneSpecs: PaneSpec[] = [];
     const groups: Group[] = [];
     for (const ind of indicators) {
       const def = INDICATOR_BY_ID[ind.id];
       if (!def) continue;
+      if (derived && !usableOnPriceAxis(ind.id)) { hiddenIndicators.push(def.short); continue; }
       const visibleHere = (ind.visibility ?? ALL_VISIBLE)[bucket] !== false;
       const placement = ind.placement ?? def.pane;
       let series: PlotSeries[] = [];
       let resolved: ReturnType<typeof resolveIndicator> = null;
       try {
-        resolved = resolveIndicator(ind, bars, { intraday: !!intraday });
+        resolved = resolveIndicator(ind, derived ? shown : bars, { intraday: !!intraday && !derived });
         series = resolved?.series ?? [];
       } catch {}
       const paneId = placement === "overlay" ? "main" : ind.uid;
@@ -93,8 +111,13 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
       if (placement === "overlay") overlays.push(...series);
       else paneSpecs.push({ id: ind.uid, title: def.short, series, levels: resolved?.levels, bands: resolved?.bands, range: resolved?.range });
     }
-    const markers: Marker[] = [...(extraMarkers ?? [])];
-    for (const s of scripts) {
+    const markers: Marker[] = derived ? [] : [...(extraMarkers ?? [])];
+    if (!derived) for (const c of compare ?? []) {
+      const series: PlotSeries = { label: c.label, values: c.values, color: c.color, style: "line" };
+      overlays.push(series);
+      groups.push({ uid: "cmp-" + c.label, title: c.label, series: [series], pane: "main" });
+    }
+    for (const s of derived ? [] : scripts) {
       const series = s.plots.map((p) => ({ label: p.title, values: p.values, color: p.color, style: p.style }));
       const id = "xs-" + s.title;
       if (s.overlay) overlays.push(...series);
@@ -104,14 +127,24 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
     }
     // Space past the last bar that overlays extend into (projected Ichimoku cloud).
     const future = overlays.reduce((m, s) => Math.max(m, s.values.length - shown.length), 0);
-    const data: ChartData = { bars: shown, type: style === "heikin" ? "candles" : style, overlays, panes: paneSpecs, markers, intraday, future };
-    return { data, groups };
-  }, [bars, style, indicators, scripts, intraday, bucket, extraMarkers]);
+    const data: ChartData = {
+      bars: shown, type: es ? es.type : "candles", overlays, panes: paneSpecs, markers, intraday: intraday && !derived, future,
+      ...(es?.markers ? { mainStyle: { markers: true } } : {}),
+      ...(derived ? { derived: { kind: derived.kind, points: derived.points, up: "#22c55e", down: "#ef4444", wicks: derived.settings.wicks === true, yangWidth: 3, yinWidth: 1, boxLevel: derived.boxLevel } } : {}),
+      ...(es?.heikin && bars.length ? { lastPrice: { price: bars[bars.length - 1].c, prev: bars.length > 1 ? bars[bars.length - 2].c : null } } : {}),
+    };
+    const derivedInfo: DerivedInfo = build ? { build, hiddenIndicators } : null;
+    return { data, groups, derivedInfo };
+  }, [bars, style, indicators, scripts, intraday, bucket, extraMarkers, typeSettings, compare]);
 
-  const barsKey = bars.length ? `${bars[0].t}-${bars.length}` : "0";
+  const derivedCb = useRef(onDerived);
+  useEffect(() => { derivedCb.current = onDerived; });
+  useEffect(() => { derivedCb.current?.(derivedInfo); }, [derivedInfo]);
+
+  const barsKey = `${style}|${data.bars.length ? `${data.bars[0].t}-${data.bars.length}` : "0"}`;
   const lastKey = useRef("");
   useEffect(() => {
-    const keep = lastKey.current.split("-")[0] === barsKey.split("-")[0];
+    const keep = lastKey.current.split("-")[0] === barsKey.split("-")[0] && !data.derived;
     engine.current?.setData(data, keep);
     lastKey.current = barsKey;
   }, [data, barsKey]);
@@ -121,10 +154,11 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
     if (drawings) engine.current?.setDrawings(drawings);
   }, [drawings]);
 
-  const idx = cross?.index ?? bars.length - 1;
-  const projected = idx > bars.length - 1;
-  const bar = bars[Math.min(idx, bars.length - 1)];
-  const prev = bars[Math.min(idx, bars.length - 1) - 1];
+  const shownBars = data.bars;
+  const idx = cross?.index ?? shownBars.length - 1;
+  const projected = idx > shownBars.length - 1;
+  const bar = shownBars[Math.min(idx, shownBars.length - 1)];
+  const prev = shownBars[Math.min(idx, shownBars.length - 1) - 1];
   const chg = bar && prev ? ((bar.c - prev.c) / prev.c) * 100 : NaN;
   const update = (next: ActiveIndicator) => onIndicatorsChange?.(indicators.map((i) => (i.uid === next.uid ? next : i)));
   const editingInd = indicators.find((i) => i.uid === editing);
@@ -173,7 +207,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
             ))}
             {Number.isFinite(chg) && <span className={chg >= 0 ? "text-up" : "text-down"}>{chg >= 0 ? "+" : ""}{chg.toFixed(2)}%</span>}
             {bar.v > 0 && <span className="hidden text-muted sm:inline">V <span className="text-soft">{bar.v.toLocaleString("en-IN")}</span></span>}
-            {projected && <span className="rounded bg-accent/15 px-1 font-sans text-[10px] text-accent">Projection · {idx - (bars.length - 1)} bars ahead</span>}
+            {projected && <span className="rounded bg-accent/15 px-1 font-sans text-[10px] text-accent">Projection · {idx - (shownBars.length - 1)} bars ahead</span>}
           </div>
           {groups.filter((g) => g.pane === "main").map(legendRow)}
         </div>
