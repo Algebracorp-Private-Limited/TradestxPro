@@ -89,14 +89,22 @@ assert len(PATTERNS) == 72
 # Pattern type, used for the Patterns menu categories (reversal / continuation / indecision). A classification
 # of the textbook usage, not a claim about how the pattern performs.
 CONTINUATION = {
-    "CDL3LINESTRIKE", "CDLGAPSIDESIDEWHITE", "CDLINNECK", "CDLMATHOLD", "CDLONNECK", "CDLRISEFALL3METHODS",
-    "CDLSEPARATINGLINES", "CDLTASUKIGAP", "CDLTHRUSTING", "CDLXSIDEGAP3METHODS", "CDLLONGLINE", "CDLCLOSINGMARUBOZU", "CDLMARUBOZU",
+    "CDL3LINESTRIKE",
+    "CDLGAPSIDESIDEWHITE",
+    "CDLINNECK",
+    "CDLMATHOLD",
+    "CDLONNECK",
+    "CDLRISEFALL3METHODS",
+    "CDLSEPARATINGLINES",
+    "CDLTASUKIGAP",
+    "CDLTHRUSTING",
+    "CDLXSIDEGAP3METHODS",
+    "CDLLONGLINE",
+    "CDLCLOSINGMARUBOZU",
+    "CDLMARUBOZU",
 }
 INDECISION = {"CDLDOJI", "CDLHIGHWAVE", "CDLLONGLEGGEDDOJI", "CDLRICKSHAWMAN", "CDLSHORTLINE", "CDLSPINNINGTOP"}
-KIND: dict[str, str] = {
-    code: (ext.DETECTORS[code][2] if code in ext.DETECTORS else "continuation" if code in CONTINUATION else "indecision" if code in INDECISION else "reversal")
-    for code in PATTERNS
-}
+KIND: dict[str, str] = {code: (ext.DETECTORS[code][2] if code in ext.DETECTORS else "continuation" if code in CONTINUATION else "indecision" if code in INDECISION else "reversal") for code in PATTERNS}
 
 # Bars spanned by multi-candle patterns (for the pattern's high/low range). Default 1.
 SPAN = {
