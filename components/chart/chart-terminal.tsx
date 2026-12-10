@@ -20,7 +20,7 @@ import { useChartDrawings } from "./pro/use-chart-drawings";
 import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
 import { useDrawingSync } from "./pro/use-drawing-sync";
 import { useChartPatterns } from "./pro/use-chart-patterns";
-import { FILTER_LABELS, PATTERN_FILTERS, type PatternFilter } from "@/lib/xchart-pro/pattern-markers";
+import { FILTER_LABELS, FILTERS_BY_KIND, toPolylineSpec, type PatternFilter, type PatternKind } from "@/lib/xchart-pro/pattern-markers";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
 import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
@@ -122,6 +122,7 @@ export function ChartTerminal() {
   const [colorBlind, setColorBlind] = useState(false);
   const [patternsOn, setPatternsOn] = useState(false);
   const [patternFilter, setPatternFilter] = useState<PatternFilter>("all");
+  const [patternKind, setPatternKind] = useState<PatternKind>("candles");
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -196,7 +197,7 @@ export function ChartTerminal() {
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
-  const patterns = useChartPatterns({ enabled: patternsOn && chartReady, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
+  const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
   const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
@@ -285,6 +286,11 @@ export function ChartTerminal() {
     "xscript-lab": () => setLab((v) => !v),
     "drawing-alerts": () => togglePanel(true, "object-tree"),
     "pattern-markers": () => setPatternsOn((v) => !v),
+    "chart-pattern-markers": () => {
+      setPatternKind("chart");
+      setPatternFilter("all");
+      setPatternsOn(true);
+    },
   };
 
   const importFile = async (f: File | undefined) => {
@@ -480,13 +486,18 @@ export function ChartTerminal() {
       )}
 
       {patternsOn && (
-        <div role="region" aria-label="Candlestick pattern markers" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+        <div role="region" aria-label="Pattern markers" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="flex flex-wrap items-center gap-2">
-              <span className="font-medium" style={{ color: MODULE_COLORS.XPattern }}>Candlestick patterns</span>
+              <span className="font-medium" style={{ color: MODULE_COLORS.XPattern }}>Patterns</span>
+              <label className="sr-only" htmlFor="pattern-kind">Pattern kind</label>
+              <select id="pattern-kind" value={patternKind} onChange={(e) => { setPatternKind(e.target.value as PatternKind); setPatternFilter("all"); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                <option value="candles">Candlestick (72)</option>
+                <option value="chart">Chart, harmonic, structure and Elliott (42)</option>
+              </select>
               <label className="sr-only" htmlFor="pattern-filter">Pattern filter</label>
               <select id="pattern-filter" value={patternFilter} onChange={(e) => setPatternFilter(e.target.value as PatternFilter)} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
-                {PATTERN_FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABELS[f]}</option>)}
+                {FILTERS_BY_KIND[patternKind].map((f) => <option key={f} value={f}>{FILTER_LABELS[f]}</option>)}
               </select>
               {patterns.state.status === "loading" && <span className="text-muted">Detecting…</span>}
               {patterns.state.status === "ok" && (
@@ -498,8 +509,20 @@ export function ChartTerminal() {
             </p>
             {patterns.state.status === "error" && <p className="text-gold">Unavailable: {patterns.state.message}</p>}
             {patterns.state.status === "ok" && patterns.shown.slice(-4).reverse().map((d, i) => (
-              <p key={`${d.pattern}-${d.time}-${i}`} className="truncate font-mono text-muted" title={`${d.confirmation}. Invalidation: ${d.invalidation}`}>
-                {new Date(d.time * 1000).toISOString().slice(0, 10)} · {d.name} · {d.direction}{d.breakout ? ` (broke ${d.breakout})` : ""} · {d.status} · {d.type}{d.source === "tradestxpro" ? " · TXP" : ""}
+              <p key={`${d.pattern}-${d.time}-${i}`} className="flex items-center gap-2 font-mono text-muted" title={`${d.confirmation}. Invalidation: ${d.invalidation}${d.target != null ? `. Target: ${fmtPrice(d.target)}` : ""}${d.ratios ? `. Ratios: ${Object.entries(d.ratios).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}`}>
+                <span className="truncate">{new Date(d.time * 1000).toISOString().slice(0, 10)} · {d.name} · {d.direction}{d.breakout ? ` (broke ${d.breakout})` : ""} · {d.status} · {d.type}{d.source === "tradestxpro" && patternKind === "candles" ? " · TXP" : ""}</span>
+                {d.points && d.points.length >= 2 && (
+                  <button
+                    onClick={() => {
+                      const spec = toPolylineSpec(d, d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
+                      if (spec && drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
+                    }}
+                    className="shrink-0 rounded border border-line px-1 hover:bg-white/5"
+                    aria-label={`Draw ${d.name} on the chart`}
+                  >
+                    Draw
+                  </button>
+                )}
               </p>
             ))}
             {patterns.state.status === "ok" && <p className="text-muted">{patterns.state.disclaimer} {patterns.state.evaluationNote}</p>}

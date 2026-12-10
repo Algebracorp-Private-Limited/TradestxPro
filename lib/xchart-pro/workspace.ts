@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -51,9 +51,9 @@ export const TOP_MENUS: TopMenu[] = [
   {
     id: "patterns", label: "Patterns", module: "XPattern", status: "active",
     items: [
-      { id: "pattern-scan", label: "Candlestick (72) and chart (24) pattern scans", ...link("/ai-intelligence/market-scan") },
+      { id: "pattern-scan", label: "Candlestick (72) and chart (24 of 42) pattern scans (market scan)", ...link("/ai-intelligence/market-scan") },
       { id: "chart-markers", label: "Candlestick pattern markers on this chart", ...act("pattern-markers") },
-      { id: "harmonic", label: "Harmonic patterns", ...planned("B.18", "No harmonic detectors exist yet") },
+      { id: "chart-pattern-markers", label: "Chart, harmonic and structure patterns on this chart", ...act("chart-pattern-markers") },
       { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative custom pattern rules") },
     ],
   },
@@ -148,10 +148,10 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "candle-bear", label: "Bearish Candlestick Patterns", ...act("pattern-markers") },
   { id: "continuation", label: "Continuation Patterns", ...act("pattern-markers") },
   { id: "indecision", label: "Indecision Patterns", ...act("pattern-markers") },
-  { id: "chart", label: "Chart Patterns", ...link("/ai-intelligence/market-scan") },
-  { id: "harmonic", label: "Harmonic Patterns", ...planned("B.18", "No harmonic detectors yet") },
-  { id: "elliott", label: "Elliott Wave Patterns", ...planned("B.18", "Automatic wave counting is not implemented; manual Elliott tools are on the drawing rail (B.09)") },
-  { id: "structure", label: "Market Structure Patterns", ...planned("B.18", "Swing structure detectors") },
+  { id: "chart", label: "Chart Patterns", ...act("chart-pattern-markers") },
+  { id: "harmonic", label: "Harmonic Patterns", ...act("chart-pattern-markers") },
+  { id: "elliott", label: "Elliott Wave Patterns (impulse candidates)", description: "Five-wave sequences that satisfy the three hard impulse rules; candidates, not a unique count", ...act("chart-pattern-markers") },
+  { id: "structure", label: "Market Structure Patterns", ...act("chart-pattern-markers") },
   { id: "volume", label: "Volume Patterns", ...planned("B.23", "XVolume Intelligence") },
   { id: "oi", label: "OI Patterns", ...planned("B.24", "XInterest Intelligence") },
   { id: "order-flow", label: "Order Flow Patterns", ...planned("B.36", DATA_N) },
@@ -349,7 +349,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "instrument", label: "Instrument details", ...act("instrument-info") },
   { id: "technical-summary", label: "Technical summary", ...planned("B.19", "Strategy/indicator summary from the strategy engine") },
   { id: "strategy-signals", label: "Strategy signals", ...planned("B.19", "Strategy engine") },
-  { id: "pattern-detection", label: "Pattern detection", ...planned("B.18", "Chart and harmonic detections on the chart; candlestick markers are active (B.17)") },
+  { id: "pattern-detection", label: "Pattern detection", ...act("chart-pattern-markers") },
   { id: "advanced-studies", label: "Advanced Studies", ...planned("B.52–B.58", "Study engines") },
   { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
   { id: "volume", label: "Volume Intelligence", ...planned("B.23", "XVolume") },

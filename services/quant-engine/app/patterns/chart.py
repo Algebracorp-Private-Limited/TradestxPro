@@ -182,7 +182,39 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                 "status": status,
                 "statusBar": at,
                 "volume": _vol(v, pts[0].bar, pts[-1].bar),
+                "family": "chart",
                 **(extra or {}),
+            }
+        )
+
+    def add_raw(kind: str, key_bar: int, det: int, bullish: bool, confirm: float, invalid: float, target: float | None, pts: list[tuple[int, float, str]]) -> None:
+        """Patterns not built from a swing state (gaps, structure breaks). `det` is the bar on which the pattern is
+        complete; for a structure break the breaking close is itself the confirmation."""
+        key = (kind, key_bar)
+        if key in seen:
+            return
+        seen.add(key)
+        structural = kind in ("break of structure", "change of character")
+        at: int | None
+        if structural:
+            status, at = "confirmed", det
+        else:
+            status, at = _follow(c, det + 1, confirm, invalid, bullish)
+        found.append(
+            {
+                "pattern": kind,
+                "direction": "bullish" if bullish else "bearish",
+                "detectedAt": det,
+                "points": [{"bar": b, "price": pr, "type": t} for b, pr, t in pts],
+                "formation": {"startBar": pts[0][0], "endBar": det, "bars": det - pts[0][0]},
+                "confirmationLevel": confirm,
+                "invalidationLevel": invalid,
+                "target": target,
+                "targetMethod": "none: a structure break is a context event, not a measured pattern" if structural else "measured move: island height projected from the second gap",
+                "status": status,
+                "statusBar": at,
+                "volume": _vol(v, pts[0][0], det),
+                "family": "structure" if structural else "chart",
             }
         )
 
@@ -307,6 +339,12 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                             conf_lvl, inv_lvl = float(edge(brk)), float(other(brk))
                             target = float(edge(brk) + height if bull_dir else edge(brk) - height)
                         f.update(direction=direction, status=status, statusBar=at, confirmationLevel=conf_lvl, invalidationLevel=inv_lvl, target=target)
+    # ---- B.18: harmonic patterns, diamond and Wolfe wave (need up to 6 swings), islands, market structure
+    states7 = swing_history(h, lo, k, min_swing_pct / 100, keep=7)[1]
+    harmonic.detect(states7, tol, add)
+    chart_ext.swing_patterns(states7, c, tol, add)
+    chart_ext.islands(h, lo, add_raw)
+    chart_ext.structure(c, ever, add_raw)
     # ---- flags and pennants: a strong pole followed by a small counter-trend consolidation
     n = len(c)
     rng_ = h - lo
@@ -360,6 +398,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                     "status": status,
                     "statusBar": at,
                     "volume": _vol(v, e + 1, det),
+                    "family": "chart",
                 }
             )
     # ---- breakout and retest of a prior swing high (resistance → support) or low
@@ -401,6 +440,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                             "status": "confirmed",
                             "statusBar": r,
                             "volume": _vol(v, j, r),
+                            "family": "chart",
                         }
                     )
                     break
@@ -429,6 +469,9 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
     }
 
 
+# Imported after the helpers above: both modules import Swing and helpers from this module.
+from . import chart_ext, harmonic  # noqa: E402
+
 SUPPORTED = [
     "double top",
     "double bottom",
@@ -454,4 +497,7 @@ SUPPORTED = [
     "rounding bottom",
     "rounding top",
     "broadening formation",
+    # B.18
+    *chart_ext.NAMES,
+    *harmonic.NAMES,
 ]
