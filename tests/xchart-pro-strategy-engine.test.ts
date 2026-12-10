@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ALGO_EXAMPLES } from "../lib/algo-examples.ts";
-import { STRATEGIES, STRATEGY_BY_ID } from "../lib/xchart-pro/strategy/registry.ts";
+import { PORTED, STRATEGIES, STRATEGY_BY_ID } from "../lib/xchart-pro/strategy/registry.ts";
 import { resolveStrategy, STRATEGY_CATEGORIES, type StrategySpec, type TCondition } from "../lib/xchart-pro/strategy/spec.ts";
 import { runStrategy, strategyStats, type Trade } from "../lib/xchart-pro/strategy/engine.ts";
 import { sessionRange, STRATEGY_INDICATORS, type StrategyBars } from "../lib/xchart-pro/strategy/indicators.ts";
@@ -35,10 +35,10 @@ function run(o: Partial<StrategySpec>, b: StrategyBars, cost = 0, slip = 0, intr
 }
 
 test("registry: four ported strategies, unique ids, valid categories, all resolve with defaults", () => {
-  assert.equal(STRATEGIES.length, 4);
-  assert.equal(new Set(STRATEGIES.map((s) => s.id)).size, 4);
+  assert.equal(PORTED.length, 4);
+  assert.equal(new Set(STRATEGIES.map((s) => s.id)).size, STRATEGIES.length);
   const exampleIds = new Set(ALGO_EXAMPLES.map((e) => e.id));
-  for (const s of STRATEGIES) {
+  for (const s of PORTED) {
     assert.ok(STRATEGY_CATEGORIES.includes(s.category));
     const r = resolveStrategy(s);
     assert.ok(r.ok, `${s.id}: ${JSON.stringify(!r.ok && r.errors)}`);
@@ -135,7 +135,7 @@ test("missing data is reported as unavailable, never as a false signal", () => {
 });
 
 test("no look-ahead: closed trades on a prefix are unchanged when later bars are appended or altered", () => {
-  for (const s of STRATEGIES) {
+  for (const s of PORTED) {
     const r = resolveStrategy(s);
     assert.ok(r.ok);
     const intraday = r.value.intradayOnly, full = walk(1500, 11, intraday);
@@ -177,8 +177,8 @@ test("every strategy indicator is causal (prefix values equal full-series values
   }
 });
 
-test("performance: each registry strategy runs 5000 bars well under a second", () => {
-  for (const s of STRATEGIES) {
+test("performance: each ported strategy runs 5000 bars well under a second", () => {
+  for (const s of PORTED) {
     const r = resolveStrategy(s);
     assert.ok(r.ok);
     const res = runStrategy(r.value, walk(5000, 7, r.value.intradayOnly), { intraday: r.value.intradayOnly });

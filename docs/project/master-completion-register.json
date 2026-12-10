@@ -8679,9 +8679,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.20 — Complete technical strategy library",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_STRATEGY_LIBRARY.md",
+    "lib/xchart-pro/strategy/indicators.ts",
+    "lib/xchart-pro/strategy/library.ts",
+    "lib/xchart-pro/strategy/registry.ts",
+    "tests/xchart-pro-strategy-library.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8693,21 +8699,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.20; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category"
+   ],
    "milestone": "4.1B-M3",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation; ~163 strategies to the ~230 target, mostly in data-gated categories",
     "ownerAction": "Authorise package"
    }
   },

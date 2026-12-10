@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 55 |
-| IMPLEMENTED | 23 |
+| NOT STARTED | 54 |
+| IMPLEMENTED | 24 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,11 +73,11 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 53 |
+| NOT_STARTED → NOT STARTED | 52 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
+| NOT_STARTED → IMPLEMENTED | 13 |
 | IN_PROGRESS → INTEGRATED | 12 |
-| NOT_STARTED → IMPLEMENTED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 172 |
-| NOT STARTED | 62 |
+| DONE | 173 |
+| NOT STARTED | 61 |
 
 | Integration | Requirements |
 |---|---|
@@ -304,7 +304,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B17 | B.17 — Candlestick pattern library | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-patterns.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/candle_ext.py<br>services/quant-engine/app/patterns/candlestick.py<br>services/quant-engine/tests/test_candle_ext.py<br>tests/xchart-pro-candlestick-markers.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>docs/project/XCHART_CHART_HARMONIC_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/chart.py<br>services/quant-engine/app/patterns/chart_ext.py<br>services/quant-engine/app/patterns/harmonic.py | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B19 | B.19 — Strategy registry and execution engine | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-strategy.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_ENGINE_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/spec.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | see PR (not merged) | — | Review and merge authorisation; ~163 strategies to the ~230 target, mostly in data-gated categories | Authorise package | **IMPLEMENTED** |
 | XP-B21 | B.21 — No-code Strategy Builder | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | Phase 4.1B / 4.1B-M4 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B23 | B.23 — XVolume Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -913,7 +913,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B17 | B.17 — Candlestick pattern library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.17; Section 6 tests; Section 9 report |
 | XP-B18 | B.18 — Automatic chart and harmonic patterns | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.18; Section 6 tests; Section 9 report |
 | XP-B19 | B.19 — Strategy registry and execution engine | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.19; Section 6 tests; Section 9 report |
-| XP-B20 | B.20 — Complete technical strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
+| XP-B20 | B.20 — Complete technical strategy library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
 | XP-B21 | B.21 — No-code Strategy Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.21; Section 6 tests; Section 9 report |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | NOT STARTED | NOT STARTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.22; Section 6 tests; Section 9 report |
 | XP-B23 | B.23 — XVolume Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.23; Section 6 tests; Section 9 report |
@@ -1152,7 +1152,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B17 | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-patterns.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/candle_ext.py<br>services/quant-engine/app/patterns/candlestick.py<br>services/quant-engine/tests/test_candle_ext.py<br>tests/xchart-pro-candlestick-markers.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | 72 candlestick detectors (61 TA-Lib + 11 original); neutral indecision handling; completed bars only; chart markers; XCHART_CANDLESTICK_METHODOLOGY.md | — |
 | XP-B18 | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>docs/project/XCHART_CHART_HARMONIC_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/pattern-markers.ts<br>services/quant-engine/app/patterns/chart.py<br>services/quant-engine/app/patterns/chart_ext.py<br>services/quant-engine/app/patterns/harmonic.py | — | — | — | — | Per package (Section 6 acceptance tests) | 10 harmonic + 5 chart + 2 structure + 1 Elliott-candidate detectors (42 chart types); causal swing-state detection; /api/charts/patterns kind=chart; terminal pattern strip with Draw; 15 Python + 5 TS tests | — |
 | XP-B19 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-strategy.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_ENGINE_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/spec.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Declarative strategy spec on the B.03 rule contract, causal bar-by-bar engine (next-open fills, stops/targets/trail/time/square-off, costs), registry of 4 ported strategies, terminal strategy strip; 12 TS tests incl. no-look-ahead for all strategies | — |
-| XP-B20 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B20 | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | 62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category | — |
 | XP-B21 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B22 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B23 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

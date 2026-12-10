@@ -3,9 +3,10 @@
  *
  * B.19 ports the four technical examples from `lib/algo-examples.ts` into executable specs; they are the same
  * strategies, so the distinct-strategy count does not change (see XCHART_STRATEGY_INVENTORY.md). The library itself
- * (B.20) adds new entries here. The options example (short straddle) is not a chart strategy and is not ported.
+ * (B.20, `library.ts`) adds the new strategies. The options example (short straddle) is not a chart strategy and is not ported.
  */
 import type { IndicatorRef, ParamDef, StrategySpec, TCondition, TOperand } from "./spec.ts";
+import { LIBRARY } from "./library.ts";
 
 const P = (key: string) => ({ param: key });
 const ind = (id: string, output?: string, params?: IndicatorRef["params"], offset?: number): TOperand => ({ kind: "indicator", id, ...(output ? { output } : {}), ...(params ? { params } : {}), ...(offset ? { offset } : {}) });
@@ -15,7 +16,8 @@ const cmp = (op: "gt" | "lt" | "crossesAbove" | "crossesBelow", left: TOperand, 
 const and = (...args: TCondition[]): TCondition => ({ op: "and", args });
 const param = (key: string, label: string, def: number, min: number, max: number, integer = true): ParamDef => ({ key, label, default: def, min, max, integer });
 
-export const STRATEGIES: StrategySpec[] = [
+/** The four technical examples from lib/algo-examples.ts (B.19). */
+export const PORTED: StrategySpec[] = [
   {
     id: "ema-cross", name: "EMA crossover trend follower", version: 1, category: "Moving Average", direction: "long", origin: "lib/algo-examples.ts (ema-cross)",
     description: "Buy when the fast EMA crosses above the slow EMA while close is above the trend EMA; exit when the fast EMA crosses back below.",
@@ -53,5 +55,8 @@ export const STRATEGIES: StrategySpec[] = [
     trail: { long: { id: "supertrend", output: "line", params: { length: P("length"), mult: P("mult") } }, short: { id: "supertrend", output: "line", params: { length: P("length"), mult: P("mult") } } },
   },
 ];
+
+/** Registry: ported examples plus the B.20 library. */
+export const STRATEGIES: StrategySpec[] = [...PORTED, ...LIBRARY];
 
 export const STRATEGY_BY_ID: Record<string, StrategySpec> = Object.fromEntries(STRATEGIES.map((s) => [s.id, s]));
