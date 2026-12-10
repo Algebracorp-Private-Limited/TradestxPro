@@ -26,6 +26,8 @@ import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
 import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
+import { XRiskStrip } from "./pro/xrisk-panel";
+import type { PositionLevels } from "@/lib/xchart-pro/risk/xrisk";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
 import { StrategyTester } from "./pro/strategy-tester";
@@ -147,6 +149,7 @@ export function ChartTerminal() {
   const [xv, setXv] = useState<XVolumeSettings>(DEFAULT_XVOLUME);
   const [xiOn, setXiOn] = useState(false);
   const [xi, setXi] = useState<XInterestSettings>(DEFAULT_XINTEREST);
+  const [xrOn, setXrOn] = useState(false);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -275,6 +278,19 @@ export function ChartTerminal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- evaluate on a new last bar only
   }, [lastBarT, dr.manager]);
 
+  const drManager = dr.manager;
+  const readPosition = useCallback((id: string | null): PositionLevels | null => {
+    if (!id || !drManager) return null;
+    try {
+      const d = drManager.dataOf(id);
+      if (d.type !== "long-position" && d.type !== "short-position") return null;
+      const st = d.style;
+      return { side: d.type === "long-position" ? "long" : "short", entry: d.points[0].price, target: d.points[1].price, stop: d.points[2].price, risk: { accountSize: st.accountSize, riskPercent: st.riskPercent, quantity: st.quantity, lotSize: st.lotSize, tickSize: st.tickSize, costs: st.costs } };
+    } catch { return null; }
+  }, [drManager]);
+  const xiLast = xinterest.summary?.status === "ok" ? xinterest.summary.last : null;
+  const oiCombination = !xiOn ? undefined : xiLast ? (xiLast.pattern?.conventional ?? null) : undefined;
+  const oiNote = !xiOn ? null : xinterest.summary?.status === "unavailable" ? `open interest unavailable: ${xinterest.summary.reason}` : xiLast && !xiLast.pattern?.conventional ? "no OI change in the latest session" : null;
   const tool = dr.tool ?? "cursor";
   const drSetTool = dr.setTool;
   const drAddAll = dr.addAll;
@@ -342,6 +358,7 @@ export function ChartTerminal() {
     "strategy-run": () => setStrategyOn((v) => !v),
     "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
     xinterest: () => setXiOn((v) => !v),
+    xrisk: () => setXrOn((v) => !v),
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
@@ -592,6 +609,7 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} />}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 

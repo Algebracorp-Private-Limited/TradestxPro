@@ -8911,9 +8911,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.25 — XRisk entry, exit and stop-loss",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/xrisk-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XRISK_METHODOLOGY.md",
+    "lib/xchart-pro/risk/xrisk.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-xrisk.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8925,21 +8931,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.25; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "XRisk planner at the last completed bar: entry/zone/confirmation, ATR/swing/percent/manual stops, R-multiple/structure/manual targets, chandelier trailing stop, time exit; sizing via the shared positionSizing (same as Long/Short position drawings), dated statutory cost estimate, margin not shown; volume/OI confirmations (order flow and liquidity unavailable); causal rule history with positionOutcome and Wilson interval (descriptive, not a probability); worst gap; draws a linked position drawing that recalculates when moved; tests/xchart-pro-xrisk.test.ts; see XCHART_XRISK_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M5",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
