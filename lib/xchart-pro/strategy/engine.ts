@@ -37,6 +37,8 @@ export type RunOptions = {
   slippagePct?: number;
   /** Data the caller has; defaults to OHLCV plus volume when the volume series has positive values. */
   have?: ReadonlySet<DataCapability>;
+  /** Indicator cache built by `seriesSource` on these same bars; lets repeated runs (B.22 optimiser) share indicator work. */
+  source?: ReturnType<typeof seriesSource>;
 };
 
 export const ENGINE_ASSUMPTIONS = [
@@ -84,7 +86,7 @@ export function runStrategy(s: ResolvedStrategy, b: StrategyBars, opts: RunOptio
   if (missing.length) return { status: "unavailable", missing, reason: `${s.spec.name} needs ${missing.join(", ")}, which this chart does not have.` };
   if (s.intradayOnly && !opts.intraday) return { status: "unavailable", missing: ["intraday bars"], reason: `${s.spec.name} is an intraday strategy; switch to an intraday timeframe.` };
   const costPct = opts.costPct ?? 0.03, slip = (opts.slippagePct ?? 0.02) / 100;
-  const src = seriesSource(b);
+  const src = opts.source ?? seriesSource(b);
   const longOk = s.spec.direction !== "short", shortOk = s.spec.direction !== "long";
   const atr = s.stop?.kind === "atr" ? src.level({ id: "atr", output: "value", params: { length: s.stop.length } }) : null;
   const trades: Trade[] = [], skipped: Record<string, number> = {};

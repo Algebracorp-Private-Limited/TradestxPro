@@ -1,4 +1,4 @@
-# XChart PRO — Strategy Inventory (B.01, updated B.19–B.21)
+# XChart PRO — Strategy Inventory (B.01, updated B.19–B.22)
 
 ## Existing (audit of `main` @ 6287b9b)
 
@@ -25,6 +25,10 @@ comparison) is a reference for coverage, not for code.
 ## B.21 builder
 
 The no-code builder (`XCHART_STRATEGY_BUILDER_METHODOLOGY.md`) lets users make their own strategies from the same declarative spec. User strategies live in their own `u-` id space and the User-defined category and are **not** counted; the distinct count stays 67.
+
+## B.22 tester and optimiser
+
+Report, walk-forward optimisation and overfitting check over the same engine (`XCHART_STRATEGY_TESTER_METHODOLOGY.md`). No count change.
 
 ## Registry categories (B.02.4)
 

@@ -303,7 +303,7 @@ export function SidePanel({ render, onClose, tab, setTab }: { render: (id: strin
 }
 
 /** Bottom workspace panel (B.02.10). */
-export function BottomPanel({ onClose }: { onClose(): void }) {
+export function BottomPanel({ onClose, onAction }: { onClose(): void; onAction?(a: string): void }) {
   const [tab, setTab] = useState(BOTTOM_PANEL[0].id);
   const item = BOTTOM_PANEL.find((x) => x.id === tab)!;
   return (
@@ -319,6 +319,8 @@ export function BottomPanel({ onClose }: { onClose(): void }) {
           <p className="text-muted">{item.label}: planned · {item.package}. {item.reason}. No data is shown for planned capabilities.</p>
         ) : item.href ? (
           <Link href={item.href} className="inline-block rounded-md border border-line px-3 py-1.5 hover:bg-white/[0.04]">Open {item.label} ↗</Link>
+        ) : item.action && onAction ? (
+          <button onClick={() => onAction(item.action!)} className="rounded-md border border-line px-3 py-1.5 hover:bg-white/[0.04]">Open {item.label}</button>
         ) : null}
       </div>
     </section>
