@@ -55,3 +55,7 @@ This single-row expansion is one of the common conventions; some platforms compa
 - **+1 manual drawing tool:** fixed range volume profile.
 - **Not counted:** the anchored profile and anchored VWAP, which are available on the rail but reuse calculations already counted.
 - **Later packages:** session and visible-range profiles (B.23) and observed volume-at-price or footprint (B.34).
+
+## B.23 follow-on
+
+The same `volumeProfile` routine powers the session, week and month profiles, naked POCs and value migration of XVolume Intelligence (B.23); see `XCHART_XVOLUME_METHODOLOGY.md`.

@@ -21,6 +21,9 @@ import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawi
 import { useDrawingSync } from "./pro/use-drawing-sync";
 import { useChartPatterns } from "./pro/use-chart-patterns";
 import { useChartStrategy } from "./pro/use-chart-strategy";
+import { DEFAULT_XVOLUME, useChartXVolume, type XVolumeSettings } from "./pro/use-chart-xvolume";
+import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
+import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
 import { StrategyTester } from "./pro/strategy-tester";
@@ -138,6 +141,8 @@ export function ChartTerminal() {
   const [strategyParams, setStrategyParams] = useState<Record<string, number>>({});
   const [builderSpec, setBuilderSpec] = useState<StrategySpec | null>(null);
   const [testerOn, setTesterOn] = useState(false);
+  const [xvOn, setXvOn] = useState(false);
+  const [xv, setXv] = useState<XVolumeSettings>(DEFAULT_XVOLUME);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -199,7 +204,11 @@ export function ChartTerminal() {
   const chartReady = data.status === "ready" && data.bars.length > 0;
   const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => ({ ...l, drawings })), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
+  const intradayTf = !["1D", "1W", "1M"].includes(tf);
+  const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
+  const xvLayers = useMemo(() => (xvolume.layer ? [xvolume.layer] : undefined), [xvolume.layer]);
   const dr = useChartDrawings({
+    extraLayers: xvLayers,
     engineRef,
     mounted: chartReady,
     bars: data.bars,
@@ -213,12 +222,20 @@ export function ChartTerminal() {
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
-  const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const activeStrategy: StrategySpec | undefined = STRATEGY_BY_ID[strategyId] ?? userStrategies.byId[strategyId];
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length ? [...(patterns.markers ?? []), ...strategy.markers] : undefined), [patterns.markers, strategy.markers]);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers]);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session"]), []);
+  const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
+  const quickActive = useMemo(() => new Set(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []), [xvOn, xv.period]);
+  const toggleQuick = (id: string) => {
+    const p = quickPeriod[id];
+    if (!p) return;
+    if (xvOn && xv.period === p) setXv((s) => ({ ...s, period: null }));
+    else { setXvOn(true); setXv((s) => ({ ...s, period: p })); }
+  };
   const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
@@ -309,6 +326,7 @@ export function ChartTerminal() {
     "pattern-markers": () => setPatternsOn((v) => !v),
     "strategy-run": () => setStrategyOn((v) => !v),
     "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
+    xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
     "chart-pattern-markers": () => {
       setPatternKind("chart");
@@ -394,6 +412,7 @@ export function ChartTerminal() {
         </dl>
       );
     }
+    if (id === "volume") return <XVolumeDetails summary={xvolume.summary} enabled={xvOn} onEnable={handlers.xvolume} />;
     if (id === "data-window") {
       const b = cross?.bar;
       if (!b) return <p className="text-muted">Move the crosshair over the chart.</p>;
@@ -555,6 +574,8 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
+
       {strategyOn && (
         <div role="region" aria-label="Strategy" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -643,7 +664,7 @@ export function ChartTerminal() {
                 </div>
               )}
             </div>
-            <QuickToolbar registered={registered} activeIds={new Set()} onToggle={() => {}} />
+            <QuickToolbar registered={registered} overlays={quickOverlays} activeIds={quickActive} onToggle={toggleQuick} />
             {bottom && <BottomPanel onClose={() => setBottom(false)} onAction={(a) => handlers[a as keyof typeof handlers]?.()} />}
           </div>
           {panel && <SidePanel tab={panelTab} setTab={setPanelTab} onClose={() => togglePanel(false)} render={panelContent} />}

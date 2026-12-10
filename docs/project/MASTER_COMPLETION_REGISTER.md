@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 52 |
-| IMPLEMENTED | 26 |
+| NOT STARTED | 51 |
+| IMPLEMENTED | 27 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,10 +73,10 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 50 |
+| NOT_STARTED → NOT STARTED | 49 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
-| NOT_STARTED → IMPLEMENTED | 15 |
+| NOT_STARTED → IMPLEMENTED | 16 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 175 |
-| NOT STARTED | 59 |
+| DONE | 176 |
+| NOT STARTED | 58 |
 
 | Integration | Requirements |
 |---|---|
@@ -307,7 +307,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B20 | B.20 — Complete technical strategy library | Phase 4.1B / 4.1B-M3 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | see PR (not merged) | — | Review and merge authorisation; ~163 strategies to the ~230 target, mostly in data-gated categories | Authorise package | **IMPLEMENTED** |
 | XP-B21 | B.21 — No-code Strategy Builder | Phase 4.1B / 4.1B-M4 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/strategies/route.ts<br>components/chart/pro/strategy-builder.tsx<br>components/chart/pro/use-user-strategies.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_BUILDER_METHODOLOGY.md<br>lib/migrations/011-user-strategies.ts<br>lib/xchart-pro/strategy/builder.ts<br>lib/xchart-pro/strategy/user-store.ts<br>tests/xchart-pro-strategy-builder.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | Phase 4.1B / 4.1B-M4 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/strategy-tester.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_TESTER_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/tester.ts<br>tests/xchart-pro-strategy-tester.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B23 | B.23 — XVolume Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B23 | B.23 — XVolume Intelligence | Phase 4.1B / 4.1B-M5 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-drawings.ts<br>components/chart/pro/use-chart-xvolume.ts<br>components/chart/pro/xvolume-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XVOLUME_METHODOLOGY.md<br>lib/xchart-pro/analytics/xvolume.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xvolume.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B24 | B.24 — XInterest Intelligence | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B25 | B.25 — XRisk entry, exit and stop-loss | Phase 4.1B / 4.1B-M5 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B26 | B.26 — Advanced chart types | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -916,7 +916,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B20 | B.20 — Complete technical strategy library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M3 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.20; Section 6 tests; Section 9 report |
 | XP-B21 | B.21 — No-code Strategy Builder | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.21; Section 6 tests; Section 9 report |
 | XP-B22 | B.22 — Strategy Tester and Optimizer | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M4 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.22; Section 6 tests; Section 9 report |
-| XP-B23 | B.23 — XVolume Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.23; Section 6 tests; Section 9 report |
+| XP-B23 | B.23 — XVolume Intelligence | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.23; Section 6 tests; Section 9 report |
 | XP-B24 | B.24 — XInterest Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.24; Section 6 tests; Section 9 report |
 | XP-B25 | B.25 — XRisk entry, exit and stop-loss | NOT STARTED | NOT STARTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.25; Section 6 tests; Section 9 report |
 | XP-B26 | B.26 — Advanced chart types | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.26; Section 6 tests; Section 9 report |
@@ -1155,7 +1155,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B20 | components/chart/chart-terminal.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_LIBRARY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/library.ts<br>lib/xchart-pro/strategy/registry.ts<br>tests/xchart-pro-strategy-library.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | 62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category | — |
 | XP-B21 | app/api/charts/strategies/route.ts<br>components/chart/pro/strategy-builder.tsx<br>components/chart/pro/use-user-strategies.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_BUILDER_METHODOLOGY.md<br>lib/migrations/011-user-strategies.ts<br>lib/xchart-pro/strategy/builder.ts<br>lib/xchart-pro/strategy/user-store.ts<br>tests/xchart-pro-strategy-builder.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | No-code strategy builder: form editor for the declarative StrategySpec (fields, 47 indicator blocks, numbers; all/any/not groups; parameters; stop, target, trail, time exit, square-off), strict shape check at every depth (no code), u- id space and User-defined category, JSON import/export, copy-and-edit of all 66 library strategies (identical trades), per-user store via migration 011 (not applied to production) with browser fallback; no change to strategy counts; tests/xchart-pro-strategy-builder.test.ts; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md | — |
 | XP-B22 | components/chart/pro/strategy-tester.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STRATEGY_TESTER_METHODOLOGY.md<br>lib/xchart-pro/strategy/engine.ts<br>lib/xchart-pro/strategy/tester.ts<br>tests/xchart-pro-strategy-tester.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Strategy tester and optimiser over the B.19 engine (no second engine): windowed report with MFE/MAE, target/stop-hit frequency with Wilson intervals, by side/exit/month, drawdown, CSV; bounded grid (400) with shared indicator cache, anchored walk-forward (OOS shown first, no-leakage test), CSCV PBO (70 splits), sensitivity and neighbours; no count changes; tests/xchart-pro-strategy-tester.test.ts; see XCHART_STRATEGY_TESTER_METHODOLOGY.md | — |
-| XP-B23 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B23 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-drawings.ts<br>components/chart/pro/use-chart-xvolume.ts<br>components/chart/pro/xvolume-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XVOLUME_METHODOLOGY.md<br>lib/xchart-pro/analytics/xvolume.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xvolume.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XVolume Intelligence from OHLCV (labelled approximation, reuses B.11 volumeProfile): session/week/month profiles with value area and developing period, naked-POC tests, value migration, causal relative volume (time-of-day slots intraday), causal volume events (spike, high-volume extremes, dry-up), price move per unit volume; chart layer, strip, side panel, quick-toolbar profiles; operational overlays 0 → 3; tests/xchart-pro-xvolume.test.ts; see XCHART_XVOLUME_METHODOLOGY.md | — |
 | XP-B24 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B25 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B26 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

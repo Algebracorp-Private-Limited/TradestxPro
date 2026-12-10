@@ -78,6 +78,8 @@ export function useChartDrawings(o: {
   onPasted?(meta: PasteMeta[]): void;
   /** User-facing notices (copy/paste results). */
   notify?(msg: string): void;
+  /** Analytical layers registered alongside the drawing layers (e.g. XVolume profiles). */
+  extraLayers?: readonly EngineLayer[];
 }): DrawingsApi {
   const mgr = useRef<DrawingManager | null>(null);
   const [version, setVersionRaw] = useState(0);
@@ -223,10 +225,10 @@ export function useChartDrawings(o: {
       const e = o.engineRef.current, m = mgr.current;
       if (!e || !m) return;
       const panes = new Set([...e.getPanes().map((p) => p.id), ...m.paneIds()]);
-      e.setLayers([...[...panes].map((p) => m.layer(p)), boxLayer]);
+      e.setLayers([...(o.extraLayers ?? []), ...[...panes].map((p) => m.layer(p)), boxLayer]);
     });
     return () => cancelAnimationFrame(id);
-  }, [o.mounted, o.paneKey, o.engineRef, version, boxLayer]);
+  }, [o.mounted, o.paneKey, o.engineRef, version, boxLayer, o.extraLayers]);
 
   // External changes (symbol switch, import, timeframe change) reload the engine.
   useEffect(() => {
