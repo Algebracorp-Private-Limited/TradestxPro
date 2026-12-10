@@ -21,6 +21,10 @@ import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawi
 import { useDrawingSync } from "./pro/use-drawing-sync";
 import { useChartPatterns } from "./pro/use-chart-patterns";
 import { useChartStrategy } from "./pro/use-chart-strategy";
+import { useUserStrategies } from "./pro/use-user-strategies";
+import { StrategyBuilder } from "./pro/strategy-builder";
+import { blankStrategy, copyStrategy } from "@/lib/xchart-pro/strategy/builder";
+import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
 
 /** Registry strategies grouped by category, in registry order. */
@@ -131,6 +135,8 @@ export function ChartTerminal() {
   const [strategyOn, setStrategyOn] = useState(false);
   const [strategyId, setStrategyId] = useState(STRATEGIES[0].id);
   const [strategyParams, setStrategyParams] = useState<Record<string, number>>({});
+  const [builderSpec, setBuilderSpec] = useState<StrategySpec | null>(null);
+  const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -206,7 +212,9 @@ export function ChartTerminal() {
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
-  const strategy = useChartStrategy({ enabled: strategyOn && chartReady, id: strategyId, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
+  const activeStrategy: StrategySpec | undefined = STRATEGY_BY_ID[strategyId] ?? userStrategies.byId[strategyId];
+  const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
+  const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
   const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length ? [...(patterns.markers ?? []), ...strategy.markers] : undefined), [patterns.markers, strategy.markers]);
   const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
@@ -298,6 +306,7 @@ export function ChartTerminal() {
     "drawing-alerts": () => togglePanel(true, "object-tree"),
     "pattern-markers": () => setPatternsOn((v) => !v),
     "strategy-run": () => setStrategyOn((v) => !v),
+    "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
     "chart-pattern-markers": () => {
       setPatternKind("chart");
       setPatternFilter("all");
@@ -549,14 +558,29 @@ export function ChartTerminal() {
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-medium" style={{ color: MODULE_COLORS.XStrategy }}>Strategy</span>
               <label className="sr-only" htmlFor="strategy-id">Strategy</label>
-              <select id="strategy-id" title={STRATEGY_BY_ID[strategyId]?.description} value={strategyId} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+              <select id="strategy-id" title={activeStrategy?.description} value={activeStrategy ? strategyId : ""} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                {!activeStrategy && <option value="">Select a strategy</option>}
+                {userStrategies.list.length > 0 && (
+                  <optgroup label={`My strategies (${userStrategies.list.length})`}>
+                    {userStrategies.list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </optgroup>
+                )}
                 {STRATEGY_GROUPS.map(([cat, list]) => (
                   <optgroup key={cat} label={`${cat} (${list.length})`}>
                     {list.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
                   </optgroup>
                 ))}
               </select>
-              {STRATEGY_BY_ID[strategyId]?.params.map((p) => (
+              <button onClick={() => setBuilderSpec(blankStrategy(strategyIds))} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">New</button>
+              {activeStrategy && userStrategies.byId[strategyId] ? (
+                <>
+                  <button onClick={() => setBuilderSpec(userStrategies.byId[strategyId])} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Edit</button>
+                  <button onClick={() => { if (window.confirm(`Delete "${activeStrategy.name}"?`)) { void userStrategies.remove(strategyId); setStrategyId(STRATEGIES[0].id); setStrategyParams({}); } }} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Delete</button>
+                </>
+              ) : activeStrategy ? (
+                <button onClick={() => setBuilderSpec(copyStrategy(activeStrategy, strategyIds))} title="Copy this library strategy into the builder to edit it" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Copy and edit</button>
+              ) : null}
+              {activeStrategy?.params.map((p) => (
                 <label key={p.key} className="flex items-center gap-1 text-muted">
                   {p.label}
                   <input
@@ -568,6 +592,7 @@ export function ChartTerminal() {
                 </label>
               ))}
             </p>
+            {userStrategies.note && <p className="text-muted">{userStrategies.note}</p>}
             {strategy.result?.status === "invalid" && <p className="text-gold">Check the settings: {strategy.result.errors.join("; ")}</p>}
             {strategy.result?.status === "unavailable" && <p className="text-gold">Unavailable: {strategy.result.reason}</p>}
             {strategy.result?.status === "ok" && (() => {
@@ -650,6 +675,21 @@ export function ChartTerminal() {
           onAdd={(def) => {
             setIndicators([...layout.indicators, newIndicator(def)]);
             setPicker(false);
+          }}
+        />
+      )}
+
+      {builderSpec && (
+        <StrategyBuilder
+          key={builderSpec.id}
+          initial={builderSpec}
+          taken={strategyIds}
+          store={userStrategies.store}
+          onClose={() => setBuilderSpec(null)}
+          onSave={async (spec) => {
+            const r = await userStrategies.save(spec);
+            if (r.ok) { setBuilderSpec(null); setStrategyId(spec.id); setStrategyParams({}); setStrategyOn(true); }
+            return r;
           }}
         />
       )}

@@ -1,4 +1,4 @@
-# XChart PRO — Strategy Inventory (B.01, updated B.19–B.20)
+# XChart PRO — Strategy Inventory (B.01, updated B.19–B.21)
 
 ## Existing (audit of `main` @ 6287b9b)
 
@@ -21,6 +21,10 @@ comparison) is a reference for coverage, not for code.
 ## B.20 library
 
 62 new distinct strategies in `lib/xchart-pro/strategy/library.ts`, which brings the registry to 66. **Distinct technical strategies: 67** (the 66 registry strategies plus the equity setup engine). The ~230 target is not yet met; the categories still missing need data the platform does not yet verify. See `XCHART_STRATEGY_LIBRARY.md`.
+
+## B.21 builder
+
+The no-code builder (`XCHART_STRATEGY_BUILDER_METHODOLOGY.md`) lets users make their own strategies from the same declarative spec. User strategies live in their own `u-` id space and the User-defined category and are **not** counted; the distinct count stays 67.
 
 ## Registry categories (B.02.4)
 

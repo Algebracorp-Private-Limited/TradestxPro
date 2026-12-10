@@ -62,6 +62,7 @@ export const ENDPOINT_LIMITS = {
   futures: 60,
   chain: 60,
   drawings: 120,
+  strategies: 60,
   patterns: 30,
 } as const;
 const limiters = new Map<string, KeyedLimiter>();
