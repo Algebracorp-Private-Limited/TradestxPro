@@ -8771,9 +8771,14 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.22 — Strategy Tester and Optimizer",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/strategy-tester.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_STRATEGY_TESTER_METHODOLOGY.md",
+    "lib/xchart-pro/strategy/engine.ts",
+    "lib/xchart-pro/strategy/tester.ts",
+    "tests/xchart-pro-strategy-tester.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8785,21 +8790,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.22; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Strategy tester and optimiser over the B.19 engine (no second engine): windowed report with MFE/MAE, target/stop-hit frequency with Wilson intervals, by side/exit/month, drawdown, CSV; bounded grid (400) with shared indicator cache, anchored walk-forward (OOS shown first, no-leakage test), CSCV PBO (70 splits), sensitivity and neighbours; no count changes; tests/xchart-pro-strategy-tester.test.ts; see XCHART_STRATEGY_TESTER_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M4",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

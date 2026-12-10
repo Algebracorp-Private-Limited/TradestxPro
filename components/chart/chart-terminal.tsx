@@ -23,6 +23,7 @@ import { useChartPatterns } from "./pro/use-chart-patterns";
 import { useChartStrategy } from "./pro/use-chart-strategy";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
+import { StrategyTester } from "./pro/strategy-tester";
 import { blankStrategy, copyStrategy } from "@/lib/xchart-pro/strategy/builder";
 import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
@@ -136,6 +137,7 @@ export function ChartTerminal() {
   const [strategyId, setStrategyId] = useState(STRATEGIES[0].id);
   const [strategyParams, setStrategyParams] = useState<Record<string, number>>({});
   const [builderSpec, setBuilderSpec] = useState<StrategySpec | null>(null);
+  const [testerOn, setTesterOn] = useState(false);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -306,6 +308,7 @@ export function ChartTerminal() {
     "drawing-alerts": () => togglePanel(true, "object-tree"),
     "pattern-markers": () => setPatternsOn((v) => !v),
     "strategy-run": () => setStrategyOn((v) => !v),
+    "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
     "chart-pattern-markers": () => {
       setPatternKind("chart");
@@ -571,6 +574,7 @@ export function ChartTerminal() {
                   </optgroup>
                 ))}
               </select>
+              <button onClick={() => setTesterOn(true)} disabled={!strategy.input} title="Full report, walk-forward optimisation and overfitting check" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5 disabled:opacity-40">Test</button>
               <button onClick={() => setBuilderSpec(blankStrategy(strategyIds))} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">New</button>
               {activeStrategy && userStrategies.byId[strategyId] ? (
                 <>
@@ -640,7 +644,7 @@ export function ChartTerminal() {
               )}
             </div>
             <QuickToolbar registered={registered} activeIds={new Set()} onToggle={() => {}} />
-            {bottom && <BottomPanel onClose={() => setBottom(false)} />}
+            {bottom && <BottomPanel onClose={() => setBottom(false)} onAction={(a) => handlers[a as keyof typeof handlers]?.()} />}
           </div>
           {panel && <SidePanel tab={panelTab} setTab={setPanelTab} onClose={() => togglePanel(false)} render={panelContent} />}
         </div>
@@ -676,6 +680,17 @@ export function ChartTerminal() {
             setIndicators([...layout.indicators, newIndicator(def)]);
             setPicker(false);
           }}
+        />
+      )}
+
+      {testerOn && activeStrategy && strategy.input && (
+        <StrategyTester
+          spec={activeStrategy}
+          params={strategy.result?.status === "ok" ? strategy.result.params : {}}
+          bars={strategy.input}
+          intraday={intradayTf}
+          onClose={() => setTesterOn(false)}
+          onApplyParams={(p) => setStrategyParams(Object.fromEntries(Object.entries(p).filter(([k]) => activeStrategy.params.some((d) => d.key === k))))}
         />
       )}
 
