@@ -8587,9 +8587,16 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.18 — Automatic chart and harmonic patterns",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/patterns/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "docs/project/XCHART_CHART_HARMONIC_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/pattern-markers.ts",
+    "services/quant-engine/app/patterns/chart.py",
+    "services/quant-engine/app/patterns/chart_ext.py",
+    "services/quant-engine/app/patterns/harmonic.py"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -8601,21 +8608,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.18; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "10 harmonic + 5 chart + 2 structure + 1 Elliott-candidate detectors (42 chart types); causal swing-state detection; /api/charts/patterns kind=chart; terminal pattern strip with Draw; 15 Python + 5 TS tests"
+   ],
    "milestone": "4.1B-M3",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

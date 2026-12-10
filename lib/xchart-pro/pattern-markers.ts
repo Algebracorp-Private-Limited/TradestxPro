@@ -1,20 +1,24 @@
 /**
- * Pattern detections → chart markers (B.17). Pure functions: the detections come from the Python quant engine
- * (/api/charts/patterns); this module only filters, groups and places them. Nothing here detects patterns.
+ * Pattern detections → chart markers (B.17 candlesticks, B.18 chart, harmonic and market-structure patterns). Pure
+ * functions: the detections come from the Python quant engine (/api/charts/patterns); this module only normalises,
+ * filters, groups and places them. Nothing here detects patterns.
  */
 
 export type PatternDirection = "bullish" | "bearish" | "neutral";
-export type PatternType = "reversal" | "continuation" | "indecision";
-export type PatternStatus = "pending" | "confirmed" | "invalidated" | "unconfirmed";
+export type PatternType = "reversal" | "continuation" | "indecision" | "chart" | "harmonic" | "structure" | "elliott";
+export type PatternStatus = "pending" | "confirmed" | "invalidated" | "unconfirmed" | "forming" | "expired";
+export type PatternKind = "candles" | "chart";
+export type PatternPoint = { time: number; price: number; label: string };
 
-/** One candlestick detection as returned by the route (a subset of the engine's fields). */
-export type CandleDetection = {
+/** One detection as returned by the route (a subset of the engine's fields). */
+export type PatternDetection = {
   pattern: string;
   name: string;
   type: PatternType;
   source: "talib" | "tradestxpro";
   direction: PatternDirection;
   breakout: "bullish" | "bearish" | null;
+  /** Bar on which the detection is known (candlestick: the last bar; chart: the bar the last swing was confirmed). */
   time: number;
   startTime: number;
   patternHigh: number;
@@ -22,23 +26,83 @@ export type CandleDetection = {
   confirmation: string;
   invalidation: string;
   status: PatternStatus;
+  /** Chart patterns: the swing points, gaps or breaks the pattern is built from. */
+  points?: PatternPoint[];
+  target?: number | null;
+  ratios?: Record<string, number>;
 };
+/** B.17 name, kept for compatibility. */
+export type CandleDetection = PatternDetection;
 
 export const PATTERN_FILTERS = ["all", "bullish", "bearish", "reversal", "continuation", "indecision"] as const;
-export type PatternFilter = (typeof PATTERN_FILTERS)[number];
+export const CHART_FILTERS = ["all", "bullish", "bearish", "chart", "harmonic", "structure", "elliott"] as const;
+export type PatternFilter = (typeof PATTERN_FILTERS)[number] | (typeof CHART_FILTERS)[number];
+export const FILTERS_BY_KIND: Record<PatternKind, readonly PatternFilter[]> = { candles: PATTERN_FILTERS, chart: CHART_FILTERS };
 export const FILTER_LABELS: Record<PatternFilter, string> = {
-  all: "All candlestick patterns",
+  all: "All",
   bullish: "Bullish",
   bearish: "Bearish",
   reversal: "Reversal",
   continuation: "Continuation",
   indecision: "Indecision",
+  chart: "Chart patterns",
+  harmonic: "Harmonic patterns",
+  structure: "Market structure",
+  elliott: "Elliott impulse candidates",
 };
 
-export function filterDetections(d: readonly CandleDetection[], f: PatternFilter): CandleDetection[] {
+export function filterDetections(d: readonly PatternDetection[], f: PatternFilter): PatternDetection[] {
   if (f === "all") return [...d];
   if (f === "bullish" || f === "bearish") return d.filter((x) => x.direction === f);
   return d.filter((x) => x.type === f);
+}
+
+const fmt = (v: number) => (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toPrecision(5).replace(/\.?0+$/, ""));
+const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Engine chart-pattern detection (bar indices) → route shape (times). Unknown bars are dropped (null result). */
+export function normalizeChartDetection(d: Record<string, unknown>, times: readonly number[]): PatternDetection | null {
+  const at = (i: unknown) => (typeof i === "number" && i >= 0 && i < times.length ? times[i] : null);
+  const t = at(d.detectedAt);
+  const f = d.formation as { startBar?: number } | undefined;
+  if (t === null) return null;
+  const raw = (d.points as { bar: number; price: number; type: string }[] | undefined) ?? [];
+  const points = raw.map((p) => ({ time: at(p.bar), price: p.price, label: p.type })).filter((p): p is PatternPoint => p.time !== null);
+  const prices = points.map((p) => p.price);
+  const conf = d.confirmationLevel, inv = d.invalidationLevel, tgt = d.target;
+  const family = (d.family as string) ?? "chart";
+  const direction = (d.direction as PatternDirection) ?? "neutral";
+  const confirmation = typeof conf === "number"
+    ? `A close ${direction === "bearish" ? "below" : "above"} ${fmt(conf)} (level when detected)`
+    : conf && typeof conf === "object"
+      ? `A close above ${fmt((conf as { bullish: number }).bullish)} or below ${fmt((conf as { bearish: number }).bearish)}; the side that breaks first gives the direction`
+      : "None";
+  const invalidation = typeof inv === "number" ? `A close ${direction === "bearish" ? "above" : "below"} ${fmt(inv)}` : "None until a side breaks";
+  return {
+    pattern: String(d.pattern),
+    name: title(String(d.pattern)),
+    type: (family === "harmonic" || family === "structure" || family === "elliott" ? family : "chart") as PatternType,
+    source: "tradestxpro",
+    direction,
+    breakout: null,
+    time: t,
+    startTime: at(f?.startBar) ?? points[0]?.time ?? t,
+    patternHigh: prices.length ? Math.max(...prices) : NaN,
+    patternLow: prices.length ? Math.min(...prices) : NaN,
+    confirmation,
+    invalidation,
+    status: d.status as PatternStatus,
+    points,
+    target: typeof tgt === "number" ? tgt : null,
+    ...(d.ratios ? { ratios: d.ratios as Record<string, number> } : {}),
+  };
+}
+
+/** A chart-pattern detection as an ordinary polyline drawing (user-initiated "Draw"; undoable like any drawing). */
+export function toPolylineSpec(d: PatternDetection, color: string) {
+  const pts = (d.points ?? []).map((p) => ({ time: p.time, price: p.price }));
+  if (pts.length < 2) return null;
+  return { type: pts.length >= 3 ? "polyline" : "trendline", points: pts, style: { color, lineWidth: 1.5 }, text: `${d.name} · ${d.direction} · ${d.status}` };
 }
 
 /** Seconds per bar for the chart timeframes; unknown timeframes return null (no forming-bar check possible). */
@@ -77,10 +141,10 @@ export const MAX_MARKERS = 300;
  * same bar and side share one marker ("E+2"), so markers never stack on top of each other. Only the most recent
  * MAX_MARKERS bars that carry a detection are kept.
  */
-export function toMarkers(dets: readonly CandleDetection[], times: readonly number[], colors: MarkerColors): PatternMarker[] {
+export function toMarkers(dets: readonly PatternDetection[], times: readonly number[], colors: MarkerColors): PatternMarker[] {
   const at = new Map<number, number>();
   times.forEach((t, i) => at.set(t, i));
-  const groups = new Map<string, { index: number; side: "above" | "below"; items: CandleDetection[] }>();
+  const groups = new Map<string, { index: number; side: "above" | "below"; items: PatternDetection[] }>();
   for (const d of dets) {
     const index = at.get(d.time);
     if (index === undefined) continue;
@@ -108,8 +172,8 @@ export function toMarkers(dets: readonly CandleDetection[], times: readonly numb
 }
 
 /** Counts by direction and type, for the panel header. */
-export function summarize(dets: readonly CandleDetection[]) {
-  const by = (k: keyof CandleDetection, v: string) => dets.filter((d) => d[k] === v).length;
+export function summarize(dets: readonly PatternDetection[]) {
+  const by = (k: keyof PatternDetection, v: string) => dets.filter((d) => d[k] === v).length;
   return {
     total: dets.length,
     bullish: by("direction", "bullish"),

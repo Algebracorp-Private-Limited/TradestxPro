@@ -14,7 +14,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_DEEPCHARTS_COMPARISON.md` | The 30 DeepCharts features, each with the 13 required fields |
 | `XCHART_DRAWING_INVENTORY.md` | Existing drawing tools and the B.04–B.07 94-capability plan |
 | `XCHART_STRATEGY_INVENTORY.md` | Existing strategies (options, equity setup, algo examples) and the B.19–B.20 plan |
-| `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart (24) detectors and the B.18 plan |
+| `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
 | `XCHART_DHAN_FEASIBILITY_REPORT.md` | Dhan/NSE per-field feasibility (B.32 assessment brought forward) |
