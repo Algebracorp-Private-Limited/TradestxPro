@@ -1,4 +1,4 @@
-# XChart PRO — Strategy Inventory (B.01)
+# XChart PRO — Strategy Inventory (B.01, updated B.19)
 
 ## Existing (audit of `main` @ 6287b9b)
 
@@ -14,7 +14,11 @@ Distinct technical strategies today: **5** (4 examples + equity setup engine). T
 scheduled for B.19 (registry and execution engine) and B.20 (library). The TradingView built-in set (~20, see
 comparison) is a reference for coverage, not for code.
 
-## Planned registry (B.19) — categories from B.02.4
+## B.19 registry and engine
+
+`lib/xchart-pro/strategy/` holds the declarative specification, the rule-based engine and the registry. It ports the 4 technical algo examples (EMA cross, RSI pullback, opening range breakout, Supertrend trail) into executable specs that run on the chart. These are the same strategies, so the distinct count stays **5**. The new-strategy library is B.20. See `XCHART_STRATEGY_ENGINE_METHODOLOGY.md`.
+
+## Registry categories (B.02.4)
 
 Moving Average · Trend Following · Bollinger Bands · MACD · RSI and Momentum · Supertrend · Channels · Keltner ·
 Donchian · Breakout · Mean Reversion · Volatility · Volume · Open Interest · Candlestick · Chart Pattern ·

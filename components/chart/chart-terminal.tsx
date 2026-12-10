@@ -20,6 +20,8 @@ import { useChartDrawings } from "./pro/use-chart-drawings";
 import { DrawingAlerts, DrawingObjectTree, DrawingProperties } from "./pro/drawing-panels";
 import { useDrawingSync } from "./pro/use-drawing-sync";
 import { useChartPatterns } from "./pro/use-chart-patterns";
+import { useChartStrategy } from "./pro/use-chart-strategy";
+import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
 import { FILTER_LABELS, FILTERS_BY_KIND, toPolylineSpec, type PatternFilter, type PatternKind } from "@/lib/xchart-pro/pattern-markers";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
 import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
@@ -123,6 +125,9 @@ export function ChartTerminal() {
   const [patternsOn, setPatternsOn] = useState(false);
   const [patternFilter, setPatternFilter] = useState<PatternFilter>("all");
   const [patternKind, setPatternKind] = useState<PatternKind>("candles");
+  const [strategyOn, setStrategyOn] = useState(false);
+  const [strategyId, setStrategyId] = useState(STRATEGIES[0].id);
+  const [strategyParams, setStrategyParams] = useState<Record<string, number>>({});
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -197,7 +202,10 @@ export function ChartTerminal() {
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
+  const intradayTf = !["1D", "1W", "1M"].includes(tf);
+  const strategy = useChartStrategy({ enabled: strategyOn && chartReady, id: strategyId, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length ? [...(patterns.markers ?? []), ...strategy.markers] : undefined), [patterns.markers, strategy.markers]);
   const sync = useDrawingSync({ chart: symbol, ready: loadedFor === symbol, drawings: layout.drawings, setDrawings: updateInstances, ctx });
   // In-chart drawing alerts: evaluated once per new completed bar (no repeat for the same bar).
   const lastBarT = data.bars[data.bars.length - 1]?.t;
@@ -286,6 +294,7 @@ export function ChartTerminal() {
     "xscript-lab": () => setLab((v) => !v),
     "drawing-alerts": () => togglePanel(true, "object-tree"),
     "pattern-markers": () => setPatternsOn((v) => !v),
+    "strategy-run": () => setStrategyOn((v) => !v),
     "chart-pattern-markers": () => {
       setPatternKind("chart");
       setPatternFilter("all");
@@ -531,6 +540,48 @@ export function ChartTerminal() {
         </div>
       )}
 
+      {strategyOn && (
+        <div role="region" aria-label="Strategy" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="font-medium" style={{ color: MODULE_COLORS.XStrategy }}>Strategy</span>
+              <label className="sr-only" htmlFor="strategy-id">Strategy</label>
+              <select id="strategy-id" value={strategyId} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                {STRATEGIES.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
+              </select>
+              {STRATEGY_BY_ID[strategyId]?.params.map((p) => (
+                <label key={p.key} className="flex items-center gap-1 text-muted">
+                  {p.label}
+                  <input
+                    type="number" min={p.min} max={p.max} step={p.integer ? 1 : 0.1}
+                    value={strategyParams[p.key] ?? p.default}
+                    onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setStrategyParams((x) => ({ ...x, [p.key]: v })); }}
+                    className="w-14 rounded border border-line bg-transparent px-1 py-0.5 text-[11px]"
+                  />
+                </label>
+              ))}
+            </p>
+            {strategy.result?.status === "invalid" && <p className="text-gold">Check the settings: {strategy.result.errors.join("; ")}</p>}
+            {strategy.result?.status === "unavailable" && <p className="text-gold">Unavailable: {strategy.result.reason}</p>}
+            {strategy.result?.status === "ok" && (() => {
+              const r = strategy.result, st = r.stats, pct = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+              return (
+                <>
+                  <p className="font-mono text-muted">
+                    {st.trades} closed trade(s) on {r.bars} completed bars{strategy.excludedFormingBars ? ` (${strategy.excludedFormingBars} forming excluded)` : ""} · won {st.wins}
+                    {st.winRatePct !== null ? ` (${st.winRatePct}%, 95% interval ${st.winRateCi?.[0]}–${st.winRateCi?.[1]}%)` : ""} · net {pct(st.totalReturnPct)} · max drawdown {st.maxDrawdownPct ?? "–"}% · profit factor {st.profitFactor ?? "–"} · exposure {st.exposurePct ?? "–"}% · buy and hold {pct(st.buyHoldPct)}
+                  </p>
+                  {r.open && <p className="font-mono text-muted">Open {r.open.side} since {new Date(r.open.entryTime * 1000).toISOString().slice(0, 10)} at {fmtPrice(r.open.entryPrice)}{r.open.stop !== null ? `, stop ${fmtPrice(r.open.stop)}` : ""} · {pct(r.open.markPct)} (not counted)</p>}
+                  {r.next && <p className="font-mono text-muted">Latest signal: {r.next.action} {r.next.side}. {r.next.note}</p>}
+                  <p className="text-muted" title={r.assumptions.join(" ")}>Historical simulation on the loaded bars; costs {r.costPct}% and slippage {r.slippagePct}% per side. Observed results, not probabilities or forecasts. Hover for the fill rules.</p>
+                </>
+              );
+            })()}
+          </div>
+          <button onClick={() => setStrategyOn(false)} aria-label="Hide strategy" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+        </div>
+      )}
+
       <div className={`grid min-h-0 flex-1 ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
         <div className="relative flex min-h-0">
           <DrawingRail s={drawingState} />
@@ -544,8 +595,8 @@ export function ChartTerminal() {
                   onIndicatorsChange={setIndicators}
                   tf={tf}
                   scripts={results}
-                  extraMarkers={patterns.markers}
-                  intraday={!["1D", "1W", "1M"].includes(tf)}
+                  extraMarkers={extraMarkers}
+                  intraday={intradayTf}
                   engineRef={engineRef}
                   onCrosshair={setCross}
                   className="h-full"
