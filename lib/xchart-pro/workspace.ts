@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -92,7 +92,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "optionvision", label: "OptionVision on the chart (expected move, max pain, largest OI strikes)", ...act("optionvision") },
       { id: "option-chain", label: "OptionVision option chain (observed OI, computed Greeks)", ...link("/ai-intelligence/option-chain") },
-      { id: "gex", label: "Modelled gamma exposure on the chart", ...planned("B.42–B.44", DATA_GEX) },
+      { id: "gex", label: "Modelled gamma exposure on the chart (GEX by strike)", ...act("gex") },
     ],
   },
   {
@@ -385,7 +385,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "dom", label: "Depth of Market", ...act("dom") },
   { id: "tape", label: "Time and Sales", ...act("tape") },
   { id: "liquidity", label: "Liquidity Intelligence", ...act("heatmap") },
-  { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
+  { id: "gamma", label: "Gamma Exposure", ...act("gex") },
   { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
   { id: "optionvision", label: "OptionVision AI", ...act("optionvision") },
   { id: "consensus", label: "Multi-AI Consensus", ...act("consensus") },
@@ -429,7 +429,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "order-flow", label: "Order Flow", ...planned("B.50", DATA_N) },
   { id: "footprint", label: "Footprint", ...act("footprint") },
   { id: "liquidity", label: "Liquidity and DOM", ...act("dom") },
-  { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
+  { id: "gamma", label: "Gamma Exposure", ...act("gex") },
   { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },
   { id: "strategy-dev", label: "Strategy Development", ...act("strategy-tester") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },

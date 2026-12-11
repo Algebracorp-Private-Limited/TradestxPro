@@ -9739,9 +9739,16 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.42 — XGamma Exposure engine",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/use-chart-gex.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XGAMMA_EXPOSURE.md",
+    "lib/intelligence/options/chain-analytics.ts",
+    "lib/xchart-pro/gamma/exposure.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-xgamma.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9753,21 +9760,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.42; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "B.42: XGamma Exposure engine — modelled Γ·OI·S²·1% per strike (calls, puts, total) from the existing chain route and pricer, unsigned by default with four labelled sign scenarios, coverage and Greek-source counts, B.03.9 contract check, ±10% spot profile; GEX overlay on the chart and strip (expiry, sign, totals, largest strikes, profile). Operational overlays 7 → 8. Tests: tests/xchart-pro-xgamma.test.ts (5); see XCHART_XGAMMA_EXPOSURE.md"
+   ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

@@ -1,0 +1,163 @@
+"use client";
+
+import { useMemo } from "react";
+import type { EngineLayer } from "../engine";
+import { useJson } from "./use-chart-vision";
+import { chainFromAnalyze, fmtInr, gammaExposure, gammaProfile, SIGN_SCENARIOS, type AnalyzeResponse } from "@/lib/xchart-pro/gamma/exposure";
+
+/** XGamma colours: purple for positive (or unsigned) exposure, slate for negative. No green/red: sign is not direction. */
+const POS = "#8B5CF6", NEG = "#94a3b8";
+export type GexSettings = { expiry: string | null; scenario: string };
+export const DEFAULT_GEX: GexSettings = { expiry: null, scenario: "unsigned" };
+
+/**
+ * Modelled gamma exposure on the chart (B.42): the existing chain-analytics route (one request per underlying/expiry),
+ * horizontal bars at each strike from the right edge of the price pane, length ∝ |exposure|. Current chain only.
+ */
+export function useChartGex(o: { enabled: boolean; underlying: string | null; settings: GexSettings }) {
+  const url = o.enabled && o.underlying ? `/api/intelligence/option-chain/analyze?u=${encodeURIComponent(o.underlying)}${o.settings.expiry ? `&expiry=${o.settings.expiry}` : ""}` : null;
+  const { data, error, loading } = useJson<AnalyzeResponse & { expiries: string[] }>(url);
+  const sc = SIGN_SCENARIOS.find((s) => s.id === o.settings.scenario) ?? SIGN_SCENARIOS[0];
+  const calc = useMemo(() => {
+    if (!data) return null;
+    // Valuation time = when the server received the chain (provenance.receivedAt), else the chain's exchange time.
+    // Deterministic per response: the same response always gives the same numbers.
+    const t = Date.parse(data.provenance?.receivedAt ?? "") || Date.parse(data.provenance?.exchangeTime ?? "");
+    if (!Number.isFinite(t)) return null;
+    const nowS = Math.floor(t / 1000);
+    const chain = chainFromAnalyze(data, nowS);
+    return { chain, gex: gammaExposure(chain, sc.sign), profile: gammaProfile(chain, { sign: sc.sign }) };
+  }, [data, sc]);
+
+  const layers: EngineLayer[] = useMemo(() => {
+    const g = calc?.gex;
+    if (!g || g.status !== "ok") return [];
+    const rows = g.value.result.byStrike.filter((x) => x.value !== 0);
+    const max = Math.max(...rows.map((x) => Math.abs(x.value)), 0) || 1;
+    const spot = g.value.spot;
+    const bars: EngineLayer = {
+      pane: "main",
+      z: "below",
+      draw(api) {
+        const { ctx } = api;
+        const span = Math.min(220, api.pane.width * 0.28), right = api.pane.width - 2;
+        // Bar thickness: about 70% of the distance between neighbouring strikes on screen, 2–10 px.
+        const ks = rows.map((r) => r.strike);
+        let gap = Infinity;
+        for (let i = 1; i < ks.length; i++) gap = Math.min(gap, Math.abs(api.yOfPrice(ks[i]) - api.yOfPrice(ks[i - 1])));
+        const h = Math.max(2, Math.min(10, Number.isFinite(gap) ? gap * 0.7 : 6));
+        ctx.save();
+        for (const r of rows) {
+          const y = api.yOfPrice(r.strike);
+          if (y < -h || y > api.pane.height + h) continue;
+          const w = Math.max(1, (Math.abs(r.value) / max) * span);
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = r.value >= 0 ? POS : NEG;
+          ctx.fillRect(Math.round(right - w), Math.round(y - h / 2), Math.round(w), Math.max(1, Math.round(h)));
+        }
+        ctx.globalAlpha = 1;
+        ctx.textAlign = "left";
+        const ys = Math.round(api.yOfPrice(spot)) + 0.5;
+        ctx.strokeStyle = POS; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(right - span, ys); ctx.lineTo(right, ys); ctx.stroke();
+        ctx.restore();
+      },
+    };
+    // Labels for the three largest strikes sit above the candles so they stay readable.
+    const labels: EngineLayer = {
+      pane: "main",
+      z: "above",
+      draw(api) {
+        const { ctx } = api;
+        const span = Math.min(220, api.pane.width * 0.28), right = api.pane.width - 2;
+        ctx.save();
+        const used: number[] = [];
+        for (const t of g.value.top.slice(0, 3)) {
+          const y = Math.round(api.yOfPrice(t.strike)) + 0.5;
+          // Skip a label that would overlap one already drawn (strikes close together at this zoom).
+          if (y < 0 || y > api.pane.height || used.some((u) => Math.abs(u - y) < 13)) continue;
+          used.push(y);
+          const txt = `${t.strike} · ${fmtInr(t.value)} / 1%`;
+          ctx.font = "10px ui-sans-serif, system-ui"; ctx.textAlign = "right";
+          const tw = ctx.measureText(txt).width, tx = right - span - 6;
+          ctx.globalAlpha = 0.85; ctx.fillStyle = api.theme.bg; ctx.fillRect(Math.round(tx - tw - 3), Math.round(y - 7), Math.round(tw + 6), 13);
+          ctx.globalAlpha = 1; ctx.fillStyle = t.value >= 0 ? POS : NEG;
+          ctx.fillText(txt, tx, y + 3);
+        }
+        ctx.restore();
+      },
+    };
+    return [bars, labels];
+  }, [calc]);
+
+  return { data, error, loading, calc, scenario: sc, layers };
+}
+
+type Calc = NonNullable<ReturnType<typeof useChartGex>["calc"]>;
+
+/** Strip under the chart: totals, controls, top strikes, the spot profile and the assumptions. */
+export function GexStrip({ calc, error, loading, unavailable, expiries, settings, onSettings, onClose }: { calc: Calc | null; error: string | null; loading: boolean; unavailable: string | null; expiries: string[]; settings: GexSettings; onSettings(s: GexSettings): void; onClose(): void }) {
+  const sel = "h-6 rounded border border-line bg-panel-2 px-1 text-[11px]";
+  const g = calc?.gex.status === "ok" ? calc.gex.value : null;
+  const prof = calc?.profile.status === "ok" ? calc.profile.value : null;
+  const sc = SIGN_SCENARIOS.find((s) => s.id === settings.scenario) ?? SIGN_SCENARIOS[0];
+  const stamp = calc ? (calc.chain.source === "eod" ? `${calc.chain.provider} ${calc.chain.exchangeTime ? new Date(calc.chain.exchangeTime * 1000).toISOString().slice(0, 10) : ""} (end of day)` : `${calc.chain.provider} (live chain)`) : "";
+  return (
+    <div data-testid="gex-strip" role="region" aria-label="Gamma exposure" className="space-y-1 border-t border-line px-3 py-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-semibold" style={{ color: POS }}>XGamma · Gamma exposure (modelled)</span>
+        {expiries.length > 0 && (
+          <label className="inline-flex items-center gap-1 text-muted">Expiry
+            <select aria-label="GEX expiry" className={sel} value={settings.expiry ?? calc?.chain.expiry ?? ""} onChange={(e) => onSettings({ ...settings, expiry: e.target.value || null })}>
+              {expiries.slice(0, 12).map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="inline-flex items-center gap-1 text-muted">Sign
+          <select aria-label="GEX sign assumption" className={sel} value={settings.scenario} onChange={(e) => onSettings({ ...settings, scenario: e.target.value })}>
+            {SIGN_SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+        <button onClick={onClose} aria-label="Close gamma exposure" className="ml-auto text-muted hover:text-white">✕</button>
+      </div>
+      {unavailable ? <p className="text-muted">{unavailable}</p>
+        : loading ? <p className="text-muted">Loading the option chain…</p>
+        : error ? <p role="alert" className="text-down">{error}</p>
+        : calc && calc.gex.status !== "ok" ? <p className="text-muted">{calc.gex.reason}</p>
+        : g && (
+          <>
+            <p data-testid="gex-summary" className="text-soft">
+              Total {fmtInr(g.result.total)} per 1% move (calls {fmtInr(g.callTotal)}, puts {fmtInr(g.putTotal)}) · spot {g.spot.toFixed(2)} · {calc!.chain.expiry} ({(g.T * 365).toFixed(1)} days) · {stamp}
+            </p>
+            <p className="text-soft">
+              Largest: {g.top.slice(0, 3).map((t) => `${t.strike} (${fmtInr(t.value)}, ${(t.share * 100).toFixed(0)}%)`).join(" · ")}
+              {" "}· coverage {(g.coverage.share * 100).toFixed(0)}% of OI ({g.coverage.contracts} contracts; Greeks {g.coverage.greeks.broker} from the broker, {g.coverage.greeks.model} computed{g.coverage.skipped ? `; ${g.coverage.skipped} without gamma left out` : ""})
+            </p>
+            {prof && <Profile points={prof.points} spot={g.spot} signed={sc.id !== "unsigned"} />}
+            <p className="text-muted">
+              {sc.note} Γ·OI·S²·1% per strike; NSE OI is a quantity of the underlying, so no lot multiplier (lot {g.lotSize ?? "—"}). Gamma from the broker where supplied, else Black-Scholes on each contract&apos;s IV. Open interest does not show who holds which side: this is a model, not anyone&apos;s actual positions, and the sign of exposure says nothing about direction.
+              {g.errors.length ? ` Contract check: ${g.errors.join("; ")}.` : ""}
+            </p>
+          </>
+        )}
+    </div>
+  );
+}
+
+/** Exposure at hypothetical spot prices (IV and time fixed). */
+function Profile({ points, spot, signed }: { points: { spot: number; value: number }[]; spot: number; signed: boolean }) {
+  const W = 600, H = 70, pad = 2;
+  const vs = points.map((p) => p.value), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), rng = hi - lo || 1;
+  const x = (i: number) => (i / (points.length - 1)) * W, y = (v: number) => pad + (H - 2 * pad) * (1 - (v - lo) / rng);
+  const sx = ((spot - points[0].spot) / (points[points.length - 1].spot - points[0].spot)) * W;
+  return (
+    <figure className="max-w-xl">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label={`Modelled exposure from ${points[0].spot.toFixed(0)} to ${points[points.length - 1].spot.toFixed(0)}`}>
+        <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="text-line" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+        <line x1={sx} x2={sx} y1="0" y2={H} className="text-muted" stroke="currentColor" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+        <polyline points={points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ")} fill="none" stroke={POS} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="text-muted">Total at spot {points[0].spot.toFixed(0)} – {points[points.length - 1].spot.toFixed(0)} (±10%), each contract&apos;s IV and time held fixed{signed ? "; the zero line is where the scenario's total changes sign (levels are B.44)" : ""}. A model sensitivity, not a forecast.</figcaption>
+    </figure>
+  );
+}

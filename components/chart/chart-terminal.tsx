@@ -25,6 +25,7 @@ import { DEFAULT_XVOLUME, useChartXVolume, type XVolumeSettings } from "./pro/us
 import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_SWEEPS, SweepStrip, useChartSweeps, type SweepSettings } from "./pro/use-chart-sweeps";
+import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-chart-gex";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
 import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
 import { ChartTypeStrip, CompareStrip, type CompareItem } from "./pro/chart-type-panel";
@@ -199,6 +200,8 @@ export function ChartTerminal() {
   const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
   const [domOn, setDomOn] = useState<false | "ladder" | "heatmap" | "analysis">(false);
   const [sweepOn, setSweepOn] = useState(false);
+  const [gexOn, setGexOn] = useState(false);
+  const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
   const [sweepSet, setSweepSet] = useState<SweepSettings>(DEFAULT_SWEEPS);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
@@ -326,14 +329,15 @@ export function ChartTerminal() {
   const ovAvail = optionVisionAvailability(symbol, replayBeforeEnd);
   const ovU = ovAvail.ok ? ovAvail.underlying ?? null : null;
   const optionVision = useChartOptionVision({ enabled: ovOn && chartReady, underlying: ovU, expiry: ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null, layers: ovLayers, lastIndex: data.bars.length - 1 });
+  const gex = useChartGex({ enabled: gexOn && chartReady && ovAvail.ok, underlying: ovU, settings: gexSet });
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const xvLayers = useMemo(() => {
-    const list = [xvolume.layer, xinterest.layer, sweeps.layer, ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [xvolume.layer, xinterest.layer, sweeps.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [xvolume.layer, xinterest.layer, sweeps.layer, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [xvolume.layer, xinterest.layer, sweeps.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -384,16 +388,18 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
-    ...(tapeOn === "big" ? ["big-trades"] : []),
+    ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn ? ["gex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn]);
   const toggleQuick = (id: string) => {
+    // GEX: modelled gamma exposure from the current option chain (B.42).
+    if (id === "gex") { setGexOn((v) => !v); return; }
     // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
     if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
     // DOM opens the read-only depth ladder (five-level depth from the user's broker, or a recording file).
@@ -532,6 +538,7 @@ export function ChartTerminal() {
     heatmap: () => setDomOn("heatmap"),
     orderbook: () => setDomOn("analysis"),
     "stop-runs": () => setSweepOn((v) => !v),
+    gex: () => setGexOn((v) => !v),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -866,6 +873,7 @@ export function ChartTerminal() {
           drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
+      {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} />}
       {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
