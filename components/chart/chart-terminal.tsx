@@ -61,6 +61,7 @@ const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, ...AUTO
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
+import { TapePanel } from "./pro/tape-panel";
 import { FootprintPanel, type FootprintView } from "./pro/footprint-panel";
 import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawingData, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
@@ -193,6 +194,7 @@ export function ChartTerminal() {
   const [maOn, setMaOn] = useState(false);
   const [dataCapOn, setDataCapOn] = useState(false);
   const [footView, setFootView] = useState<FootprintView | null>(null);
+  const [tapeOn, setTapeOn] = useState(false);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
   const savedCharts = useSavedCharts();
@@ -511,6 +513,7 @@ export function ChartTerminal() {
     consensus: () => setMaOn((v) => !v),
     "data-capability": () => setDataCapOn(true),
     footprint: () => setFootView("bidask"),
+    tape: () => setTapeOn(true),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -636,6 +639,12 @@ export function ChartTerminal() {
         </div>
       );
     }
+    if (id === "tape") return (
+      <div className="space-y-2 text-muted">
+        <p>Every trade in time order with size, price and aggressor side, from a trades CSV or a recording you load. There is no live trade feed.</p>
+        <button onClick={handlers.tape} className="rounded-md border border-line px-3 py-1.5 text-soft hover:bg-white/[0.04]">Open Time and Sales</button>
+      </div>
+    );
     if (id === "properties") return <DrawingProperties api={dr} instances={layout.drawings} onInstance={(i) => setLayout((l) => ({ ...l, drawings: l.drawings.map((x) => (x.id === i.id ? i : x)) }))} />;
     return null;
   };
@@ -1017,6 +1026,7 @@ export function ChartTerminal() {
 
       {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
+      {tapeOn && <TapePanel instrument={symbol} onClose={() => setTapeOn(false)} />}
 
       {dialog && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setDialog(null)}>

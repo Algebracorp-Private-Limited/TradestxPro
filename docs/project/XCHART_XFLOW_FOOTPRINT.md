@@ -64,7 +64,7 @@ call (static test). "Download CSV" exports the computed cells with the basis and
 - Quick toolbar **Footprint** (volume view) and **Bid/Ask** (bid × ask view).
 - The Order Flow menu and all its items remain planned (no live trade data); its Footprint item points to the quick toolbar.
 - Layout preset **Footprint**.
-- Delta and CVD views from the same file: B.35 (`XCHART_XFLOW_DELTA.md`). Absorption, exhaustion and imbalance zones: B.36 (`XCHART_XFLOW_ABSORPTION.md`). Tape (B.37) and Big Trades (B.38) remain planned.
+- Delta and CVD views from the same file: B.35 (`XCHART_XFLOW_DELTA.md`). Absorption, exhaustion and imbalance zones: B.36 (`XCHART_XFLOW_ABSORPTION.md`). Time and Sales: B.37 (`XCHART_XTAPE.md`). Big Trades (B.38) remains planned.
 
 ## 7. Validation
 

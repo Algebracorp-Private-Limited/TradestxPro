@@ -86,5 +86,5 @@ Performance is from a synthetic run of `npm run bench:microstructure` in the bui
 
 - **Live delta and CVD.** They need trade-level data that the provider does not offer, or a licensed source.
 - **CVD drawn as a sub-pane of the main chart.** This is part of B.50, microstructure integration.
-- **XFlow Momentum** (rate of change of CVD), **tape** (B.37) and
-  **Big Trades** (B.38).
+- **XFlow Momentum** (rate of change of CVD) and **Big Trades** (B.38). Time and Sales is B.37
+  (`XCHART_XTAPE.md`).

@@ -17,6 +17,7 @@ import type { DepthSnapshot, QuoteEvent, TradeEvent } from "../lib/xchart-pro/co
 import { FootprintBuilder, footprintFromTrades } from "../lib/xchart-pro/flow/footprint.ts";
 import { deltaSeries } from "../lib/xchart-pro/flow/delta.ts";
 import { flowEvents } from "../lib/xchart-pro/flow/absorption.ts";
+import { tapeFromTrades, tapeWindow } from "../lib/xchart-pro/flow/tape.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -103,4 +104,10 @@ console.log(`deltaSeries over ${dser.bars.length} bars: ${(Number(process.hrtime
 const et0 = process.hrtime.bigint();
 const fev = flowEvents(sfp);
 console.log(`flowEvents over ${sfp.bars.length} bars: ${(Number(process.hrtime.bigint() - et0) / 1e6).toFixed(2)} ms, ${fev.events.length} events, ${fev.zones.length} zones`);
+const tt0 = process.hrtime.bigint();
+const tp = tapeFromTrades(sess);
+const tt1 = process.hrtime.bigint();
+let wsum = 0;
+for (let i = 0; i < 1000; i++) wsum += tapeWindow(tp.rows, tp.rows[Math.floor((i / 1000) * tp.rows.length)].t, 300).rows;
+console.log(`tapeFromTrades over ${tp.rows.length.toLocaleString("en-US")} trades: ${(Number(tt1 - tt0) / 1e6).toFixed(1)} ms; 1,000 five-minute window queries: ${(Number(process.hrtime.bigint() - tt1) / 1e6).toFixed(1)} ms (${wsum} rows)`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");
