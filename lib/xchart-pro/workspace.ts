@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -84,7 +84,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "tradevision", label: "TradeVision on the chart (validated levels, zones and AI annotation)", ...act("tradevision") },
       { id: "tradevision-page", label: "TradeVision workspace (payoff and scenarios)", ...link("/ai-intelligence/tradevision") },
-      { id: "consensus", label: "Multi-AI Consensus", ...planned("B.29 / 4.1G-O", "Shared consensus engine; paid providers need authorisation") },
+      { id: "consensus", label: "Multi-AI Consensus (independent readings of one snapshot)", ...act("consensus") },
     ],
   },
   {
@@ -300,7 +300,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
   { id: "arrows", label: "Arrows", module: "XDraw", tools: [t("arrow-marker", "Arrow marker", "B.13"), t("arrow-up", "Arrow mark up", "B.13"), t("arrow-down", "Arrow mark down", "B.13")] },
   { id: "annotations", label: "Annotations", module: "XDraw", tools: [t("text", "Text", "B.03"), t("price-label", "Price label", "B.03"), t("callout", "Callout", "B.03"), t("note", "Note", "B.14"), t("price-note", "Price note", "B.14"), t("comment", "Comment", "B.14"), t("signpost", "Signpost", "B.14"), t("flag", "Flag mark", "B.14")] },
   { id: "icons", label: "Icons and emojis", module: "XDraw", tools: [t("icon", "Icon", "B.14"), t("emoji", "Emoji", "B.14")] },
-  { id: "ai", label: "AI Smart Drawings", module: "XChart AI", tools: [t("ai-drawing", "AI smart drawing (validated declarative objects)", "B.29")] },
+  { id: "ai", label: "AI Smart Drawings", module: "XChart AI", tools: [t("ai-drawing", "AI smart drawing tool (point-and-ask)", "4.1G-O")], reason: "AI drawings are generated, not drawn by hand: AI Analysis → Multi-AI Consensus adds each provider's grounded declarative drawings as ordinary editable drawings (B.29)" },
 ];
 
 /** Controls below the drawing groups (B.02.7). */
@@ -372,12 +372,12 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
   { id: "optionvision", label: "OptionVision AI", ...act("optionvision") },
-  { id: "consensus", label: "Multi-AI Consensus", ...planned("B.29 / 4.1G-O", "Shared consensus engine; paid providers need authorisation") },
+  { id: "consensus", label: "Multi-AI Consensus", ...act("consensus") },
   { id: "alerts", label: "Alerts", ...link("/ai-intelligence/monitor") },
   { id: "object-tree", label: "Object tree", status: "active" },
   { id: "properties", label: "Drawing properties", status: "active" },
   { id: "data-window", label: "Data window", status: "active" },
-  { id: "research-history", label: "Research history", ...planned("B.29", "Saved AI research context") },
+  { id: "research-history", label: "Research history", ...planned("4.1G-O", "Saved AI research context (readings are already recorded in the analysis audit log)") },
 ];
 
 /** Bottom workspace tabs (B.02.10). Existing features link to their routes (no duplicate routes). */
@@ -396,7 +396,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...act("replay") },
   { id: "ai", label: "AI Analysis", ...act("tradevision") },
-  { id: "reports", label: "Research Reports", ...planned("B.29", "AI research reports") },
+  { id: "reports", label: "Research Reports", ...planned("4.1G-O", "AI research reports") },
 ];
 
 /** Layout presets (B.02.11): operational presets carry a configuration; the rest are planned. */

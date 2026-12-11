@@ -12,6 +12,7 @@
 import { underlyingOf } from "./oi-store.ts";
 import type { ChartSpec, Element } from "../intelligence/tradevision/spec.ts";
 import { LAYERS, ROLE_COLOR } from "../intelligence/tradevision/render.ts";
+import type { MultiAiConsensus } from "./multi-ai.ts";
 
 export type Availability = { ok: true } | { ok: false; reason: string };
 export type VisionLevel = { id: string; label: string; price: number; color: string; dashed: boolean; group: string };
@@ -87,6 +88,9 @@ export type TradeVisionData = {
   specIssues?: { path: string; message: string }[];
   insufficient?: string[];
   annotation: { summary: string; notes: { elementId: string; text: string }[]; levels: Element[]; rejected: string[]; source: string; model: string | null; fallbackReason: string | null } | null;
+  /** B.29: independent multi-AI readings of this spec (only when requested with consensus=1). */
+  consensus?: MultiAiConsensus | null;
+  consensusAllowed?: boolean;
   setupStatus: string | null;
   notices: string[];
   provenance: { exchangeTime?: string | null; [k: string]: unknown } | null;
