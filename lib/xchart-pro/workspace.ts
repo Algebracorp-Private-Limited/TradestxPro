@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -74,11 +74,19 @@ export const TOP_MENUS: TopMenu[] = [
   {
     id: "gamma", label: "Gamma Exposure", module: "XGamma", status: "active",
     items: [
+      { id: "optionvision", label: "OptionVision on the chart (expected move, max pain, largest OI strikes)", ...act("optionvision") },
       { id: "option-chain", label: "OptionVision option chain (observed OI, computed Greeks)", ...link("/ai-intelligence/option-chain") },
       { id: "gex", label: "Modelled gamma exposure on the chart", ...planned("B.42–B.44", DATA_GEX) },
     ],
   },
-  { id: "ai", label: "AI Analysis", module: "XChart AI", ...link("/ai-intelligence/tradevision"), items: [] },
+  {
+    id: "ai", label: "AI Analysis", module: "XChart AI", status: "active",
+    items: [
+      { id: "tradevision", label: "TradeVision on the chart (validated levels, zones and AI annotation)", ...act("tradevision") },
+      { id: "tradevision-page", label: "TradeVision workspace (payoff and scenarios)", ...link("/ai-intelligence/tradevision") },
+      { id: "consensus", label: "Multi-AI Consensus", ...planned("B.29 / 4.1G-O", "Shared consensus engine; paid providers need authorisation") },
+    ],
+  },
   {
     id: "alerts", label: "Alerts", module: "XChart PRO", status: "active",
     items: [
@@ -111,7 +119,7 @@ export const INDICATOR_CATEGORY_PLANNED: Partial<Record<IndicatorCategory, Plann
   "Market breadth": planned("B.54", "Breadth needs constituent-level series (advances/declines, share above a moving average); not available from a single chart series"),
   "Open Interest": planned("B.33", "OI-based indicator formulas need per-contract OI history; daily per-underlying OI panes are in XInterest (B.24)"),
   Futures: planned("B.33", "Basis and rollover series need per-contract futures history (only the latest session is stored)"),
-  "Options and Greeks": planned("B.28", "OptionVision integration on the chart"),
+  "Options and Greeks": planned("B.42–B.44", "Options indicators (IV rank, Greek exposures) need per-strike IV and Greek history; only the current chain is available, shown by OptionVision on the chart (B.28)"),
   "Order flow": planned("B.34–B.36", DATA_N),
 };
 
@@ -363,7 +371,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
-  { id: "optionvision", label: "OptionVision AI", ...link("/ai-intelligence/option-chain") },
+  { id: "optionvision", label: "OptionVision AI", ...act("optionvision") },
   { id: "consensus", label: "Multi-AI Consensus", ...planned("B.29 / 4.1G-O", "Shared consensus engine; paid providers need authorisation") },
   { id: "alerts", label: "Alerts", ...link("/ai-intelligence/monitor") },
   { id: "object-tree", label: "Object tree", status: "active" },
@@ -387,7 +395,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...act("replay") },
-  { id: "ai", label: "AI Analysis", ...link("/ai-intelligence/tradevision") },
+  { id: "ai", label: "AI Analysis", ...act("tradevision") },
   { id: "reports", label: "Research Reports", ...planned("B.29", "AI research reports") },
 ];
 
@@ -399,7 +407,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "intraday", label: "Intraday Trading", ...planned("B.32", "NSE intraday bars are not stored (Dhan intraday integration pending)") },
   { id: "swing", label: "Swing Trading", status: "active", config: { style: "candles", indicators: [{ id: "ema", params: { length: 20 } }, { id: "ema", params: { length: 50 } }, { id: "macd", params: { fast: 12, slow: 26, signal: 9 } }, { id: "rsi", params: { length: 14 } }] } },
   { id: "positional", label: "Positional Research", status: "active", config: { style: "candles", indicators: [{ id: "sma", params: { length: 50 } }, { id: "sma", params: { length: 200 } }, { id: "volume", params: { length: 20 } }] } },
-  { id: "options", label: "Options Research", ...planned("B.28", "OptionVision panel on the chart") },
+  { id: "options", label: "Options Research", ...act("optionvision") },
   { id: "futures", label: "Futures Research", ...planned("B.33", "Basis and rollover need per-contract futures history; daily futures OI is in XInterest") },
   { id: "volume-profile", label: "Volume Profile", ...act("xvolume") },
   { id: "order-flow", label: "Order Flow", ...planned("B.34", DATA_N) },

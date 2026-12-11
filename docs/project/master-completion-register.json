@@ -9055,9 +9055,16 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.28 — OptionVision and TradeVision integration",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/use-chart-vision.ts",
+    "components/chart/pro/vision-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_VISION_METHODOLOGY.md",
+    "lib/xchart-pro/vision.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-vision.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9069,21 +9076,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.28; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "OptionVision and TradeVision on /charts through the existing gated routes (option-chain/analyze, tradevision). OptionVision (Gamma Exposure menu, right panel, Options Research preset): latest-chain strip (expected move, ATM IV/straddle, PCR, skew, max pain, largest OI strikes, term structure, provenance) and toggleable chart levels (±1σ, straddle band, max pain, OI strikes). TradeVision (AI Analysis menu, Bottom panel): validated spec levels, zones and markers mapped by IST date (no snapping), layer toggles reusing the TradeVision page groups, explicit-click grounded AI annotation. Both hidden during replay before the last bar; flags, rate limits and plan gating unchanged. Tests: tests/xchart-pro-vision.test.ts (7)."
+   ],
    "milestone": "4.1B-M6",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
