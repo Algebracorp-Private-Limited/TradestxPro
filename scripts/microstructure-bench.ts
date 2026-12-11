@@ -15,6 +15,7 @@ import { inferFlowFromSnapshots } from "../lib/xchart-pro/microstructure/trades.
 import { RECORD_FORMAT, SnapshotRecorder, serialize, toLine } from "../lib/xchart-pro/microstructure/recorder.ts";
 import type { DepthSnapshot, QuoteEvent, TradeEvent } from "../lib/xchart-pro/contracts/market-data.ts";
 import { FootprintBuilder, footprintFromTrades } from "../lib/xchart-pro/flow/footprint.ts";
+import { deltaSeries } from "../lib/xchart-pro/flow/delta.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -95,4 +96,7 @@ for (let i = 0, p = 1000; i < 225_000; i++) {
 const ft0 = process.hrtime.bigint();
 const sfp = footprintFromTrades(sess, { timeframeS: 60, tick: 0.05 });
 console.log(`footprintFromTrades over ${sess.length.toLocaleString("en-US")} trades: ${(Number(process.hrtime.bigint() - ft0) / 1e6).toFixed(1)} ms, ${sfp.bars.length} bars`);
+const dt0 = process.hrtime.bigint();
+const dser = deltaSeries(sfp);
+console.log(`deltaSeries over ${dser.bars.length} bars: ${(Number(process.hrtime.bigint() - dt0) / 1e6).toFixed(2)} ms`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

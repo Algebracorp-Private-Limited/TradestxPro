@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { footprintFromIntervals, footprintFromTrades, type Footprint, type FootprintBar } from "@/lib/xchart-pro/flow/footprint";
 import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport, type TradesImport } from "@/lib/xchart-pro/flow/import";
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
+import { deltaSeries, type CvdReset, type DeltaSeries } from "@/lib/xchart-pro/flow/delta";
 
 /**
  * XFlow → Footprint (B.34). Builds a footprint from a file the user loads: a trades CSV (true footprint, side as
  * the file gives it or by tick rule) or a B.33 recording (approximate footprint from snapshots). The file is read
  * in this browser only — it is not uploaded, stored or shared. No live feed is connected (see Data capability).
  */
-export type FootprintView = "bidask" | "volume" | "delta";
+export type FootprintView = "bidask" | "volume" | "delta" | "cvd";
 type Source =
   | { kind: "trades"; name: string; data: TradesImport }
   | { kind: "recording"; name: string; data: RecordingImport };
@@ -47,7 +48,7 @@ function layout(fp: Footprint, view: FootprintView): Geo | { error: string } {
   const n = Math.round((hi - lo) / fp.rowSize) + 1;
   if (n > MAX_ROWS) return { error: `${n} price rows at this row size; increase "Row size" to show fewer, larger rows.` };
   const rows = Array.from({ length: n }, (_, i) => Number((hi - i * fp.rowSize).toFixed(8)));
-  const colW = view === "bidask" ? 104 : 64, rowH = 17, axisW = 64, headH = 34, footH = 3 * 17 + 6;
+  const colW = view === "bidask" ? 104 : 64 /* cvd uses its own chart */, rowH = 17, axisW = 64, headH = 34, footH = 3 * 17 + 6;
   return { rows, bars, colW, rowH, axisW, headH, footH, width: axisW + bars.length * colW + 8, height: headH + n * rowH + footH };
 }
 
@@ -128,6 +129,113 @@ function draw(cv: HTMLCanvasElement, fp: Footprint, g: Geo, view: FootprintView)
   ["Volume", "Delta", "Delta %"].forEach((l, k) => x.fillText(l, g.axisW - 8, fy + g.rowH * (k + 0.5)));
 }
 
+/* ---- Delta and cumulative volume delta (B.35): price candles, CVD candles and a delta histogram. ---- */
+type CvdGeo = { n: number; colW: number; axisW: number; width: number; height: number; paneH: number; histH: number; gap: number; headH: number; footH: number };
+function cvdLayout(s: DeltaSeries): CvdGeo {
+  const n = Math.min(s.bars.length, MAX_BARS * 2);
+  const colW = 14, axisW = 70, paneH = 170, histH = 90, gap = 22, headH = 18, footH = 20;
+  return { n, colW, axisW, width: 6 + n * colW + axisW, height: headH + paneH + gap + paneH + gap + histH + footH, paneH, histH, gap, headH, footH };
+}
+function drawCvd(cv: HTMLCanvasElement, s: DeltaSeries, g: CvdGeo) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.ceil(g.width * dpr); cv.height = Math.ceil(g.height * dpr);
+  cv.style.width = `${g.width}px`; cv.style.height = `${g.height}px`;
+  const x = cv.getContext("2d");
+  if (!x) return;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const C = themeColors();
+  x.clearRect(0, 0, g.width, g.height);
+  x.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace"; x.textBaseline = "middle";
+  const bars = s.bars.slice(-g.n);
+  // The value axis is on the right edge, which stays in view when the chart scrolls to the newest bar.
+  const plotR = 6 + g.n * g.colW, ax = plotR + 6;
+  const xc = (j: number) => 6 + j * g.colW + g.colW / 2;
+  const pane = (top: number, h: number, title: string, rows: { o: number; h: number; l: number; c: number }[], fmt: (v: number) => string) => {
+    let hi = -Infinity, lo = Infinity;
+    for (const r of rows) { hi = Math.max(hi, r.h); lo = Math.min(lo, r.l); }
+    if (hi === lo) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+    const y = (v: number) => top + ((hi - v) / (hi - lo)) * h;
+    x.strokeStyle = C.line; x.lineWidth = 1; x.strokeRect(0.5, top + 0.5, plotR, h);
+    x.fillStyle = C.muted; x.textAlign = "left";
+    for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; x.fillText(fmt(v), ax, Math.min(top + h - 6, Math.max(top + 7, y(v)))); }
+    x.fillStyle = C.text; x.fillText(title, ax, top - 9);
+    rows.forEach((r, j) => {
+      const col = r.c >= r.o ? C.up : C.down;
+      x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(xc(j) + 0.5, y(r.h)); x.lineTo(xc(j) + 0.5, y(r.l)); x.stroke();
+      const top2 = y(Math.max(r.o, r.c)), bh = Math.max(1, Math.abs(y(r.o) - y(r.c)));
+      x.fillRect(xc(j) - g.colW * 0.3, top2, g.colW * 0.6, bh);
+    });
+    return y;
+  };
+  const pTop = g.headH, cTop = pTop + g.paneH + g.gap, hTop = cTop + g.paneH + g.gap;
+  const yP = pane(pTop, g.paneH, "Price", bars.map((b) => ({ o: b.open, h: b.high, l: b.low, c: b.close })), (v) => v.toFixed(2));
+  const yC = pane(cTop, g.paneH, "CVD", bars.map((b) => ({ o: b.cvdOpen, h: b.cvdHigh, l: b.cvdLow, c: b.cvdClose })), (v) => compact(Math.round(v)));
+  // Session boundaries.
+  x.setLineDash([3, 3]); x.strokeStyle = C.muted;
+  bars.forEach((b, j) => { if (j > 0 && b.session !== bars[j - 1].session) { const xx = 6 + j * g.colW; x.beginPath(); x.moveTo(xx + 0.5, pTop); x.lineTo(xx + 0.5, hTop + g.histH); x.stroke(); } });
+  x.setLineDash([]);
+  // Delta histogram.
+  const maxD = Math.max(1, ...bars.map((b) => Math.abs(b.delta)));
+  const mid = hTop + g.histH / 2;
+  x.strokeStyle = C.line; x.strokeRect(0.5, hTop + 0.5, plotR, g.histH);
+  x.beginPath(); x.moveTo(0, mid + 0.5); x.lineTo(plotR, mid + 0.5); x.stroke();
+  x.fillStyle = C.muted; x.textAlign = "left";
+  x.fillText(`+${compact(maxD)}`, ax, hTop + 7); x.fillText("0", ax, mid); x.fillText(`−${compact(maxD)}`, ax, hTop + g.histH - 6);
+  x.fillStyle = C.text; x.fillText("Delta", ax, hTop - 9);
+  bars.forEach((b, j) => {
+    const h = (Math.abs(b.delta) / maxD) * (g.histH / 2 - 4);
+    x.fillStyle = alpha(b.delta >= 0 ? C.up : C.down, b.final ? 0.85 : 0.45);
+    x.fillRect(xc(j) - g.colW * 0.3, b.delta >= 0 ? mid - h : mid, g.colW * 0.6, Math.max(1, h));
+  });
+  // Divergence markers: filled triangle = CVD did not confirm a new closing high/low; hollow circle = bar delta against the candle.
+  bars.forEach((b, j) => {
+    for (const d of b.divergences) {
+      const col = d.side === "bearish" ? C.down : C.up;
+      x.fillStyle = col; x.strokeStyle = col; x.lineWidth = 1.5;
+      if (d.kind === "bar") { const yy = d.side === "bearish" ? yP(b.high) - 7 : yP(b.low) + 7; x.beginPath(); x.arc(xc(j) + 0.5, yy, 3, 0, Math.PI * 2); x.stroke(); }
+      else {
+        const up = d.kind === "cvd-low", yy = up ? yC(b.cvdLow) + 9 : yC(b.cvdHigh) - 9;
+        x.beginPath(); x.moveTo(xc(j) + 0.5, up ? yy - 5 : yy + 5); x.lineTo(xc(j) - 4, up ? yy + 3 : yy - 3); x.lineTo(xc(j) + 5, up ? yy + 3 : yy - 3); x.closePath(); x.fill();
+      }
+    }
+  });
+  // Time axis.
+  x.fillStyle = C.muted; x.textAlign = "center";
+  const every = Math.max(1, Math.ceil(60 / g.colW));
+  bars.forEach((b, j) => { if (j % every === 0) { x.textAlign = j === 0 ? "left" : "center"; x.fillText(ist(b.t0), j === 0 ? 2 : xc(j), g.height - g.footH / 2); } });
+}
+
+function CvdChart({ fp, reset, thr, themeTick }: { fp: Footprint; reset: CvdReset; thr: number; themeTick: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const s = useMemo(() => deltaSeries(fp, { reset, divergencePct: thr }), [fp, reset, thr]);
+  const g = useMemo(() => cvdLayout(s), [s]);
+  useEffect(() => { if (ref.current && g.n) drawCvd(ref.current, s, g); }, [s, g, themeTick]);
+  useEffect(() => { if (wrap.current) wrap.current.scrollLeft = wrap.current.scrollWidth; }, [g]);
+  const last = s.bars.at(-1);
+  const count = (k: string) => s.bars.reduce((a, b) => a + b.divergences.filter((d) => d.kind === k || (k === "cvd" && d.kind !== "bar")).length, 0);
+  if (!g.n) return <p className="text-xs text-muted">No bars.</p>;
+  return (
+    <div className="space-y-2">
+      <p data-testid="cvd-summary" className="text-[11px] text-muted">
+        Known side {(s.coverage * 100).toFixed(1)}% of volume · CVD {s.reset === "session" ? "resets at each IST session" : "continuous"} · last CVD <b className={last && last.cvdClose >= 0 ? "text-up" : "text-down"}>{last ? `${last.cvdClose > 0 ? "+" : ""}${compact(last.cvdClose)}` : "—"}</b>
+        {" "}· divergences: {count("cvd")} CVD, {count("bar")} bar{s.bars.length > g.n ? ` · last ${g.n} bars shown` : ""}
+      </p>
+      <div ref={wrap} className="overflow-x-auto rounded-lg border border-line">
+        <canvas ref={ref} role="img" aria-label={last ? `Cumulative delta, ${s.bars.length} bars. Last bar ${ist(last.t0)} IST: delta ${last.delta}, cumulative delta ${last.cvdClose}.` : "Cumulative delta"} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span>Delta = buy-aggressor − sell-aggressor volume; unknown-side volume is left out and counted in “known side”.</span>
+        <span><span className="text-down">▼</span>/<span className="text-up">▲</span> new closing high/low that cumulative delta did not confirm</span>
+        <span><span className="text-down">○</span>/<span className="text-up">○</span> bar delta against the candle (≥ {Math.round(thr * 100)}% of volume)</span>
+        <span>Divergences describe the data; they are not trade signals.</span>
+      </div>
+    </div>
+  );
+}
+
 function toCsv(fp: Footprint): string {
   const out = [`# ${fp.label}`, `# basis=${fp.basis} instrument=${fp.instrument} rowSize=${fp.rowSize} timeframeS=${fp.options.timeframeS} version=${fp.version}`, "bar_start_utc,price,bid,ask,unknown,volume,delta,buy_imbalance,sell_imbalance,poc,bar_final"];
   for (const b of fp.bars) for (const c of b.cells) out.push([new Date(b.t0 * 1000).toISOString(), c.price, c.bid, c.ask, c.unknown, c.volume, c.delta, c.buyImbalance ? 1 : 0, c.sellImbalance ? 1 : 0, c.price === b.poc ? 1 : 0, b.final ? 1 : 0].join(","));
@@ -144,6 +252,8 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   const [ratio, setRatio] = useState(3);
   const [stack, setStack] = useState(3);
   const [pick, setPick] = useState("");
+  const [reset, setReset] = useState<CvdReset>("session");
+  const [thr, setThr] = useState(0.2);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -191,7 +301,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   }, [src, tf, tick, rowTicks, ratio, stack, pick]);
 
   const fp = built && "fp" in built ? built.fp : null;
-  const geo = useMemo(() => (fp ? layout(fp, view) : null), [fp, view]);
+  const geo = useMemo(() => (fp && view !== "cvd" ? layout(fp, view) : null), [fp, view]);
   useEffect(() => {
     if (cvRef.current && fp && geo && !("error" in geo)) draw(cvRef.current, fp, geo, view);
   }, [fp, geo, view, themeTick]);
@@ -231,7 +341,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Footprint</h2>
-            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar. Built from a file you load; it stays in this browser.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -257,8 +367,16 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
           <label className="inline-flex items-center gap-1 text-muted">Stack
             <select aria-label="Stacked imbalance rows" className={sel} value={stack} onChange={(e) => setStack(Number(e.target.value))}>{[2, 3, 4, 5].map((k) => <option key={k} value={k}>{k} rows</option>)}</select>
           </label>
+          {view === "cvd" && (<>
+            <label className="inline-flex items-center gap-1 text-muted">CVD
+              <select aria-label="Cumulative delta reset" className={sel} value={reset} onChange={(e) => setReset(e.target.value as CvdReset)}><option value="session">Session reset</option><option value="none">Continuous</option></select>
+            </label>
+            <label className="inline-flex items-center gap-1 text-muted">Divergence
+              <select aria-label="Bar divergence threshold" className={sel} value={thr} onChange={(e) => setThr(Number(e.target.value))}>{[0, 0.1, 0.2, 0.3, 0.5].map((k) => <option key={k} value={k}>≥ {k * 100}%</option>)}</select>
+            </label>
+          </>)}
           <div role="group" aria-label="Cell view" className="ml-auto inline-flex overflow-hidden rounded-md border border-line">
-            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}
+            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}
           </div>
         </div>
 
@@ -282,25 +400,27 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
                 <span className="text-soft">{fp.label}</span>
               </div>
               <p className="text-[11px] text-muted">
-                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
+                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
                 {fp.bars[0] ? ` · ${istDate(fp.bars[0].t0)} IST` : ""} · row {fp.rowSize}
                 {src?.kind === "trades" && src.data.rejected.length > 0 ? ` · ${src.data.rejected.length} rows rejected (first: row ${src.data.rejected[0].row}, ${src.data.rejected[0].reason})` : ""}
                 {fp.rejected.length > 0 ? ` · ${fp.rejected.length} events rejected` : ""}
                 {sideTotal > 0 ? ` · side: ${Object.entries(fp.sideMethods).map(([k, v]) => `${k} ${Math.round((100 * v) / sideTotal)}%`).join(", ")}` : ""}
               </p>
-              {geo && "error" in geo ? <p role="alert" className="text-xs text-down">{geo.error}</p> : (
-                <div ref={wrapRef} className="overflow-x-auto rounded-lg border border-line">
-                  <canvas ref={cvRef} role="img" aria-label={last ? `Footprint, ${fp.bars.length} bars. Last bar ${ist(last.t0)} IST: volume ${last.volume}, delta ${last.delta}, point of control ${last.poc}.` : "Footprint"} />
+              {view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
+                {geo && "error" in geo ? <p role="alert" className="text-xs text-down">{geo.error}</p> : (
+                  <div ref={wrapRef} className="overflow-x-auto rounded-lg border border-line">
+                    <canvas ref={cvRef} role="img" aria-label={last ? `Footprint, ${fp.bars.length} bars. Last bar ${ist(last.t0)} IST: volume ${last.volume}, delta ${last.delta}, point of control ${last.poc}.` : "Footprint"} />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+                  <span><b className="text-up">bold green</b> ask = buy imbalance; <b className="text-down">bold red</b> bid = sell imbalance (diagonal, {ratio * 100}%)</span>
+                  <span><span className="inline-block h-2 w-2 border border-gold align-middle" /> point of control</span>
+                  <span>right-edge bars = stacked imbalance, ≥ {stack} rows (outer green buy, inner red sell); left edge = bar open–close</span>
+                  <span>grey tick = volume with unknown side</span>
+                  <span className="text-gold">•</span><span className="-ml-3">bar still forming</span>
+                  <button onClick={download} className="ml-auto rounded-md border border-line px-2 py-1 text-xs text-soft hover:border-accent">Download CSV</button>
                 </div>
-              )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-                <span><b className="text-up">bold green</b> ask = buy imbalance; <b className="text-down">bold red</b> bid = sell imbalance (diagonal, {ratio * 100}%)</span>
-                <span><span className="inline-block h-2 w-2 border border-gold align-middle" /> point of control</span>
-                <span>right-edge bars = stacked imbalance, ≥ {stack} rows (outer green buy, inner red sell); left edge = bar open–close</span>
-                <span>grey tick = volume with unknown side</span>
-                <span className="text-gold">•</span><span className="-ml-3">bar still forming</span>
-                <button onClick={download} className="ml-auto rounded-md border border-line px-2 py-1 text-xs text-soft hover:border-accent">Download CSV</button>
-              </div>
+              </>)}
             </div>
           )}
         </div>

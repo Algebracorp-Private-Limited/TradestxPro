@@ -27,6 +27,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_DATA_CAPABILITY_ASSESSMENT.md` | B.32 Dhan and NSE data capability assessment (generated from lib/xchart-pro/data-capability.ts): 37 fields, feature matrix, owner probe |
 | `XCHART_MICROSTRUCTURE_ARCHITECTURE.md` | B.33 trade-level and order-book architecture: Dhan feed codec, normalisation, book metrics, true-vs-inferred classification, feed health, recorder, client (library only, not deployed) |
 | `XCHART_XFLOW_FOOTPRINT.md` | B.34 XFlow footprint engine: definitions (rows, bars, delta, POC, diagonal and stacked imbalances), true vs approximate inputs, file import, causality, validation |
+| `XCHART_XFLOW_DELTA.md` | B.35 XFlow delta and cumulative volume delta: definitions, session/continuous reset, coverage, descriptive divergences, approximation labelling, causality, validation |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
