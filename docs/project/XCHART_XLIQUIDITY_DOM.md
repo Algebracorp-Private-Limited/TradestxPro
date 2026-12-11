@@ -128,6 +128,6 @@ changes over 10,000 twenty-level snapshots took about 140 ms, or about 14 µs pe
 ## 7. Not done
 
 - Streaming 20-level depth through a per-user server worker (B.50; needs authorisation).
-- Historical depth and liquidity heatmaps (B.40).
+- Historical depth and liquidity heatmaps: done in B.40 (`XCHART_LIQUIDITY_HEATMAP.md`) from recorded depth; server-side recording is B.50.
 - Iceberg, stop-run and queue analysis (B.41).
 - Traded-at-price and volume-at-price columns on the ladder: these need individual trades.

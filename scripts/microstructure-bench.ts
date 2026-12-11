@@ -20,6 +20,7 @@ import { flowEvents } from "../lib/xchart-pro/flow/absorption.ts";
 import { tapeFromTrades, tapeWindow } from "../lib/xchart-pro/flow/tape.ts";
 import { aggregateTrades, bigTrades } from "../lib/xchart-pro/flow/big-trades.ts";
 import { domLadder } from "../lib/xchart-pro/liquidity/dom.ts";
+import { liquidityHeatmap } from "../lib/xchart-pro/liquidity/heatmap.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -127,4 +128,7 @@ const dl0 = process.hrtime.bigint();
 let dlRows = 0;
 for (let i = 0; i < domSnaps.length; i++) dlRows += domLadder(domSnaps[i], i ? domSnaps[i - 1] : undefined).rows.length;
 console.log(`domLadder with derived changes, 10,000 twenty-level snapshots: ${(Number(process.hrtime.bigint() - dl0) / 1e6).toFixed(1)} ms (${dlRows} rows)`);
+const hm0 = process.hrtime.bigint();
+const hm = liquidityHeatmap(domSnaps, { bucketS: 15, tick: 0.05 });
+console.log(`liquidityHeatmap over 10,000 twenty-level snapshots (15 s buckets): ${(Number(process.hrtime.bigint() - hm0) / 1e6).toFixed(1)} ms (${hm.times.length} × ${hm.prices.length} cells)`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

@@ -5,6 +5,8 @@ import type { DepthSnapshot } from "@/lib/xchart-pro/contracts/market-data";
 import { MAX_IMPORT_BYTES, parseRecording } from "@/lib/xchart-pro/flow/import";
 import { domLadder, snapshotFreshness, type DomLadder, type DomSide } from "@/lib/xchart-pro/liquidity/dom";
 import { sessionState } from "@/lib/xchart-pro/microstructure/health";
+import { RECORD_FORMAT, serialize, toLine } from "@/lib/xchart-pro/microstructure/recorder";
+import { HeatmapView } from "./heatmap-view";
 
 /**
  * XLiquidity Depth of Market (B.39). Keyed by symbol in the terminal, so a symbol change starts afresh. A read-only price ladder of resting orders.
@@ -12,18 +14,26 @@ import { sessionState } from "@/lib/xchart-pro/microstructure/health";
  *    while this panel is open and the tab is visible. Nothing is stored or shared.
  *  - Recording: depth snapshots in a B.33 recording file the user loads; it stays in this browser.
  * There is no order entry here: live trading stays disabled.
+ *
+ * Heatmap view (B.40): recorded depth over time — the loaded recording, or the snapshots this panel captured in this
+ * browser while it was open (kept in memory only, up to SESSION_CAP; downloadable as a recording).
  */
 type Source = "live" | "file";
 type FileData = { name: string; depth: Map<string, DepthSnapshot[]> };
 const POLL_MS = 3000;
+export const SESSION_CAP = 20_000;
+export type DomView = "ladder" | "heatmap";
 
 const istClock = (t: number) => new Date((t + 19_800) * 1000).toISOString().slice(11, 19);
 const istDate = (t: number) => new Date((t + 19_800) * 1000).toISOString().slice(0, 10);
 const fmtQ = (v: number) => v.toLocaleString("en-IN");
 const fmtP = (v: number | null, d = 2) => (v === null ? "—" : v.toFixed(d));
 
-export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string }) {
+export function DomPanel({ onClose, symbol, initialView = "ladder" }: { onClose(): void; symbol: string; initialView?: DomView }) {
+  const [view, setView] = useState<DomView>(initialView);
   const [source, setSource] = useState<Source>("live");
+  // Snapshots captured while this panel is open (this browser only), and how many were dropped at the cap.
+  const [session, setSession] = useState<{ snaps: DepthSnapshot[]; dropped: number }>({ snaps: [], dropped: 0 });
   const [cum, setCum] = useState(false);
   // Live state
   const [snap, setSnap] = useState<DepthSnapshot | null>(null);
@@ -58,6 +68,12 @@ export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string 
       setPrev(cur && cur.p.instrument === next.p.instrument ? cur : null);
       setSnap(next);
       snapRef.current = next;
+      setSession((ss) => {
+        const last = ss.snaps[ss.snaps.length - 1];
+        if (last && next.p.receiptTime <= last.p.receiptTime) return ss;
+        const over = Math.max(0, ss.snaps.length + 1 - SESSION_CAP);
+        return { snaps: [...ss.snaps.slice(over), next], dropped: ss.dropped + over };
+      });
     } catch {
       setLiveMsg("Depth request failed (network).");
     } finally {
@@ -89,6 +105,18 @@ export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string 
     setIdx(0);
   };
 
+  const downloadSession = () => {
+    const xs = session.snaps;
+    if (!xs.length) return;
+    const header = { format: RECORD_FORMAT, owner: 0, provider: xs[0].p.provider, entitlement: "user-broker-session", redistribution: "not-permitted", lttOffsetS: 0, startedAt: xs[0].p.receiptTime };
+    const text = [JSON.stringify(header), ...xs.map((d) => serialize(toLine({ type: "depth", depth: d })))].join("\n") + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/x-ndjson" }));
+    a.download = `depth-${symbol.replace(/[^\w.-]+/g, "_")}-${new Date(xs[0].p.receiptTime * 1000).toISOString().slice(0, 10)}.jsonl`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   const series = useMemo(() => file?.depth.get(pick) ?? [], [file, pick]);
   const ladder: DomLadder | null = useMemo(() => {
     if (source === "live") return snap ? domLadder(snap, prev ?? undefined) : null;
@@ -108,12 +136,17 @@ export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string 
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Depth of Market</h2>
-            <p className="text-xs text-muted">Resting buy and sell orders by price. Read-only: no orders can be placed here.</p>
+            <p className="text-xs text-muted">{view === "heatmap" ? "Recorded resting orders by price over time." : "Resting buy and sell orders by price."} Read-only: no orders can be placed here.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-xs">
+          <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-line">
+            {([["ladder", "Ladder"], ["heatmap", "Heatmap"]] as const).map(([id, l]) => (
+              <button key={id} onClick={() => setView(id)} aria-pressed={view === id} className={`h-7 px-2.5 text-xs ${view === id ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-white"}`}>{l}</button>
+            ))}
+          </div>
           <div role="group" aria-label="Source" className="inline-flex overflow-hidden rounded-md border border-line">
             {([["live", "Live (your broker)"], ["file", "Recording file"]] as const).map(([id, l]) => (
               <button key={id} onClick={() => { if (id !== source) { snapRef.current = null; setSnap(null); setPrev(null); setLiveMsg(null); } setSource(id); }} aria-pressed={source === id} className={`h-7 px-2.5 text-xs ${source === id ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-white"}`}>{l}</button>
@@ -133,9 +166,12 @@ export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string 
               </select>
             )}
           </>)}
-          <label className="inline-flex items-center gap-1 text-muted">
+          {source === "live" && session.snaps.length > 0 && (
+            <button onClick={downloadSession} className="h-7 rounded-md border border-line bg-panel-2 px-2.5 hover:border-accent">Download session ({session.snaps.length.toLocaleString("en-IN")})</button>
+          )}
+          {view === "ladder" && <label className="inline-flex items-center gap-1 text-muted">
             <input type="checkbox" checked={cum} onChange={(e) => setCum(e.target.checked)} /> Cumulative bars
-          </label>
+          </label>}
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-auto px-4 py-3">
@@ -154,16 +190,19 @@ export function DomPanel({ onClose, symbol }: { onClose(): void; symbol: string 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span data-testid="dom-source" className="rounded bg-gold/15 px-1.5 py-0.5 font-medium text-gold">Recording</span>
               <span className="text-soft">{file.name} · {pick} · {series.length.toLocaleString("en-IN")} snapshots · {istDate(series[0].p.receiptTime)} IST</span>
-              <div className="flex w-full items-center gap-2">
+              {view === "ladder" && <div className="flex w-full items-center gap-2">
                 <button aria-label="Previous snapshot" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} className="h-7 w-7 rounded-md border border-line disabled:opacity-40">‹</button>
                 <input type="range" aria-label="Snapshot" min={0} max={series.length - 1} value={idx} onChange={(e) => setIdx(Number(e.target.value))} className="min-w-0 flex-1" />
                 <button aria-label="Next snapshot" disabled={idx >= series.length - 1} onClick={() => setIdx((i) => Math.min(series.length - 1, i + 1))} className="h-7 w-7 rounded-md border border-line disabled:opacity-40">›</button>
                 <span className="font-mono text-muted">{istClock(series[idx].p.receiptTime)}</span>
-              </div>
+              </div>}
             </div>
           )}
 
-          {ladder && m && (<>
+          {view === "heatmap" && (source === "live"
+            ? <HeatmapView snaps={session.snaps} label={`Captured in this browser while the panel was open${session.dropped ? ` (oldest ${session.dropped.toLocaleString("en-IN")} dropped)` : ""}; not stored. Keep the panel open to build history, or load a recording`} />
+            : file && series.length > 0 && <HeatmapView snaps={series} label="Recording" />)}
+          {view === "ladder" && ladder && m && (<>
             <div data-testid="dom-metrics" className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <Stat label="Best bid / ask" value={`${fmtP(m.bestBid)} / ${fmtP(m.bestAsk)}`} />
               <Stat label="Spread" value={m.spread === null ? "—" : fmtP(m.spread)} />
