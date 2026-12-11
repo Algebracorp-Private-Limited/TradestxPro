@@ -60,6 +60,7 @@ import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
 const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, ...AUTO_TOOLS.filter((t) => t.requires.every((c) => VERIFIED_CAPABILITIES.has(c))).map((t) => t.id)]);
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
+import { DataCapabilityPanel } from "./pro/data-capability-panel";
 import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawingData, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
 const EOD_TFS = ["1D", "1W", "1M"];
@@ -189,6 +190,7 @@ export function ChartTerminal() {
   const [tvAnnotate, setTvAnnotate] = useState<string | null>(null);
   const [tvVisible, setTvVisible] = useState<Record<string, boolean>>({});
   const [maOn, setMaOn] = useState(false);
+  const [dataCapOn, setDataCapOn] = useState(false);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
   const savedCharts = useSavedCharts();
@@ -499,6 +501,7 @@ export function ChartTerminal() {
     optionvision: () => setOvOn((v) => !v),
     tradevision: () => setTvOn((v) => !v),
     consensus: () => setMaOn((v) => !v),
+    "data-capability": () => setDataCapOn(true),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -585,6 +588,7 @@ export function ChartTerminal() {
           <dt className="text-muted">Last bar</dt><dd>{last ? new Date(last.t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—"}</dd>
           <dt className="text-muted">Source</dt><dd>{data.source || "—"}</dd>
           <dt className="text-muted">Freshness</dt><dd>{data.delayed ?? "Live · refreshes 30s"}</dd>
+          <dd className="col-span-2 pt-1"><button onClick={() => setDataCapOn(true)} className="text-accent hover:underline">Market data capability and Dhan probe →</button></dd>
         </dl>
       );
     }
@@ -1002,6 +1006,8 @@ export function ChartTerminal() {
         />
       )}
 
+      {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
+
       {dialog && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setDialog(null)}>
           <div role="dialog" aria-modal="true" aria-label={dialog} onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
@@ -1032,6 +1038,7 @@ export function ChartTerminal() {
                     <input type="checkbox" checked={colorBlind} onChange={(e) => { setColorBlind(e.target.checked); try { localStorage.setItem("txp.xpro.colorblind", e.target.checked ? "1" : "0"); } catch {} }} />
                   </label>
                   <label className="flex items-center justify-between"><span>Show analytical panel</span><input type="checkbox" checked={panel} onChange={(e) => togglePanel(e.target.checked)} /></label>
+                  <div className="flex items-center justify-between gap-3"><span>Market data capability<br /><span className="text-[11px] text-muted">Dhan and NSE data fields and the read-only probe</span></span><button onClick={() => { setDialog(null); setDataCapOn(true); }} className="shrink-0 rounded-md border border-line px-2 py-1 text-xs hover:bg-white/5">Open</button></div>
                   <label className="flex items-center justify-between"><span>Show workspace panel</span><input type="checkbox" checked={bottom} onChange={(e) => setBottom(e.target.checked)} /></label>
                 </div>
               )}

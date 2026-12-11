@@ -1,5 +1,7 @@
 # XChart PRO — Market-Data Capability Matrix (B.01.6)
 
+> **Superseded by B.32:** see `XCHART_DATA_CAPABILITY_ASSESSMENT.md` (generated from `lib/xchart-pro/data-capability.ts`). This B.01 assessment is kept as the historical record; it predates the app's Dhan history, quote and option-chain integration.
+
 Classes: **S** supported by existing verified data · **A** supported using explicitly labelled approximations ·
 **D** requires additional data (available from a provider but not integrated) · **R** requires historical recording ·
 **L** requires licensed third-party data · **N** not currently feasible.

@@ -65,6 +65,7 @@ export const ENDPOINT_LIMITS = {
   drawings: 120,
   strategies: 60,
   savedCharts: 60,
+  dataProbe: 2,
   patterns: 30,
   oi: 60,
 } as const;
