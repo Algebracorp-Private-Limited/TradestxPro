@@ -78,5 +78,5 @@ This is not a production measurement.
 ## 7. Not done
 
 - **Live tape.** It needs trade-level data that the provider does not offer, or a licensed source.
-- **Aggregation of trades into larger prints, and Big Trades:** B.38.
+- **Aggregation of trades into larger prints, and Big Trades:** done in B.38 (`XCHART_BIG_TRADES.md`), from files only.
 - **Tape speed and alerts on the live chart:** B.50.

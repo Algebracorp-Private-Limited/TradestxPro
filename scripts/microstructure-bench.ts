@@ -18,6 +18,7 @@ import { FootprintBuilder, footprintFromTrades } from "../lib/xchart-pro/flow/fo
 import { deltaSeries } from "../lib/xchart-pro/flow/delta.ts";
 import { flowEvents } from "../lib/xchart-pro/flow/absorption.ts";
 import { tapeFromTrades, tapeWindow } from "../lib/xchart-pro/flow/tape.ts";
+import { aggregateTrades, bigTrades } from "../lib/xchart-pro/flow/big-trades.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -110,4 +111,9 @@ const tt1 = process.hrtime.bigint();
 let wsum = 0;
 for (let i = 0; i < 1000; i++) wsum += tapeWindow(tp.rows, tp.rows[Math.floor((i / 1000) * tp.rows.length)].t, 300).rows;
 console.log(`tapeFromTrades over ${tp.rows.length.toLocaleString("en-US")} trades: ${(Number(tt1 - tt0) / 1e6).toFixed(1)} ms; 1,000 five-minute window queries: ${(Number(process.hrtime.bigint() - tt1) / 1e6).toFixed(1)} ms (${wsum} rows)`);
+const bt0 = process.hrtime.bigint();
+const prints = aggregateTrades(tp.rows, { windowMs: 0 });
+const bt1 = process.hrtime.bigint();
+const big = bigTrades(prints, { mode: "percentile", p: 0.99, lookback: 500, minHistory: 100 });
+console.log(`aggregateTrades (same moment) over ${tp.rows.length.toLocaleString("en-US")} trades: ${(Number(bt1 - bt0) / 1e6).toFixed(1)} ms (${prints.length.toLocaleString("en-US")} prints); bigTrades 99th pct of previous 500: ${(Number(process.hrtime.bigint() - bt1) / 1e6).toFixed(1)} ms (${big.trades.length} big)`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

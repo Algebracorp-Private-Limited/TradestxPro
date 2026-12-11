@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport, type TradesImport } from "@/lib/xchart-pro/flow/import";
 import { filterTape, qtyQuantiles, tapeFromIntervals, tapeFromTrades, tapeWindow, type Tape, type TapeFilter, type TapeRow } from "@/lib/xchart-pro/flow/tape";
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
+import { aggregateTrades, bigTrades, type BigTradeRule, type Print } from "@/lib/xchart-pro/flow/big-trades";
 
 /**
  * XTape Time and Sales (B.37). Lists trades from a file the user loads (or, from a B.33 recording, the volume
@@ -31,7 +32,9 @@ function toCsv(t: Tape, rows: TapeRow[]): string {
   return out.join("\n") + "\n";
 }
 
-export function TapePanel({ onClose, instrument }: { onClose(): void; instrument: string }) {
+export type TapeMode = "tape" | "big";
+export function TapePanel({ onClose, instrument, initialMode = "tape" }: { onClose(): void; instrument: string; initialMode?: TapeMode }) {
+  const [mode, setMode] = useState<TapeMode>(initialMode);
   const [src, setSrc] = useState<Source | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState("");
@@ -102,7 +105,7 @@ export function TapePanel({ onClose, instrument }: { onClose(): void; instrument
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Time and Sales</h2>
-            <p className="text-xs text-muted">Every trade in time order, with size, price and aggressor side. Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">{mode === "big" ? "The largest trades by size, with same-moment fills shown together." : "Every trade in time order, with size, price and aggressor side."} Built from a file you load; it stays in this browser.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -117,7 +120,12 @@ export function TapePanel({ onClose, instrument }: { onClose(): void; instrument
               {[...src.data.quotes.keys()].map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
           )}
-          {tape && (<>
+          <div role="group" aria-label="Mode" className="inline-flex overflow-hidden rounded-md border border-line">
+            {([["tape", "Tape"], ["big", "Big trades"]] as const).map(([id, l]) => (
+              <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className={`h-7 px-2.5 text-xs ${mode === id ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-white"}`}>{l}</button>
+            ))}
+          </div>
+          {tape && mode === "tape" && (<>
             <label className="inline-flex items-center gap-1 text-muted">Min size
               <select aria-label="Minimum size" className={sel} value={minQ} onChange={(e) => { setMinQ(Number(e.target.value)); setPage(0); }}>
                 <option value={0}>All</option>
@@ -164,6 +172,7 @@ export function TapePanel({ onClose, instrument }: { onClose(): void; instrument
                 {tape.rejected.length > 0 ? ` · ${tape.rejected.length} out of order` : ""}
                 {rows.length !== tape.rows.length ? ` · ${rows.length.toLocaleString("en-IN")} after filters` : ""}
               </p>
+              {mode === "big" ? <BigTradesView tape={tape} quants={quants} /> : (<>
               {w && (
                 <div data-testid="tape-window" className="grid grid-cols-2 gap-2 rounded-lg border border-line p-2.5 text-[11px] sm:grid-cols-4 lg:grid-cols-7">
                   <div className="col-span-2 sm:col-span-4 lg:col-span-7 text-muted">
@@ -208,11 +217,136 @@ export function TapePanel({ onClose, instrument }: { onClose(): void; instrument
                 <span className="hidden sm:inline">· ▲/▼ price up/down from the previous row in the file (which a filter may hide) · bold, tinted = size at or above the highlight threshold · click a row for statistics up to it</span>
                 <button onClick={download} className="ml-auto rounded-md border border-line px-2 py-1 text-xs text-soft hover:border-accent">Download CSV</button>
               </div>
+              </>)}
               {approx && <p className="text-[11px] text-gold">Approximate: each row is the change in cumulative volume between two snapshots. It may hold several trades and is not an identified trade; its side comes from the price or quote move.</p>}
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+const AGG = [[-1, "Off"], [0, "Same moment"], [100, "≤ 100 ms"], [1000, "≤ 1 s"]] as const;
+const RULES = [["p99", "99th pct of previous 500"], ["p995", "99.5th pct of previous 500"], ["p999", "99.9th pct of previous 500"], ["fixed", "Fixed minimum"]] as const;
+
+function chartColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (k: string, f: string) => cs.getPropertyValue(k).trim() || f;
+  return { text: v("--color-white", "#fff"), muted: v("--color-muted", "#8b95a7"), line: v("--color-line", "rgba(255,255,255,.09)"), up: v("--color-up", "#22c55e"), down: v("--color-down", "#f43f5e"), accent: v("--color-accent", "#38bdf8") };
+}
+const withAlpha = (c: string, a: number) => (c.startsWith("#") && c.length === 7 ? c + Math.round(a * 255).toString(16).padStart(2, "0") : c);
+
+function BigTradesView({ tape, quants }: { tape: Tape; quants: number[] }) {
+  const [agg, setAgg] = useState<number>(0);
+  const [rule, setRule] = useState<(typeof RULES)[number][0]>("p99");
+  const [fixedMin, setFixedMin] = useState(String(quants[1] || 1));
+  const [themeTick, setThemeTick] = useState(0);
+  const cvRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setThemeTick((n) => n + 1));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    const ro = new ResizeObserver(() => setThemeTick((n) => n + 1));
+    if (boxRef.current) ro.observe(boxRef.current);
+    return () => { mo.disconnect(); ro.disconnect(); };
+  }, []);
+  const isTrades = tape.kind === "trade";
+  const prints = useMemo((): Print[] => {
+    if (!isTrades) return [];
+    if (agg < 0) return tape.rows.map((r) => ({ t0: r.t, t1: r.t, price: r.price, low: r.price, high: r.price, qty: r.qty, side: r.side, fills: 1, ids: [r.id] }));
+    return aggregateTrades(tape.rows, { windowMs: agg });
+  }, [tape, agg, isTrades]);
+  const res = useMemo(() => {
+    if (!isTrades || !prints.length) return null;
+    const r: BigTradeRule = rule === "fixed" ? { mode: "fixed", min: Math.max(1, Number(fixedMin) || 1) } : { mode: "percentile", p: rule === "p99" ? 0.99 : rule === "p995" ? 0.995 : 0.999, lookback: 500, minHistory: 100 };
+    return bigTrades(prints, r);
+  }, [prints, rule, fixedMin, isTrades]);
+
+  useEffect(() => {
+    const cv = cvRef.current, box = boxRef.current;
+    if (!cv || !box || !res || !prints.length) return;
+    const W = Math.max(280, box.clientWidth), H = 300, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.ceil(W * dpr); cv.height = Math.ceil(H * dpr); cv.style.width = `${W}px`; cv.style.height = `${H}px`;
+    const x = cv.getContext("2d");
+    if (!x) return;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const C = chartColors();
+    const padR = 64, padB = 20, padT = 8, pw = W - padR - 8, ph = H - padT - padB;
+    const t0 = prints[0].t0, t1 = Math.max(t0 + 1, prints[prints.length - 1].t1);
+    let lo = Infinity, hi = -Infinity;
+    for (const p of prints) { lo = Math.min(lo, p.low); hi = Math.max(hi, p.high); }
+    if (hi === lo) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
+    const X = (t: number) => 8 + ((t - t0) / (t1 - t0)) * pw, Y = (v: number) => padT + ((hi - v) / (hi - lo)) * ph;
+    x.strokeStyle = C.line; x.lineWidth = 1; x.strokeRect(8.5, padT + 0.5, pw, ph);
+    x.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace"; x.textBaseline = "middle"; x.fillStyle = C.muted; x.textAlign = "left";
+    for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; x.fillText(v.toFixed(2), 8 + pw + 6, Y(v)); }
+    const nT = pw < 420 ? 2 : 4; // fewer time labels on narrow screens so they never overlap
+    for (let k = 0; k <= nT; k++) {
+      const t = t0 + ((t1 - t0) * k) / nT;
+      x.textAlign = k === 0 ? "left" : k === nT ? "right" : "center";
+      x.fillText(istTime(t).slice(0, 8), X(t), H - padB / 2);
+    }
+    // Price path of all prints (downsampled), then bubbles for big prints sized by √size.
+    const step = Math.max(1, Math.floor(prints.length / 3000));
+    x.strokeStyle = withAlpha(C.muted, 0.7); x.beginPath();
+    for (let i = 0; i < prints.length; i += step) { const p = prints[i]; if (i === 0) x.moveTo(X(p.t0), Y(p.price)); else x.lineTo(X(p.t0), Y(p.price)); }
+    x.stroke();
+    const maxQ = Math.max(1, ...res.trades.map((t) => t.qty));
+    for (const t of res.trades) {
+      const r = 3 + 15 * Math.sqrt(t.qty / maxQ), col = t.side === "buy-aggressor" ? C.up : t.side === "sell-aggressor" ? C.down : C.muted;
+      x.beginPath(); x.arc(X(t.t0), Y(t.price), r, 0, Math.PI * 2);
+      x.fillStyle = withAlpha(col, 0.35); x.fill(); x.strokeStyle = col; x.lineWidth = 1.25; x.stroke();
+    }
+  }, [res, prints, themeTick]);
+
+  const sel = "h-7 rounded-md border border-line bg-panel-2 px-1.5 text-xs";
+  if (!isTrades) return (
+    <p role="status" className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">Big trades need individual trades. This file is a recording of quote snapshots: a change in cumulative volume between snapshots may hold several trades, so it cannot be split into trades or aggregated as one. Load a trades CSV instead.</p>
+  );
+  const list = res ? res.trades.slice(-300).reverse() : [];
+  const pct = (a: number, b: number) => (b > 0 ? `${((100 * a) / b).toFixed(1)}%` : "—");
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <label className="inline-flex items-center gap-1 text-muted">Aggregate
+          <select aria-label="Aggregate fills" className={sel} value={agg} onChange={(e) => setAgg(Number(e.target.value))}>{AGG.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted">Big if
+          <select aria-label="Big trade threshold" className={sel} value={rule} onChange={(e) => setRule(e.target.value as typeof rule)}>{RULES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+        {rule === "fixed" && <label className="inline-flex items-center gap-1 text-muted">Min size <input aria-label="Fixed minimum size" inputMode="numeric" className={`${sel} w-20`} value={fixedMin} onChange={(e) => setFixedMin(e.target.value)} /></label>}
+      </div>
+      {res && (
+        <p data-testid="big-summary" className="text-[11px] text-soft">
+          {res.trades.length.toLocaleString("en-IN")} big of {res.totals.prints.toLocaleString("en-IN")} prints{agg >= 0 ? ` (${tape.rows.length.toLocaleString("en-IN")} trades aggregated)` : ""} · {pct(res.totals.bigVolume, res.totals.volume)} of volume · big volume: buy {res.totals.bigBuy.toLocaleString("en-IN")}, sell {res.totals.bigSell.toLocaleString("en-IN")}{res.warmup ? ` · first ${res.warmup} prints not judged (warm-up)` : ""}
+        </p>
+      )}
+      {res && <p className="text-[11px] text-muted">Rule: {res.method}. Big describes size only; it does not identify who traded, and aggregated fills are not claimed to be one order.</p>}
+      <div ref={boxRef} className="rounded-lg border border-line">
+        <canvas ref={cvRef} role="img" aria-label={res ? `Big trades: ${res.trades.length} bubbles over the price path` : "Big trades"} />
+      </div>
+      {list.length > 0 && (
+        <div className="max-h-64 overflow-auto rounded-lg border border-line">
+          <table className="w-full text-left font-mono text-[11px]">
+            <thead className="sticky top-0 bg-panel-2 text-muted"><tr><th className="px-2 py-1.5 font-medium">Time (IST)</th><th className="px-2 py-1.5 text-right font-medium">Price</th><th className="px-2 py-1.5 text-right font-medium">Size</th><th className="px-2 py-1.5 font-medium">Side</th><th className="hidden px-2 py-1.5 text-right font-medium sm:table-cell">Fills</th><th className="hidden px-2 py-1.5 text-right font-medium sm:table-cell">Threshold</th></tr></thead>
+            <tbody>
+              {list.map((t) => (
+                <tr key={t.index} className="border-t border-line">
+                  <td className="whitespace-nowrap px-2 py-1 text-muted">{istTime(t.t0)}</td>
+                  <td className="whitespace-nowrap px-2 py-1 text-right">{t.fills > 1 && t.low !== t.high ? `${t.low.toFixed(2)}–${t.high.toFixed(2)}` : t.price.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right font-bold">{fmt(t.qty)}</td>
+                  <td className={`px-2 py-1 ${t.side === "buy-aggressor" ? "text-up" : t.side === "sell-aggressor" ? "text-down" : "text-muted"}`}>{sideShort(t.side)}</td>
+                  <td className="hidden px-2 py-1 text-right text-muted sm:table-cell">{t.fills}</td>
+                  <td className="hidden px-2 py-1 text-right text-muted sm:table-cell">≥ {fmt(t.threshold)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {res && !res.trades.length && <p className="text-xs text-muted">No prints meet the rule.</p>}
     </div>
   );
 }

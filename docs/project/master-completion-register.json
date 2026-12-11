@@ -9543,9 +9543,17 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.38 — Big Trades and aggregated transactions",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/tape-panel.tsx",
+    "docs/project/XCHART_BIG_TRADES.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/competitive-audit.ts",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/xchart-pro/flow/big-trades.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-big-trades.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9558,22 +9566,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.38; Section 6 tests; Section 9 report",
    "evidence": [
-    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N).",
+    "Engine lib/xchart-pro/flow/big-trades.ts (aggregateTrades, bigTrades fixed/causal percentile); Big trades mode in the Time and Sales panel from a user-loaded trades file; 5 tests; live data blocked (B.50)"
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

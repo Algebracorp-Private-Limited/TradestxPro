@@ -70,13 +70,13 @@ export const TOP_MENUS: TopMenu[] = [
     ],
   },
   {
-    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.38", DATA_N),
+    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.50", DATA_N),
     items: [
       { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load`) },
       { id: "delta-cvd", label: "Delta and cumulative volume delta on live data", ...planned("B.50", `${DATA_N}. The Delta and Cumulative Delta buttons in the quick toolbar build them from a file you load`) },
       { id: "absorption", label: "Absorption, exhaustion and imbalance on live data", ...planned("B.50", `${DATA_N}. The Absorption and Imbalance buttons in the quick toolbar build them from a file you load`) },
       { id: "time-sales", label: "Time and sales on live data", ...planned("B.50", `${DATA_N}. The Time and Sales tab in the bottom and right panels lists trades from a file you load`) },
-      { id: "big-trades", label: "Big trades and aggregated transactions", ...planned("B.38", DATA_N) },
+      { id: "big-trades", label: "Big trades and aggregated transactions on live data", ...planned("B.50", `${DATA_N}. The Big Trades button in the quick toolbar finds them in a file you load`) },
     ],
   },
   {
@@ -196,7 +196,7 @@ export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", ...planned("B.56", DATA_N) },
   { id: "xsmartzones", label: "XSmart Zones", module: "XSmart Zones", ...planned("B.57", "Multi-factor zones") },
   { id: "xeffort", label: "XEffort Intelligence", module: "XEffort", ...planned("B.58", "Effort-versus-result analysis") },
-  { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", ...planned("B.38, B.59", DATA_N) },
+  { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", ...planned("B.59", DATA_N) },
   { id: "xgamma-chain", label: "XGamma Chain", module: "XGamma", ...planned("B.62", DATA_GEX) },
   { id: "xgamma-prime", label: "XGamma Prime", module: "XGamma", ...planned("B.63", DATA_GEX) },
   { id: "xgamma-inst", label: "XGamma Institutional", module: "XGamma", ...planned("B.64", DATA_GEX) },

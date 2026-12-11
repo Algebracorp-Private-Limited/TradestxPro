@@ -85,7 +85,7 @@ Supersedes the tables in `XCHART_DHAN_FEASIBILITY_REPORT.md` (B.01.5) and `XCHAR
 | Liquidity heatmap | Historical depth observations | R | Depth must be recorded by us; no provider history. | B.40 |
 | True footprint | Individual trades with suitable side classification | N | No trade prints or aggressor flag from the provider. The B.34 engine builds a true footprint only from a trades file the user loads (side as the file gives it, marked file-supplied), and an approximate one from B.33 recordings. | B.34 |
 | True cumulative delta | Classified executed trades | N | Same blocker as footprint. The B.35 engine computes delta and CVD only from a trades file the user loads, or labels it approximate from B.33 recordings; unknown-side volume is excluded and reported as coverage. | B.35 |
-| Big Trades | Individual trade records | N | LTQ snapshots can skip trades; not a trade record. | B.38 |
+| Big Trades | Individual trade records | N | LTQ snapshots can skip trades; not a trade record. The B.38 engine finds big trades only in a trades file the user loads and refuses snapshot intervals. | B.38 |
 | Iceberg detection | Suitable order-level events or labelled inference | N / A | True detection needs order events; any inference from depth snapshots would be labelled and is reviewed in B.41. | B.41 |
 | Queue analysis | Order-level data and exchange priority rules | N | No market-by-order data. | B.41 |
 | Historical order-book replay | Recorded order-book events | R / N | Snapshot replay is possible once recorded; event replay is not (no incremental events). | B.40, B.68 |

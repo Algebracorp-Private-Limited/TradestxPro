@@ -333,7 +333,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Individual trades |
 | Data availability | not-found: Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | Only the manual min/max filter is described; the automatic analysis is not. |
-| Existing TradestXPro equivalent | None. |
+| Existing TradestXPro equivalent | No live equivalent: there is no trade feed. The B.38 engine finds big trades only in a trades file the user loads (aggregation of same-moment fills; fixed size range or a percentile of earlier prints) and refuses snapshot intervals. Code: `lib/xchart-pro/flow/big-trades.ts`. |
 | Proposed original implementation | Big Trades and aggregated transactions (original): size thresholds from per-instrument trade-size percentiles, aggregation of same-price same-second prints. |
 | Dependencies | B.33, B.37 |
 | Feasibility | Not feasible until trade-level data is available. |
