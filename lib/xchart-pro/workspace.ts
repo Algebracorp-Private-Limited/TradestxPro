@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -83,7 +83,7 @@ export const TOP_MENUS: TopMenu[] = [
     id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH),
     items: [
       { id: "dom", label: "Streaming depth of market (20 levels, read-only)", ...planned("B.50", `${DATA_DEPTH}. The DOM button in the quick toolbar shows five-level depth from your connected broker`) },
-      { id: "heatmap", label: "Historical liquidity heatmap", ...planned("B.40", `${DATA_DEPTH}; history exists only once recorded`) },
+      { id: "heatmap", label: "Server-recorded liquidity history", ...planned("B.50", `${DATA_DEPTH}; storing depth on the server needs a database migration and authorisation. The Liquidity button in the quick toolbar draws a heatmap from depth you record in this browser or load from a file`) },
       { id: "iceberg", label: "Iceberg, stop-run and order-book analysis", ...planned("B.41", DATA_DEPTH) },
     ],
   },
@@ -384,7 +384,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.50", DATA_N) },
   { id: "dom", label: "Depth of Market", ...act("dom") },
   { id: "tape", label: "Time and Sales", ...act("tape") },
-  { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
+  { id: "liquidity", label: "Liquidity Intelligence", ...act("heatmap") },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
   { id: "optionvision", label: "OptionVision AI", ...act("optionvision") },

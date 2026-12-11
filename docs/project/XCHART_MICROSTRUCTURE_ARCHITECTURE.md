@@ -58,7 +58,7 @@ feed-client: connect · subscribe · decode · normalise · health · reconnect 
    the browser, and is not started without authorisation. Normalised objects reach that user's browser only
    (entitlement `user-broker-session`); nothing is shared between users.
 5. **No persistence yet.** The recorder is an in-memory ring buffer with an export. Storage, retention and the
-   migration are B.40 (historical heatmaps) and need authorisation for any production migration. Recorded data
+   migration were deferred from B.40 (which draws heatmaps from user-recorded depth) to B.50 and need authorisation for any production migration. Recorded data
    carries `redistribution: "not-permitted"`.
 6. **200-level depth is not assumed.** Decoding is implemented and tested; the tier may be separately paid
    (UNVERIFIED) and is not to be purchased without authorisation. The client supports the live feed; the depth
@@ -75,7 +75,7 @@ feed-client: connect · subscribe · decode · normalise · health · reconnect 
 | B.37 XTape | needs individual prints | unavailable (snapshots skip trades) |
 | B.38 Big Trades | needs individual prints | unavailable (an interval is not a trade) |
 | B.39 XLiquidity DOM | `checkBook`, `bookMetrics` on five-level broker quote depth (polled while open) or recorded depth; the streaming client in a per-user worker later (B.50) | done in B.39 with five-level snapshots (`XCHART_XLIQUIDITY_DOM.md`); streaming not deployed |
-| B.40 Liquidity heatmap | `SnapshotRecorder` + persistence | requires recording first |
+| B.40 Liquidity heatmap | `liquidityHeatmap` over recorded depth: a recording file or the DOM panel's in-browser session capture; persistence later (B.50) | done in B.40 from recorded depth (`XCHART_LIQUIDITY_HEATMAP.md`); server recording not built |
 | B.41 Iceberg / stop-run / queue | needs order-level events | unavailable; any inference labelled |
 
 ## 5. Validation
