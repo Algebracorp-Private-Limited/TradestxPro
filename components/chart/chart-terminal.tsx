@@ -31,6 +31,9 @@ import { TERMINAL_CHART_TYPES, isPriceStyle, isTerminalStyle, rebaseCompare } fr
 import type { DerivedKind } from "@/lib/xchart-sdk/derived/types";
 import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
+import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
+import { useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
+import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
 import { REPLAY_SPEEDS, clampCursor, defaultStart, hiddenDrawingIds, oiCutoff } from "@/lib/xchart-pro/replay";
 import type { PositionLevels } from "@/lib/xchart-pro/risk/xrisk";
@@ -173,6 +176,13 @@ export function ChartTerminal() {
   const [compareData, setCompareData] = useState<Record<string, { status: "loading" | "ok" | "error"; bars?: { t: number; c: number }[]; note?: string }>>({});
   const [xi, setXi] = useState<XInterestSettings>(DEFAULT_XINTEREST);
   const [xrOn, setXrOn] = useState(false);
+  const [ovOn, setOvOn] = useState(false);
+  const [ovExpiry, setOvExpiry] = useState<{ u: string; e: string } | null>(null);
+  const [ovLayers, setOvLayers] = useState<OptionVisionLayers>(DEFAULT_OPTIONVISION_LAYERS);
+  const [tvOn, setTvOn] = useState(false);
+  const [tvHorizon, setTvHorizon] = useState("swing");
+  const [tvAnnotate, setTvAnnotate] = useState<string | null>(null);
+  const [tvVisible, setTvVisible] = useState<Record<string, boolean>>({});
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -253,7 +263,18 @@ export function ChartTerminal() {
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind, until: replayCursor === null ? null : oiCutoff(loadedTimes, replayCursor) });
-  const xvLayers = useMemo(() => (xvolume.layer || xinterest.layer ? [xvolume.layer, xinterest.layer].filter((l): l is NonNullable<typeof l> => !!l) : undefined), [xvolume.layer, xinterest.layer]);
+  // OptionVision / TradeVision (B.28): latest data only, so both are withheld during replay before the last bar.
+  const replayBeforeEnd = replayCursor !== null && replayCursor < loaded.bars.length - 1;
+  const ovAvail = optionVisionAvailability(symbol, replayBeforeEnd);
+  const ovU = ovAvail.ok ? ovAvail.underlying ?? null : null;
+  const optionVision = useChartOptionVision({ enabled: ovOn && chartReady, underlying: ovU, expiry: ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null, layers: ovLayers, lastIndex: data.bars.length - 1 });
+  const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
+  const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
+  const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
+  const xvLayers = useMemo(() => {
+    const list = [xvolume.layer, xinterest.layer, ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    return list.length ? list : undefined;
+  }, [xvolume.layer, xinterest.layer, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -275,7 +296,8 @@ export function ChartTerminal() {
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers]);
+  const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -427,6 +449,8 @@ export function ChartTerminal() {
     xinterest: () => setXiOn((v) => !v),
     compare: () => setCompareOn((v) => !v),
     xrisk: () => setXrOn((v) => !v),
+    optionvision: () => setOvOn((v) => !v),
+    tradevision: () => setTvOn((v) => !v),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -701,10 +725,21 @@ export function ChartTerminal() {
             hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
             patternsOn ? (replay.playing ? "Pattern markers refresh when paused (detected on bars up to that point)." : "Pattern markers are detected on bars up to the cursor.") : "",
             xiOn ? "Open interest uses sessions up to the cursor; the strike profile exists only for the latest stored session." : "",
+            ovOn || tvOn ? "OptionVision and TradeVision use the latest data and are hidden until the last bar." : "",
             "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
           ].filter(Boolean)} />
       )}
       {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} drawDisabled={priceAxis ? "The plan uses time-based bars; drawing it needs a time-based chart type (price-based types hide drawings)." : null} />}
+      {ovOn && (
+        <OptionVisionStrip underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason} data={optionVision.data} error={optionVision.error} loading={optionVision.loading}
+          expiry={ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null} onExpiry={(e) => ovU && setOvExpiry({ u: ovU, e })} layers={ovLayers} onLayers={setOvLayers} onClose={() => setOvOn(false)} />
+      )}
+      {tvOn && (
+        <TradeVisionStrip code={tvCode} unavailable={tvAvail.ok ? null : tvAvail.reason} data={tradeVision.data} error={tradeVision.error} loading={tradeVision.loading}
+          horizon={tvHorizon} onHorizon={setTvHorizon} visible={tvVisible} onVisible={setTvVisible}
+          annotate={tvAnnotate === `${tvCode}|${tvHorizon}`} onAnnotate={() => setTvAnnotate(`${tvCode}|${tvHorizon}`)}
+          skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []} onClose={() => setTvOn(false)} />
+      )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
