@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -70,9 +70,9 @@ export const TOP_MENUS: TopMenu[] = [
     ],
   },
   {
-    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.34–B.38", DATA_N),
+    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.35–B.38", DATA_N),
     items: [
-      { id: "footprint", label: "Footprint (bid/ask, volume and delta)", ...planned("B.34", DATA_N) },
+      { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load`) },
       { id: "delta-cvd", label: "Delta and cumulative volume delta", ...planned("B.35", DATA_N) },
       { id: "absorption", label: "Absorption, exhaustion and imbalance", ...planned("B.36", DATA_N) },
       { id: "time-sales", label: "Time and sales", ...planned("B.37", DATA_N) },
@@ -136,7 +136,7 @@ export const INDICATOR_CATEGORY_PLANNED: Partial<Record<IndicatorCategory, Plann
   "Open Interest": planned("B.33", "OI-based indicator formulas need per-contract OI history; daily per-underlying OI panes are in XInterest (B.24)"),
   Futures: planned("B.33", "Basis and rollover series need per-contract futures history (only the latest session is stored)"),
   "Options and Greeks": planned("B.42–B.44", "Options indicators (IV rank, Greek exposures) need per-strike IV and Greek history; only the current chain is available, shown by OptionVision on the chart (B.28)"),
-  "Order flow": planned("B.34–B.36", DATA_N),
+  "Order flow": planned("B.35–B.36", DATA_N),
 };
 
 const MA = /(^|[^a-z])(sma|ema|wma|dema|tema|hma|vwma|kama|alma|t3|trima|zlema|smma|rma|lsma|mcginley|frama|vidya|jma|ma)([^a-z]|$)|moving average/i;
@@ -225,7 +225,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("auto-volume-trendline", "Auto: volume-weighted trendline", "B.04"), t("auto-oi-trendline", "Auto: OI-confirmed trendline", "B.04"), t("auto-vwap-trendline", "Auto: VWAP-aligned trendline", "B.04"),
       t("auto-regression-trendline", "Auto: regression trendline", "B.04"), t("auto-quantile-trendline", "Auto: quantile trendline", "B.04"), t("auto-adaptive-trendline", "Auto: adaptive trendline", "B.04"),
       t("auto-trend-strength", "Auto: trend strength overlay", "B.04"), t("auto-trend-exhaustion", "Auto: trend exhaustion overlay", "B.04"),
-      t("auto-liquidity-trendline", "Auto: liquidity-confirmed trendline", "B.40"), t("auto-orderflow-trendline", "Auto: order-flow-confirmed trendline", "B.34"), t("auto-gamma-trendline", "Auto: gamma-confluence trendline", "B.42"),
+      t("auto-liquidity-trendline", "Auto: liquidity-confirmed trendline", "B.40"), t("auto-orderflow-trendline", "Auto: order-flow-confirmed trendline", "B.50"), t("auto-gamma-trendline", "Auto: gamma-confluence trendline", "B.42"),
     ],
   },
   {
@@ -238,7 +238,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
       t("keltner-channel", "Keltner channel drawing", "B.05"), t("donchian-channel", "Donchian range drawing", "B.05"), t("volatility-channel", "Volatility-adjusted channel", "B.05"),
       // Automatic channels (B.05 #10, #15–18).
       t("auto-oi-channel", "Auto: OI-confirmed channel", "B.05"), t("auto-mtf-channel", "Auto: multi-timeframe channel", "B.05"),
-      t("auto-liquidity-channel", "Auto: liquidity channel", "B.40"), t("auto-orderflow-channel", "Auto: order-flow-confirmed channel", "B.34"), t("auto-gamma-channel", "Auto: gamma-confluence channel", "B.42"),
+      t("auto-liquidity-channel", "Auto: liquidity channel", "B.40"), t("auto-orderflow-channel", "Auto: order-flow-confirmed channel", "B.50"), t("auto-gamma-channel", "Auto: gamma-confluence channel", "B.42"),
     ],
   },
   {
@@ -305,7 +305,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11"), t("anchored-profile", "Anchored volume profile", "B.11")],
   },
   { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "Anchored OI profile", "B.46")], reason: "A drawable OI profile needs per-contract OI history; the latest-session strike OI profile is an XInterest overlay (B.24)" },
-  { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.34")], reason: DATA_N },
+  { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.50")], reason: DATA_N },
   { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },
   { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level", "B.44")], reason: DATA_GEX },
   { id: "position", label: "Position and risk tools", module: "XRisk", tools: [t("long-position", "Long position", "B.03"), t("short-position", "Short position", "B.03")] },
@@ -381,7 +381,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
   { id: "volume", label: "Volume Intelligence", ...act("xvolume") },
   { id: "oi", label: "Open Interest Intelligence", ...act("xinterest") },
-  { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.34–B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.35–B.36", DATA_N) },
   { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
@@ -407,7 +407,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
   { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
-  { id: "order-flow", label: "Order Flow Analytics", ...planned("B.34–B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow Analytics", ...planned("B.35–B.36", DATA_N) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...act("replay") },
@@ -426,8 +426,8 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "options", label: "Options Research", ...act("optionvision") },
   { id: "futures", label: "Futures Research", ...planned("B.33", "Basis and rollover need per-contract futures history; daily futures OI is in XInterest") },
   { id: "volume-profile", label: "Volume Profile", ...act("xvolume") },
-  { id: "order-flow", label: "Order Flow", ...planned("B.34", DATA_N) },
-  { id: "footprint", label: "Footprint", ...planned("B.34", DATA_N) },
+  { id: "order-flow", label: "Order Flow", ...planned("B.35", DATA_N) },
+  { id: "footprint", label: "Footprint", ...act("footprint") },
   { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },

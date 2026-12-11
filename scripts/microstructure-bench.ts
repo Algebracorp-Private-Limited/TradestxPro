@@ -13,7 +13,8 @@ import { DepthAssembler, normalizeFeedPacket } from "../lib/xchart-pro/microstru
 import { bookMetrics, checkBook } from "../lib/xchart-pro/microstructure/book.ts";
 import { inferFlowFromSnapshots } from "../lib/xchart-pro/microstructure/trades.ts";
 import { RECORD_FORMAT, SnapshotRecorder, serialize, toLine } from "../lib/xchart-pro/microstructure/recorder.ts";
-import type { DepthSnapshot, QuoteEvent } from "../lib/xchart-pro/contracts/market-data.ts";
+import type { DepthSnapshot, QuoteEvent, TradeEvent } from "../lib/xchart-pro/contracts/market-data.ts";
+import { FootprintBuilder, footprintFromTrades } from "../lib/xchart-pro/flow/footprint.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -82,4 +83,16 @@ bench("serialise depth line (5 levels)", "lines", (i) => serialize(toLine({ type
 const t0 = process.hrtime.bigint();
 const r = inferFlowFromSnapshots(quotes);
 console.log(`inferFlowFromSnapshots over ${quotes.length} snapshots: ${(Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2)} ms, ${r.intervals.length} intervals (approximated)`);
+// Footprint (B.34): one synthetic session of trades (random walk, 0.05 tick), 1-minute bars.
+const fb = new FootprintBuilder({ timeframeS: 60, tick: 0.05 });
+let fpx = 1000, ft = 1_765_250_700;
+bench("footprint push (incremental, 1-min bars)", "trades", () => { fpx = Math.max(1, Math.round((fpx + (rnd() - 0.5) * 0.2) * 20) / 20); ft += 0.1; return fb.push(ft, fpx, 1 + ((ft * 10) % 7), rnd() < 0.5 ? "buy-aggressor" : "sell-aggressor"); });
+const sess: TradeEvent[] = [];
+for (let i = 0, p = 1000; i < 225_000; i++) {
+  p = Math.max(1, Math.round((p + (rnd() - 0.5) * 0.2) * 20) / 20);
+  sess.push({ p: { provider: "synthetic", instrument: "X", exchange: "NSE_FNO", exchangeTime: 1_765_250_700 + i * 0.1, receiptTime: 0, quality: "provider", freshness: "historical", entitlement: "licensed", nature: "observed", missing: [] }, price: p, qty: 1 + (i % 7), tradeId: String(i), side: rnd() < 0.5 ? "buy-aggressor" : "sell-aggressor", sideMethod: "exchange-flag" });
+}
+const ft0 = process.hrtime.bigint();
+const sfp = footprintFromTrades(sess, { timeframeS: 60, tick: 0.05 });
+console.log(`footprintFromTrades over ${sess.length.toLocaleString("en-US")} trades: ${(Number(process.hrtime.bigint() - ft0) / 1e6).toFixed(1)} ms, ${sfp.bars.length} bars`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");
