@@ -407,7 +407,10 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
         retest_fail = lvl * (1 - tol) if bull else lvl * (1 + tol)
         end = min(n, s.confirmed_at + 1 + FOLLOW_BARS)
         j = s.confirmed_at + 1
-        while j < end and ("breakout and retest", s.bar) not in seen:
+        # Keyed by bar AND kind: a bar can be both a swing high and a swing low, and one must not hide the other
+        # (that made a retest found at bar t disappear once later bars produced a retest of the other swing).
+        rkey = ("breakout and retest " + s.kind, s.bar)
+        while j < end and rkey not in seen:
             if not ((bull and c[j] > lvl) or (not bull and c[j] < lvl)):
                 j += 1
                 continue
@@ -421,7 +424,7 @@ def detect(h: np.ndarray, lo: np.ndarray, c: np.ndarray, v: np.ndarray | None, k
                 touched = lo[r] <= lvl * (1 + tol) if bull else h[r] >= lvl * (1 - tol)
                 held = c[r] > lvl if bull else c[r] < lvl
                 if touched and held:
-                    seen.add(("breakout and retest", s.bar))
+                    seen.add(rkey)
                     found.append(
                         {
                             "pattern": "breakout and retest",

@@ -9154,9 +9154,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.30 — Core financial and technical validation",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/engine.ts",
+    "components/chart/price-chart.tsx",
+    "docs/project/XCHART_CORE_VALIDATION_METHODOLOGY.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "services/quant-engine/app/patterns/chart.py",
+    "services/quant-engine/tests/test_causality.py",
+    "tests/xchart-pro-core-validation.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9168,21 +9174,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.30; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Causality and unit-invariance tests for all 72 candlestick detectors and the chart-pattern detectors (formation vs resolution split, no repaint, >1000 checks each); a real breakout-and-retest repaint defect was fixed in chart.py, with a regression test. Strategy trade audit over every strategy on 2 seeds (>2000 trades: fills within bar range, stop/target reached, open/close fill rules, net = gross - costs) plus an independent recompute of the stats. The light chart plot is white; indicator sub-panes have their own log/auto (log only on all-positive panes). Synthetic benchmarks re-run. Tests: services/quant-engine/tests/test_causality.py (6), tests/xchart-pro-core-validation.test.ts (4)."
+   ],
    "milestone": "4.1B-M7",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
