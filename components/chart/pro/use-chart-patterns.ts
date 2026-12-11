@@ -17,8 +17,8 @@ const COLORBLIND: MarkerColors = { bullish: "#3b82f6", bearish: "#f59e0b", neutr
  * from /api/charts/patterns when enabled, once per symbol, timeframe, kind and new last bar; the detections themselves
  * come from the quant engine, never the browser.
  */
-export function useChartPatterns(opts: { enabled: boolean; kind: PatternKind; symbol: string; tf: string; times: readonly number[]; filter: PatternFilter; colorBlind: boolean }) {
-  const { enabled, kind, symbol, tf, times, filter, colorBlind } = opts;
+export function useChartPatterns(opts: { enabled: boolean; kind: PatternKind; symbol: string; tf: string; times: readonly number[]; filter: PatternFilter; colorBlind: boolean; /** Bar replay: detect on bars up to this time only (B.27). */ asOf?: number | null }) {
+  const { enabled, kind, symbol, tf, times, filter, colorBlind, asOf = null } = opts;
   const [state, setState] = useState<PatternState>({ status: "off" });
   const lastT = times[times.length - 1];
 
@@ -29,7 +29,9 @@ export function useChartPatterns(opts: { enabled: boolean; kind: PatternKind; sy
     }
     const ctl = new AbortController();
     Promise.resolve().then(() => setState({ status: "loading" }));
-    fetch(`/api/charts/patterns?${new URLSearchParams({ symbol, tf, kind })}`, { signal: ctl.signal, credentials: "same-origin" })
+    const q = new URLSearchParams({ symbol, tf, kind });
+    if (asOf !== null) q.set("asOf", String(asOf));
+    fetch(`/api/charts/patterns?${q}`, { signal: ctl.signal, credentials: "same-origin" })
       .then(async (r) => {
         const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
         if (!r.ok) {
@@ -53,7 +55,7 @@ export function useChartPatterns(opts: { enabled: boolean; kind: PatternKind; sy
         if ((e as { name?: string }).name !== "AbortError") setState({ status: "error", message: "Pattern detection is unavailable right now." });
       });
     return () => ctl.abort();
-  }, [enabled, kind, symbol, tf, lastT]);
+  }, [enabled, kind, symbol, tf, asOf === null ? lastT : asOf]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = useMemo(() => (state.status === "ok" ? filterDetections(state.detections, filter) : []), [state, filter]);
   const markers = useMemo(() => (shown.length ? toMarkers(shown, times, colorBlind ? COLORBLIND : COLORS) : undefined), [shown, times, colorBlind]);

@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -48,6 +48,7 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "strategy-run", label: "Technical strategy library on the chart (66 strategies)", ...act("strategy-run") },
       { id: "strategy-builder", label: "No-code strategy builder (your own rules, no code)", ...act("strategy-builder") },
       { id: "strategy-tester", label: "Strategy tester and optimiser (walk-forward)", ...act("strategy-tester") },
+      { id: "strategy-compare", label: "Compare strategies", ...act("strategy-compare") },
     ],
   },
   {
@@ -85,7 +86,7 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "drawing-alerts", label: "Drawing alerts (in this chart tab)", ...act("drawing-alerts") },
     ],
   },
-  { id: "replay", label: "Replay", module: "XReplay", ...planned("B.27, B.68", "Bar replay without future-bar visibility"), items: [] },
+  { id: "replay", label: "Replay", module: "XReplay", ...act("replay"), items: [] },
   { id: "layouts", label: "Layouts", module: "XTemplates", ...act("layout-presets"), items: [] },
   { id: "templates", label: "Templates", module: "XTemplates", ...act("indicator-templates"), items: [] },
   { id: "settings", label: "Settings", module: "XChart PRO", ...act("settings"), items: [] },
@@ -385,7 +386,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "order-flow", label: "Order Flow Analytics", ...planned("B.34–B.36", DATA_N) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
-  { id: "replay", label: "Bar Replay", ...planned("B.27", "XReplay") },
+  { id: "replay", label: "Bar Replay", ...act("replay") },
   { id: "ai", label: "AI Analysis", ...link("/ai-intelligence/tradevision") },
   { id: "reports", label: "Research Reports", ...planned("B.29", "AI research reports") },
 ];

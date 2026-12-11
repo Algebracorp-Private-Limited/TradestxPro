@@ -9004,9 +9004,21 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.27 — XReplay and strategy comparison",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/patterns/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/replay-panel.tsx",
+    "components/chart/pro/strategy-tester.tsx",
+    "components/chart/pro/use-chart-patterns.ts",
+    "components/chart/pro/use-chart-xinterest.ts",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XREPLAY_METHODOLOGY.md",
+    "lib/xchart-pro/pattern-markers.ts",
+    "lib/xchart-pro/replay.ts",
+    "lib/xchart-pro/strategy/compare.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-xreplay.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9018,21 +9030,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.27; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Bar replay on /charts (top menu Replay, Bottom panel → Replay): step ±1/±10, play/pause at 1/2/5/10 bars per second, jump to date; every study, script, strategy, automatic tool, XVolume, XInterest, XRisk and the comparison receive only bars up to the cursor; OI sessions/chains cut by date, server pattern detections by asOf, pre-replay drawings anchored after the cursor hidden, alerts paused. Strategy comparison (Strategies → Compare strategies, tester Compare tab): 2–4 strategies through runStrategy/testReport on the same bars, common window, buy and hold, in-market overlap, selection-bias and small-sample warnings. Also fixes a pre-existing terminal width overflow (chart grid cell min-width) seen on mobile and desktop. Tests: tests/xchart-pro-xreplay.test.ts (9)."
+   ],
    "milestone": "4.1B-M6",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

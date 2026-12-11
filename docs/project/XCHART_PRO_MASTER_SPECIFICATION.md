@@ -18,6 +18,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_XINTEREST_METHODOLOGY.md` | B.24 XInterest Intelligence: daily futures OI, OI change, put-call OI ratio, unusual OI changes, latest-session strike OI profile; end-of-day NSE F&O data; 4 operational overlays |
 | `XCHART_XRISK_METHODOLOGY.md` | B.25 XRisk planner: ATR/swing/percent/manual stops, R-multiple and structure targets, trailing stop, time exit, sizing and estimated costs, confirmations, rule history, linked position drawing |
 | `XCHART_CHART_TYPES_METHODOLOGY.md` | B.26 chart types: 11 time-based and 5 price-based (SDK derived series) types, validated settings, logical-axis rules, compare series rebased on exact timestamps |
+| `XCHART_XREPLAY_METHODOLOGY.md` | B.27 bar replay (visible series up to the cursor; OI, pattern and drawing cut-offs; alerts paused) and 2–4 strategy comparison on a common window with overlap and selection-bias warnings |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |

@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 48 |
-| IMPLEMENTED | 30 |
+| NOT STARTED | 47 |
+| IMPLEMENTED | 31 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,10 +73,10 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → NOT STARTED | 46 |
+| NOT_STARTED → NOT STARTED | 45 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
-| NOT_STARTED → IMPLEMENTED | 19 |
+| NOT_STARTED → IMPLEMENTED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 179 |
-| NOT STARTED | 55 |
+| DONE | 180 |
+| NOT STARTED | 54 |
 
 | Integration | Requirements |
 |---|---|
@@ -311,7 +311,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B24 | B.24 — XInterest Intelligence | Phase 4.1B / 4.1B-M5 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/oi/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xinterest.ts<br>components/chart/pro/xinterest-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XINTEREST_METHODOLOGY.md<br>lib/intelligence/ratelimit.ts<br>lib/xchart-pro/analytics/xinterest.ts<br>lib/xchart-pro/oi-store.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xinterest.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B25 | B.25 — XRisk entry, exit and stop-loss | Phase 4.1B / 4.1B-M5 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/xrisk-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XRISK_METHODOLOGY.md<br>lib/xchart-pro/risk/xrisk.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xrisk.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B26 | B.26 — Advanced chart types | Phase 4.1B / 4.1B-M6 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/price-chart.tsx<br>components/chart/pro/chart-type-panel.tsx<br>components/chart/pro/use-chart-drawings.ts<br>components/chart/symbol-search.tsx<br>docs/project/XCHART_CHART_TYPES_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/chart-types.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-chart-types.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B27 | B.27 — XReplay and strategy comparison | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B27 | B.27 — XReplay and strategy comparison | Phase 4.1B / 4.1B-M6 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/replay-panel.tsx<br>components/chart/pro/strategy-tester.tsx<br>components/chart/pro/use-chart-patterns.ts<br>components/chart/pro/use-chart-xinterest.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_METHODOLOGY.md<br>lib/xchart-pro/pattern-markers.ts<br>lib/xchart-pro/replay.ts<br>lib/xchart-pro/strategy/compare.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xreplay.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B28 | B.28 — OptionVision and TradeVision integration | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B29 | B.29 — XChart Multi-AI Intelligence | Phase 4.1B / 4.1B-M6 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B30 | B.30 — Core financial and technical validation | Phase 4.1B / 4.1B-M7 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -920,7 +920,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B24 | B.24 — XInterest Intelligence | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.24; Section 6 tests; Section 9 report |
 | XP-B25 | B.25 — XRisk entry, exit and stop-loss | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M5 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.25; Section 6 tests; Section 9 report |
 | XP-B26 | B.26 — Advanced chart types | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.26; Section 6 tests; Section 9 report |
-| XP-B27 | B.27 — XReplay and strategy comparison | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.27; Section 6 tests; Section 9 report |
+| XP-B27 | B.27 — XReplay and strategy comparison | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.27; Section 6 tests; Section 9 report |
 | XP-B28 | B.28 — OptionVision and TradeVision integration | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.28; Section 6 tests; Section 9 report |
 | XP-B29 | B.29 — XChart Multi-AI Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M6 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.29; Section 6 tests; Section 9 report |
 | XP-B30 | B.30 — Core financial and technical validation | NOT STARTED | NOT STARTED | P2 | 4.1B-M7 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.30; Section 6 tests; Section 9 report |
@@ -1159,7 +1159,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B24 | app/api/charts/oi/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xinterest.ts<br>components/chart/pro/xinterest-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XINTEREST_METHODOLOGY.md<br>lib/intelligence/ratelimit.ts<br>lib/xchart-pro/analytics/xinterest.ts<br>lib/xchart-pro/oi-store.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xinterest.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XInterest Intelligence on end-of-day NSE F&O bhavcopy (fo_activity daily per underlying; fo_contracts latest-session chain): /api/charts/oi, futures OI and OI-change panes, put-call OI ratio pane, unusual OI change markers (causal z), percentiles, price/OI combinations (reuses Futures AI priceOiPattern), strike OI profile with max pain (reuses lib/options/bs.ts maxPain); intraday refused; no positioning inferred; operational overlays 3 → 7; tests/xchart-pro-xinterest.test.ts (incl. DB test); see XCHART_XINTEREST_METHODOLOGY.md | — |
 | XP-B25 | components/chart/chart-terminal.tsx<br>components/chart/pro/xrisk-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XRISK_METHODOLOGY.md<br>lib/xchart-pro/risk/xrisk.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xrisk.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XRisk planner at the last completed bar: entry/zone/confirmation, ATR/swing/percent/manual stops, R-multiple/structure/manual targets, chandelier trailing stop, time exit; sizing via the shared positionSizing (same as Long/Short position drawings), dated statutory cost estimate, margin not shown; volume/OI confirmations (order flow and liquidity unavailable); causal rule history with positionOutcome and Wilson interval (descriptive, not a probability); worst gap; draws a linked position drawing that recalculates when moved; tests/xchart-pro-xrisk.test.ts; see XCHART_XRISK_METHODOLOGY.md | — |
 | XP-B26 | components/chart/chart-terminal.tsx<br>components/chart/price-chart.tsx<br>components/chart/pro/chart-type-panel.tsx<br>components/chart/pro/use-chart-drawings.ts<br>components/chart/symbol-search.tsx<br>docs/project/XCHART_CHART_TYPES_METHODOLOGY.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/chart-types.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-chart-types.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Terminal chart types 5 → 16 from the existing engine/SDK: 11 time types (hollow, high-low, line with markers, step, baseline, columns added) and 5 price types built by the SDK DerivedSeriesEngine (identity with computeDerived tested), validated settings with SDK resolveSettings, methodology and path-assumption notes, provisional counts, SDK error surfaced; incompatible indicators/drawings/markers hidden on logical axes; Heikin-Ashi real last price; compare up to 3 symbols rebased on exact timestamps without gap filling; tests/xchart-pro-chart-types.test.ts; see XCHART_CHART_TYPES_METHODOLOGY.md | — |
-| XP-B27 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B27 | app/api/charts/patterns/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/replay-panel.tsx<br>components/chart/pro/strategy-tester.tsx<br>components/chart/pro/use-chart-patterns.ts<br>components/chart/pro/use-chart-xinterest.ts<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_METHODOLOGY.md<br>lib/xchart-pro/pattern-markers.ts<br>lib/xchart-pro/replay.ts<br>lib/xchart-pro/strategy/compare.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xreplay.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Bar replay on /charts (top menu Replay, Bottom panel → Replay): step ±1/±10, play/pause at 1/2/5/10 bars per second, jump to date; every study, script, strategy, automatic tool, XVolume, XInterest, XRisk and the comparison receive only bars up to the cursor; OI sessions/chains cut by date, server pattern detections by asOf, pre-replay drawings anchored after the cursor hidden, alerts paused. Strategy comparison (Strategies → Compare strategies, tester Compare tab): 2–4 strategies through runStrategy/testReport on the same bars, common window, buy and hold, in-market overlap, selection-bias and small-sample warnings. Also fixes a pre-existing terminal width overflow (chart grid cell min-width) seen on mobile and desktop. Tests: tests/xchart-pro-xreplay.test.ts (9). | — |
 | XP-B28 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B29 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B30 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

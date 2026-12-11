@@ -31,6 +31,8 @@ import { TERMINAL_CHART_TYPES, isPriceStyle, isTerminalStyle, rebaseCompare } fr
 import type { DerivedKind } from "@/lib/xchart-sdk/derived/types";
 import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
+import { ReplayStrip, useReplayView } from "./pro/replay-panel";
+import { REPLAY_SPEEDS, clampCursor, defaultStart, hiddenDrawingIds, oiCutoff } from "@/lib/xchart-pro/replay";
 import type { PositionLevels } from "@/lib/xchart-pro/risk/xrisk";
 import { useUserStrategies } from "./pro/use-user-strategies";
 import { StrategyBuilder } from "./pro/strategy-builder";
@@ -121,7 +123,24 @@ export function ChartTerminal() {
   const symbol = params.get("symbol") || "NSEIDX:NIFTY 50";
   const isLive = symbol.startsWith("DELTA:");
   const tf = params.get("tf") ?? (isLive ? "1h" : "1D");
-  const data = useBars(symbol, tf);
+  const loaded = useBars(symbol, tf);
+  // XReplay (B.27): one cut of the series; every consumer below reads `data`, so nothing sees bars after the cursor.
+  const [replayRaw, setReplay] = useState<{ key: string; cursor: number; playing: boolean; speed: number; anchor: number; pre: string[] } | null>(null);
+  const replay = replayRaw && replayRaw.key === `${symbol}|${tf}` && loaded.bars.length ? replayRaw : null;
+  const replayCursor = replay ? clampCursor(replay.cursor, loaded.bars.length) : null;
+  const data = useReplayView(loaded, replayCursor);
+  const loadedTimes = useMemo(() => loaded.bars.map((b) => b.t), [loaded.bars]);
+  const replayPlaying = !!replay?.playing, replaySpeed = replay?.speed ?? 1, replayN = loaded.bars.length;
+  useEffect(() => {
+    if (!replayPlaying) return;
+    const id = setInterval(() => setReplay((r) => {
+      if (!r) return r;
+      const next = Math.min(replayN - 1, r.cursor + 1);
+      return { ...r, cursor: next, playing: next < replayN - 1 };
+    }), 1000 / replaySpeed);
+    return () => clearInterval(id);
+  }, [replayPlaying, replaySpeed, replayN]);
+  const replayTo = (i: number) => setReplay((r) => (r ? { ...r, cursor: clampCursor(i, loaded.bars.length), anchor: clampCursor(i, loaded.bars.length), playing: false } : r));
   const tfs = data.tfs.length ? data.tfs : isLive ? LIVE_TFS : EOD_TFS;
 
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
@@ -144,6 +163,7 @@ export function ChartTerminal() {
   const [strategyParams, setStrategyParams] = useState<Record<string, number>>({});
   const [builderSpec, setBuilderSpec] = useState<StrategySpec | null>(null);
   const [testerOn, setTesterOn] = useState(false);
+  const [testerTab, setTesterTab] = useState<"report" | "compare">("report");
   const [xvOn, setXvOn] = useState(false);
   const [xv, setXv] = useState<XVolumeSettings>(DEFAULT_XVOLUME);
   const [xiOn, setXiOn] = useState(false);
@@ -212,12 +232,27 @@ export function ChartTerminal() {
   const registered = RAIL_TOOLS;
   const [autoRun, setAutoRun] = useState<(AutoRun & { name: string }) | null>(null);
   const chartReady = data.status === "ready" && data.bars.length > 0;
-  const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => ({ ...l, drawings })), []);
+  // Drawings made before replay and anchored after the cursor are hidden; saving merges them back unchanged.
+  const replayPre = replay?.pre;
+  const cursorT = replayCursor !== null ? loaded.bars[replayCursor]?.t ?? null : null;
+  const hiddenIds = useMemo(() => {
+    if (cursorT === null || !replayPre) return [] as string[];
+    const pre = new Set(replayPre);
+    return hiddenDrawingIds(layout.drawings, cursorT, new Set(layout.drawings.filter((d) => !pre.has(d.id)).map((d) => d.id)));
+  }, [layout.drawings, cursorT, replayPre]);
+  const hiddenKey = hiddenIds.join(",");
+  const hiddenRef = useRef<Set<string>>(new Set());
+  useEffect(() => { hiddenRef.current = new Set(hiddenKey ? hiddenKey.split(",") : []); }, [hiddenKey]);
+  const chartDrawings = useMemo(() => (hiddenKey ? layout.drawings.filter((d) => !hiddenKey.split(",").includes(d.id)) : layout.drawings), [layout.drawings, hiddenKey]);
+  const setDrawings = useCallback((drawings: DrawingInstance[]) => setLayout((l) => {
+    const keep = l.drawings.filter((d) => hiddenRef.current.has(d.id) && !drawings.some((x) => x.id === d.id));
+    return { ...l, drawings: keep.length ? [...drawings, ...keep] : drawings };
+  }), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
   const priceAxis = isPriceStyle(layout.style);
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
-  const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind });
+  const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind, until: replayCursor === null ? null : oiCutoff(loadedTimes, replayCursor) });
   const xvLayers = useMemo(() => (xvolume.layer || xinterest.layer ? [xvolume.layer, xinterest.layer].filter((l): l is NonNullable<typeof l> => !!l) : undefined), [xvolume.layer, xinterest.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
@@ -226,7 +261,7 @@ export function ChartTerminal() {
     mounted: chartReady,
     bars: data.bars,
     timeframe: tf,
-    drawings: layout.drawings,
+    drawings: chartDrawings,
     onDrawings: setDrawings,
     ctx,
     paneKey: `${layout.indicators.map((i) => i.uid + (i.placement ?? "")).join(",")}|${results.length}`,
@@ -235,10 +270,11 @@ export function ChartTerminal() {
   });
   const updateInstances = useCallback((f: (list: DrawingInstance[]) => DrawingInstance[]) => setLayout((l) => ({ ...l, drawings: f(l.drawings) })), []);
   const barTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
+  const strategyChoices = useMemo(() => [...STRATEGIES.map((x) => ({ id: x.id, name: x.name, group: x.category, spec: x })), ...userStrategies.list.map((x) => ({ id: x.id, name: x.name, group: "My strategies", spec: x }))], [userStrategies.list]);
   const activeStrategy: StrategySpec | undefined = STRATEGY_BY_ID[strategyId] ?? userStrategies.byId[strategyId];
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
-  const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind });
+  const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
@@ -291,7 +327,7 @@ export function ChartTerminal() {
   useEffect(() => {
     const m = dr.manager;
     const n = data.bars.length;
-    if (!m || n < 2 || loadedFor !== symbol) return;
+    if (!m || n < 2 || loadedFor !== symbol || replayCursor !== null) return; // alerts do not fire in replay
     const armed = layout.drawings.filter((d) => d.alert?.enabled && (d.alert.lastTime ?? 0) < data.bars[n - 1].t);
     if (!armed.length) return;
     const ax = timeAxis(data.bars.map((b) => b.t));
@@ -387,10 +423,12 @@ export function ChartTerminal() {
     "drawing-alerts": () => togglePanel(true, "object-tree"),
     "pattern-markers": () => setPatternsOn((v) => !v),
     "strategy-run": () => setStrategyOn((v) => !v),
-    "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); },
+    "strategy-tester": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("report"); },
     xinterest: () => setXiOn((v) => !v),
     compare: () => setCompareOn((v) => !v),
     xrisk: () => setXrOn((v) => !v),
+    replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
+    "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     "strategy-builder": () => { setStrategyOn(true); setBuilderSpec(blankStrategy(strategyIds)); },
@@ -654,6 +692,18 @@ export function ChartTerminal() {
       {compareOn && <CompareStrip items={compareView.items} max={MAX_COMPARE} priceAxis={priceAxis} onClose={() => setCompareOn(false)}
         onAdd={(sym) => setCompareSyms((c) => (c.length >= MAX_COMPARE || c.some((x) => x.symbol === sym) || sym === symbol ? c : [...c, { symbol: sym, color: COMPARE_COLORS.find((k) => !c.some((x) => x.color === k)) ?? COMPARE_COLORS[0] }]))}
         onRemove={(sym) => setCompareSyms((c) => c.filter((x) => x.symbol !== sym))} />}
+      {replay && (
+        <ReplayStrip times={loadedTimes} cursor={replayCursor ?? 0} playing={replay.playing} speed={replay.speed} intraday={intradayTf}
+          onCursor={replayTo} onPlaying={(v) => setReplay((r) => (r ? { ...r, playing: v && r.cursor < loaded.bars.length - 1, anchor: r.cursor } : r))}
+          onSpeed={(v) => setReplay((r) => (r ? { ...r, speed: v } : r))} onExit={() => setReplay(null)}
+          notes={[
+            "Everything on the chart, every study and panel is computed from bars up to the cursor; no later bar is loaded into them.",
+            hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
+            patternsOn ? (replay.playing ? "Pattern markers refresh when paused (detected on bars up to that point)." : "Pattern markers are detected on bars up to the cursor.") : "",
+            xiOn ? "Open interest uses sessions up to the cursor; the strike profile exists only for the latest stored session." : "",
+            "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
+          ].filter(Boolean)} />
+      )}
       {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} drawDisabled={priceAxis ? "The plan uses time-based bars; drawing it needs a time-based chart type (price-based types hide drawings)." : null} />}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
@@ -721,8 +771,8 @@ export function ChartTerminal() {
         </div>
       )}
 
-      <div className={`grid min-h-0 flex-1 ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
-        <div className="relative flex min-h-0">
+      <div className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
+        <div className="relative flex min-h-0 min-w-0">
           <DrawingRail s={drawingState} />
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="relative min-h-0 flex-1">
@@ -796,6 +846,8 @@ export function ChartTerminal() {
           bars={strategy.input}
           intraday={intradayTf}
           onClose={() => setTesterOn(false)}
+          initialTab={testerTab}
+          choices={strategyChoices}
           onApplyParams={(p) => setStrategyParams(Object.fromEntries(Object.entries(p).filter(([k]) => activeStrategy.params.some((d) => d.key === k))))}
         />
       )}
