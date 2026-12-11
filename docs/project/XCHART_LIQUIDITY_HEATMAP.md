@@ -49,7 +49,7 @@ observed. It is kept separately for bids and asks.
 it is not a signal, and nothing downstream uses it.
 
 All sizes are **resting liquidity, never executed volume**. A cell that changes does not show whether orders were
-filled, cancelled or spoofed. B.41 reviews what can and cannot be inferred.
+filled, cancelled or spoofed. B.41 (`XCHART_ORDERBOOK_ANALYSIS.md`) sets out what can and cannot be inferred.
 
 ## 3. Causality
 
@@ -112,5 +112,5 @@ Synthetic benchmark (`npm run bench:microstructure`, not a production measuremen
 ## 8. Not done
 
 - Server-side recording and retention (§6; B.50, needs authorisation).
-- Iceberg, stop-run, spoofing-like and queue analysis (B.41).
+- Queue analysis and order-level iceberg detection (no market-by-order data; see `XCHART_ORDERBOOK_ANALYSIS.md`, B.41).
 - A heatmap overlay on the main price chart: it is drawn in the panel only.

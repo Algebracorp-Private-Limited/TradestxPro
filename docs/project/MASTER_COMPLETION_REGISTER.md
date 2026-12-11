@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 34 |
-| IMPLEMENTED | 44 |
+| NOT STARTED | 33 |
+| IMPLEMENTED | 45 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -74,8 +74,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
-| NOT_STARTED → IMPLEMENTED | 33 |
-| NOT_STARTED → NOT STARTED | 32 |
+| NOT_STARTED → IMPLEMENTED | 34 |
+| NOT_STARTED → NOT STARTED | 31 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 193 |
-| NOT STARTED | 41 |
+| DONE | 194 |
+| NOT STARTED | 40 |
 
 | Integration | Requirements |
 |---|---|
@@ -325,7 +325,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B38 | B.38 — Big Trades and aggregated transactions | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_BIG_TRADES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/big-trades.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-big-trades.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B39 | B.39 — XLiquidity Depth of Market | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/charts/depth/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XLIQUIDITY_DOM.md<br>lib/intelligence/ratelimit.ts<br>lib/options/chain.ts<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/import.ts<br>lib/xchart-pro/liquidity/broker-depth.ts<br>lib/xchart-pro/liquidity/dom.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-dom.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B40 | B.40 — Historical liquidity heatmaps | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/heatmap-view.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_LIQUIDITY_HEATMAP.md<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/liquidity/heatmap.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-heatmap.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>components/chart/pro/use-chart-sweeps.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERBOOK_ANALYSIS.md<br>lib/xchart-pro/liquidity/orderbook.ts<br>lib/xchart-pro/liquidity/sweeps.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-orderbook.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B42 | B.42 — XGamma Exposure engine | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B44 | B.44 — Gamma flip, walls and regimes | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -934,7 +934,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B38 | B.38 — Big Trades and aggregated transactions | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.38; Section 6 tests; Section 9 report |
 | XP-B39 | B.39 — XLiquidity Depth of Market | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.39; Section 6 tests; Section 9 report |
 | XP-B40 | B.40 — Historical liquidity heatmaps | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.40; Section 6 tests; Section 9 report |
-| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.41; Section 6 tests; Section 9 report |
+| XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.41; Section 6 tests; Section 9 report |
 | XP-B42 | B.42 — XGamma Exposure engine | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.42; Section 6 tests; Section 9 report |
 | XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.43; Section 6 tests; Section 9 report |
 | XP-B44 | B.44 — Gamma flip, walls and regimes | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.44; Section 6 tests; Section 9 report |
@@ -1173,7 +1173,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B38 | components/chart/chart-terminal.tsx<br>components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_BIG_TRADES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/big-trades.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-big-trades.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>Engine lib/xchart-pro/flow/big-trades.ts (aggregateTrades, bigTrades fixed/causal percentile); Big trades mode in the Time and Sales panel from a user-loaded trades file; 5 tests; live data blocked (B.50) | — |
 | XP-B39 | app/api/charts/depth/route.ts<br>components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XLIQUIDITY_DOM.md<br>lib/intelligence/ratelimit.ts<br>lib/options/chain.ts<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/import.ts<br>lib/xchart-pro/liquidity/broker-depth.ts<br>lib/xchart-pro/liquidity/dom.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-dom.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Engine lib/xchart-pro/liquidity/dom.ts (ladder, cumulative, derived displayed-size changes within both visible ranges, freshness, causal replay index); read-only route /api/charts/depth (user's Dhan or Angel One five-level quote, rate-limited); DOM panel (live poll every 3 s while open, or recording replay); 6 tests; streaming 20-level worker not deployed (B.50) | — |
 | XP-B40 | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/heatmap-view.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_LIQUIDITY_HEATMAP.md<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/liquidity/heatmap.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-heatmap.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Engine lib/xchart-pro/liquidity/heatmap.ts (time-weighted cells, observed range vs unknown, capped holds and gaps, prefix causality, display quantile); Heatmap view in the DOM panel from a recording or in-browser session capture (memory only, downloadable); 5 tests; server-side recording designed, not built (B.50) | — |
-| XP-B41 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B41 | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>components/chart/pro/use-chart-sweeps.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERBOOK_ANALYSIS.md<br>lib/xchart-pro/liquidity/orderbook.ts<br>lib/xchart-pro/liquidity/sweeps.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-orderbook.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>B.41: order-book analysis from depth snapshots (touch changes vs trading seen in quote snapshots, large levels withdrawn before price reached them, refill episodes labelled as consistent with hidden or replenished size) in the DOM Analysis view; stop-run sweeps from OHLCV with historical outcome counts under Patterns → Liquidity Patterns. Queue analysis and true iceberg detection blocked (no market-by-order data). Causal (prefix tests). Tests: tests/xchart-pro-orderbook.test.ts (6); see XCHART_ORDERBOOK_ANALYSIS.md | — |
 | XP-B42 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B43 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B44 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

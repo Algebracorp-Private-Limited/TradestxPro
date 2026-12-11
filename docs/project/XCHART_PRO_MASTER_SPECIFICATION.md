@@ -33,6 +33,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_BIG_TRADES.md` | B.38 Big Trades and aggregated transactions: trade-only input, same-side fill aggregation, fixed and causal percentile thresholds, ties, bubble view, where it is in the app, validation |
 | `XCHART_XLIQUIDITY_DOM.md` | B.39 XLiquidity Depth of Market: broker five-level and recording sources, ladder and metrics, derived size changes within both visible ranges, freshness, replay causality, read-only wiring, validation |
 | `XCHART_LIQUIDITY_HEATMAP.md` | B.40 Historical liquidity heatmaps: session-captured and recorded depth, time-weighted cells, observed range vs unknown, gaps, causality, display scale, server-recording design (not built), validation |
+| `XCHART_ORDERBOOK_ANALYSIS.md` | B.41 Order-book analysis, iceberg and stop-run review: available data, touch changes vs trading seen, withdrawn large levels, labelled refill episodes, stop-run sweeps with historical outcomes, what is blocked (queue, true icebergs), validation |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |

@@ -97,6 +97,6 @@ about 7 ms for 375 one-minute bars (225,000 trades). This is not a production me
 ## 7. Not done
 
 - **Live events.** They need trade-level data that the provider does not offer, or a licensed source.
-- **Order-book absorption.** Resting liquidity that refills while it is hit needs market depth: B.39–B.41.
+- **Order-book absorption.** Resting liquidity that refills while it is hit needs market depth: B.39–B.40; B.41 reports refill episodes at the best price from depth and quote snapshots.
 - **Events drawn on the main chart, and alerts:** B.50.
 - **XReversal Intelligence** (combining these with failed breakouts, OI and candles), and the efficiency studies.

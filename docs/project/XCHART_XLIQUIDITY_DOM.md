@@ -76,7 +76,7 @@ From the second snapshot of the same instrument onwards, each level shows **+/âˆ
 since the previous snapshot at that price. The rules:
 
 - The data has no order events. A fall may be a fill, a cancellation or a modification, and the panel says so. It never
-  calls a change a trade, a pull or an iceberg (iceberg and stop-run analysis is B.41).
+  calls a change a trade, a pull or an iceberg (the B.41 Analysis view compares touch changes with trading seen in quote snapshots, still without calling them fills; see `XCHART_ORDERBOOK_ANALYSIS.md`).
 - A change is reported only when the price lies inside the visible range of **both** snapshots on that side, from the
   best level to the deepest. A price that scrolled into view gets no change, not a fabricated "add". A price inside the
   previous range with nothing at it counts from zero.
@@ -129,5 +129,5 @@ changes over 10,000 twenty-level snapshots took about 140 ms, or about 14 Âµs pe
 
 - Streaming 20-level depth through a per-user server worker (B.50; needs authorisation).
 - Historical depth and liquidity heatmaps: done in B.40 (`XCHART_LIQUIDITY_HEATMAP.md`) from recorded depth; server-side recording is B.50.
-- Iceberg, stop-run and queue analysis (B.41).
+- Queue analysis and order-level iceberg detection (no market-by-order data; B.41 implemented the labelled snapshot analysis, `XCHART_ORDERBOOK_ANALYSIS.md`).
 - Traded-at-price and volume-at-price columns on the ladder: these need individual trades.

@@ -76,7 +76,7 @@ feed-client: connect · subscribe · decode · normalise · health · reconnect 
 | B.38 Big Trades | needs individual prints | unavailable (an interval is not a trade) |
 | B.39 XLiquidity DOM | `checkBook`, `bookMetrics` on five-level broker quote depth (polled while open) or recorded depth; the streaming client in a per-user worker later (B.50) | done in B.39 with five-level snapshots (`XCHART_XLIQUIDITY_DOM.md`); streaming not deployed |
 | B.40 Liquidity heatmap | `liquidityHeatmap` over recorded depth: a recording file or the DOM panel's in-browser session capture; persistence later (B.50) | done in B.40 from recorded depth (`XCHART_LIQUIDITY_HEATMAP.md`); server recording not built |
-| B.41 Iceberg / stop-run / queue | needs order-level events | unavailable; any inference labelled |
+| B.41 Iceberg / stop-run / queue | depth + quote snapshots, OHLCV | touch changes, withdrawn large levels, labelled refill episodes (DOM Analysis view); stop-run sweeps from bars; queue and true iceberg unavailable (no order-level events) |
 
 ## 5. Validation
 

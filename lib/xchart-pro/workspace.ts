@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -80,11 +80,11 @@ export const TOP_MENUS: TopMenu[] = [
     ],
   },
   {
-    id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH),
+    id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.50", DATA_DEPTH),
     items: [
       { id: "dom", label: "Streaming depth of market (20 levels, read-only)", ...planned("B.50", `${DATA_DEPTH}. The DOM button in the quick toolbar shows five-level depth from your connected broker`) },
       { id: "heatmap", label: "Server-recorded liquidity history", ...planned("B.50", `${DATA_DEPTH}; storing depth on the server needs a database migration and authorisation. The Liquidity button in the quick toolbar draws a heatmap from depth you record in this browser or load from a file`) },
-      { id: "iceberg", label: "Iceberg, stop-run and order-book analysis", ...planned("B.41", DATA_DEPTH) },
+      { id: "iceberg", label: "Queue position and order-level iceberg detection", ...planned("B.50", `Needs market-by-order data (order ids and exchange priority), which no verified provider offers. The Analysis view of the DOM (DOM or Liquidity button in the quick toolbar) shows touch changes, withdrawn large levels and refill episodes from depth snapshots; stop-run sweeps are under Patterns → Liquidity Patterns`) },
     ],
   },
   {
@@ -182,7 +182,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "volume", label: "Volume Patterns", description: "Statistical bar-volume events: spikes, high-volume range extremes (climax) and dry-ups", ...act("xvolume") },
   { id: "oi", label: "OI Patterns", description: "Price/OI combinations and unusual OI changes (end of day)", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Patterns", ...planned("B.50", DATA_N) },
-  { id: "liquidity", label: "Liquidity Patterns", ...planned("B.41", DATA_DEPTH) },
+  { id: "liquidity", label: "Liquidity Patterns (stop-run sweeps)", description: "Price traded beyond a prior extreme and closed back inside; stops may rest there but bars do not show them", ...act("stop-runs") },
   { id: "custom", label: "Custom Patterns", ...planned("B.60", "XPattern Builder") },
   { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative rule builder") },
 ];
