@@ -69,8 +69,24 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "oi", label: "Open interest: futures OI, OI change, put-call OI ratio, strike OI profile (end of day)", ...act("xinterest") },
     ],
   },
-  { id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.34–B.36", DATA_N), items: [] },
-  { id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH), items: [] },
+  {
+    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.34–B.38", DATA_N),
+    items: [
+      { id: "footprint", label: "Footprint (bid/ask, volume and delta)", ...planned("B.34", DATA_N) },
+      { id: "delta-cvd", label: "Delta and cumulative volume delta", ...planned("B.35", DATA_N) },
+      { id: "absorption", label: "Absorption, exhaustion and imbalance", ...planned("B.36", DATA_N) },
+      { id: "time-sales", label: "Time and sales", ...planned("B.37", DATA_N) },
+      { id: "big-trades", label: "Big trades and aggregated transactions", ...planned("B.38", DATA_N) },
+    ],
+  },
+  {
+    id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH),
+    items: [
+      { id: "dom", label: "Depth of market ladder (read-only)", ...planned("B.39", DATA_DEPTH) },
+      { id: "heatmap", label: "Historical liquidity heatmap", ...planned("B.40", `${DATA_DEPTH}; history exists only once recorded`) },
+      { id: "iceberg", label: "Iceberg, stop-run and order-book analysis", ...planned("B.41", DATA_DEPTH) },
+    ],
+  },
   {
     id: "gamma", label: "Gamma Exposure", module: "XGamma", status: "active",
     items: [
@@ -414,7 +430,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "footprint", label: "Footprint", ...planned("B.34", DATA_N) },
   { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
-  { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Multi-chart layouts on /charts") },
+  { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },
   { id: "strategy-dev", label: "Strategy Development", ...act("strategy-tester") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
   { id: "custom", label: "Custom Workspace", status: "active" },
