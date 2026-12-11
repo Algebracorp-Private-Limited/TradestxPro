@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -70,12 +70,12 @@ export const TOP_MENUS: TopMenu[] = [
     ],
   },
   {
-    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.37–B.38", DATA_N),
+    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.38", DATA_N),
     items: [
       { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load`) },
       { id: "delta-cvd", label: "Delta and cumulative volume delta on live data", ...planned("B.50", `${DATA_N}. The Delta and Cumulative Delta buttons in the quick toolbar build them from a file you load`) },
       { id: "absorption", label: "Absorption, exhaustion and imbalance on live data", ...planned("B.50", `${DATA_N}. The Absorption and Imbalance buttons in the quick toolbar build them from a file you load`) },
-      { id: "time-sales", label: "Time and sales", ...planned("B.37", DATA_N) },
+      { id: "time-sales", label: "Time and sales on live data", ...planned("B.50", `${DATA_N}. The Time and Sales tab in the bottom and right panels lists trades from a file you load`) },
       { id: "big-trades", label: "Big trades and aggregated transactions", ...planned("B.38", DATA_N) },
     ],
   },
@@ -383,7 +383,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "oi", label: "Open Interest Intelligence", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.50", DATA_N) },
   { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
-  { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
+  { id: "tape", label: "Time and Sales", ...act("tape") },
   { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "futures", label: "Futures confirmation", ...link("/derivatives") },
@@ -408,7 +408,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
   { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
   { id: "order-flow", label: "Order Flow Analytics", ...planned("B.50", DATA_N) },
-  { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
+  { id: "tape", label: "Time and Sales", ...act("tape") },
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...act("replay") },
   { id: "ai", label: "AI Analysis", ...act("tradevision") },
