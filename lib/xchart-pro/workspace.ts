@@ -70,11 +70,11 @@ export const TOP_MENUS: TopMenu[] = [
     ],
   },
   {
-    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.36–B.38", DATA_N),
+    id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.37–B.38", DATA_N),
     items: [
       { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load`) },
       { id: "delta-cvd", label: "Delta and cumulative volume delta on live data", ...planned("B.50", `${DATA_N}. The Delta and Cumulative Delta buttons in the quick toolbar build them from a file you load`) },
-      { id: "absorption", label: "Absorption, exhaustion and imbalance", ...planned("B.36", DATA_N) },
+      { id: "absorption", label: "Absorption, exhaustion and imbalance on live data", ...planned("B.50", `${DATA_N}. The Absorption and Imbalance buttons in the quick toolbar build them from a file you load`) },
       { id: "time-sales", label: "Time and sales", ...planned("B.37", DATA_N) },
       { id: "big-trades", label: "Big trades and aggregated transactions", ...planned("B.38", DATA_N) },
     ],
@@ -136,7 +136,7 @@ export const INDICATOR_CATEGORY_PLANNED: Partial<Record<IndicatorCategory, Plann
   "Open Interest": planned("B.33", "OI-based indicator formulas need per-contract OI history; daily per-underlying OI panes are in XInterest (B.24)"),
   Futures: planned("B.33", "Basis and rollover series need per-contract futures history (only the latest session is stored)"),
   "Options and Greeks": planned("B.42–B.44", "Options indicators (IV rank, Greek exposures) need per-strike IV and Greek history; only the current chain is available, shown by OptionVision on the chart (B.28)"),
-  "Order flow": planned("B.36", DATA_N),
+  "Order flow": planned("B.50", DATA_N),
 };
 
 const MA = /(^|[^a-z])(sma|ema|wma|dema|tema|hma|vwma|kama|alma|t3|trima|zlema|smma|rma|lsma|mcginley|frama|vidya|jma|ma)([^a-z]|$)|moving average/i;
@@ -181,7 +181,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "structure", label: "Market Structure Patterns", ...act("chart-pattern-markers") },
   { id: "volume", label: "Volume Patterns", description: "Statistical bar-volume events: spikes, high-volume range extremes (climax) and dry-ups", ...act("xvolume") },
   { id: "oi", label: "OI Patterns", description: "Price/OI combinations and unusual OI changes (end of day)", ...act("xinterest") },
-  { id: "order-flow", label: "Order Flow Patterns", ...planned("B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow Patterns", ...planned("B.50", DATA_N) },
   { id: "liquidity", label: "Liquidity Patterns", ...planned("B.41", DATA_DEPTH) },
   { id: "custom", label: "Custom Patterns", ...planned("B.60", "XPattern Builder") },
   { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative rule builder") },
@@ -381,7 +381,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "radar", label: "XMarket Radar", ...planned("B.54", "Radar engine") },
   { id: "volume", label: "Volume Intelligence", ...act("xvolume") },
   { id: "oi", label: "Open Interest Intelligence", ...act("xinterest") },
-  { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.50", DATA_N) },
   { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
@@ -407,7 +407,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
   { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
-  { id: "order-flow", label: "Order Flow Analytics", ...planned("B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow Analytics", ...planned("B.50", DATA_N) },
   { id: "tape", label: "Time and Sales", ...planned("B.37", DATA_N) },
   { id: "risk-sim", label: "Risk Simulator", ...act("xrisk") },
   { id: "replay", label: "Bar Replay", ...act("replay") },
@@ -426,7 +426,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "options", label: "Options Research", ...act("optionvision") },
   { id: "futures", label: "Futures Research", ...planned("B.33", "Basis and rollover need per-contract futures history; daily futures OI is in XInterest") },
   { id: "volume-profile", label: "Volume Profile", ...act("xvolume") },
-  { id: "order-flow", label: "Order Flow", ...planned("B.36", DATA_N) },
+  { id: "order-flow", label: "Order Flow", ...planned("B.50", DATA_N) },
   { id: "footprint", label: "Footprint", ...act("footprint") },
   { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },

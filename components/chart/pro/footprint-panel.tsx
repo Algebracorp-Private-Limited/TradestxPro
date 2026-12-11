@@ -5,13 +5,14 @@ import { footprintFromIntervals, footprintFromTrades, type Footprint, type Footp
 import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport, type TradesImport } from "@/lib/xchart-pro/flow/import";
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
 import { deltaSeries, type CvdReset, type DeltaSeries } from "@/lib/xchart-pro/flow/delta";
+import { flowEvents, type FlowEvents } from "@/lib/xchart-pro/flow/absorption";
 
 /**
  * XFlow → Footprint (B.34). Builds a footprint from a file the user loads: a trades CSV (true footprint, side as
  * the file gives it or by tick rule) or a B.33 recording (approximate footprint from snapshots). The file is read
  * in this browser only — it is not uploaded, stored or shared. No live feed is connected (see Data capability).
  */
-export type FootprintView = "bidask" | "volume" | "delta" | "cvd";
+export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events";
 type Source =
   | { kind: "trades"; name: string; data: TradesImport }
   | { kind: "recording"; name: string; data: RecordingImport };
@@ -45,14 +46,15 @@ function layout(fp: Footprint, view: FootprintView): Geo | { error: string } {
   if (!bars.length) return { error: "No bars" };
   let hi = -Infinity, lo = Infinity;
   for (const b of bars) for (const c of b.cells) { hi = Math.max(hi, c.price); lo = Math.min(lo, c.price); }
+  if (view === "events") { hi += fp.rowSize; lo -= fp.rowSize; }
   const n = Math.round((hi - lo) / fp.rowSize) + 1;
   if (n > MAX_ROWS) return { error: `${n} price rows at this row size; increase "Row size" to show fewer, larger rows.` };
   const rows = Array.from({ length: n }, (_, i) => Number((hi - i * fp.rowSize).toFixed(8)));
-  const colW = view === "bidask" ? 104 : 64 /* cvd uses its own chart */, rowH = 17, axisW = 64, headH = 34, footH = 3 * 17 + 6;
+  const colW = view === "bidask" || view === "events" ? 104 : 64 /* cvd uses its own chart */, rowH = 17, axisW = 64, headH = 34, footH = 3 * 17 + 6;
   return { rows, bars, colW, rowH, axisW, headH, footH, width: axisW + bars.length * colW + 8, height: headH + n * rowH + footH };
 }
 
-function draw(cv: HTMLCanvasElement, fp: Footprint, g: Geo, view: FootprintView) {
+function draw(cv: HTMLCanvasElement, fp: Footprint, g: Geo, view: FootprintView, fe: FlowEvents | null) {
   const dpr = window.devicePixelRatio || 1;
   cv.width = Math.ceil(g.width * dpr); cv.height = Math.ceil(g.height * dpr);
   cv.style.width = `${g.width}px`; cv.style.height = `${g.height}px`;
@@ -95,7 +97,7 @@ function draw(cv: HTMLCanvasElement, fp: Footprint, g: Geo, view: FootprintView)
       if (c.price === b.poc) { x.strokeStyle = C.gold; x.lineWidth = 1.5; x.strokeRect(cx + 0.75, y + 1.75, w - 1.5, g.rowH - 3.5); }
       if (c.unknown > 0) { x.fillStyle = C.muted; x.fillRect(cx + w - 3, y + 3, 2, g.rowH - 6); }
       x.textAlign = "center";
-      if (view === "bidask") {
+      if (view === "bidask" || view === "events") {
         const mid = cx + w / 2;
         x.textAlign = "right"; x.font = `${c.sellImbalance ? "bold " : ""}11px ui-monospace, SFMono-Regular, Menlo, monospace`;
         x.fillStyle = c.sellImbalance ? C.down : C.text; x.fillText(compact(c.bid), mid - 6, y + g.rowH / 2);
@@ -123,6 +125,7 @@ function draw(cv: HTMLCanvasElement, fp: Footprint, g: Geo, view: FootprintView)
     x.fillText(`${b.delta > 0 ? "+" : ""}${compact(b.delta)}`, x0 + g.colW / 2, fy + g.rowH * 1.5);
     x.fillText(b.deltaPct === null ? "—" : `${(b.deltaPct * 100).toFixed(1)}%`, x0 + g.colW / 2, fy + g.rowH * 2.5);
   });
+  if (view === "events" && fe) drawEvents(x, fp, g, fe, rowIdx, yOf, C);
   const fy = g.headH + g.rows.length * g.rowH + 6;
   x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(0, fy - 3); x.lineTo(g.width, fy - 3); x.stroke();
   x.textAlign = "right"; x.fillStyle = C.muted;
@@ -236,6 +239,96 @@ function CvdChart({ fp, reset, thr, themeTick }: { fp: Footprint; reset: CvdRese
   );
 }
 
+/* ---- Absorption, exhaustion and imbalance zones (B.36), drawn over the bid × ask grid. ---- */
+function drawEvents(x: CanvasRenderingContext2D, fp: Footprint, g: Geo, fe: FlowEvents, rowIdx: Map<string, number>, yOf: (i: number) => number, C: ReturnType<typeof themeColors>) {
+  const off = fp.bars.length - g.bars.length;
+  const colX = (bar: number) => g.axisW + (bar - off) * g.colW;
+  const row = (p: number) => rowIdx.get(p.toFixed(8));
+  const right = g.axisW + g.bars.length * g.colW;
+  // Imbalance zones: a band from the bar that formed the zone until the first bar that traded into it (or the end).
+  for (const z of fe.zones) {
+    const iTop = row(z.to), iBot = row(z.from);
+    if (iTop === undefined || iBot === undefined || z.bar < off) continue;
+    const x0 = colX(z.bar) + g.colW, x1 = z.testedAt === null ? right : colX(z.testedAt) + g.colW / 2;
+    if (x1 <= x0) continue;
+    const col = z.side === "buy" ? C.up : C.down;
+    x.fillStyle = alpha(col, z.testedAt === null ? 0.16 : 0.07);
+    x.fillRect(x0, yOf(iTop) + 1, x1 - x0, (iBot - iTop + 1) * g.rowH - 2);
+    x.strokeStyle = alpha(col, 0.7); x.lineWidth = 1; x.setLineDash(z.testedAt === null ? [] : [3, 3]);
+    x.strokeRect(x0 + 0.5, yOf(iTop) + 1.5, x1 - x0 - 1, (iBot - iTop + 1) * g.rowH - 3);
+    x.setLineDash([]);
+  }
+  const marks = new Map<string, { labels: string[]; ctx: Set<string> }>();
+  const mark = (k: string, l: string, c: string) => { const m = marks.get(k) ?? { labels: [], ctx: new Set<string>() }; if (!m.labels.includes(l)) m.labels.push(l); m.ctx.add(c); marks.set(k, m); };
+  for (const e of fe.events) {
+    if (e.bar < off) continue;
+    const x0 = colX(e.bar), col = e.context === "bullish" ? C.up : C.down;
+    const b = fp.bars[e.bar];
+    if (e.kind === "absorption" && e.rule === "extreme") {
+      const i = row(e.price);
+      if (i === undefined) continue;
+      x.strokeStyle = col; x.lineWidth = 2.5; x.strokeRect(x0 + 5, yOf(i) + 1, g.colW - 10, g.rowH - 2);
+    } else if (e.kind === "absorption") {
+      const iH = row(b.cells[0]?.price ?? NaN), iL = row(b.cells[b.cells.length - 1]?.price ?? NaN);
+      if (iH === undefined || iL === undefined) continue;
+      x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([4, 3]);
+      x.strokeRect(x0 + 3, yOf(iH) - 1, g.colW - 6, (iL - iH + 1) * g.rowH + 2); x.setLineDash([]);
+      mark(`${e.bar}:${b.cells[b.cells.length - 1].price}:below`, "effort", e.context);
+    } else {
+      mark(`${e.bar}:${e.price}:${e.rule === "high" ? "above" : "below"}`, e.kind === "exhaustion" ? "exhaust" : "unfinished", e.context);
+    }
+  }
+  // Text marks in the empty row just above the high or below the low.
+  x.font = "10px ui-sans-serif, system-ui, sans-serif"; x.textAlign = "center";
+  for (const [k, m] of marks) {
+    const [bar, price, where] = k.split(":");
+    const i = row(Number(price)), j = Number(bar);
+    if (i === undefined) continue;
+    const y = yOf(where === "above" ? i - 1 : i + 1) + g.rowH / 2;
+    x.fillStyle = m.ctx.size > 1 ? C.muted : m.ctx.has("bullish") ? C.up : C.down;
+    x.fillText(m.labels.join(" · "), colX(j) + g.colW / 2, y);
+  }
+  x.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+}
+
+const KIND_LABEL: Record<string, string> = { "absorption:extreme": "Absorption at extreme", "absorption:effort": "Effort without result", exhaustion: "Exhaustion", "unfinished-auction": "Unfinished auction" };
+function EventList({ fe, fp }: { fe: FlowEvents; fp: Footprint }) {
+  const count = (f: (e: FlowEvents["events"][number]) => boolean) => fe.events.filter(f).length;
+  const active = fe.zones.filter((z) => z.testedAt === null).length;
+  const rows = fe.events.slice(-200).reverse();
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span><span className="inline-block h-2.5 w-3 border-2 border-up align-middle" /> absorption at the low (selling absorbed) · <span className="inline-block h-2.5 w-3 border-2 border-down align-middle" /> at the high (buying absorbed)</span>
+        <span><span className="inline-block h-2.5 w-3 border border-dashed border-soft align-middle" /> effort without result (whole bar)</span>
+        <span>“exhaust” = thin volume at the extreme · “unfinished” = both sides traded at the extreme</span>
+        <span><span className="inline-block h-2.5 w-4 bg-up/20 align-middle" />/<span className="inline-block h-2.5 w-4 bg-down/20 align-middle" /> imbalance zone, solid until a later bar trades into it</span>
+      </div>
+      <p data-testid="flow-summary" className="text-[11px] text-soft">
+        {count((e) => e.kind === "absorption" && e.rule === "extreme")} absorption at extremes · {count((e) => e.rule === "effort")} effort without result · {count((e) => e.kind === "exhaustion")} exhaustion · {count((e) => e.kind === "unfinished-auction")} unfinished auctions ({count((e) => e.kind === "unfinished-auction" && e.revisitedAt != null)} revisited) · {fe.zones.length} imbalance zones ({active} untested)
+      </p>
+      <p className="text-[11px] text-muted">These describe what the bars contain. They are not trade signals or probabilities and do not identify who traded.</p>
+      {rows.length > 0 && (
+        <div className="max-h-56 overflow-auto rounded-lg border border-line">
+          <table className="w-full text-left text-[11px]">
+            <thead className="sticky top-0 bg-panel text-muted"><tr><th className="px-2 py-1 font-medium">Time (IST)</th><th className="px-2 py-1 font-medium">Event</th><th className="hidden px-2 py-1 font-medium sm:table-cell">Price</th><th className="px-2 py-1 font-medium">Detail</th></tr></thead>
+            <tbody>
+              {rows.map((e, k) => (
+                <tr key={k} className="border-t border-line align-top">
+                  <td className="whitespace-nowrap px-2 py-1 text-muted">{ist(fp.bars[e.bar].t0)}{e.provisional ? " •" : ""}</td>
+                  <td className={`whitespace-nowrap px-2 py-1 ${e.context === "bullish" ? "text-up" : "text-down"}`}>{KIND_LABEL[`${e.kind}:${e.rule}`] ?? KIND_LABEL[e.kind]}{e.kind === "unfinished-auction" ? ` (${e.rule})` : ""}</td>
+                  <td className="hidden px-2 py-1 font-mono sm:table-cell">{e.price}</td>
+                  <td className="px-2 py-1 text-soft">{e.note}{e.kind === "unfinished-auction" ? (e.revisitedAt != null ? ` — revisited ${ist(fp.bars[e.revisitedAt].t0)}` : " — not revisited yet") : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function toCsv(fp: Footprint): string {
   const out = [`# ${fp.label}`, `# basis=${fp.basis} instrument=${fp.instrument} rowSize=${fp.rowSize} timeframeS=${fp.options.timeframeS} version=${fp.version}`, "bar_start_utc,price,bid,ask,unknown,volume,delta,buy_imbalance,sell_imbalance,poc,bar_final"];
   for (const b of fp.bars) for (const c of b.cells) out.push([new Date(b.t0 * 1000).toISOString(), c.price, c.bid, c.ask, c.unknown, c.volume, c.delta, c.buyImbalance ? 1 : 0, c.sellImbalance ? 1 : 0, c.price === b.poc ? 1 : 0, b.final ? 1 : 0].join(","));
@@ -254,6 +347,8 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   const [pick, setPick] = useState("");
   const [reset, setReset] = useState<CvdReset>("session");
   const [thr, setThr] = useState(0.2);
+  const [absorbMult, setAbsorbMult] = useState(2.5);
+  const [exhaustPct, setExhaustPct] = useState(0.1);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -302,9 +397,10 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
 
   const fp = built && "fp" in built ? built.fp : null;
   const geo = useMemo(() => (fp && view !== "cvd" ? layout(fp, view) : null), [fp, view]);
+  const fe = useMemo(() => (fp && view === "events" ? flowEvents(fp, { absorbMult, exhaustPct }) : null), [fp, view, absorbMult, exhaustPct]);
   useEffect(() => {
-    if (cvRef.current && fp && geo && !("error" in geo)) draw(cvRef.current, fp, geo, view);
-  }, [fp, geo, view, themeTick]);
+    if (cvRef.current && fp && geo && !("error" in geo)) draw(cvRef.current, fp, geo, view, fe);
+  }, [fp, geo, view, fe, themeTick]);
   // On a new footprint, bring the latest bar and its close into view (the newest data is on the right).
   useEffect(() => {
     const body = bodyRef.current, wrap = wrapRef.current, cv = cvRef.current;
@@ -375,8 +471,16 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
               <select aria-label="Bar divergence threshold" className={sel} value={thr} onChange={(e) => setThr(Number(e.target.value))}>{[0, 0.1, 0.2, 0.3, 0.5].map((k) => <option key={k} value={k}>≥ {k * 100}%</option>)}</select>
             </label>
           </>)}
+          {view === "events" && (<>
+            <label className="inline-flex items-center gap-1 text-muted">Absorption
+              <select aria-label="Absorption multiple of mean row volume" className={sel} value={absorbMult} onChange={(e) => setAbsorbMult(Number(e.target.value))}>{[2, 2.5, 3, 4, 5].map((k) => <option key={k} value={k}>≥ {k}× row</option>)}</select>
+            </label>
+            <label className="inline-flex items-center gap-1 text-muted">Exhaustion
+              <select aria-label="Exhaustion share of mean row volume" className={sel} value={exhaustPct} onChange={(e) => setExhaustPct(Number(e.target.value))}>{[0.05, 0.1, 0.2, 0.3].map((k) => <option key={k} value={k}>≤ {k * 100}%</option>)}</select>
+            </label>
+          </>)}
           <div role="group" aria-label="Cell view" className="ml-auto inline-flex overflow-hidden rounded-md border border-line">
-            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}
+            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}{viewBtn("events", "Absorption")}
           </div>
         </div>
 
@@ -420,6 +524,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
                   <span className="text-gold">•</span><span className="-ml-3">bar still forming</span>
                   <button onClick={download} className="ml-auto rounded-md border border-line px-2 py-1 text-xs text-soft hover:border-accent">Download CSV</button>
                 </div>
+                {view === "events" && fe && <EventList fe={fe} fp={fp} />}
               </>)}
             </div>
           )}
