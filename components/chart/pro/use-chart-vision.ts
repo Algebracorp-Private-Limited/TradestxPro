@@ -9,7 +9,7 @@ import {
 type Fetched<T> = { key: string; data: T | null; error: string | null };
 
 /** GET a JSON route once per key; the route's error message is shown as-is (flags, rate limits, missing data). */
-function useJson<T>(url: string | null): { data: T | null; error: string | null; loading: boolean } {
+export function useJson<T>(url: string | null): { data: T | null; error: string | null; loading: boolean } {
   const [state, setState] = useState<Fetched<T> | null>(null);
   useEffect(() => {
     if (!url || state?.key === url) return;

@@ -12,7 +12,7 @@ const r2 = (v: number | null | undefined) => (v === null || v === undefined || !
 
 export type StrikeRow = {
   strike: number;
-  ce: { oi: number | null; oiChange: number | null; volume: number | null; iv: number | null; delta: number | null; gamma: number | null; theta: number | null; vega: number | null; mid: number | null; spreadPct: number | null } | null;
+  ce: { oi: number | null; oiChange: number | null; volume: number | null; iv: number | null; delta: number | null; gamma: number | null; theta: number | null; vega: number | null; mid: number | null; spreadPct: number | null; greeksSource: "broker" | "model" | null; ivSource: "broker" | "model" | null } | null;
   pe: StrikeRow["ce"];
 };
 
@@ -20,7 +20,7 @@ export function chainAnalytics(c: ChainInput, ctx: UnderlyingContext) {
   const rows: StrikeRow[] = c.rows.map((r) => {
     const side = (right: "CE" | "PE") => {
       const m = metrics(c, r.strike, right);
-      return m ? { oi: m.oi, oiChange: m.oiChange, volume: m.volume, iv: m.iv, delta: m.delta, gamma: m.gamma, theta: m.theta, vega: m.vega, mid: m.mid, spreadPct: m.spreadPct } : null;
+      return m ? { oi: m.oi, oiChange: m.oiChange, volume: m.volume, iv: m.iv, delta: m.delta, gamma: m.gamma, theta: m.theta, vega: m.vega, mid: m.mid, spreadPct: m.spreadPct, greeksSource: m.greeksSource, ivSource: m.ivSource } : null;
     };
     return { strike: r.strike, ce: side("CE"), pe: side("PE") };
   });
