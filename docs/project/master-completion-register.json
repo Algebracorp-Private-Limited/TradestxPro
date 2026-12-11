@@ -9256,9 +9256,21 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.32 — Dhan and NSE data capability assessment",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/xchart/data-probe/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/data-capability-panel.tsx",
+    "docs/project/XCHART_DATA_CAPABILITY_ASSESSMENT.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/brokers/store.ts",
+    "lib/intelligence/ratelimit.ts",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/xchart-pro/dhan-probe-run.ts",
+    "lib/xchart-pro/dhan-probe.ts",
+    "lib/xchart-pro/workspace.ts",
+    "scripts/data-capability-md.ts",
+    "tests/xchart-pro-data-capability.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9271,22 +9283,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.32; Section 6 tests; Section 9 report",
    "evidence": [
-    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete.",
+    "Data capability register as tested data: 37 Dhan/NSE fields with every B.32 attribute (provider, endpoint, subscription, coverage, frequency, timestamp semantics, history, rate limits, connections, storage, display, redistribution, test result); endpoints verified against the official dhanhq 2.3.0 SDK (MIT) and every integration claim tied to repository code containing the call; every Dhan endpoint the app calls is recorded (reverse scan). 25 documented, 2 derived, 9 not offered (trade prints, trade ids, aggressor side, incremental book, MBO, order ids/add/modify/cancel), 1 NSE. Feature matrix (14 rows) re-classified with rule checks. Read-only owner probe (9 probes, 6 whitelisted market-data endpoints, spaced inside published limits) using the caller's own Dhan session; reports shapes and counts only, never prices. Not run in the build environment (no Dhan session). Tests: tests/xchart-pro-data-capability.test.ts (8)."
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

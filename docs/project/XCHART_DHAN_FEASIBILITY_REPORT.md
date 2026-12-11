@@ -1,5 +1,7 @@
 # XChart PRO — Dhan and NSE Market-Data Feasibility Report (B.01.5; B.32 assessment brought forward)
 
+> **Superseded by B.32:** see `XCHART_DATA_CAPABILITY_ASSESSMENT.md` (generated from `lib/xchart-pro/data-capability.ts`). This B.01 assessment is kept as the historical record; it predates the app's Dhan history, quote and option-chain integration.
+
 ## Method
 
 - Existing integration inspected: `lib/brokers/dhan-auth.ts` (consent → login → tokenId), `lib/brokers/quotes.ts` (REST `POST https://api.dhan.co/v2/marketfeed/ohlc`), `lib/intelligence/market-data/capabilities.ts`. There is **no** Dhan historical-data, option-chain, depth or WebSocket client in the repository today.

@@ -135,6 +135,20 @@ export async function disconnect(userId: number, broker: BrokerId, forget: boole
   else await sql`UPDATE broker_connections SET status = 'expired', session_enc = NULL, expires_at = NULL, updated_at = now() WHERE user_id = ${userId} AND broker = ${broker}`;
 }
 
+/** The user's own live session for one broker, or null (not connected, expired or unreadable). */
+export async function brokerSession(userId: number, broker: BrokerId): Promise<Session | null> {
+  const sql = await db();
+  const [r] = await sql<Row[]>`
+    SELECT * FROM broker_connections WHERE user_id = ${userId} AND broker = ${broker} AND status = 'connected'
+       AND session_enc IS NOT NULL AND (expires_at IS NULL OR expires_at > now())`;
+  if (!r) return null;
+  try {
+    return open<Session>(r.session_enc!);
+  } catch {
+    return null;
+  }
+}
+
 /** Connected brokers (by preference) that can serve historical candles. */
 async function historyBrokers(userId: number): Promise<{ broker: BrokerId; session: Session; creds: Creds }[]> {
   const sql = await db();

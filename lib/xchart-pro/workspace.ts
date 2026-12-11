@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -27,7 +27,7 @@ const planned = (pkg: string, reason: string): Planned => ({ status: "planned", 
 const act = (action: WorkspaceAction): Active => ({ status: "active", action });
 const link = (href: string): Active => ({ status: "active", href });
 
-const DATA_N = "Requires individual executed trades with aggressor side — not found in the Dhan public documentation (see XCHART_DHAN_FEASIBILITY_REPORT.md)";
+const DATA_N = "Requires individual executed trades with aggressor side — not found in the Dhan public documentation (see XCHART_DATA_CAPABILITY_ASSESSMENT.md)";
 const DATA_DEPTH = "Requires a market-depth feed integration (Dhan depth WebSocket, owner-tested) and recording";
 const DATA_GEX = "Requires the XGamma exposure engine (modelled from option-chain OI and Greeks)";
 
