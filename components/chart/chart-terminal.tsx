@@ -44,6 +44,10 @@ import { StrategyTester } from "./pro/strategy-tester";
 import { blankStrategy, copyStrategy } from "@/lib/xchart-pro/strategy/builder";
 import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
+import { ChartCell, toActive, toCell } from "./pro/chart-cell";
+import { ChartsMenu } from "./pro/charts-menu";
+import { useSavedCharts } from "./pro/use-saved-charts";
+import { addChart, cellPlacement, checkSetup, gridTemplate, removeChart, setGrid, type ChartCellConfig, type ChartSetup, type GridId } from "@/lib/xchart-pro/chart-grid";
 
 /** Registry strategies grouped by category, in registry order. */
 const STRATEGY_GROUPS = [...new Set(STRATEGIES.map((s) => s.category))].map((c) => [c, STRATEGIES.filter((s) => s.category === c)] as const);
@@ -187,6 +191,12 @@ export function ChartTerminal() {
   const [maOn, setMaOn] = useState(false);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
+  const savedCharts = useSavedCharts();
+  // Multi-chart layout: cell 0 is this terminal's main chart; `extra` holds the other charts (B.31 owner request).
+  const [extra, setExtra] = useState<ChartCellConfig[]>([]);
+  const [gridId, setGridId] = useState<GridId>("1");
+  const [currentChart, setCurrentChart] = useState<{ id: string; name: string } | null>(null);
+  const pendingMain = useRef<ChartCellConfig | null>(null);
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -200,8 +210,11 @@ export function ChartTerminal() {
       panelOpen = localStorage.getItem("txp.xpro.panel") === "1";
       cb = localStorage.getItem("txp.xpro.colorblind") === "1";
     } catch {}
+    const pm = pendingMain.current;
+    const restored = pm && pm.symbol === symbol ? { ...l, style: (isTerminalStyle(pm.style) ? pm.style : l.style) as ChartStyle, indicators: toActive(pm.indicators, `m${Date.now()}`) } : l;
+    if (pm && pm.symbol === symbol) pendingMain.current = null;
     Promise.resolve().then(() => {
-      setLayout(l);
+      setLayout(restored);
       setLoadedFor(symbol);
       setLab(labOpen);
       setPanel(panelOpen && window.innerWidth >= 768);
@@ -214,6 +227,21 @@ export function ChartTerminal() {
     try { localStorage.setItem(`txp.layout.${symbol}`, JSON.stringify(layout)); } catch {}
   }, [layout, symbol, loadedFor]);
 
+  // The unsaved multi-chart arrangement survives a reload in this browser.
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem("txp.xpro.grid.v1") ?? "null") as { grid?: unknown; extra?: unknown; current?: { id?: unknown; name?: unknown } } | null;
+      if (!raw || !Array.isArray(raw.extra)) return;
+      const c = checkSetup({ v: 1, grid: raw.grid, cells: [{ symbol: "NSEIDX:NIFTY 50", tf: "1D", style: "candles", indicators: [] }, ...raw.extra] });
+      if (!c.ok) return;
+      const cur = raw.current && typeof raw.current.id === "string" && typeof raw.current.name === "string" ? { id: raw.current.id, name: raw.current.name } : null;
+      Promise.resolve().then(() => { setExtra(c.setup.cells.slice(1)); setGridId(c.setup.grid); setCurrentChart(cur); });
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem("txp.xpro.grid.v1", JSON.stringify({ grid: gridId, extra, current: currentChart })); } catch {}
+  }, [gridId, extra, currentChart]);
+
   const note = (s: string) => {
     setSavedNote(s);
     setTimeout(() => setSavedNote(null), 2500);
@@ -224,6 +252,21 @@ export function ChartTerminal() {
     if (next.symbol && next.symbol.startsWith("DELTA:") !== isLive) q.delete("tf");
     router.replace(`/charts?${q}`);
   };
+
+  const mainCell: ChartCellConfig = { symbol, tf, style: layout.style, indicators: toCell(layout.indicators) };
+  const setup: ChartSetup = { v: 1, grid: gridId, cells: [mainCell, ...extra] };
+  /** Applies a whole setup: the main chart navigates (its indicators and type follow), the rest become extra charts. */
+  const applySetup = (next: ChartSetup) => {
+    const [m, ...rest] = next.cells;
+    setExtra(rest);
+    setGridId(next.grid);
+    if (m.symbol !== symbol || m.tf !== tf) {
+      pendingMain.current = m;
+      nav({ symbol: m.symbol, tf: m.tf });
+    }
+    if (m.symbol === symbol) setLayout((l) => ({ ...l, style: (isTerminalStyle(m.style) ? m.style : l.style) as ChartStyle, indicators: toActive(m.indicators, `m${Date.now()}`) }));
+  };
+  const gridOp = (r: { ok: true; setup: ChartSetup } | { ok: false; error: string }) => (r.ok ? applySetup(r.setup) : note(r.error));
 
   const { results, status } = useMemo(() => {
     const results: XResult[] = [];
@@ -614,6 +657,26 @@ export function ChartTerminal() {
         >
           {"{}"} XScript Lab
         </button>
+        <ChartsMenu
+          setup={setup}
+          current={currentChart}
+          saved={savedCharts.list}
+          store={savedCharts.store}
+          onNew={() => { setCurrentChart(null); applySetup({ v: 1, grid: "1", cells: [{ ...mainCell, indicators: toCell(DEFAULT_LAYOUT.indicators) }] }); note("New chart"); }}
+          onAdd={() => gridOp(addChart(setup, { ...mainCell, indicators: [] }))}
+          onGrid={(g) => gridOp(setGrid(setup, g))}
+          onOpen={(c) => { setCurrentChart({ id: c.id, name: c.name }); applySetup(c.setup); note(`Opened "${c.name}"`); }}
+          onSave={async (id, name) => {
+            const r = await savedCharts.save({ id, name, setup });
+            if (r.ok) { setCurrentChart({ id, name }); note(`Saved "${name}"`); }
+            return r;
+          }}
+          onDelete={async (c) => {
+            if (!(await savedCharts.remove(c.id))) return note("Could not delete on the server; try again.");
+            if (currentChart?.id === c.id) setCurrentChart(null);
+            note(`Deleted "${c.name}"`);
+          }}
+        />
         <div className="ml-auto flex items-center gap-0.5 rounded-md bg-ink/60 p-0.5">
           <button aria-label="Zoom in" onClick={() => engineRef.current?.zoom(1.25)} className="h-7 w-7 rounded-md text-soft hover:bg-white/5">＋</button>
           <button aria-label="Zoom out" onClick={() => engineRef.current?.zoom(0.8)} className="h-7 w-7 rounded-md text-soft hover:bg-white/5">－</button>
@@ -820,7 +883,17 @@ export function ChartTerminal() {
         <div className="relative flex min-h-0 min-w-0">
           <DrawingRail s={drawingState} />
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="relative min-h-0 flex-1">
+            <div className={`relative min-h-0 flex-1 ${extra.length ? "grid gap-1 bg-line p-px" : ""}`} style={extra.length ? gridTemplate(gridId) : undefined}>
+              <div className={`relative min-h-0 min-w-0 ${extra.length ? "flex flex-col bg-panel" : "h-full"}`} style={extra.length ? cellPlacement(gridId, 0) : undefined}>
+              {extra.length > 0 && (
+                <div className="flex items-center gap-1 border-b border-line px-1.5 py-1 text-[11px]">
+                  <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-muted">1</span>
+                  <span className="truncate text-soft">{symbol} · {tf}</span>
+                  <span className="text-[10px] text-muted">main chart (drawings, studies, panels)</span>
+                  <button onClick={() => gridOp(removeChart(setup, 0))} aria-label="Delete chart 1" title="Delete this chart (the next chart becomes the main chart)" className="ml-auto h-6 w-6 rounded-md text-muted hover:bg-white/5 hover:text-down">✕</button>
+                </div>
+              )}
+              <div className="relative min-h-0 flex-1 h-full">
               {data.status === "ready" && data.bars.length > 0 ? (
                 <PriceChart
                   bars={data.bars}
@@ -843,6 +916,23 @@ export function ChartTerminal() {
                   {data.status === "error" ? data.error : data.status === "ready" ? "No price history for this symbol yet." : "Loading chart…"}
                 </div>
               )}
+              </div>
+              </div>
+              {extra.map((c, i) => (
+                <div key={i} className="h-full min-h-0 min-w-0" style={cellPlacement(gridId, i + 1)}>
+                  <ChartCell
+                    index={i + 1}
+                    cell={c}
+                    onChange={(n) => setExtra((x) => x.map((y, k) => (k === i ? n : y)))}
+                    onRemove={() => gridOp(removeChart(setup, i + 1))}
+                    onMakeMain={() => {
+                      const cells = [...setup.cells];
+                      [cells[0], cells[i + 1]] = [cells[i + 1], cells[0]];
+                      applySetup({ ...setup, cells });
+                    }}
+                  />
+                </div>
+              ))}
             </div>
             <QuickToolbar registered={registered} overlays={quickOverlays} activeIds={quickActive} onToggle={toggleQuick} />
             {bottom && <BottomPanel onClose={() => setBottom(false)} onAction={(a) => handlers[a as keyof typeof handlers]?.()} />}
@@ -867,7 +957,7 @@ export function ChartTerminal() {
       </div>
 
       <p className="border-t border-line bg-panel px-3 py-1 text-[10px] text-muted">
-        Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll the price axis to stretch it · double-click to reset. Select a drawing to move it or drag its handles; Del removes it, Ctrl+Z / Ctrl+Y undo and redo, Shift+L locks it. Research tool only, not investment advice.
+        Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll any price axis (or the time axis) to stretch it · double-click an axis to reset it. Select a drawing to move it or drag its handles; Del removes it, Ctrl+Z / Ctrl+Y undo and redo, Shift+L locks it. Research tool only, not investment advice.
       </p>
 
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />

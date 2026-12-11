@@ -1,0 +1,76 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { PriceChart, type ActiveIndicator, type ChartStyle } from "../price-chart";
+import { useBars } from "../use-bars";
+import { SymbolSearch } from "../symbol-search";
+import { IndicatorPicker } from "../indicator-picker";
+import { newIndicator } from "@/lib/ta/indicator-settings";
+import { TERMINAL_CHART_TYPES } from "@/lib/xchart-pro/chart-types";
+import type { CellIndicator, ChartCellConfig } from "@/lib/xchart-pro/chart-grid";
+
+const EOD_TFS = ["1D", "1W", "1M"];
+const LIVE_TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W"];
+
+export const toActive = (list: CellIndicator[], tag: string): ActiveIndicator[] =>
+  list.map((x, i) => ({ uid: `${tag}-${i}-${x.id}`, id: x.id, params: { ...x.params }, placement: x.placement, hidden: x.hidden }));
+export const toCell = (list: ActiveIndicator[]): CellIndicator[] =>
+  list.map((x) => ({ id: x.id, params: { ...x.params }, ...(x.placement ? { placement: x.placement } : {}), ...(x.hidden ? { hidden: true } : {}) }));
+
+/**
+ * An additional chart in a multi-chart layout: its own symbol, timeframe, chart type and indicators, and the same
+ * per-pane log/auto scales, axis stretching and panning as the main chart. Drawings and analytical panels stay on the
+ * main chart.
+ */
+export function ChartCell({ index, cell, onChange, onRemove, onMakeMain }: {
+  index: number;
+  cell: ChartCellConfig;
+  onChange: (c: ChartCellConfig) => void;
+  onRemove: () => void;
+  onMakeMain: () => void;
+}) {
+  const data = useBars(cell.symbol, cell.tf);
+  const [picker, setPicker] = useState(false);
+  const live = cell.symbol.startsWith("DELTA:");
+  const tfs = data.tfs.length ? data.tfs : live ? LIVE_TFS : EOD_TFS;
+  const active = useMemo(() => toActive(cell.indicators, `c${index}`), [cell.indicators, index]);
+  const timeStyles = TERMINAL_CHART_TYPES.filter((t) => t.axis === "time");
+  const style = timeStyles.some((t) => t.id === cell.style) ? (cell.style as ChartStyle) : "candles";
+
+  return (
+    <section aria-label={`Chart ${index + 1}: ${cell.symbol}`} className="flex h-full min-h-0 min-w-0 flex-col bg-panel">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line px-1.5 py-1 text-[11px]">
+        <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-muted">{index + 1}</span>
+        <SymbolSearch symbol={cell.symbol} name={data.name} buttonId={`xpro-cell-symbol-${index}`} onPick={(s) => onChange({ ...cell, symbol: s, tf: s.startsWith("DELTA:") ? "1h" : "1D" })} />
+        <select aria-label={`Timeframe for chart ${index + 1}`} value={cell.tf} onChange={(e) => onChange({ ...cell, tf: e.target.value })} className="h-7 rounded-md border border-line bg-ink px-1.5 text-soft">
+          {tfs.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <select aria-label={`Chart type for chart ${index + 1}`} value={style} onChange={(e) => onChange({ ...cell, style: e.target.value })} className="h-7 rounded-md border border-line bg-ink px-1.5 text-soft">
+          {timeStyles.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+        <button onClick={() => setPicker(true)} className="h-7 rounded-md border border-line px-2 text-soft hover:bg-white/5">
+          <span className="font-serif italic">ƒx</span>{cell.indicators.length ? <span className="ml-1 text-muted">{cell.indicators.length}</span> : null}
+        </button>
+        <span className="ml-auto flex items-center gap-0.5">
+          <button onClick={onMakeMain} title="Make this the main chart (drawings, studies and panels)" className="h-7 rounded-md px-1.5 text-muted hover:bg-white/5 hover:text-soft">Main</button>
+          <button onClick={onRemove} aria-label={`Delete chart ${index + 1}`} title="Delete this chart" className="h-7 w-7 rounded-md text-muted hover:bg-white/5 hover:text-down">✕</button>
+        </span>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        {data.status === "ready" && data.bars.length > 0 ? (
+          <PriceChart bars={data.bars} style={style} indicators={active} onIndicatorsChange={(l) => onChange({ ...cell, indicators: toCell(l) })} tf={cell.tf} intraday={!["1D", "1W", "1M"].includes(cell.tf)} className="h-full" />
+        ) : (
+          <div className="grid h-full place-items-center text-xs text-muted">{data.status === "error" ? data.error : data.status === "ready" ? "No price history for this symbol yet." : "Loading chart…"}</div>
+        )}
+      </div>
+      {picker && (
+        <IndicatorPicker
+          active={active}
+          onRemove={(uid) => onChange({ ...cell, indicators: toCell(active.filter((x) => x.uid !== uid)) })}
+          onClose={() => setPicker(false)}
+          onAdd={(def) => onChange({ ...cell, indicators: toCell([...active, newIndicator(def)]).slice(0, 30) })}
+        />
+      )}
+    </section>
+  );
+}

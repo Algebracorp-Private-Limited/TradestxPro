@@ -241,7 +241,8 @@ const COLLAPSED_H = 20;
 const MIN_PANE_H = 30;
 
 type Interaction =
-  | { kind: "pan"; x: number; y: number; end: number; min: number; max: number; vertical: boolean }
+  | { kind: "pan"; x: number; y: number; end: number; min: number; max: number; vertical: boolean; pane?: { id: string; min: number; max: number; h: number } }
+  | { kind: "timeAxis"; x: number; spacing: number; end: number }
   | { kind: "axis"; y: number; min: number; max: number }
   | { kind: "paneAxis"; id: string; y: number; min: number; max: number }
   | { kind: "drawing"; index: number; part: "all" | "a" | "b"; start: Pt; orig: Drawing }
@@ -770,17 +771,27 @@ export class ChartEngine {
       const dy = p.y - a.y;
       if (!a.vertical && Math.abs(dy) > 12) {
         a.vertical = true;
-        if (this.scale.auto) {
+        if (a.pane) this.paneScale(a.pane.id).auto = false;
+        else if (this.scale.auto) {
           this.scale.auto = false;
           this.emitScale();
         }
       }
-      if (a.vertical && this.layouts[0]) {
+      if (a.vertical && a.pane) {
+        const ps = this.paneScale(a.pane.id);
+        const per = (a.pane.max - a.pane.min) / Math.max(1, a.pane.h);
+        ps.min = a.pane.min + dy * per;
+        ps.max = a.pane.max + dy * per;
+      } else if (a.vertical && this.layouts[0]) {
         const L = this.layouts[0];
         const per = (a.max - a.min) / L.height;
         this.scale.min = a.min + dy * per;
         this.scale.max = a.max + dy * per;
       }
+    } else if (a?.kind === "timeAxis") {
+      this.spacing = Math.max(1.5, Math.min(60, a.spacing * Math.exp((p.x - a.x) / 150)));
+      this.endIndex = a.end;
+      this.clampView();
     } else if (a?.kind === "paneAxis") {
       const ps = this.paneScale(a.id);
       const factor = Math.exp((p.y - a.y) / 150);
@@ -811,7 +822,7 @@ export class ChartEngine {
       const hit = p.x < this.plotW() ? this.hitDrawing(p.x, p.y) : null;
       const custom = p.x < this.plotW() && this.delegate?.hover ? this.delegate.hover(this.pointer(e, p.x, p.y)) : null;
       const sep = p.x < this.plotW() && this.separatorAt(p.y) > 0 && !this.layouts[this.separatorAt(p.y)].collapsed;
-      this.canvas.style.cursor = sep ? "row-resize" : p.x >= this.plotW() ? "ns-resize" : custom ?? (hit ? (hit.part === "all" ? "move" : "pointer") : "crosshair");
+      this.canvas.style.cursor = sep ? "row-resize" : p.x >= this.plotW() ? "ns-resize" : p.y > this.h - TIME_H ? "ew-resize" : custom ?? (hit ? (hit.part === "all" ? "move" : "pointer") : "crosshair");
       // Plain pointer movement only moves the crosshair.
       this.invalidateOverlay();
       return;
@@ -842,6 +853,13 @@ export class ChartEngine {
         this.emitScale();
       }
       this.act = { kind: "axis", y: p.y, min: this.scale.min, max: this.scale.max };
+      this.canvas.setPointerCapture?.(e.pointerId);
+      return;
+    }
+
+    // Time axis: drag left/right to compress/stretch the bar spacing (right edge stays put).
+    if (p.x < this.plotW() && p.y > this.h - TIME_H) {
+      this.act = { kind: "timeAxis", x: p.x, spacing: this.spacing, end: this.endIndex };
       this.canvas.setPointerCapture?.(e.pointerId);
       return;
     }
@@ -894,7 +912,11 @@ export class ChartEngine {
       this.invalidate();
     }
     this.canvas.setPointerCapture?.(e.pointerId);
-    this.act = { kind: "pan", x: p.x, y: p.y, end: this.endIndex, min: this.scale.min, max: this.scale.max, vertical: false };
+    // A drag inside an indicator pane pans that pane vertically (the main scale is untouched).
+    const bk = p.x < this.plotW() ? this.paneAt(p.y) : -1;
+    const bl = bk > 0 ? this.layouts[bk] : undefined;
+    const pane = bl?.spec && !bl.collapsed ? (() => { const ps = this.paneScale(bl.spec!.id); return { id: bl.spec!.id, min: ps.min, max: ps.max, h: bl.height }; })() : undefined;
+    this.act = { kind: "pan", x: p.x, y: p.y, end: this.endIndex, min: this.scale.min, max: this.scale.max, vertical: false, pane };
     this.canvas.style.cursor = "grabbing";
   };
 
@@ -927,6 +949,10 @@ export class ChartEngine {
 
   private onDbl = (e: MouseEvent) => {
     const p = this.local(e);
+    if (p.x < this.plotW() && p.y > this.h - TIME_H) {
+      this.fit();
+      return;
+    }
     if (p.x < this.plotW()) {
       const info = this.pointer(e, p.x, p.y);
       if (this.delegate?.dbl?.(info)) {
@@ -987,6 +1013,10 @@ export class ChartEngine {
       this.scale.min = mid - half;
       this.scale.max = mid + half;
       this.invalidate();
+      return;
+    }
+    if (p.x < this.plotW() && p.y > this.h - TIME_H) {
+      this.zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, this.plotW());
       return;
     }
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {

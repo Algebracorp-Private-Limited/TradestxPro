@@ -17,10 +17,11 @@ import { QUANT_SHADOW } from "./008-quant-shadow.ts";
 import { SHARED_RATE_LIMITS } from "./009-shared-rate-limits.ts";
 import { CHART_DRAWINGS } from "./010-chart-drawings.ts";
 import { USER_STRATEGIES } from "./011-user-strategies.ts";
+import { SAVED_CHARTS } from "./012-saved-charts.ts";
 
 export type Migration = { id: string; description: string; sql: string };
 
-export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING, QUANT_SHADOW, SHARED_RATE_LIMITS, CHART_DRAWINGS, USER_STRATEGIES];
+export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING, QUANT_SHADOW, SHARED_RATE_LIMITS, CHART_DRAWINGS, USER_STRATEGIES, SAVED_CHARTS];
 
 /** Bookkeeping table for applied migrations. */
 export const MIGRATIONS_TABLE_SQL = `

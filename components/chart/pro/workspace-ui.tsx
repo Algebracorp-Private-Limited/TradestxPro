@@ -7,6 +7,7 @@ import {
   ADVANCED_STUDIES, BOTTOM_PANEL, DRAWING_CONTROLS, DRAWING_GROUPS, PATTERN_CATEGORIES, QUICK_TOOLBAR, RIGHT_PANEL, STRATEGY_CATEGORIES, TOOL_SHORTCUTS, TOP_MENUS,
   quickStatus, sanitizeQuickPrefs, slotStatus, type Availability, type MenuItem, type TopMenu, type WorkspaceAction,
 } from "@/lib/xchart-pro/workspace";
+import { usesForStudy } from "@/lib/xchart-pro/competitive-audit";
 import { ToolIcon } from "./icons";
 
 export function PlannedBadge({ a }: { a: Availability }) {
@@ -46,11 +47,11 @@ function ItemRow({ item, onAction }: { item: MenuItem; onAction: (a: WorkspaceAc
 }
 
 /** Extra content for menus whose entries are computed (taxonomies) rather than actions. */
-function MenuExtra({ menu }: { menu: TopMenu }) {
+function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceAction) => void }) {
   if (menu.id === "strategies") {
     return (
       <div className="border-t border-line p-2">
-        <p className="px-1 pb-1 text-[10px] uppercase tracking-wider text-muted">Strategy categories · library planned (B.19–B.20)</p>
+        <p className="px-1 pb-1 text-[10px] uppercase tracking-wider text-muted">Strategy categories</p>
         <div className="flex flex-wrap gap-1">{STRATEGY_CATEGORIES.map((c) => <span key={c} className="rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-muted">{c}</span>)}</div>
       </div>
     );
@@ -58,20 +59,37 @@ function MenuExtra({ menu }: { menu: TopMenu }) {
   if (menu.id === "patterns") {
     return (
       <div className="border-t border-line p-1">
-        {PATTERN_CATEGORIES.map((p) => <ItemRow key={p.id} item={p} onAction={() => {}} />)}
+        {PATTERN_CATEGORIES.map((p) => <ItemRow key={p.id} item={p} onAction={onAction} />)}
       </div>
     );
   }
   if (menu.id === "advanced-studies") {
     return (
       <div className="p-1">
-        {ADVANCED_STUDIES.map((s) => (
-          <div key={s.id} className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-muted" aria-disabled="true">
-            <span className="h-2 w-2 rounded-full" style={{ background: MODULE_COLORS[s.module] }} aria-hidden />
-            {s.label}
-            <PlannedBadge a={s} />
-          </div>
-        ))}
+        {ADVANCED_STUDIES.map((s) => {
+          const uses = usesForStudy(s.id);
+          return (
+            <div key={s.id} className="rounded-md px-2.5 py-1.5">
+              <div className="flex items-center gap-2 text-xs text-muted" aria-disabled="true">
+                <span className="h-2 w-2 rounded-full" style={{ background: MODULE_COLORS[s.module] }} aria-hidden />
+                {s.label}
+                <PlannedBadge a={s} />
+              </div>
+              {uses.length > 0 && (
+                <div className="mt-1 flex flex-wrap items-center gap-1 pl-4 text-[10px]">
+                  <span className="text-muted">Available now:</span>
+                  {uses.map((u) =>
+                    u.href ? (
+                      <Link key={u.href} href={u.href} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-soft hover:text-white">{u.label} ↗</Link>
+                    ) : (
+                      <button key={u.action} onClick={() => u.action && onAction(u.action)} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-soft hover:text-white">{u.label}</button>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -108,7 +126,7 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
               {m.label}
             </button>
             {open === m.id && (
-              <div role="menu" aria-label={m.label} className="fixed z-40 mt-1 w-80 max-w-[90vw] overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
+              <div role="menu" aria-label={m.label} className="fixed z-40 mt-1 max-h-[80vh] w-80 max-w-[90vw] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:max-w-none">
                 <div className="flex items-center gap-2 border-b border-line px-3 py-2" style={{ background: tint(color, 0.1) }}>
                   <span className="text-xs font-semibold">{m.label}</span>
                   <span className="text-[10px] text-muted">{m.module}</span>
@@ -116,7 +134,7 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
                 </div>
                 {m.status === "planned" && <p className="px-3 py-2 text-[11px] text-muted">{m.reason}. No data is shown until the capability is implemented and validated.</p>}
                 {m.items.length > 0 && <div className="p-1">{m.items.map((it) => <ItemRow key={it.id} item={it} onAction={(a) => { setOpen(null); onAction(a, m.id); }} />)}</div>}
-                <MenuExtra menu={m} />
+                <MenuExtra menu={m} onAction={(a) => { setOpen(null); onAction(a, m.id); }} />
               </div>
             )}
           </div>

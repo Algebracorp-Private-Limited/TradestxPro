@@ -9199,9 +9199,26 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.31 — DeepCharts competitive feature audit",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/saved/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "components/chart/engine.ts",
+    "components/chart/pro/chart-cell.tsx",
+    "components/chart/pro/charts-menu.tsx",
+    "components/chart/pro/use-saved-charts.ts",
+    "components/chart/pro/workspace-ui.tsx",
+    "docs/project/XCHART_DEEPCHARTS_AUDIT.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_MULTI_CHART_LAYOUTS.md",
+    "lib/migrations/012-saved-charts.ts",
+    "lib/xchart-pro/chart-grid.ts",
+    "lib/xchart-pro/chart-store.ts",
+    "lib/xchart-pro/competitive-audit.ts",
+    "lib/xchart-pro/workspace.ts",
+    "scripts/competitive-audit-md.ts",
+    "tests/xchart-pro-chart-grid.test.ts",
+    "tests/xchart-pro-competitive-audit.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9214,22 +9231,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.31; Section 6 tests; Section 9 report",
    "evidence": [
-    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete.",
+    "Competitive feature audit as tested data: 30 features with every B.01.3 field, evidence refreshed from official public pages (search summaries; direct fetch blocked), each live equivalent tied to an active menu action or route and a tested package. Statuses: 2 equivalent, 14 partial, 2 planned, 5 blocked by data, 1 excluded (Trade Copier), 6 non-software. Generated document XCHART_DEEPCHARTS_AUDIT.md. UI: Advanced Studies lists what each planned study can use today; Order Flow and Liquidity menus itemised (all planned); pattern category entries now run their actions (they did nothing before). Owner requests: up to 4 charts side by side, stacked or in grids, with add/delete/make-main; every pane has log/auto; time axis stretch and per-pane vertical pan; named saved charts (migration 012, scratch DB only) with a Charts dropdown. Tests: tests/xchart-pro-competitive-audit.test.ts (5), tests/xchart-pro-chart-grid.test.ts (6)."
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
