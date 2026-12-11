@@ -9455,9 +9455,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.36 — Absorption, exhaustion and imbalance",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/footprint-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XFLOW_ABSORPTION.md",
+    "lib/xchart-pro/flow/absorption.ts",
+    "tests/xchart-pro-absorption.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9470,22 +9474,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.36; Section 6 tests; Section 9 report",
    "evidence": [
-    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N).",
+    "flowEvents engine over B.34 footprints: absorption at extremes, effort without result, exhaustion, unfinished auctions (with revisit), imbalance zones (with test); Absorption view in the footprint panel with event list; Absorption and Imbalance quick items; 7 tests; file-fed only, no live trade data"
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

@@ -376,17 +376,17 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
-    ...(footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
+    ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
   ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView]);
   const toggleQuick = (id: string) => {
     // Footprint opens its own panel: the data comes from a file the user loads (no live trade feed exists).
-    if (id === "footprint" || id === "bid-ask" || id === "delta" || id === "cvd") {
-      setFootView((v) => (v ? null : id === "bid-ask" ? "bidask" : id === "delta" ? "delta" : id === "cvd" ? "cvd" : "volume"));
+    if (id === "footprint" || id === "bid-ask" || id === "delta" || id === "cvd" || id === "absorption" || id === "imbalance") {
+      setFootView((v) => (v ? null : id === "bid-ask" ? "bidask" : id === "delta" ? "delta" : id === "cvd" ? "cvd" : id === "absorption" || id === "imbalance" ? "events" : "volume"));
       return;
     }
     if (id === "oi" || id === "oi-change") {

@@ -65,8 +65,8 @@ must equal the same prefix of the series computed on all bars, divergences inclu
   
   The view also has controls for the reset mode and the bar-divergence threshold.
 - The Order Flow menu, its delta/CVD item, the right panel's Order Flow, and the order-flow layout preset all
-  remain planned. The B.36 package covers the right panel and the layout preset. B.50 covers the live chart
-  overlay.
+  remain planned. B.50 (live integration) covers them and the live chart overlay. Absorption, exhaustion and
+  imbalance zones are in B.36 (`XCHART_XFLOW_ABSORPTION.md`).
 
 ## 6. Validation
 
@@ -86,5 +86,5 @@ Performance is from a synthetic run of `npm run bench:microstructure` in the bui
 
 - **Live delta and CVD.** They need trade-level data that the provider does not offer, or a licensed source.
 - **CVD drawn as a sub-pane of the main chart.** This is part of B.50, microstructure integration.
-- **XFlow Momentum** (rate of change of CVD), **absorption and exhaustion** (B.36), **tape** (B.37) and
+- **XFlow Momentum** (rate of change of CVD), **tape** (B.37) and
   **Big Trades** (B.38).
