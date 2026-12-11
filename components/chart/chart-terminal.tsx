@@ -202,6 +202,11 @@ export function ChartTerminal() {
   const [sweepOn, setSweepOn] = useState(false);
   const [gexOn, setGexOn] = useState(false);
   const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
+  // GEX / DEX buttons: open the exposure strip on that Greek, or close it when it already shows that Greek.
+  const openGreek = useCallback((k: GexSettings["greek"]) => {
+    if (gexOn && gexSet.greek === k) { setGexOn(false); return; }
+    setGexSet((s) => ({ ...s, greek: k })); setGexOn(true);
+  }, [gexOn, gexSet.greek]);
   const [sweepSet, setSweepSet] = useState<SweepSettings>(DEFAULT_SWEEPS);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
@@ -388,18 +393,18 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
-    ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn ? ["gex"] : []),
+    ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.greek === "delta" ? ["dex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek]);
   const toggleQuick = (id: string) => {
     // GEX: modelled gamma exposure from the current option chain (B.42).
-    if (id === "gex") { setGexOn((v) => !v); return; }
+    if (id === "gex" || id === "dex") { openGreek(id === "gex" ? "gamma" : "delta"); return; }
     // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
     if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
     // DOM opens the read-only depth ladder (five-level depth from the user's broker, or a recording file).
@@ -538,7 +543,8 @@ export function ChartTerminal() {
     heatmap: () => setDomOn("heatmap"),
     orderbook: () => setDomOn("analysis"),
     "stop-runs": () => setSweepOn((v) => !v),
-    gex: () => setGexOn((v) => !v),
+    gex: () => openGreek("gamma"),
+    dex: () => openGreek("delta"),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },

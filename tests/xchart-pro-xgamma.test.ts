@@ -116,8 +116,9 @@ test("app wiring: GEX active from the menu, quick toolbar and panels; no directi
   const q = QUICK_TOOLBAR.find((x) => x.id === "gex")!;
   assert.equal(quickStatus(q, new Set(), new Set(["gex"])).status, "active");
   const term = readFileSync("components/chart/chart-terminal.tsx", "utf8");
-  assert.match(term, /gex: \(\) => setGexOn/);
-  assert.match(term, /"liquidity", "gex"\]/);
+  // B.43: the GEX button opens the exposure strip on gamma (DEX opens it on delta; same strip, Greek selector).
+  assert.match(term, /gex: \(\) => openGreek\("gamma"\)/);
+  assert.match(term, /"liquidity", "gex", "dex"\]/);
   const ui = readFileSync("components/chart/pro/use-chart-gex.tsx", "utf8");
   assert.doesNotMatch(ui, /#22c55e|#ef4444|#16a34a|#dc2626|bullish|bearish/i);
   assert.match(ui, /not anyone&apos;s actual positions/);

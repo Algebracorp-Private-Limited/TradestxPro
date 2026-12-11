@@ -32,7 +32,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Planned (feasible) | partial | — | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure on the chart (action `gex`) | B.63 |
-| 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`) | B.62 |
+| 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
 | 12 | Deep V-Tracker | Partial | partial | Volume intelligence (action `xvolume`) | B.55 |
@@ -231,7 +231,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Option chain |
 | Data availability | partial: End-of-day chain OI stored; intraday chain not yet integrated. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | OptionVision option chain with observed OI and computed Greeks; B.42 modelled gamma exposure per strike (calls, puts, total) on the chart. Code: `lib/intelligence/options/chain-analytics.ts`, `lib/intelligence/options/pricing.ts`, `lib/xchart-pro/gamma/exposure.ts`. Delivered in B.28, B.42. |
+| Existing TradestXPro equivalent | OptionVision option chain with observed OI and computed Greeks; modelled gamma (B.42) and delta, vanna, charm and vega exposure (B.43) per strike (calls, puts, total) on the chart, with a Greek selector and stated sign scenarios. Code: `lib/intelligence/options/chain-analytics.ts`, `lib/intelligence/options/pricing.ts`, `lib/options/bs.ts`, `lib/xchart-pro/gamma/exposure.ts`. Delivered in B.28, B.42, B.43. |
 | Proposed original implementation | XGamma Chain (original): per-strike modelled gamma, vanna and charm exposure columns beside observed OI. |
 | Dependencies | B.42, B.43 |
 | Feasibility | Feasible as modelled columns. |
