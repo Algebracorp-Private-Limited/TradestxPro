@@ -16,9 +16,9 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Status | Features | Meaning |
 |---|---|---|
 | Equivalent live | 2 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 14 | Part of the purpose is covered by live features; the rest is planned |
+| Partial | 15 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 2 | Feasible with data we have; not built yet |
-| Blocked by data | 5 | Needs market data that is not available or not verified here |
+| Blocked by data | 4 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
 | Not a software capability | 6 | A commercial, educational or community service |
 
@@ -41,7 +41,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 15 | Multi-year historical data | Partial | partial | Timeframe (action `timeframe`) | B.32 |
 | 16 | All Orderflow Indicators | Blocked by data | not-found | — | B.34, B.35, B.36 |
 | 17 | Deep Replay | Partial | partial | Replay (action `replay`) | B.27, B.68 |
-| 18 | Advanced DOM | Blocked by data | unverified | — | B.39 |
+| 18 | Advanced DOM | Partial | partial | DOM (action `dom`) | B.39 |
 | 19 | Demo Trading | Partial | available | Paper trading (`/ai-intelligence/paper`) | B.68 |
 | 20 | Portfolio Risk Manager | Partial | available | XRisk planner (action `xrisk`) | B.65 |
 | 21 | Trade Copier — Beta | Excluded (governance) | not-applicable | — | — |
@@ -411,15 +411,15 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Verified capabilities | Feature name listed on the official offers page. |
 | Unverified proprietary behaviour | Ladder features. |
 | Required market data | Market depth snapshots; Trades at each price |
-| Data availability | unverified: 5- and 20-level depth snapshots are documented for the Dhan Data API but not yet integrated or owner-tested; history exists only if we record it. |
+| Data availability | partial: Five-level depth comes from the user's own connected Dhan or Angel One session, asked for every few seconds while the ladder is open. Streaming 20-level depth is documented but not integrated, and no trade prints exist for traded-at-price columns. |
 | Mathematical methodology available publicly | Not applicable. |
-| Existing TradestXPro equivalent | None (the Liquidity menu is planned and shows no data). |
+| Existing TradestXPro equivalent | XLiquidity DOM (B.39): read-only five-level ladder with spread, microprice, imbalance and derived size changes, from the user's broker or a recording file. No order entry. Code: `lib/xchart-pro/liquidity/dom.ts`, `components/chart/pro/dom-panel.tsx`, `app/api/charts/depth/route.ts`. Delivered in B.39. |
 | Proposed original implementation | XLiquidity DOM (original): depth ladder from the documented Dhan depth feed, read-only, no order entry. |
 | Dependencies | B.32, B.33 |
 | Feasibility | Feasible once the depth feed is integrated and owner-tested; 200-level depth may need a separate paid tier (not purchased). |
 | Implementation package | B.39 |
 | Acceptance criteria | Depth shown as resting liquidity, never executed volume; Read-only; no live trading; Feed gaps and staleness shown |
-| Status | Blocked by data |
+| Status | Partial |
 
 ### 19. Demo Trading
 

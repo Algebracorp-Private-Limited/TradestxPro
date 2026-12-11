@@ -195,7 +195,7 @@ export const DATA_FIELDS: DataField[] = [
     endpoint: "POST /v2/marketfeed/quote; feed Full packet (100-byte depth block = 5 levels)", subscription: SUB, coverage: "All",
     frequency: "Per call / packet", timestamp: "Snapshot", history: "Live only", rateLimit: R_QUOTE, connections: C_FEED,
     storage: STORAGE, display: DISPLAY, redistribution: REDIST, availability: "documented",
-    integration: { status: "integrated", files: ["lib/options/chain.ts"], marker: "5 levels", note: "Shown as 'Dhan · 5 levels'." },
+    integration: { status: "integrated", files: ["lib/options/chain.ts", "app/api/charts/depth/route.ts"], marker: "5 levels", note: "Shown as 'Dhan · 5 levels' in the option depth panel and the B.39 DOM ladder (stocks, futures and options; polled while open)." },
     sdk: "marketfeed.py", probe: "quote",
   },
   {
@@ -343,7 +343,7 @@ export const FEATURE_MATRIX: FeatureRow[] = [
   { feature: "Volume profiles", minimum: "Trade-level volume-at-price or labelled approximation", classes: ["A", "N"], needs: ["trade-events"], note: "Profiles spread each bar's volume across its range and are labelled approximate; a true profile needs trade prints.", packages: ["B.23", "B.46"] },
   { feature: "OI intelligence", minimum: "Timestamped futures/options OI", classes: ["S", "D"], needs: ["oi", "historical-oi"], note: "Daily per-underlying OI and live chain OI are used; per-contract intraday OI is requested but not yet mapped.", packages: ["B.24"] },
   { feature: "Modelled GEX", minimum: "Option chain, OI, Greeks and lot size", classes: ["S"], needs: ["option-chain", "oi", "greeks", "lot-size"], note: "All inputs available in the user's session; output is a modelled estimate from public OI, never dealer positioning.", packages: ["B.42", "B.43", "B.44"] },
-  { feature: "DOM", minimum: "Market-depth feed", classes: ["D"], needs: ["depth", "live-feed"], note: "5-level snapshots on request exist; the B.33 client can decode a streaming ladder but is not deployed (B.39 wires it).", packages: ["B.33", "B.39"] },
+  { feature: "DOM", minimum: "Market-depth feed", classes: ["D"], needs: ["depth", "live-feed"], note: "B.39: a read-only five-level ladder from the user's broker quote, asked for every 3 s while open (not every change), or from depth snapshots in a recording. The streaming 20-level feed needs a server-side worker per user; it is designed (B.33) but not deployed without authorisation (B.50).", packages: ["B.33", "B.39", "B.50"] },
   { feature: "Liquidity heatmap", minimum: "Historical depth observations", classes: ["R"], needs: ["book-snapshots"], note: "Depth must be recorded by us; no provider history.", packages: ["B.40"] },
   { feature: "True footprint", minimum: "Individual trades with suitable side classification", classes: ["N"], needs: ["trade-events", "aggressor"], note: "No trade prints or aggressor flag from the provider. The B.34 engine builds a true footprint only from a trades file the user loads (side as the file gives it, marked file-supplied), and an approximate one from B.33 recordings.", packages: ["B.34"] },
   { feature: "True cumulative delta", minimum: "Classified executed trades", classes: ["N"], needs: ["trade-events", "aggressor"], note: "Same blocker as footprint. The B.35 engine computes delta and CVD only from a trades file the user loads, or labels it approximate from B.33 recordings; unknown-side volume is excluded and reported as coverage.", packages: ["B.35"] },

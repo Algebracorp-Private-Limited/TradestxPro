@@ -2,8 +2,8 @@
  * Dhan live-feed client (B.33). Transport only: connects, subscribes, decodes, normalises, reconnects.
  *
  * Not wired to any route or deployment. The access token belongs to one user and must stay on the server: the
- * client is meant for a server-side worker per connected user (designed with B.39; not deployed without
- * authorisation). The socket is injected, so tests and the worker supply their own (Node 22 has a global
+ * client is meant for a server-side worker per connected user, not deployed without authorisation (B.50). The
+ * B.39 DOM uses the broker's five-level quote depth instead. The socket is injected, so tests and the worker supply their own (Node 22 has a global
  * WebSocket). The URL carries the token, so it is never logged — errors use `redactUrl`.
  */
 import { DISCONNECT_REASONS, FEED_URLS, decodeFeedPacket, feedSubscriptions, redactUrl, type FeedMode, type Instrument } from "./dhan-codec.ts";

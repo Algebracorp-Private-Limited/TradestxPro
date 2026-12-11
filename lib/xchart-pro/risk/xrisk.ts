@@ -168,7 +168,7 @@ export function riskPlan(bars: readonly OBar[], asOf: number, p: RiskPlanInput, 
       ? { name: "Open interest", status: "unavailable", detail: ctx.oiNote ?? "turn on Open interest (daily, F&O underlyings) to include it" }
       : { name: "Open interest", status: (long ? ["long build-up", "short covering"] : ["short build-up", "long unwinding"]).includes(ctx.oiCombination) ? "confirms" : "does not confirm", detail: `latest session: ${ctx.oiCombination} (describes price and OI changes, not who traded)` },
     { name: "Order flow", status: "unavailable", detail: "needs classified trade data (B.34–B.36); not integrated" },
-    { name: "Liquidity", status: "unavailable", detail: "needs market-depth data (B.39); not integrated" },
+    { name: "Liquidity", status: "unavailable", detail: "needs recorded market depth (B.40); the B.39 DOM shows the current book only" },
   ];
   const gap = worstGap(bars, asOf, p.side);
   return {

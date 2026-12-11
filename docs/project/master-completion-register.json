@@ -9591,9 +9591,22 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.39 — XLiquidity Depth of Market",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "app/api/charts/depth/route.ts",
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/dom-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XLIQUIDITY_DOM.md",
+    "lib/intelligence/ratelimit.ts",
+    "lib/options/chain.ts",
+    "lib/xchart-pro/competitive-audit.ts",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/xchart-pro/flow/import.ts",
+    "lib/xchart-pro/liquidity/broker-depth.ts",
+    "lib/xchart-pro/liquidity/dom.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-dom.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9605,21 +9618,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.39; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Engine lib/xchart-pro/liquidity/dom.ts (ladder, cumulative, derived displayed-size changes within both visible ranges, freshness, causal replay index); read-only route /api/charts/depth (user's Dhan or Angel One five-level quote, rate-limited); DOM panel (live poll every 3 s while open, or recording replay); 6 tests; streaming 20-level worker not deployed (B.50)"
+   ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

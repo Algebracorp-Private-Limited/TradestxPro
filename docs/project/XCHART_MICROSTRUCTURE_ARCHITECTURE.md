@@ -74,7 +74,7 @@ feed-client: connect · subscribe · decode · normalise · health · reconnect 
 | B.36 Absorption / exhaustion / imbalance | `bookMetrics.imbalance` (resting liquidity) + flow intervals | approximate at best |
 | B.37 XTape | needs individual prints | unavailable (snapshots skip trades) |
 | B.38 Big Trades | needs individual prints | unavailable (an interval is not a trade) |
-| B.39 XLiquidity DOM | `DepthAssembler`, `checkBook`, `bookMetrics`, `FeedHealth`, the client in a per-user worker | true once deployed with authorisation |
+| B.39 XLiquidity DOM | `checkBook`, `bookMetrics` on five-level broker quote depth (polled while open) or recorded depth; the streaming client in a per-user worker later (B.50) | done in B.39 with five-level snapshots (`XCHART_XLIQUIDITY_DOM.md`); streaming not deployed |
 | B.40 Liquidity heatmap | `SnapshotRecorder` + persistence | requires recording first |
 | B.41 Iceberg / stop-run / queue | needs order-level events | unavailable; any inference labelled |
 

@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -82,7 +82,7 @@ export const TOP_MENUS: TopMenu[] = [
   {
     id: "liquidity", label: "Liquidity", module: "XLiquidity", ...planned("B.39–B.41", DATA_DEPTH),
     items: [
-      { id: "dom", label: "Depth of market ladder (read-only)", ...planned("B.39", DATA_DEPTH) },
+      { id: "dom", label: "Streaming depth of market (20 levels, read-only)", ...planned("B.50", `${DATA_DEPTH}. The DOM button in the quick toolbar shows five-level depth from your connected broker`) },
       { id: "heatmap", label: "Historical liquidity heatmap", ...planned("B.40", `${DATA_DEPTH}; history exists only once recorded`) },
       { id: "iceberg", label: "Iceberg, stop-run and order-book analysis", ...planned("B.41", DATA_DEPTH) },
     ],
@@ -382,7 +382,7 @@ export const RIGHT_PANEL: MenuItem[] = [
   { id: "volume", label: "Volume Intelligence", ...act("xvolume") },
   { id: "oi", label: "Open Interest Intelligence", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Intelligence", ...planned("B.50", DATA_N) },
-  { id: "dom", label: "Depth of Market", ...planned("B.39", DATA_DEPTH) },
+  { id: "dom", label: "Depth of Market", ...act("dom") },
   { id: "tape", label: "Time and Sales", ...act("tape") },
   { id: "liquidity", label: "Liquidity Intelligence", ...planned("B.40", DATA_DEPTH) },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
@@ -428,7 +428,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "volume-profile", label: "Volume Profile", ...act("xvolume") },
   { id: "order-flow", label: "Order Flow", ...planned("B.50", DATA_N) },
   { id: "footprint", label: "Footprint", ...act("footprint") },
-  { id: "liquidity", label: "Liquidity and DOM", ...planned("B.39", DATA_DEPTH) },
+  { id: "liquidity", label: "Liquidity and DOM", ...act("dom") },
   { id: "gamma", label: "Gamma Exposure", ...planned("B.42", DATA_GEX) },
   { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },
   { id: "strategy-dev", label: "Strategy Development", ...act("strategy-tester") },
