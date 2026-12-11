@@ -184,3 +184,14 @@ export function summarize(dets: readonly PatternDetection[]) {
     patterns: new Set(dets.map((d) => d.pattern)).size,
   };
 }
+
+/**
+ * Bar replay (B.27): parses the `asOf` query value (unix seconds) and keeps only bars opening at or before it.
+ * Returns null for an invalid value; the bars unchanged when no value is given.
+ */
+export function barsAsOf<B extends { t: number }>(bars: readonly B[], raw: string | null): readonly B[] | null {
+  if (raw === null) return bars;
+  const asOf = Number(raw);
+  if (!(Number.isInteger(asOf) && asOf > 0)) return null;
+  return bars.filter((b) => b.t <= asOf);
+}

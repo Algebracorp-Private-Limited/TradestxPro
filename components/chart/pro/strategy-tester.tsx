@@ -7,6 +7,7 @@ import type { StrategyBars } from "@/lib/xchart-pro/strategy/indicators";
 import {
   MAX_COMBOS, OBJECTIVES, analyseCombos, paramGrid, runCombos, testReport, type ComboRun, type Objective, type OptimiseResult, type ParamRange,
 } from "@/lib/xchart-pro/strategy/tester";
+import { MAX_COMPARE_STRATEGIES, compareStrategies, type CompareEntry } from "@/lib/xchart-pro/strategy/compare";
 
 const inputCls = "rounded border border-line bg-transparent px-1.5 py-1 text-xs";
 const btnCls = "rounded border border-line px-2 py-1 text-xs hover:bg-white/5 disabled:opacity-40";
@@ -243,13 +244,89 @@ function OptimiseTab({ spec, params, bars, intraday, onApply }: { spec: Strategy
  * Strategy tester and optimiser (B.22). Runs on the chart's completed bars with the B.19 engine; nothing is sent to a
  * server. Results are historical simulations on these bars, not forecasts.
  */
-export function StrategyTester({ spec, params, bars, intraday, onApplyParams, onClose }: {
+export type StrategyChoice = { id: string; name: string; group: string; spec: StrategySpec };
+
+/** Compare tab (B.27): the current strategy (its parameters) against up to three others (their defaults) on one window. */
+function CompareTab({ spec, params, bars, intraday, choices }: { spec: StrategySpec; params: Record<string, number>; bars: StrategyBars; intraday: boolean; choices: StrategyChoice[] }) {
+  const [others, setOthers] = useState<string[]>(() => choices.filter((c) => c.id !== spec.id).slice(0, 1).map((c) => c.id));
+  const byId = useMemo(() => new Map(choices.map((c) => [c.id, c])), [choices]);
+  const res = useMemo(() => {
+    const entries: CompareEntry[] = [{ key: spec.id, label: `${spec.name} (current)`, spec, params }];
+    for (const id of others) { const c = byId.get(id); if (c && c.id !== spec.id) entries.push({ key: c.id, label: c.name, spec: c.spec, params: {} }); }
+    return compareStrategies(entries, bars, { intraday });
+  }, [spec, params, others, byId, bars, intraday]);
+  const groups = useMemo(() => [...new Set(choices.map((c) => c.group))], [choices]);
+  const ok = res.status === "ok" ? res : null;
+  const label = (k: string) => ok?.rows.find((r) => r.key === k)?.label ?? k;
+  return (
+    <div className="space-y-3 text-xs">
+      <p className="text-muted">Same bars, same costs ({ok ? `${ok.costs.costPct}% per side + ${ok.costs.slippagePct}% slippage` : "engine defaults"}), one common window. Other strategies use their default parameters.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {others.map((id, k) => (
+          <span key={id} className="flex min-w-0 max-w-full items-center gap-1">
+            <label className="sr-only" htmlFor={`cmp-${k}`}>Strategy {k + 2}</label>
+            <select id={`cmp-${k}`} value={id} onChange={(e) => setOthers((o) => o.map((x, j) => (j === k ? e.target.value : x)))} className={`${inputCls} min-w-0 flex-1`}>
+              {groups.map((g) => <optgroup key={g} label={g}>{choices.filter((c) => c.group === g && c.id !== spec.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
+            </select>
+            <button onClick={() => setOthers((o) => o.filter((_, j) => j !== k))} aria-label="Remove strategy" className={btnCls}>✕</button>
+          </span>
+        ))}
+        <button disabled={others.length >= MAX_COMPARE_STRATEGIES - 1} onClick={() => setOthers((o) => [...o, choices.find((c) => c.id !== spec.id && !o.includes(c.id))?.id ?? choices[0].id])} className={btnCls}>+ Add strategy</button>
+      </div>
+      {res.status !== "ok" && <p className="text-gold">{res.reason}</p>}
+      {ok && (
+        <>
+          <p className="text-muted">Window {day(ok.window.fromTime)} → {day(ok.window.toTime)} · {ok.window.bars} bars (starts after the longest warm-up) · buy and hold {pct(ok.buyHoldPct)}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] whitespace-nowrap text-left font-mono text-[11px]">
+              <thead className="text-muted"><tr>{["Strategy", "Trades", "Win rate (95% interval)", "Avg net/trade", "Profit factor", "Total return", "Max drawdown", "Exposure"].map((h) => <th key={h} className="px-2 py-1 font-normal">{h}</th>)}</tr></thead>
+              <tbody>
+                {ok.rows.map((r) => r.status === "ok" ? (
+                  <tr key={r.key} className="border-t border-line">
+                    <td className="px-2 py-1 font-sans">{r.label}</td>
+                    <td className="px-2 py-1">{r.report.stats.trades}</td>
+                    <td className="px-2 py-1">{r.report.stats.winRatePct === null ? "–" : `${r.report.stats.winRatePct}%${r.report.stats.winRateCi ? ` (${r.report.stats.winRateCi[0]}–${r.report.stats.winRateCi[1]})` : ""}`}</td>
+                    <td className="px-2 py-1">{pct(r.report.stats.avgNetPct, 3)}</td>
+                    <td className="px-2 py-1">{num(r.report.stats.profitFactor)}</td>
+                    <td className="px-2 py-1">{pct(r.report.stats.totalReturnPct)}</td>
+                    <td className="px-2 py-1">{r.report.stats.maxDrawdownPct === null ? "–" : `−${r.report.stats.maxDrawdownPct.toFixed(2)}%`}</td>
+                    <td className="px-2 py-1">{r.report.stats.exposurePct === null ? "–" : `${r.report.stats.exposurePct}%`}</td>
+                  </tr>
+                ) : (
+                  <tr key={r.key} className="border-t border-line"><td className="px-2 py-1 font-sans">{r.label}</td><td colSpan={7} className="px-2 py-1 text-gold">Unavailable: {r.reason}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {ok.overlap.keys.length > 1 && (
+            <div>
+              <p className="mb-1 text-muted">In-market overlap: share of bars both strategies hold a position, of the bars either does (high = similar exposure).</p>
+              <div className="overflow-x-auto">
+                <table className="font-mono text-[11px]">
+                  <tbody>
+                    {ok.overlap.keys.map((a, i) => (
+                      <tr key={a}><th className="px-2 py-0.5 text-left font-sans font-normal text-muted">{label(a)}</th>{ok.overlap.pct[i].map((v, j) => <td key={j} className="px-2 py-0.5">{i === j ? "·" : v === null ? "–" : `${v}%`}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          <ul className="list-disc space-y-0.5 pl-4 text-muted">{ok.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function StrategyTester({ spec, params, bars, intraday, onApplyParams, onClose, choices = [], initialTab = "report" }: {
   spec: StrategySpec; params: Record<string, number>; bars: StrategyBars; intraday: boolean; onApplyParams(p: Record<string, number>): void; onClose(): void;
+  /** Strategies available for the Compare tab (library and saved). */ choices?: StrategyChoice[]; initialTab?: "report" | "optimise" | "compare";
 }) {
-  const [tab, setTab] = useState<"report" | "optimise">("report");
+  const [tab, setTab] = useState<"report" | "optimise" | "compare">(initialTab);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Strategy tester" onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Strategy tester" onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold">Strategy tester · {spec.name}</h2>
@@ -258,12 +335,12 @@ export function StrategyTester({ spec, params, bars, intraday, onApplyParams, on
           <button onClick={onClose} aria-label="Close strategy tester" className="rounded px-2 text-muted hover:bg-white/5">✕</button>
         </header>
         <div role="tablist" className="flex gap-1 border-b border-line px-3">
-          {(["report", "optimise"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`h-8 px-3 text-xs ${tab === t ? "border-b-2 border-accent font-medium" : "text-muted"}`}>{t === "report" ? "Report" : "Optimise"}</button>
+          {(choices.length > 1 ? (["report", "optimise", "compare"] as const) : (["report", "optimise"] as const)).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`h-8 px-3 text-xs ${tab === t ? "border-b-2 border-accent font-medium" : "text-muted"}`}>{t === "report" ? "Report" : t === "optimise" ? "Optimise" : "Compare"}</button>
           ))}
         </div>
         <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto p-4">
-          {tab === "report" ? <ReportTab spec={spec} params={params} bars={bars} intraday={intraday} /> : <OptimiseTab spec={spec} params={params} bars={bars} intraday={intraday} onApply={(p) => { onApplyParams(p); setTab("report"); }} />}
+          {tab === "compare" && choices.length > 1 ? <CompareTab spec={spec} params={params} bars={bars} intraday={intraday} choices={choices} /> : tab === "report" ? <ReportTab spec={spec} params={params} bars={bars} intraday={intraday} /> : <OptimiseTab spec={spec} params={params} bars={bars} intraday={intraday} onApply={(p) => { onApplyParams(p); setTab("report"); }} />}
         </div>
       </div>
     </div>

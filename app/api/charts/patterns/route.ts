@@ -3,12 +3,15 @@ import { fail, json, userHandler } from "@/lib/api";
 import { rateLimit } from "@/lib/intelligence/http";
 import { router } from "@/lib/quant/router";
 import { contentVersion } from "@/lib/quant/cache";
-import { completedCount, normalizeChartDetection, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
+import { barsAsOf, completedCount, normalizeChartDetection, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 
 /**
  * Pattern detections for the chart the user is viewing: candlestick patterns (Phase 4.1B.17) or chart, harmonic and
  * market-structure patterns (4.1B.18).
- * GET ?symbol=<symbol>&tf=<timeframe>[&kind=candles|chart] → { detections, bars, asOf, disclaimer, ... }
+ * GET ?symbol=<symbol>&tf=<timeframe>[&kind=candles|chart][&asOf=<unix seconds>] → { detections, bars, asOf, disclaimer, ... }
+ *
+ * `asOf` (bar replay, B.27) analyses only bars that open at or before that time, so a replayed chart never sees a
+ * detection, breakout or invalidation that needed a later bar.
  *
  * The bars are loaded on the server from the same source as the chart (never sent by the client), and only bars
  * whose period has fully elapsed are analysed, so a forming candle is never a detection input. Detection runs in
@@ -34,7 +37,9 @@ export const GET = userHandler(async ({ req, user }) => {
     return fail("Market data source is unavailable right now.", 502);
   }
   if (!data) return fail("Unknown symbol or timeframe.", 404);
-  const all = data.bars.slice(-MAX_BARS);
+  const upTo = barsAsOf(data.bars, u.searchParams.get("asOf"));
+  if (!upTo) return fail("Invalid asOf.");
+  const all = upTo.slice(-MAX_BARS);
   const n = completedCount(all.map((b) => b.t), tf, Math.floor(Date.now() / 1000));
   const bars = all.slice(0, n);
   if (bars.length < MIN_BARS) return fail(`Pattern detection needs at least ${MIN_BARS} completed bars.`, 422);

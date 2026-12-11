@@ -57,7 +57,10 @@ test("no misleading active controls: every active entry has a handled action or 
   // Menus with sub-items must not be active with nothing actionable inside.
   for (const m of TOP_MENUS) if (m.status === "active" && !m.action && !m.href) assert.ok(m.items.some((i) => i.status === "active"), m.id);
   // Order flow, liquidity and DOM-like capabilities stay planned (no verified data).
-  for (const id of ["order-flow", "liquidity", "replay", "advanced-studies"]) assert.equal(TOP_MENUS.find((m) => m.id === id)!.status, "planned");
+  for (const id of ["order-flow", "liquidity", "advanced-studies"]) assert.equal(TOP_MENUS.find((m) => m.id === id)!.status, "planned");
+  // Replay became active in B.27 (bar replay without future bars); it must run the terminal's replay action.
+  const replay = TOP_MENUS.find((m) => m.id === "replay")!;
+  assert.equal(replay.status, "active"); assert.equal(replay.action, "replay");
 });
 
 test("the terminal handles every workspace action (typed handler map)", () => {

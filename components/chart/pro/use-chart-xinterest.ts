@@ -17,8 +17,8 @@ const pane = (title: string, plots: XResult["plots"], hlines: XResult["hlines"] 
  * and the latest-session strike OI profile drawn at strike prices. Data comes from /api/charts/oi (end-of-day NSE F&O
  * bhavcopy); nothing is estimated or interpolated.
  */
-export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: string; bars: readonly { t: number; c: number }[]; settings: XInterestSettings; colorBlind: boolean }) {
-  const { enabled, symbol, tf, bars, settings, colorBlind } = o;
+export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: string; bars: readonly { t: number; c: number }[]; settings: XInterestSettings; colorBlind: boolean; /** Bar replay (B.27): only sessions and chains dated before this IST date (exclusive). */ until?: string | null }) {
+  const { enabled, symbol, tf, bars, settings, colorBlind, until = null } = o;
   const [data, setData] = useState<{ symbol: string; d: OiData } | null>(null);
   const [error, setError] = useState<{ symbol: string; msg: string } | null>(null);
   useEffect(() => {
@@ -36,8 +36,10 @@ export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: str
     if (error?.symbol === symbol) return { status: "unavailable" as const, reason: error.msg };
     if (!data || data.symbol !== symbol) return null;
     if (data.d.status !== "ok") return { status: "unavailable" as const, reason: data.d.reason };
-    return xinterestSummary(bars, data.d.days, data.d.chains, tf, settings.expiry ?? undefined);
-  }, [enabled, error, data, symbol, bars, tf, settings.expiry]);
+    const days = until ? data.d.days.filter((x) => x.d < until) : data.d.days;
+    const chains = until ? data.d.chains.filter((c) => c.d < until) : data.d.chains;
+    return xinterestSummary(bars, days, chains, tf, settings.expiry ?? undefined);
+  }, [enabled, error, data, symbol, bars, tf, settings.expiry, until]);
 
   const panes: XResult[] = useMemo(() => {
     if (!summary || summary.status !== "ok") return [];
