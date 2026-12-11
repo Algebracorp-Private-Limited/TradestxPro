@@ -9359,9 +9359,21 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.34 — XFlow footprint engine",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/footprint-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XFLOW_FOOTPRINT.md",
+    "lib/xchart-pro/competitive-audit.ts",
+    "lib/xchart-pro/contracts/market-data.ts",
+    "lib/xchart-pro/contracts/provenance.ts",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/xchart-pro/flow/footprint.ts",
+    "lib/xchart-pro/flow/import.ts",
+    "lib/xchart-pro/workspace.ts",
+    "scripts/microstructure-bench.ts",
+    "tests/xchart-pro-footprint.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9374,22 +9386,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.34; Section 6 tests; Section 9 report",
    "evidence": [
-    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N).",
+    "XFlow footprint engine (true from identified trades; labelled approximation from B.33 snapshots; diagonal and stacked imbalances, POC, delta, causal builder) and Footprint panel fed by a user-loaded trades CSV or B.33 recording; 12 tests; no live trade data"
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

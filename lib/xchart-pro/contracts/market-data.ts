@@ -10,7 +10,8 @@ import type { Provenance } from "./provenance.ts";
 export type OhlcvBar = { t: number; o: number; h: number; l: number; c: number; v: number; oi?: number };
 export type TradeSide = "buy-aggressor" | "sell-aggressor" | "unknown";
 /** An individually identified executed trade from a provider that publishes trade prints. */
-export type TradeEvent = { p: Provenance; price: number; qty: number; tradeId: string; side: TradeSide; sideMethod: "exchange-flag" | "quote-rule" | "tick-rule" | "none" };
+/** `file-supplied`: the side came from a file the user loaded (B.34) and is not verified as an exchange flag. */
+export type TradeEvent = { p: Provenance; price: number; qty: number; tradeId: string; side: TradeSide; sideMethod: "exchange-flag" | "file-supplied" | "quote-rule" | "tick-rule" | "none" };
 export type QuoteEvent = { p: Provenance; ltp: number; ltq?: number; ltt?: number; cumVolume?: number; bid?: number; ask?: number; bidQty?: number; askQty?: number; oi?: number };
 export type DepthLevel = { price: number; qty: number; orders?: number };
 export type DepthSnapshot = { p: Provenance; bids: DepthLevel[]; asks: DepthLevel[]; levels: number };

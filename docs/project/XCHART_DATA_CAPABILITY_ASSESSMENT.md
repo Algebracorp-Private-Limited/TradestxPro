@@ -83,7 +83,7 @@ Supersedes the tables in `XCHART_DHAN_FEASIBILITY_REPORT.md` (B.01.5) and `XCHAR
 | Modelled GEX | Option chain, OI, Greeks and lot size | S | All inputs available in the user's session; output is a modelled estimate from public OI, never dealer positioning. | B.42, B.43, B.44 |
 | DOM | Market-depth feed | D | 5-level snapshots on request exist; the B.33 client can decode a streaming ladder but is not deployed (B.39 wires it). | B.33, B.39 |
 | Liquidity heatmap | Historical depth observations | R | Depth must be recorded by us; no provider history. | B.40 |
-| True footprint | Individual trades with suitable side classification | N | No trade prints or aggressor flag. | B.34 |
+| True footprint | Individual trades with suitable side classification | N | No trade prints or aggressor flag from the provider. The B.34 engine builds a true footprint only from a trades file the user loads (side as the file gives it, marked file-supplied), and an approximate one from B.33 recordings. | B.34 |
 | True cumulative delta | Classified executed trades | N | Same blocker as footprint. | B.35 |
 | Big Trades | Individual trade records | N | LTQ snapshots can skip trades; not a trade record. | B.38 |
 | Iceberg detection | Suitable order-level events or labelled inference | N / A | True detection needs order events; any inference from depth snapshots would be labelled and is reviewed in B.41. | B.41 |

@@ -14,7 +14,8 @@ export type Provenance = {
   sequence?: number;
   quality: DataQuality;
   freshness: "live" | "delayed" | "eod" | "historical" | "frozen";
-  entitlement: "public-eod" | "user-broker-session" | "licensed" | "none";
+  /** `user-file`: data from a file the user loaded into their own browser; shown only to them, never stored or shared. */
+  entitlement: "public-eod" | "user-broker-session" | "licensed" | "user-file" | "none";
   /** Observed market data, a model output, or an approximation of an observable quantity. */
   nature: "observed" | "modelled" | "approximated";
   calculationVersion?: string;
