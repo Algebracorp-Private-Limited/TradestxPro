@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine, fmtPrice, fmtValue, type ChartData, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
+import { ChartEngine, fmtPrice, fmtValue, type ChartData, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneScaleState, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
 import { heikinAshi, type Bar } from "@/lib/ta/catalog";
 import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, inputSummary, resolveIndicator, tfBucket, type ActiveIndicator } from "@/lib/ta/indicator-settings";
@@ -54,6 +54,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
   const [cross, setCross] = useState<CrosshairInfo>(null);
   const [panes, setPanes] = useState<PaneBox[]>([]);
   const [scale, setScale] = useState<ScaleState>({ auto: true, log: false });
+  const [paneScales, setPaneScales] = useState<Record<string, PaneScaleState>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const cb = useRef({ onToolDone, onDrawingsChange, onCrosshair });
   useEffect(() => {
@@ -71,6 +72,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
       onToolDone: () => cb.current.onToolDone?.(),
       onLayout: setPanes,
       onScale: setScale,
+      onPaneScale: setPaneScales,
     });
     engine.current = e;
     if (engineRef) engineRef.current = e;
@@ -167,7 +169,7 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
     const ind = g.indicator;
     const hidden = ind?.hidden;
     return (
-      <div key={g.uid} className="group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-md bg-ink/60 px-1.5 backdrop-blur-[2px] hover:bg-panel/90">
+      <div key={g.uid} className="group pointer-events-auto flex max-w-full items-center gap-1.5 rounded-md bg-panel/70 px-1.5 backdrop-blur-[2px] hover:bg-panel/90">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: g.series[0]?.hist?.colors[0] ?? g.series[0]?.color ?? "#64748b", opacity: hidden ? 0.3 : 1 }} />
         <button
           onClick={() => ind && setEditing(ind.uid)}
@@ -237,6 +239,33 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
           </button>
         </div>
       )}
+      {panes.filter((p) => p.id !== "main" && p.height > 44).map((p) => {
+        const ps = paneScales[p.id] ?? { auto: true, log: false, canLog: false };
+        const name = groups.filter((g) => g.pane === p.id).map((g) => g.title).join(", ") || "indicator";
+        return (
+          <div key={`scale-${p.id}`} className="absolute z-10 flex gap-1" style={{ right: 76, top: p.top + p.height - 22 }}>
+            <button
+              onClick={() => engine.current?.setPaneScale(p.id, { log: !ps.log })}
+              aria-pressed={ps.log}
+              aria-label={`Logarithmic scale for the ${name} pane`}
+              disabled={!ps.canLog && !ps.log}
+              title={ps.canLog || ps.log ? "Logarithmic scale for this pane" : "Log scale needs every visible value and level to be positive: this pane has zero or negative values, or a fixed range that starts at zero (e.g. RSI 0–100)"}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${ps.log ? "bg-accent/20 text-accent" : "bg-panel/80 text-muted hover:text-white"}`}
+            >
+              log
+            </button>
+            <button
+              onClick={() => engine.current?.setPaneScale(p.id, { auto: !ps.auto })}
+              aria-pressed={ps.auto}
+              aria-label={`Auto-fit scale for the ${name} pane`}
+              title="Auto-fit this pane's scale to visible data (drag or scroll its axis to set it manually; double-click the axis to reset)"
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${ps.auto ? "bg-accent/20 text-accent" : "bg-panel/80 text-muted hover:text-white"}`}
+            >
+              auto
+            </button>
+          </div>
+        );
+      })}
       {editingInd && (
         <IndicatorSettingsDialog value={editingInd} bars={bars} onApply={update} onClose={() => setEditing(null)} />
       )}

@@ -144,6 +144,8 @@ export type InteractionDelegate = {
 export type CrosshairInfo = { index: number; bar: Bar | null; price?: number | null; time?: number } | null;
 export type PaneBox = { id: string; top: number; height: number };
 export type ScaleState = { auto: boolean; log: boolean };
+/** Per-pane scale of an indicator pane: log only when every visible value is positive (`canLog`). */
+export type PaneScaleState = { auto: boolean; log: boolean; canLog: boolean };
 
 export type EngineTheme = Theme;
 type Theme = { bg: string; grid: string; axis: string; text: string; strong: string; up: string; down: string; cross: string; tag: string; tagText: string; line: string; draw: string; select: string; level: string; zero: string; future: string };
@@ -153,7 +155,8 @@ function readTheme(): Theme {
   const v = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
   const light = document.documentElement.dataset.theme === "light";
   return {
-    bg: v("--color-ink", "#05070b"),
+    // Light theme: the plot is white (the page background is a light grey).
+    bg: light ? v("--color-panel", "#ffffff") : v("--color-ink", "#05070b"),
     grid: light ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.05)",
     axis: v("--color-line", "rgba(255,255,255,0.1)"),
     text: v("--color-muted", "#8b95a7"),
@@ -173,6 +176,18 @@ function readTheme(): Theme {
 }
 
 const AXIS_W = 70;
+
+/** True when the pane has visible values and every visible value and level is positive (log scale is meaningful). */
+export function paneAllPositive(series: readonly { values: ArrayLike<number> }[], from: number, to: number, levels?: readonly number[]): boolean {
+  let any = false;
+  for (const s of series) for (let i = Math.max(0, from); i <= to && i < s.values.length; i++) {
+    const v = s.values[i];
+    if (!Number.isFinite(v)) continue;
+    if (v <= 0) return false;
+    any = true;
+  }
+  return any && (levels ?? []).every((l) => l > 0);
+}
 const TIME_H = 26;
 const PANE_GAP = 1;
 const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
@@ -228,6 +243,7 @@ const MIN_PANE_H = 30;
 type Interaction =
   | { kind: "pan"; x: number; y: number; end: number; min: number; max: number; vertical: boolean }
   | { kind: "axis"; y: number; min: number; max: number }
+  | { kind: "paneAxis"; id: string; y: number; min: number; max: number }
   | { kind: "drawing"; index: number; part: "all" | "a" | "b"; start: Pt; orig: Drawing }
   | { kind: "delegate" }
   | { kind: "sep"; k: number; y: number; h: number[] };
@@ -268,6 +284,8 @@ export class ChartEngine {
     onToolDone?: () => void;
     onLayout?: (panes: PaneBox[]) => void;
     onScale?: (s: ScaleState) => void;
+    /** Indicator panes' scales (log / auto), keyed by pane id. */
+    onPaneScale?: (s: Record<string, PaneScaleState>) => void;
     /** Viewport changed (fractional bar indices, bar spacing). Fired after a redraw. */
     onView?: (v: { from: number; to: number; spacing: number }) => void;
     onClick?: (p: PointerInfo) => void;
@@ -366,6 +384,36 @@ export class ChartEngine {
     this.selected = -1;
     this.cb.onDrawingsChange?.(this.drawings);
     this.invalidate();
+  }
+
+  /** Indicator-pane scales: log / auto per pane; the manual range is kept in transformed (log or linear) units. */
+  private paneScales = new Map<string, { auto: boolean; log: boolean; min: number; max: number; canLog: boolean }>();
+  private lastPaneScaleKey = "";
+
+  private paneScale(id: string) {
+    let ps = this.paneScales.get(id);
+    if (!ps) this.paneScales.set(id, (ps = { auto: true, log: false, min: 0, max: 1, canLog: false }));
+    return ps;
+  }
+
+  /** Log / auto for one indicator pane. Log is refused (ignored) while the pane has zero or negative visible values. */
+  setPaneScale(id: string, s: { log?: boolean; auto?: boolean }) {
+    const ps = this.paneScale(id);
+    if (s.log !== undefined && s.log !== ps.log && (!s.log || ps.canLog)) {
+      ps.log = s.log;
+      ps.auto = true; // the stored manual range is in the other unit: re-fit
+    }
+    if (s.auto !== undefined) ps.auto = s.auto;
+    this.invalidate();
+  }
+
+  private emitPaneScales() {
+    const out: Record<string, PaneScaleState> = {};
+    for (const [id, v] of this.paneScales) out[id] = { auto: v.auto, log: v.log, canLog: v.canLog };
+    const key = JSON.stringify(out);
+    if (key === this.lastPaneScaleKey) return;
+    this.lastPaneScaleKey = key;
+    this.cb.onPaneScale?.(out);
   }
 
   setScale(s: Partial<ScaleState> & { range?: [number, number] }) {
@@ -733,6 +781,12 @@ export class ChartEngine {
         this.scale.min = a.min + dy * per;
         this.scale.max = a.max + dy * per;
       }
+    } else if (a?.kind === "paneAxis") {
+      const ps = this.paneScale(a.id);
+      const factor = Math.exp((p.y - a.y) / 150);
+      const mid = (a.min + a.max) / 2, half = ((a.max - a.min) / 2) * factor;
+      ps.min = mid - half;
+      ps.max = mid + half;
     } else if (a?.kind === "axis") {
       const factor = Math.exp((p.y - a.y) / 150);
       const mid = (a.min + a.max) / 2;
@@ -771,6 +825,16 @@ export class ChartEngine {
     this.canvas.focus({ preventScroll: true });
     if (!main) return;
 
+    // Indicator pane axis: drag to stretch/compress that pane's scale (switches it to manual).
+    const pk = p.x >= this.plotW() ? this.paneAt(p.y) : -1;
+    if (pk > 0 && this.layouts[pk]?.spec && !this.layouts[pk].collapsed) {
+      const ps = this.paneScale(this.layouts[pk].spec!.id);
+      ps.auto = false;
+      this.act = { kind: "paneAxis", id: this.layouts[pk].spec!.id, y: p.y, min: ps.min, max: ps.max };
+      this.canvas.setPointerCapture?.(e.pointerId);
+      this.invalidate();
+      return;
+    }
     // Price axis: drag to stretch/compress the main scale.
     if (p.x >= this.plotW() && this.paneAt(p.y) === 0) {
       if (this.scale.auto) {
@@ -871,7 +935,11 @@ export class ChartEngine {
       }
       this.cb.onDblClick?.(info);
     }
-    if (p.x >= this.plotW()) {
+    const dk = p.x >= this.plotW() ? this.paneAt(p.y) : -1;
+    if (dk > 0 && this.layouts[dk]?.spec) {
+      this.paneScale(this.layouts[dk].spec!.id).auto = true;
+      this.invalidate();
+    } else if (p.x >= this.plotW()) {
       this.scale.auto = true;
       this.emitScale();
       this.invalidate();
@@ -897,6 +965,17 @@ export class ChartEngine {
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
     const p = this.local(e);
+    const wk = p.x >= this.plotW() ? this.paneAt(p.y) : -1;
+    if (wk > 0 && this.layouts[wk]?.spec && !this.layouts[wk].collapsed) {
+      const ps = this.paneScale(this.layouts[wk].spec!.id);
+      ps.auto = false;
+      const f = e.deltaY > 0 ? 1.1 : 1 / 1.1;
+      const mid = (ps.min + ps.max) / 2, half = ((ps.max - ps.min) / 2) * f;
+      ps.min = mid - half;
+      ps.max = mid + half;
+      this.invalidate();
+      return;
+    }
     if (p.x >= this.plotW() && this.paneAt(p.y) === 0) {
       if (this.scale.auto) {
         this.scale.auto = false;
@@ -1130,13 +1209,23 @@ export class ChartEngine {
       const slot = slots[k + 1];
       const ptop = top + PANE_GAP, ph = Math.max(1, slot - PANE_GAP);
       const own = spec.series.filter((s) => !s.scale || s.scale === "right");
-      const L = this.fitLayout(own, ptop, ph, from, to, this.scaleSpec(spec.id, "right"), { pad: 0.1, levels: spec.levels, range: spec.range });
+      const ps = this.paneScale(spec.id);
+      const baseSpec = this.scaleSpec(spec.id, "right");
+      // Log needs every visible value (and level) to be positive; a pane that crosses zero stays linear.
+      ps.canLog = !baseSpec?.mode && !spec.range && paneAllPositive(own, from, Math.max(to, Math.ceil(this.endIndex)), spec.levels);
+      if (ps.log && !ps.canLog) { ps.log = false; ps.auto = true; }
+      const paneSpec = ps.log ? { ...(baseSpec ?? { id: "right" }), mode: "log" as const } : baseSpec;
+      const L = this.fitLayout(own, ptop, ph, from, to, paneSpec as ScaleSpec | undefined, { pad: 0.1, levels: spec.levels, range: spec.range });
+      if (ps.auto || spec.range || baseSpec?.range) { ps.min = L.min; ps.max = L.max; }
+      else { L.min = ps.min; L.max = ps.max; }
       L.spec = spec;
       L.collapsed = spec.collapsed;
       L.scales = this.overlayScales(spec.id, spec.series, ptop, ph, from, to);
       out.push(L);
       top += slot;
     });
+    for (const id of [...this.paneScales.keys()]) if (!panes.some((p) => p.id === id)) this.paneScales.delete(id);
+    this.emitPaneScales();
     return out;
   }
 
