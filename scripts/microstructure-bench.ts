@@ -19,6 +19,7 @@ import { deltaSeries } from "../lib/xchart-pro/flow/delta.ts";
 import { flowEvents } from "../lib/xchart-pro/flow/absorption.ts";
 import { tapeFromTrades, tapeWindow } from "../lib/xchart-pro/flow/tape.ts";
 import { aggregateTrades, bigTrades } from "../lib/xchart-pro/flow/big-trades.ts";
+import { domLadder } from "../lib/xchart-pro/liquidity/dom.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -116,4 +117,14 @@ const prints = aggregateTrades(tp.rows, { windowMs: 0 });
 const bt1 = process.hrtime.bigint();
 const big = bigTrades(prints, { mode: "percentile", p: 0.99, lookback: 500, minHistory: 100 });
 console.log(`aggregateTrades (same moment) over ${tp.rows.length.toLocaleString("en-US")} trades: ${(Number(bt1 - bt0) / 1e6).toFixed(1)} ms (${prints.length.toLocaleString("en-US")} prints); bigTrades 99th pct of previous 500: ${(Number(process.hrtime.bigint() - bt1) / 1e6).toFixed(1)} ms (${big.trades.length} big)`);
+const domSnaps: DepthSnapshot[] = [];
+for (let i = 0; i < 10_000; i++) {
+  const mid = 1000 + Math.round(Math.sin(i / 50) * 20) * 0.05;
+  const lv = (dir: 1 | -1) => Array.from({ length: 20 }, (_, k) => ({ price: +(mid + dir * (k + 1) * 0.05).toFixed(2), qty: 50 + ((i * 7 + k * 13) % 400), orders: 1 + (k % 5) }));
+  domSnaps.push({ p: { provider: "synthetic", instrument: "X", exchange: "NSE_FNO", exchangeTime: null, receiptTime: i, quality: "provider", freshness: "live", entitlement: "user-broker-session", nature: "observed", missing: [] }, bids: lv(-1), asks: lv(1), levels: 20 });
+}
+const dl0 = process.hrtime.bigint();
+let dlRows = 0;
+for (let i = 0; i < domSnaps.length; i++) dlRows += domLadder(domSnaps[i], i ? domSnaps[i - 1] : undefined).rows.length;
+console.log(`domLadder with derived changes, 10,000 twenty-level snapshots: ${(Number(process.hrtime.bigint() - dl0) / 1e6).toFixed(1)} ms (${dlRows} rows)`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

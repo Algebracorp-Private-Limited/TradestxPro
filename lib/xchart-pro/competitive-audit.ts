@@ -77,8 +77,6 @@ const NAME_ONLY = "Feature name listed on the official offers page.";
 const NO_METHOD = "None found in public sources.";
 const TRADES_NOT_FOUND =
   "Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades.";
-const DEPTH_UNVERIFIED =
-  "5- and 20-level depth snapshots are documented for the Dhan Data API but not yet integrated or owner-tested; history exists only if we record it.";
 
 export const COMPETITIVE_AUDIT: AuditEntry[] = [
   {
@@ -366,14 +364,19 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     n: 18, name: "Advanced DOM", category: "General Features", sources: [OFFERS],
     publicPurpose: "An advanced depth-of-market ladder.",
     verified: [NAME_ONLY], unverified: "Ladder features.",
-    requiredData: ["Market depth snapshots", "Trades at each price"], data: "unverified", dataNote: DEPTH_UNVERIFIED,
+    requiredData: ["Market depth snapshots", "Trades at each price"], data: "partial",
+    dataNote: "Five-level depth comes from the user's own connected Dhan or Angel One session, asked for every few seconds while the ladder is open. Streaming 20-level depth is documented but not integrated, and no trade prints exist for traded-at-price columns.",
     publicMethodology: "Not applicable.",
-    equivalent: { summary: "None (the Liquidity menu is planned and shows no data).", uses: [], paths: [], packages: [] },
+    equivalent: {
+      summary: "XLiquidity DOM (B.39): read-only five-level ladder with spread, microprice, imbalance and derived size changes, from the user's broker or a recording file. No order entry.",
+      uses: [{ label: "DOM", action: "dom" }],
+      paths: ["lib/xchart-pro/liquidity/dom.ts", "components/chart/pro/dom-panel.tsx", "app/api/charts/depth/route.ts"], packages: ["B.39"],
+    },
     proposal: "XLiquidity DOM (original): depth ladder from the documented Dhan depth feed, read-only, no order entry.",
     dependencies: ["B.32", "B.33"], feasibility: "Feasible once the depth feed is integrated and owner-tested; 200-level depth may need a separate paid tier (not purchased).",
     packages: ["B.39"],
     acceptance: ["Depth shown as resting liquidity, never executed volume", "Read-only; no live trading", "Feed gaps and staleness shown"],
-    status: "blocked-data",
+    status: "partial",
   },
   {
     n: 19, name: "Demo Trading", category: "General Features", sources: [OFFERS],

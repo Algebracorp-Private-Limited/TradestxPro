@@ -62,6 +62,7 @@ import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
 import { TapePanel } from "./pro/tape-panel";
+import { DomPanel } from "./pro/dom-panel";
 import { FootprintPanel, type FootprintView } from "./pro/footprint-panel";
 import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawingData, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
@@ -195,6 +196,7 @@ export function ChartTerminal() {
   const [dataCapOn, setDataCapOn] = useState(false);
   const [footView, setFootView] = useState<FootprintView | null>(null);
   const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
+  const [domOn, setDomOn] = useState(false);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
   const savedCharts = useSavedCharts();
@@ -378,17 +380,20 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
     ...(tapeOn === "big" ? ["big-trades"] : []),
+    ...(domOn ? ["dom"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn]);
   const toggleQuick = (id: string) => {
     // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
     if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
+    // DOM opens the read-only depth ladder (five-level depth from the user's broker, or a recording file).
+    if (id === "dom") { setDomOn((v) => !v); return; }
     // Footprint opens its own panel: the data comes from a file the user loads (no live trade feed exists).
     if (id === "footprint" || id === "bid-ask" || id === "delta" || id === "cvd" || id === "absorption" || id === "imbalance") {
       setFootView((v) => (v ? null : id === "bid-ask" ? "bidask" : id === "delta" ? "delta" : id === "cvd" ? "cvd" : id === "absorption" || id === "imbalance" ? "events" : "volume"));
@@ -517,6 +522,7 @@ export function ChartTerminal() {
     "data-capability": () => setDataCapOn(true),
     footprint: () => setFootView("bidask"),
     tape: () => setTapeOn("tape"),
+    dom: () => setDomOn(true),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -646,6 +652,12 @@ export function ChartTerminal() {
       <div className="space-y-2 text-muted">
         <p>Every trade in time order with size, price and aggressor side, from a trades CSV or a recording you load. There is no live trade feed.</p>
         <button onClick={handlers.tape} className="rounded-md border border-line px-3 py-1.5 text-soft hover:bg-white/[0.04]">Open Time and Sales</button>
+      </div>
+    );
+    if (id === "dom") return (
+      <div className="space-y-2 text-muted">
+        <p>Resting buy and sell orders by price, read-only: five-level depth from your connected Dhan or Angel One account, or depth snapshots from a recording you load.</p>
+        <button onClick={handlers.dom} className="rounded-md border border-line px-3 py-1.5 text-soft hover:bg-white/[0.04]">Open Depth of Market</button>
       </div>
     );
     if (id === "properties") return <DrawingProperties api={dr} instances={layout.drawings} onInstance={(i) => setLayout((l) => ({ ...l, drawings: l.drawings.map((x) => (x.id === i.id ? i : x)) }))} />;
@@ -1029,6 +1041,7 @@ export function ChartTerminal() {
 
       {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
+      {domOn && <DomPanel key={symbol} symbol={symbol} onClose={() => setDomOn(false)} />}
       {tapeOn && <TapePanel initialMode={tapeOn} instrument={symbol} onClose={() => setTapeOn(false)} />}
 
       {dialog && (

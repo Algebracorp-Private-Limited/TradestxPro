@@ -72,7 +72,7 @@ An impossible stop (wrong side, no swing, too few bars for ATR) returns `invalid
 | Volume | relative volume of the last completed bar ≥ 1.5× | the series has no volume or too little history |
 | Open interest | latest session's combination agrees with the side (long: long build-up or short covering; short: short build-up or long unwinding) | OI off, intraday, non-F&O symbol |
 | Order flow | — | always: needs classified trades (B.34–B.36) |
-| Liquidity | — | always: needs market depth (B.39) |
+| Liquidity | — | always: needs recorded market depth (B.40); the B.39 DOM shows the current book only |
 
 Confirmations are labels, not scores. The price/OI combination describes price and OI changes, not who traded.
 

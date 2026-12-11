@@ -331,6 +331,36 @@ export async function contractDepth(userId: number, token: string, exchange: "NF
   return null;
 }
 
+/**
+ * Top-5 depth for an NSE stock by its NSE token (B.39 DOM), from the user's own connected broker: Dhan (5 levels) or
+ * Angel One (5 levels). Read-only market-data call; ICICI gives best bid/offer only and is not used for the ladder.
+ */
+export async function equityDepth(userId: number, token: string): Promise<Depth | null> {
+  for (const cb of await chainBrokers(userId).catch(() => [] as ChainConn[])) {
+    let d: Depth | null = null;
+    if (cb.broker === "dhan") d = await dhanDepth(cb.session, "NSE_EQ", token).catch(() => null);
+    else if (cb.broker === "angel") {
+      const q = (await angelQuotes(cb.session, cb.creds, { NSE: [token] }).catch(() => null))?.get(`NSE:${token}`);
+      d = q ? { bids: q.depth.buy, asks: q.depth.sell, source: "Angel One · 5 levels" } : null;
+    }
+    if (d && (d.bids.length || d.asks.length)) return d;
+  }
+  return null;
+}
+
+async function dhanDepth(session: Session, seg: "NSE_EQ" | "NSE_FNO" | "BSE_FNO", token: string): Promise<Depth | null> {
+  type Lvl = { price: number; quantity: number; orders?: number };
+  const r = await httpJson<{ data?: Record<string, Record<string, { depth?: { buy?: Lvl[]; sell?: Lvl[] } }>> }>("https://api.dhan.co/v2/marketfeed/quote", {
+    method: "POST",
+    headers: { "access-token": session.accessToken, "client-id": session.clientId, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ [seg]: [Number(token)] }),
+  });
+  const d = r.data?.[seg]?.[token]?.depth;
+  if (!d) return null;
+  const map = (x: Lvl[] = []) => x.filter((l) => l.price > 0).map((l) => ({ price: l.price, qty: l.quantity, orders: l.orders }));
+  return { bids: map(d.buy), asks: map(d.sell), source: "Dhan · 5 levels" };
+}
+
 async function depthFrom(cb: ChainConn, token: string, exchange: "NFO" | "BFO"): Promise<Depth | null> {
   if (cb.broker === "angel") {
     const q = (await angelQuotes(cb.session, cb.creds, { [exchange]: [token] })).get(`${exchange}:${token}`);
@@ -341,19 +371,7 @@ async function depthFrom(cb: ChainConn, token: string, exchange: "NFO" | "BFO"):
   const [c] = await sql<{ breeze_code: string; expiry: Date; strike: string; option_type: string }[]>`
     SELECT breeze_code, expiry, strike, option_type FROM derivative_contracts WHERE exchange = ${exchange} AND token = ${token}`;
   if (!c) return null;
-  if (cb.broker === "dhan") {
-    const seg = exchange === "NFO" ? "NSE_FNO" : "BSE_FNO";
-    type Lvl = { price: number; quantity: number; orders?: number };
-    const r = await httpJson<{ data?: Record<string, Record<string, { depth?: { buy?: Lvl[]; sell?: Lvl[] } }>> }>("https://api.dhan.co/v2/marketfeed/quote", {
-      method: "POST",
-      headers: { "access-token": cb.session.accessToken, "client-id": cb.session.clientId, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ [seg]: [Number(token)] }),
-    });
-    const d = r.data?.[seg]?.[token]?.depth;
-    if (!d) return null;
-    const map = (x: Lvl[] = []) => x.filter((l) => l.price > 0).map((l) => ({ price: l.price, qty: l.quantity, orders: l.orders }));
-    return { bids: map(d.buy), asks: map(d.sell), source: "Dhan · 5 levels" };
-  }
+  if (cb.broker === "dhan") return dhanDepth(cb.session, exchange === "NFO" ? "NSE_FNO" : "BSE_FNO", token);
   const body = JSON.stringify({
     stock_code: c.breeze_code, exchange_code: exchange, expiry_date: `${c.expiry.toISOString().slice(0, 10)}T06:00:00.000Z`,
     product_type: "options", right: c.option_type === "CE" ? "call" : "put", strike_price: String(Number(c.strike)),

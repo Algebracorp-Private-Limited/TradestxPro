@@ -8,7 +8,7 @@
  *    `file-supplied`; without one, the tick rule is applied and marked `tick-rule`. Rows without a trade id are
  *    rejected (a row number is not a trade id).
  */
-import type { QuoteEvent, TradeEvent, TradeSide } from "../contracts/market-data.ts";
+import type { DepthSnapshot, QuoteEvent, TradeEvent, TradeSide } from "../contracts/market-data.ts";
 import type { Provenance } from "../contracts/provenance.ts";
 import { RECORD_FORMAT, parseLine, type RecordingHeader } from "../microstructure/recorder.ts";
 import { tickRule } from "../microstructure/trades.ts";
@@ -16,7 +16,8 @@ import { tickRule } from "../microstructure/trades.ts";
 export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 2_000_000;
 
-export type RecordingImport = { header: RecordingHeader; quotes: Map<string, QuoteEvent[]>; lines: number; errors: string[] };
+/** `depth`: depth snapshots by instrument in receipt order (B.39 DOM replay). Resting liquidity, never trades. */
+export type RecordingImport = { header: RecordingHeader; quotes: Map<string, QuoteEvent[]>; depth: Map<string, DepthSnapshot[]>; lines: number; errors: string[] };
 
 /** Parses a recording; quote lines are grouped by instrument in receipt order. */
 export function parseRecording(text: string): RecordingImport | { error: string } {
@@ -27,6 +28,7 @@ export function parseRecording(text: string): RecordingImport | { error: string 
   if (!header || header.format !== RECORD_FORMAT) return { error: `Not a ${RECORD_FORMAT} recording` };
   if (header.redistribution !== "not-permitted") return { error: "Recording header has no usage restriction; refusing to load" };
   const quotes = new Map<string, QuoteEvent[]>();
+  const depth = new Map<string, DepthSnapshot[]>();
   const errors: string[] = [];
   let lines = 0;
   for (let i = 1; i < rows.length && lines < MAX_IMPORT_ROWS; i++) {
@@ -35,17 +37,24 @@ export function parseRecording(text: string): RecordingImport | { error: string 
     const l = parseLine(s);
     if (!l) { if (errors.length < 20) errors.push(`line ${i + 1}: not a valid record`); continue; }
     lines++;
-    if (l.t !== "q") continue;
+    if (l.t !== "q" && l.t !== "d") continue;
     const p: Provenance = {
       provider: header.provider, instrument: l.i, exchange: l.i.split(":")[0] ?? "", exchangeTime: l.x, receiptTime: l.r,
       quality: l.q === "stale" ? "stale" : "provider", freshness: "historical", entitlement: header.entitlement, nature: "observed", missing: [],
     };
+    if (l.t === "d") {
+      const lv = (xs: [number, number, number?][]) => xs.map(([price, qty, orders]) => (orders === undefined ? { price, qty } : { price, qty, orders }));
+      const ds = depth.get(l.i) ?? [];
+      ds.push({ p, bids: lv(l.b), asks: lv(l.a), levels: l.lv });
+      depth.set(l.i, ds);
+      continue;
+    }
     const q: QuoteEvent = { p, ltp: l.ltp, ltq: l.ltq, ltt: l.ltt, cumVolume: l.v, bid: l.b, ask: l.a, bidQty: l.bq, askQty: l.aq, oi: l.oi };
     const xs = quotes.get(l.i) ?? [];
     xs.push(q);
     quotes.set(l.i, xs);
   }
-  return { header, quotes, lines, errors };
+  return { header, quotes, depth, lines, errors };
 }
 
 export type TradesImport = { trades: TradeEvent[]; rejected: { row: number; reason: string }[]; sideColumn: boolean; columns: string[] };

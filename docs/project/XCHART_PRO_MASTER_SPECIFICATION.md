@@ -31,6 +31,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_XFLOW_ABSORPTION.md` | B.36 XFlow absorption, exhaustion, unfinished auctions and imbalance zones: rules and defaults, descriptive context, causality and status fields, approximation labelling, validation |
 | `XCHART_XTAPE.md` | B.37 XTape Time and Sales: trade and snapshot-interval inputs (never mixed), rejections, filters and highlighting, causal window statistics, where it is in the app, validation |
 | `XCHART_BIG_TRADES.md` | B.38 Big Trades and aggregated transactions: trade-only input, same-side fill aggregation, fixed and causal percentile thresholds, ties, bubble view, where it is in the app, validation |
+| `XCHART_XLIQUIDITY_DOM.md` | B.39 XLiquidity Depth of Market: broker five-level and recording sources, ladder and metrics, derived size changes within both visible ranges, freshness, replay causality, read-only wiring, validation |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |
