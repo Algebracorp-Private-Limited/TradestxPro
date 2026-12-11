@@ -9308,9 +9308,21 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.33 — Trade-level and order-book architecture",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/data-capability-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_MICROSTRUCTURE_ARCHITECTURE.md",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/xchart-pro/microstructure/book.ts",
+    "lib/xchart-pro/microstructure/dhan-codec.ts",
+    "lib/xchart-pro/microstructure/feed-client.ts",
+    "lib/xchart-pro/microstructure/health.ts",
+    "lib/xchart-pro/microstructure/normalize.ts",
+    "lib/xchart-pro/microstructure/recorder.ts",
+    "lib/xchart-pro/microstructure/trades.ts",
+    "scripts/microstructure-bench.ts",
+    "tests/xchart-pro-microstructure.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9322,21 +9334,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.33; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Microstructure layer (Dhan codec, normaliser to B.03 contracts, book metrics, true-vs-inferred trade classification, feed health, recorder, reconnecting client); 12 tests on synthetic packets; not deployed, never run against Dhan"
+   ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

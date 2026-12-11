@@ -1,0 +1,85 @@
+/**
+ * Microstructure layer micro-benchmark (B.33): decode, normalise, book metrics and recording throughput in Node.
+ *
+ *   node --experimental-strip-types --no-warnings scripts/microstructure-bench.ts [--quick]
+ *
+ * SYNTHETIC: every packet is built here in the documented Dhan layouts from a deterministic random walk. Nothing
+ * is received from a feed. Numbers are single-thread CPU throughput on this machine only: they say nothing about
+ * network latency, broker rate limits or production load, and runs on different hardware are not comparable.
+ */
+import os from "node:os";
+import { decodeDepthFrame, decodeFeedPacket } from "../lib/xchart-pro/microstructure/dhan-codec.ts";
+import { DepthAssembler, normalizeFeedPacket } from "../lib/xchart-pro/microstructure/normalize.ts";
+import { bookMetrics, checkBook } from "../lib/xchart-pro/microstructure/book.ts";
+import { inferFlowFromSnapshots } from "../lib/xchart-pro/microstructure/trades.ts";
+import { RECORD_FORMAT, SnapshotRecorder, serialize, toLine } from "../lib/xchart-pro/microstructure/recorder.ts";
+import type { DepthSnapshot, QuoteEvent } from "../lib/xchart-pro/contracts/market-data.ts";
+
+const QUICK = process.argv.includes("--quick");
+const N = QUICK ? 20_000 : 200_000;
+const RUNS = QUICK ? 3 : 7;
+
+let seed = 12345;
+const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+function full(i: number, px: number) {
+  const d = new DataView(new ArrayBuffer(162));
+  d.setUint8(0, 8); d.setUint16(1, 162, true); d.setUint8(3, 2); d.setUint32(4, 40000 + (i % 50), true);
+  d.setFloat32(8, px, true); d.setUint16(12, 1 + (i % 100), true); d.setUint32(14, 1_765_000_000 + i, true); d.setFloat32(18, px, true);
+  d.setUint32(22, 1000 + i * 3, true); d.setUint32(26, 5000, true); d.setUint32(30, 5200, true);
+  d.setUint32(34, 900_000, true); d.setUint32(38, 950_000, true); d.setUint32(42, 880_000, true);
+  for (let k = 0; k < 4; k++) d.setFloat32(46 + k * 4, px, true);
+  for (let l = 0; l < 5; l++) {
+    const o = 62 + l * 20;
+    d.setUint32(o, 100 + l, true); d.setUint32(o + 4, 120 + l, true); d.setUint16(o + 8, 1, true); d.setUint16(o + 10, 1, true);
+    d.setFloat32(o + 12, px - 0.05 * (l + 1), true); d.setFloat32(o + 16, px + 0.05 * (l + 1), true);
+  }
+  return d.buffer;
+}
+function depthFrame(px: number) {
+  const out = new Uint8Array(2 * (12 + 20 * 16));
+  const d = new DataView(out.buffer);
+  for (const [k, code] of [[0, 41], [1, 51]] as const) {
+    const b = k * (12 + 320);
+    d.setInt16(b, 332, true); d.setUint8(b + 2, code); d.setUint8(b + 3, 1); d.setInt32(b + 4, 2885, true); d.setUint32(b + 8, 20, true);
+    for (let l = 0; l < 20; l++) { const o = b + 12 + l * 16; d.setFloat64(o, code === 41 ? px - 0.05 * (l + 1) : px + 0.05 * (l + 1), true); d.setUint32(o + 8, 100 + l, true); d.setUint32(o + 12, 3, true); }
+  }
+  return out;
+}
+
+let px = 1000;
+const fulls = Array.from({ length: 1000 }, (_, i) => { px = Math.max(1, px + (rnd() - 0.5)); return full(i, Math.round(px * 20) / 20); });
+const frames = Array.from({ length: 1000 }, () => depthFrame(Math.round((px += rnd() - 0.5) * 20) / 20));
+const decodedFull = fulls.map((b) => { const x = decodeFeedPacket(b); if (x.kind === "error") throw new Error(x.error); return x; });
+const normalized = decodedFull.flatMap((pk, i) => normalizeFeedPacket(pk, { receiptTime: 1_765_000_000 + i }));
+const quotes = normalized.flatMap((x) => (x.type === "quote" ? [x.quote] : [])).map((q): QuoteEvent => ({ ...q, p: { ...q.p, instrument: "X" } }));
+const books = normalized.flatMap((x) => (x.type === "depth" ? [x.depth] : [])) as DepthSnapshot[];
+const asm = new DepthAssembler(20);
+const book20 = decodeDepthFrame(frames[0], 20).messages.map((m) => (m.kind === "depth-side" ? asm.push(m, 0) : null)).filter(Boolean)[0]!;
+
+function bench(name: string, unit: string, fn: (i: number) => unknown) {
+  const rates: number[] = [];
+  for (let r = 0; r < RUNS; r++) {
+    const t0 = process.hrtime.bigint();
+    for (let i = 0; i < N; i++) fn(i);
+    const s = Number(process.hrtime.bigint() - t0) / 1e9;
+    rates.push(N / s);
+  }
+  rates.sort((a, b) => a - b);
+  const med = rates[Math.floor(rates.length / 2)];
+  console.log(`${name.padEnd(46)} ${Math.round(med).toLocaleString("en-US").padStart(12)} ${unit}/s  (median of ${RUNS}, min ${Math.round(rates[0]).toLocaleString("en-US")})`);
+}
+
+console.log(`SYNTHETIC micro-benchmark — Node ${process.version}, ${os.cpus()[0]?.model ?? "cpu"} × ${os.cpus().length}, ${N.toLocaleString("en-US")} ops per run`);
+bench("decode full packet (162 B)", "packets", (i) => decodeFeedPacket(fulls[i % 1000]));
+bench("decode 20-level depth frame (bid+ask)", "frames", (i) => decodeDepthFrame(frames[i % 1000], 20));
+bench("normalise full packet → quote+depth+oi", "packets", (i) => normalizeFeedPacket(decodedFull[i % 1000], { receiptTime: i }));
+bench("checkBook + bookMetrics (5 levels)", "books", (i) => { const b = books[i % books.length]; checkBook(b, 0.05); return bookMetrics(b, 5, 0.05); });
+bench("checkBook + bookMetrics (20 levels)", "books", () => { checkBook(book20, 0.05); return bookMetrics(book20, 20, 0.05); });
+const rec = new SnapshotRecorder({ format: RECORD_FORMAT, owner: 0, provider: "synthetic", entitlement: "user-broker-session", redistribution: "not-permitted", lttOffsetS: 0, startedAt: 0 }, 20_000);
+bench("record quote (toLine + ring buffer)", "lines", (i) => rec.add(toLine({ type: "quote", quote: quotes[i % quotes.length] })));
+bench("serialise depth line (5 levels)", "lines", (i) => serialize(toLine({ type: "depth", depth: books[i % books.length] })));
+const t0 = process.hrtime.bigint();
+const r = inferFlowFromSnapshots(quotes);
+console.log(`inferFlowFromSnapshots over ${quotes.length} snapshots: ${(Number(process.hrtime.bigint() - t0) / 1e6).toFixed(2)} ms, ${r.intervals.length} intervals (approximated)`);
+console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

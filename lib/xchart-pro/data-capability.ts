@@ -86,7 +86,7 @@ const notDoc = (id: string, name: string, why: string): DataField => ({
   integration: { status: "not-available", files: [], note: why },
 });
 
-const WS_NOTE = "No WebSocket client in the repository; the feed client is designed in B.33. REST snapshots are used today.";
+const WS_NOTE = "Decoder, normaliser and a reconnecting client exist as library code (lib/xchart-pro/microstructure, B.33), tested on synthetic packets only. Nothing in the app starts it: no route, worker or deployment, and it has not run against Dhan. REST snapshots are used today.";
 
 /** The 37 data fields required by B.01.5 / B.32, in specification order. */
 export const DATA_FIELDS: DataField[] = [
@@ -343,7 +343,7 @@ export const FEATURE_MATRIX: FeatureRow[] = [
   { feature: "Volume profiles", minimum: "Trade-level volume-at-price or labelled approximation", classes: ["A", "N"], needs: ["trade-events"], note: "Profiles spread each bar's volume across its range and are labelled approximate; a true profile needs trade prints.", packages: ["B.23", "B.46"] },
   { feature: "OI intelligence", minimum: "Timestamped futures/options OI", classes: ["S", "D"], needs: ["oi", "historical-oi"], note: "Daily per-underlying OI and live chain OI are used; per-contract intraday OI is requested but not yet mapped.", packages: ["B.24"] },
   { feature: "Modelled GEX", minimum: "Option chain, OI, Greeks and lot size", classes: ["S"], needs: ["option-chain", "oi", "greeks", "lot-size"], note: "All inputs available in the user's session; output is a modelled estimate from public OI, never dealer positioning.", packages: ["B.42", "B.43", "B.44"] },
-  { feature: "DOM", minimum: "Market-depth feed", classes: ["D"], needs: ["depth", "live-feed"], note: "5-level snapshots on request exist; a streaming ladder needs the WebSocket client (B.33).", packages: ["B.33", "B.39"] },
+  { feature: "DOM", minimum: "Market-depth feed", classes: ["D"], needs: ["depth", "live-feed"], note: "5-level snapshots on request exist; the B.33 client can decode a streaming ladder but is not deployed (B.39 wires it).", packages: ["B.33", "B.39"] },
   { feature: "Liquidity heatmap", minimum: "Historical depth observations", classes: ["R"], needs: ["book-snapshots"], note: "Depth must be recorded by us; no provider history.", packages: ["B.40"] },
   { feature: "True footprint", minimum: "Individual trades with suitable side classification", classes: ["N"], needs: ["trade-events", "aggressor"], note: "No trade prints or aggressor flag.", packages: ["B.34"] },
   { feature: "True cumulative delta", minimum: "Classified executed trades", classes: ["N"], needs: ["trade-events", "aggressor"], note: "Same blocker as footprint.", packages: ["B.35"] },
@@ -369,7 +369,7 @@ export function testResult(f: DataField): string {
   if (f.availability === "not-documented") return "Not testable: no documented endpoint or packet field";
   if (f.availability === "external") return "Not a Dhan field";
   if (f.probe) return `NOT TESTED — owner probe '${f.probe}' (no Dhan session in the build environment)`;
-  return "NOT TESTED — no WebSocket client until B.33";
+  return "NOT TESTED against Dhan — B.33 decoder verified on synthetic packets only; client not deployed";
 }
 
 export function capabilitySummary() {
