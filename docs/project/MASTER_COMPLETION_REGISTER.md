@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 37 |
-| IMPLEMENTED | 41 |
+| NOT STARTED | 36 |
+| IMPLEMENTED | 42 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -74,8 +74,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
-| NOT_STARTED → NOT STARTED | 35 |
-| NOT_STARTED → IMPLEMENTED | 30 |
+| NOT_STARTED → NOT STARTED | 34 |
+| NOT_STARTED → IMPLEMENTED | 31 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 190 |
-| NOT STARTED | 44 |
+| DONE | 191 |
+| NOT STARTED | 43 |
 
 | Integration | Requirements |
 |---|---|
@@ -322,7 +322,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B35 | B.35 — Delta and cumulative volume delta | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOW_DELTA.md<br>lib/xchart-pro/flow/delta.ts<br>tests/xchart-pro-delta.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B36 | B.36 — Absorption, exhaustion and imbalance | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOW_ABSORPTION.md<br>lib/xchart-pro/flow/absorption.ts<br>tests/xchart-pro-absorption.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B37 | B.37 — XTape Time and Sales | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTAPE.md<br>lib/xchart-pro/flow/tape.ts<br>tests/xchart-pro-tape.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B38 | B.38 — Big Trades and aggregated transactions | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B38 | B.38 — Big Trades and aggregated transactions | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_BIG_TRADES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/big-trades.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-big-trades.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B39 | B.39 — XLiquidity Depth of Market | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B40 | B.40 — Historical liquidity heatmaps | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -931,7 +931,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B35 | B.35 — Delta and cumulative volume delta | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.35; Section 6 tests; Section 9 report |
 | XP-B36 | B.36 — Absorption, exhaustion and imbalance | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.36; Section 6 tests; Section 9 report |
 | XP-B37 | B.37 — XTape Time and Sales | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.37; Section 6 tests; Section 9 report |
-| XP-B38 | B.38 — Big Trades and aggregated transactions | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.38; Section 6 tests; Section 9 report |
+| XP-B38 | B.38 — Big Trades and aggregated transactions | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.38; Section 6 tests; Section 9 report |
 | XP-B39 | B.39 — XLiquidity Depth of Market | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.39; Section 6 tests; Section 9 report |
 | XP-B40 | B.40 — Historical liquidity heatmaps | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.40; Section 6 tests; Section 9 report |
 | XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.41; Section 6 tests; Section 9 report |
@@ -1170,7 +1170,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B35 | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOW_DELTA.md<br>lib/xchart-pro/flow/delta.ts<br>tests/xchart-pro-delta.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>deltaSeries engine (delta, delta %, unknown share, CVD candles with session/continuous reset, bar and CVD-high/low divergences, coverage) from B.34 footprints; CVD view in the footprint panel; Delta and Cumulative Delta quick items; 6 tests; file-fed only, no live trade data | — |
 | XP-B36 | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOW_ABSORPTION.md<br>lib/xchart-pro/flow/absorption.ts<br>tests/xchart-pro-absorption.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>flowEvents engine over B.34 footprints: absorption at extremes, effort without result, exhaustion, unfinished auctions (with revisit), imbalance zones (with test); Absorption view in the footprint panel with event list; Absorption and Imbalance quick items; 7 tests; file-fed only, no live trade data | — |
 | XP-B37 | components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTAPE.md<br>lib/xchart-pro/flow/tape.ts<br>tests/xchart-pro-tape.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>XTape engine (tape from trades or labelled snapshot intervals, rejections, tick direction, filters, size quantiles, causal window statistics) and Time and Sales panel opened from the bottom and right panels; 5 tests; file-fed only, no live trade data | — |
-| XP-B38 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B38 | components/chart/chart-terminal.tsx<br>components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_BIG_TRADES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/competitive-audit.ts<br>lib/xchart-pro/data-capability.ts<br>lib/xchart-pro/flow/big-trades.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-big-trades.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>Engine lib/xchart-pro/flow/big-trades.ts (aggregateTrades, bigTrades fixed/causal percentile); Big trades mode in the Time and Sales panel from a user-loaded trades file; 5 tests; live data blocked (B.50) | — |
 | XP-B39 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B40 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B41 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |

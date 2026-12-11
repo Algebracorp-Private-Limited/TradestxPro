@@ -306,7 +306,7 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     unverified: "The automatic analysis algorithm.",
     requiredData: ["Individual trades"], data: "not-found", dataNote: TRADES_NOT_FOUND,
     publicMethodology: "Only the manual min/max filter is described; the automatic analysis is not.",
-    equivalent: { summary: "None.", uses: [], paths: [], packages: [] },
+    equivalent: { summary: "No live equivalent: there is no trade feed. The B.38 engine finds big trades only in a trades file the user loads (aggregation of same-moment fills; fixed size range or a percentile of earlier prints) and refuses snapshot intervals.", uses: [], paths: ["lib/xchart-pro/flow/big-trades.ts"], packages: [] },
     proposal: "Big Trades and aggregated transactions (original): size thresholds from per-instrument trade-size percentiles, aggregation of same-price same-second prints.",
     dependencies: ["B.33", "B.37"], feasibility: "Not feasible until trade-level data is available.",
     packages: ["B.38"],

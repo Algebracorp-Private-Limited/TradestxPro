@@ -194,7 +194,7 @@ export function ChartTerminal() {
   const [maOn, setMaOn] = useState(false);
   const [dataCapOn, setDataCapOn] = useState(false);
   const [footView, setFootView] = useState<FootprintView | null>(null);
-  const [tapeOn, setTapeOn] = useState(false);
+  const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
   const savedCharts = useSavedCharts();
@@ -378,14 +378,17 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
+    ...(tapeOn === "big" ? ["big-trades"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn]);
   const toggleQuick = (id: string) => {
+    // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
+    if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
     // Footprint opens its own panel: the data comes from a file the user loads (no live trade feed exists).
     if (id === "footprint" || id === "bid-ask" || id === "delta" || id === "cvd" || id === "absorption" || id === "imbalance") {
       setFootView((v) => (v ? null : id === "bid-ask" ? "bidask" : id === "delta" ? "delta" : id === "cvd" ? "cvd" : id === "absorption" || id === "imbalance" ? "events" : "volume"));
@@ -513,7 +516,7 @@ export function ChartTerminal() {
     consensus: () => setMaOn((v) => !v),
     "data-capability": () => setDataCapOn(true),
     footprint: () => setFootView("bidask"),
-    tape: () => setTapeOn(true),
+    tape: () => setTapeOn("tape"),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -1026,7 +1029,7 @@ export function ChartTerminal() {
 
       {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
-      {tapeOn && <TapePanel instrument={symbol} onClose={() => setTapeOn(false)} />}
+      {tapeOn && <TapePanel initialMode={tapeOn} instrument={symbol} onClose={() => setTapeOn(false)} />}
 
       {dialog && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setDialog(null)}>
