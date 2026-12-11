@@ -32,7 +32,8 @@ import type { DerivedKind } from "@/lib/xchart-sdk/derived/types";
 import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
 import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
-import { useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
+import { useChartConsensus, useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
+import { ConsensusStrip } from "./pro/consensus-panel";
 import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
 import { REPLAY_SPEEDS, clampCursor, defaultStart, hiddenDrawingIds, oiCutoff } from "@/lib/xchart-pro/replay";
@@ -183,6 +184,8 @@ export function ChartTerminal() {
   const [tvHorizon, setTvHorizon] = useState("swing");
   const [tvAnnotate, setTvAnnotate] = useState<string | null>(null);
   const [tvVisible, setTvVisible] = useState<Record<string, boolean>>({});
+  const [maOn, setMaOn] = useState(false);
+  const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -271,6 +274,7 @@ export function ChartTerminal() {
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
+  const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const xvLayers = useMemo(() => {
     const list = [xvolume.layer, xinterest.layer, ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
@@ -451,6 +455,7 @@ export function ChartTerminal() {
     xrisk: () => setXrOn((v) => !v),
     optionvision: () => setOvOn((v) => !v),
     tradevision: () => setTvOn((v) => !v),
+    consensus: () => setMaOn((v) => !v),
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -725,7 +730,7 @@ export function ChartTerminal() {
             hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
             patternsOn ? (replay.playing ? "Pattern markers refresh when paused (detected on bars up to that point)." : "Pattern markers are detected on bars up to the cursor.") : "",
             xiOn ? "Open interest uses sessions up to the cursor; the strike profile exists only for the latest stored session." : "",
-            ovOn || tvOn ? "OptionVision and TradeVision use the latest data and are hidden until the last bar." : "",
+            ovOn || tvOn || maOn ? "OptionVision, TradeVision and Multi-AI use the latest data and are hidden until the last bar." : "",
             "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
           ].filter(Boolean)} />
       )}
@@ -739,6 +744,11 @@ export function ChartTerminal() {
           horizon={tvHorizon} onHorizon={setTvHorizon} visible={tvVisible} onVisible={setTvVisible}
           annotate={tvAnnotate === `${tvCode}|${tvHorizon}`} onAnnotate={() => setTvAnnotate(`${tvCode}|${tvHorizon}`)}
           skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []} onClose={() => setTvOn(false)} />
+      )}
+      {maOn && (
+        <ConsensusStrip code={tvCode} horizon={tvHorizon} unavailable={tvAvail.ok ? null : tvAvail.reason} requested={multiAi.requested} onRun={() => multiAi.key && setMaRun(multiAi.key)}
+          data={multiAi.consensus} allowed={multiAi.allowed} error={multiAi.error} loading={multiAi.loading} onDraw={drAddAll} onClose={() => setMaOn(false)}
+          drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}

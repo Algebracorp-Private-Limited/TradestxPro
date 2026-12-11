@@ -6,7 +6,10 @@ import { requireFlag, symbolParam, rateLimit } from "@/lib/intelligence/http";
 import { dailyBars, resolveInstrument } from "@/lib/intelligence/market-data/data";
 import { HORIZONS } from "@/lib/intelligence/market-scan/config";
 import { gate, presentQuant, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
-import { intelligenceAI } from "@/lib/intelligence/server";
+import { intelligenceAI, intelligenceConsensus } from "@/lib/intelligence/server";
+import { consensusRoster } from "@/lib/intelligence/ai-providers/consensus";
+import { providerStatus } from "@/lib/intelligence/ai-providers/config";
+import { chartConsensus, type ChartConsensus } from "@/lib/intelligence/tradevision/consensus";
 import { acceptAnnotation, annotateChart, annotationFacts } from "@/lib/intelligence/tradevision/annotate";
 import { validateChartSpec } from "@/lib/intelligence/tradevision/spec";
 import { buildEquitySpec } from "@/lib/intelligence/tradevision/zones";
@@ -21,7 +24,8 @@ export const maxDuration = 60;
 /**
  * TradeVision chart for one NSE stock: daily bars plus a validated chart spec (levels, zones, plan) from
  * the deterministic engines, and optionally an AI annotation layer (one request per explicit user
- * action, cached by the AI client; never on hover).
+ * action, cached by the AI client; never on hover). `consensus=1` (B.29) asks every configured provider for an
+ * independent reading of the same validated spec; readings are compared, never merged.
  */
 export const GET = userHandler(async ({ user, req }) => {
   const limited = await rateLimit("tradevision", user.id);
@@ -65,6 +69,15 @@ export const GET = userHandler(async ({ user, req }) => {
     annotation = { ...acc, source: r.source, model: r.model, prompt: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null };
     promptUsed = { id: r.promptId, version: r.promptVersion };
   }
-  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation } }).catch(() => null);
-  return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
+  let consensus: (ChartConsensus & { roster: ReturnType<typeof consensusRoster> }) | null = null;
+  if (p.get("consensus") === "1" && g.research) {
+    const lim = await rateLimit("consensus", user.id);
+    if (lim) return lim;
+    const roster = consensusRoster(providerStatus());
+    const c = await chartConsensus(intelligenceConsensus(), spec, user.id, { setupStatus: setup?.status ?? null }, p.get("fresh") === "1");
+    consensus = { ...c, roster };
+    promptUsed ??= { id: c.promptId, version: c.promptVersion };
+  }
+  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation, consensus: consensus ? { snapshotHash: consensus.snapshotHash, prompt: `${consensus.promptId}@${consensus.promptVersion}`, reading: consensus.reading, members: consensus.members.map((m) => ({ provider: m.provider, model: m.model, status: m.status, reading: m.reading, reason: m.reason, drawings: m.drawings.length, rejected: m.rejected.length })) } : null } }).catch(() => null);
+  return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, consensus, consensusAllowed: g.research, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
 });

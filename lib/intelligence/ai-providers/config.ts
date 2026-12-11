@@ -14,6 +14,7 @@
  */
 import { AIClient, type ClientOptions } from "./client.ts";
 import { AnthropicProvider, GeminiProvider, OpenAIProvider } from "./providers.ts";
+import type { ConsensusMember } from "./consensus.ts";
 import type { AIProvider, Pricing, ProviderId } from "./types.ts";
 
 /** List prices (USD / 1M tokens) for models we default to; extend or override with AI_PRICING. */
@@ -71,4 +72,24 @@ export function aiClient(onUsage?: ClientOptions["onUsage"]): AIClient {
     });
   }
   return g.__aiClient;
+}
+
+const gc = globalThis as unknown as { __consensusClients?: { key: string; members: ConsensusMember[] } };
+
+/**
+ * One single-provider client per configured provider, for independent multi-AI consensus (B.29). Same rate
+ * limits, pricing and usage recording as the shared client; no provider is added that buildProviders() would
+ * not already configure.
+ */
+export function consensusMembers(onUsage?: ClientOptions["onUsage"], env: Record<string, string | undefined> = process.env): ConsensusMember[] {
+  const providers = buildProviders(env);
+  const key = providers.map((p) => `${p.id}:${p.model}`).join(",");
+  if (gc.__consensusClients?.key === key) return gc.__consensusClients.members;
+  const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
+  const members = providers.map((p) => ({
+    provider: p.id, model: p.model,
+    client: new AIClient({ providers: [p], pricing: pricingFrom(env), timeoutMs: num(env.AI_TIMEOUT_MS, 45_000), userPerMinute: num(env.AI_USER_PER_MINUTE, 10), globalPerMinute: num(env.AI_GLOBAL_PER_MINUTE, 120), onUsage }),
+  }));
+  gc.__consensusClients = { key, members };
+  return members;
 }

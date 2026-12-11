@@ -91,3 +91,15 @@ export function useChartTradeVision(o: { enabled: boolean; code: string | null; 
   const markers: Marker[] = useMemo(() => (overlay ? overlay.markers.map((m) => ({ index: m.index, text: m.text, color: m.color, position: m.position })) : []), [overlay]);
   return { data, error, loading, overlay, layer, markers };
 }
+
+/**
+ * Multi-AI readings (B.29): requested only by an explicit click (`run` holds the symbol|horizon the user asked for),
+ * through the same TradeVision route with consensus=1. The route rate-limits it and each provider client caches.
+ */
+export function useChartConsensus(o: { enabled: boolean; code: string | null; horizon: string; run: string | null }) {
+  const key = o.code ? `${o.code}|${o.horizon}` : null;
+  const requested = o.enabled && !!key && o.run === key;
+  const url = requested ? `/api/intelligence/tradevision?symbol=${encodeURIComponent(o.code!)}&horizon=${o.horizon}&consensus=1` : null;
+  const { data, error, loading } = useJson<TradeVisionData>(url);
+  return { requested, key, data, consensus: data?.consensus ?? null, allowed: data ? data.consensusAllowed !== false : true, error, loading };
+}

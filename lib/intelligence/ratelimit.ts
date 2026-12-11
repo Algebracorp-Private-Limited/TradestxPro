@@ -57,6 +57,7 @@ export const ENDPOINT_LIMITS = {
   scenario: 30,
   tradevision: 30,
   annotate: 10,
+  consensus: 4,
   contract: 60,
   equity: 60,
   futures: 60,
