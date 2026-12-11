@@ -9690,9 +9690,18 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.41 — Iceberg, stop-run and order-book analysis",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/dom-panel.tsx",
+    "components/chart/pro/orderbook-view.tsx",
+    "components/chart/pro/use-chart-sweeps.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_ORDERBOOK_ANALYSIS.md",
+    "lib/xchart-pro/liquidity/orderbook.ts",
+    "lib/xchart-pro/liquidity/sweeps.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-orderbook.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9705,22 +9714,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.41; Section 6 tests; Section 9 report",
    "evidence": [
-    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N).",
+    "B.41: order-book analysis from depth snapshots (touch changes vs trading seen in quote snapshots, large levels withdrawn before price reached them, refill episodes labelled as consistent with hidden or replenished size) in the DOM Analysis view; stop-run sweeps from OHLCV with historical outcome counts under Patterns → Liquidity Patterns. Queue analysis and true iceberg detection blocked (no market-by-order data). Causal (prefix tests). Tests: tests/xchart-pro-orderbook.test.ts (6); see XCHART_ORDERBOOK_ANALYSIS.md"
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

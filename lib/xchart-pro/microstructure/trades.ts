@@ -187,7 +187,7 @@ export function orderFlowModes(c: Capabilities): Record<FlowFeature, FlowMode> {
     "time-and-sales": trades ? { mode: "true", reason: "Individual trade prints." } : { mode: "unavailable", reason: "Snapshots can skip trades; a tape would be incomplete." },
     dom: depth ? { mode: "true", reason: "Depth snapshots (resting liquidity)." } : { mode: "unavailable", reason: "No depth feed connected." },
     "liquidity-heatmap": c.recordedDepth ? { mode: "true", reason: "Recorded depth snapshots." } : { mode: "unavailable", reason: "Depth history exists only once recorded." },
-    iceberg: orders ? { mode: "true", reason: "Order-level events." } : { mode: "unavailable", reason: "No order-level events; inference reviewed in B.41." },
+    iceberg: orders ? { mode: "true", reason: "Order-level events." } : { mode: "unavailable", reason: "No order-level events. B.41 reports refill episodes from depth snapshots and quote volume, labelled as consistent with hidden size, not as icebergs." },
     queue: orders ? { mode: "true", reason: "Order-level events." } : { mode: "unavailable", reason: "No market-by-order data." },
   };
 }

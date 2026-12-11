@@ -21,6 +21,8 @@ import { tapeFromTrades, tapeWindow } from "../lib/xchart-pro/flow/tape.ts";
 import { aggregateTrades, bigTrades } from "../lib/xchart-pro/flow/big-trades.ts";
 import { domLadder } from "../lib/xchart-pro/liquidity/dom.ts";
 import { liquidityHeatmap } from "../lib/xchart-pro/liquidity/heatmap.ts";
+import { analyzeOrderBook } from "../lib/xchart-pro/liquidity/orderbook.ts";
+import { stopRunSweeps } from "../lib/xchart-pro/liquidity/sweeps.ts";
 
 const QUICK = process.argv.includes("--quick");
 const N = QUICK ? 20_000 : 200_000;
@@ -131,4 +133,12 @@ console.log(`domLadder with derived changes, 10,000 twenty-level snapshots: ${(N
 const hm0 = process.hrtime.bigint();
 const hm = liquidityHeatmap(domSnaps, { bucketS: 15, tick: 0.05 });
 console.log(`liquidityHeatmap over 10,000 twenty-level snapshots (15 s buckets): ${(Number(process.hrtime.bigint() - hm0) / 1e6).toFixed(1)} ms (${hm.times.length} × ${hm.prices.length} cells)`);
+const obQuotes: QuoteEvent[] = domSnaps.map((d, i) => ({ p: { ...d.p, receiptTime: i + 0.5 }, ltp: d.bids[0].price, cumVolume: i * 100 }));
+const ob0 = process.hrtime.bigint();
+const ob = analyzeOrderBook(domSnaps, obQuotes);
+console.log(`analyzeOrderBook over 10,000 twenty-level snapshots with 10,000 quotes: ${(Number(process.hrtime.bigint() - ob0) / 1e6).toFixed(1)} ms (${ob.touch.length} touch changes, ${ob.withdrawn.length} withdrawn, ${ob.refills.length} refill episodes)`);
+const swBars = Array.from({ length: 100_000 }, (_, i) => { const c = 1000 + Math.sin(i / 37) * 15 + Math.sin(i / 5.3) * 4; return { o: c - 0.5, h: c + 2 + (i % 7) * 0.3, l: c - 2 - (i % 5) * 0.3, c, v: 1000 + (i % 13) * 50 }; });
+const sw0 = process.hrtime.bigint();
+const sw = stopRunSweeps(swBars);
+console.log(`stopRunSweeps over 100,000 bars: ${(Number(process.hrtime.bigint() - sw0) / 1e6).toFixed(1)} ms (${sw.sweeps.length} sweeps)`);
 console.log("These are CPU-only figures on synthetic packets; they are not production feed measurements.");

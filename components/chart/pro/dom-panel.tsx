@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { DepthSnapshot } from "@/lib/xchart-pro/contracts/market-data";
+import type { DepthSnapshot, QuoteEvent } from "@/lib/xchart-pro/contracts/market-data";
 import { MAX_IMPORT_BYTES, parseRecording } from "@/lib/xchart-pro/flow/import";
 import { domLadder, snapshotFreshness, type DomLadder, type DomSide } from "@/lib/xchart-pro/liquidity/dom";
 import { sessionState } from "@/lib/xchart-pro/microstructure/health";
 import { RECORD_FORMAT, serialize, toLine } from "@/lib/xchart-pro/microstructure/recorder";
 import { HeatmapView } from "./heatmap-view";
+import { OrderBookView } from "./orderbook-view";
 
 /**
  * XLiquidity Depth of Market (B.39). Keyed by symbol in the terminal, so a symbol change starts afresh. A read-only price ladder of resting orders.
@@ -17,12 +18,16 @@ import { HeatmapView } from "./heatmap-view";
  *
  * Heatmap view (B.40): recorded depth over time — the loaded recording, or the snapshots this panel captured in this
  * browser while it was open (kept in memory only, up to SESSION_CAP; downloadable as a recording).
+ *
+ * Analysis view (B.41): touch changes, withdrawn large levels and refill episodes from the same snapshots; a
+ * recording's quote snapshots add the traded volume (live depth carries none).
  */
 type Source = "live" | "file";
-type FileData = { name: string; depth: Map<string, DepthSnapshot[]> };
+type FileData = { name: string; depth: Map<string, DepthSnapshot[]>; quotes: Map<string, QuoteEvent[]> };
+const NO_QUOTES: QuoteEvent[] = [];
 const POLL_MS = 3000;
 export const SESSION_CAP = 20_000;
-export type DomView = "ladder" | "heatmap";
+export type DomView = "ladder" | "heatmap" | "analysis";
 
 const istClock = (t: number) => new Date((t + 19_800) * 1000).toISOString().slice(11, 19);
 const istDate = (t: number) => new Date((t + 19_800) * 1000).toISOString().slice(0, 10);
@@ -100,7 +105,7 @@ export function DomPanel({ onClose, symbol, initialView = "ladder" }: { onClose(
     if ("error" in r) { setFileErr(r.error); return; }
     if (!r.depth.size) { setFileErr("The recording has no depth snapshots (it may hold quotes only). Depth is recorded from the depth feed."); return; }
     const first = [...r.depth.keys()][0];
-    setFile({ name: f.name, depth: r.depth });
+    setFile({ name: f.name, depth: r.depth, quotes: r.quotes });
     setPick(first);
     setIdx(0);
   };
@@ -118,6 +123,7 @@ export function DomPanel({ onClose, symbol, initialView = "ladder" }: { onClose(
   };
 
   const series = useMemo(() => file?.depth.get(pick) ?? [], [file, pick]);
+  const fileQuotes = useMemo(() => file?.quotes.get(pick) ?? NO_QUOTES, [file, pick]);
   const ladder: DomLadder | null = useMemo(() => {
     if (source === "live") return snap ? domLadder(snap, prev ?? undefined) : null;
     const s = series[idx];
@@ -136,14 +142,14 @@ export function DomPanel({ onClose, symbol, initialView = "ladder" }: { onClose(
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Depth of Market</h2>
-            <p className="text-xs text-muted">{view === "heatmap" ? "Recorded resting orders by price over time." : "Resting buy and sell orders by price."} Read-only: no orders can be placed here.</p>
+            <p className="text-xs text-muted">{view === "heatmap" ? "Recorded resting orders by price over time." : view === "analysis" ? "How the recorded book changed, and what the data cannot show." : "Resting buy and sell orders by price."} Read-only: no orders can be placed here.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-xs">
           <div role="group" aria-label="View" className="inline-flex overflow-hidden rounded-md border border-line">
-            {([["ladder", "Ladder"], ["heatmap", "Heatmap"]] as const).map(([id, l]) => (
+            {([["ladder", "Ladder"], ["heatmap", "Heatmap"], ["analysis", "Analysis"]] as const).map(([id, l]) => (
               <button key={id} onClick={() => setView(id)} aria-pressed={view === id} className={`h-7 px-2.5 text-xs ${view === id ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-white"}`}>{l}</button>
             ))}
           </div>
@@ -202,6 +208,9 @@ export function DomPanel({ onClose, symbol, initialView = "ladder" }: { onClose(
           {view === "heatmap" && (source === "live"
             ? <HeatmapView snaps={session.snaps} label={`Captured in this browser while the panel was open${session.dropped ? ` (oldest ${session.dropped.toLocaleString("en-IN")} dropped)` : ""}; not stored. Keep the panel open to build history, or load a recording`} />
             : file && series.length > 0 && <HeatmapView snaps={series} label="Recording" />)}
+          {view === "analysis" && (source === "live"
+            ? <OrderBookView snaps={session.snaps} quotes={NO_QUOTES} label="Captured in this browser while the panel was open" />
+            : file && series.length > 0 && <OrderBookView snaps={series} quotes={fileQuotes} label="Recording" />)}
           {view === "ladder" && ladder && m && (<>
             <div data-testid="dom-metrics" className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <Stat label="Best bid / ask" value={`${fmtP(m.bestBid)} / ${fmtP(m.bestAsk)}`} />

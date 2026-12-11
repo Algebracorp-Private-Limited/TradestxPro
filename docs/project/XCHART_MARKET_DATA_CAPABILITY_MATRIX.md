@@ -24,7 +24,7 @@ owner test in `XCHART_DHAN_FEASIBILITY_REPORT.md` passes.
 | True footprint | Individual trades with side classification | N | No trade prints with aggressor side found |
 | True cumulative delta | Classified executed trades | N | |
 | Big Trades | Individual trade records | N | |
-| Iceberg detection | Order-level events or labelled inference | N (true) / A (inference, deferred to B.41 review) | |
+| Iceberg detection | Order-level events or labelled inference | N (true) / A (labelled refill-episode inference from depth and quote snapshots, B.41) | |
 | Queue analysis | Order-level data and priority rules | N | No MBO |
 | Historical order-book replay | Recorded order-book events | R (snapshots only) | Snapshot replay, not event replay |
 | Actual dealer positioning | Classified participant data | L/N | NSE publishes participant-wise OI (daily, aggregate) — category-level only, not dealer books |
