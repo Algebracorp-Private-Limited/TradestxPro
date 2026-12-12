@@ -66,7 +66,7 @@ The Footprint panel (B.36) now has a **Multi-AI** view. After the user loads the
 ## Limits
 
 - The reading describes past aggressor balance in the user's file. It is not a forecast or a trade signal.
-- The order-book and liquidity-study (B.41/B.48) summaries are not yet sent. A DOM-side reading is the next step.
+- The order-book reading (Depth of Market → Analysis) was added in B.50; see `XCHART_MICROSTRUCTURE_ACCEPTANCE.md`.
 - Provider answers vary by model and over time. Tests use scripted providers only, and no real provider answer was recorded for this package.
 
 ## Tests

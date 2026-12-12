@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { DepthSnapshot, QuoteEvent } from "@/lib/xchart-pro/contracts/market-data";
 import { analyzeOrderBook, TOUCH_LABEL, type TouchKind } from "@/lib/xchart-pro/liquidity/orderbook";
 import { DEFAULT_HORIZONS, liquidityEventStudy } from "@/lib/xchart-pro/liquidity/liquidity-backtest";
+import { BookConsensusView } from "./micro-consensus";
 
 /**
  * Order-book analysis (B.41) of recorded depth snapshots: how the best bid and ask changed between snapshots compared
@@ -101,6 +102,8 @@ export function OrderBookView({ snaps, quotes, label }: { snaps: DepthSnapshot[]
       </section>
 
       <EventOutcomes snaps={snaps} quotes={quotes} largeK={largeK} />
+
+      <BookConsensusView snaps={snaps} quotes={quotes} />
 
       <p className="text-[11px] leading-relaxed text-muted">
         Snapshots show the net change in displayed size; fills, cancellations, changes and new orders in between cannot be told apart, and there are no order ids, so queue position and true iceberg orders cannot be identified.
