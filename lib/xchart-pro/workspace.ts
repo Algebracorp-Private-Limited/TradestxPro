@@ -65,7 +65,7 @@ export const TOP_MENUS: TopMenu[] = [
     id: "volume-oi", label: "Volume & OI", module: "XVolume", status: "active",
     items: [
       { id: "volume-indicators", label: "Volume indicators", ...act("indicators") },
-      { id: "volume-profile", label: "Volume intelligence: session/week/month profiles, naked POCs, relative volume, volume events", ...act("xvolume") },
+      { id: "volume-profile", label: "Volume intelligence: session/week/month and composite profiles (with high- and low-volume nodes), naked POCs, relative volume, volume events", ...act("xvolume") },
       { id: "oi", label: "Open interest: futures OI, OI change, put-call OI ratio, strike OI profile (end of day)", ...act("xinterest") },
     ],
   },
@@ -92,7 +92,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "optionvision", label: "OptionVision on the chart (expected move, max pain, largest OI strikes)", ...act("optionvision") },
       { id: "option-chain", label: "OptionVision option chain (observed OI, computed Greeks)", ...link("/ai-intelligence/option-chain") },
-      { id: "gex", label: "Modelled gamma exposure on the chart (GEX by strike)", ...act("gex") },
+      { id: "gex", label: "Modelled gamma exposure on the chart (GEX by strike; profiles across spot, spot × IV and cumulative by strike)", ...act("gex") },
       { id: "dex", label: "Modelled delta, vanna, charm and vega exposure on the chart (DEX by strike; Greek selector)", ...act("dex") },
       { id: "options-flow", label: "Options flow and premium flow by strike (session volume and OI change; premium estimated from the chain)", ...act("options-flow") },
     ],
@@ -306,7 +306,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
     id: "volume-tools", label: "Volume-based tools", module: "XVolume",
     tools: [t("anchored-vwap", "Anchored VWAP", "B.11"), t("fixed-range-profile", "Fixed range volume profile", "B.11"), t("anchored-profile", "Anchored volume profile", "B.11")],
   },
-  { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "Anchored OI profile", "B.46")], reason: "A drawable OI profile needs per-contract OI history; the latest-session strike OI profile is an XInterest overlay (B.24)" },
+  { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "Anchored OI profile", "B.46")], reason: "A drawable OI profile needs per-contract OI history, and only the latest session of each contract is stored (checked again in B.46); the latest-session strike OI profile is an XInterest overlay (B.24)" },
   { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.50")], reason: DATA_N },
   { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },
   { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level (pins the modelled walls and flip)", "B.44")], reason: DATA_GEX },

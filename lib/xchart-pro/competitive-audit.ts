@@ -188,12 +188,16 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     requiredData: ["Option chain with OI per strike", "Implied volatility", "Underlying price"], data: "partial",
     dataNote: "End-of-day option OI is stored; an intraday option-chain client is not yet integrated (B.32).",
     publicMethodology: "Gamma exposure in general is publicly described as OI × gamma × contract size × spot² summed over strikes, under an assumed dealer sign; the competitor's version is not public.",
-    equivalent: { summary: "Building blocks only: option chain with observed OI and computed Greeks (no exposure engine yet).", uses: [], paths: ["lib/intelligence/options/chain-analytics.ts"], packages: [] },
+    equivalent: {
+      summary: "Modelled exposure from observed OI and computed Greeks: gamma (B.42) and delta, vanna, charm and vega (B.43) by strike, unsigned by default with labelled sign scenarios; profiles of the model total across spot, on a spot × IV grid with its zero crossings, and cumulative by strike (B.46). Greeks validated against the quant engine (B.43). Never dealer positioning.",
+      uses: [{ label: "Gamma exposure and its profiles on the chart", action: "gex" }, { label: "Delta, vanna, charm and vega exposure", action: "dex" }],
+      paths: ["lib/xchart-pro/gamma/exposure.ts", "lib/xchart-pro/gamma/profiles.ts", "lib/options/bs.ts"], packages: ["B.42", "B.43", "B.46"],
+    },
     proposal: "XGamma Institutional (original): modelled exposure from observed OI and computed Greeks, with the sign assumption stated and sensitivity to it shown. Never presented as actual dealer positioning.",
     dependencies: ["B.42", "B.43", "B.44"], feasibility: "Feasible as a modelled, OI-based estimate.",
     packages: ["B.64"],
     acceptance: ["Labelled as modelled from OI, not dealer positioning", "Sign assumption shown with its sensitivity", "Validated against an independent calculation"],
-    status: "planned", study: "xgamma-inst",
+    status: "partial", study: "xgamma-inst",
   },
   {
     n: 8, name: "DeepGamma Prime", category: "Premium Features", sources: [OFFERS, "https://www.deepcharts.com/features/deepgamma"],

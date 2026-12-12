@@ -5,14 +5,17 @@ import type { EngineLayer } from "../engine";
 import type { DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
 import { gammaLevels, levelDrawings } from "@/lib/xchart-pro/gamma/levels";
 import { flowChainFromAnalyze, premiumFlow, type PremiumFlow } from "@/lib/xchart-pro/gamma/flow";
+import { cumulativeByStrike, exposureSurface, type CumulativeProfile, type ExposureSurface } from "@/lib/xchart-pro/gamma/profiles";
 import { useJson } from "./use-chart-vision";
 import { chainFromAnalyze, exposureProfile, fmtInr, greekExposure, GREEK_KINDS, kindInfo, SIGN_SCENARIOS, type AnalyzeResponse, type GreekKind } from "@/lib/xchart-pro/gamma/exposure";
 
 /** XGamma colours: purple for positive (or unsigned) exposure, slate for negative. No green/red: sign is not direction. */
 const POS = "#8B5CF6", NEG = "#94a3b8";
 /** view: modelled Greek exposure (B.42–B.44) or observed options flow with estimated premium (B.45). */
-export type GexSettings = { expiry: string | null; scenario: string; greek: GreekKind; view: "exposure" | "flow" };
-export const DEFAULT_GEX: GexSettings = { expiry: null, scenario: "unsigned", greek: "gamma", view: "exposure" };
+/** profile (B.46): the exposure profile shown under the totals: across spot (B.43), spot × IV, or cumulative by strike. */
+export type ExposureProfileKind = "spot" | "surface" | "cumulative";
+export type GexSettings = { expiry: string | null; scenario: string; greek: GreekKind; view: "exposure" | "flow"; profile: ExposureProfileKind };
+export const DEFAULT_GEX: GexSettings = { expiry: null, scenario: "unsigned", greek: "gamma", view: "exposure", profile: "spot" };
 
 /**
  * Modelled Greek exposure on the chart (B.42 gamma; B.43 delta, vanna, charm, vega): the existing chain-analytics route (one request per underlying/expiry),
@@ -35,8 +38,11 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
     const levels = kind === "gamma" ? gammaLevels(chain, { sign: sc.sign }) : null;
     // B.45 flow uses only observed fields (volume, OI change, price); no model, no sign scenario.
     const flow = o.settings.view === "flow" ? premiumFlow(flowChainFromAnalyze(data)) : null;
-    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }), levels, flow };
-  }, [data, sc, o.settings.greek, o.settings.view]);
+    // B.46 profiles, computed only when shown.
+    const surface = o.settings.view === "exposure" && o.settings.profile === "surface" ? exposureSurface(chain, kind, sc.sign) : null;
+    const cumulative = o.settings.view === "exposure" && o.settings.profile === "cumulative" ? cumulativeByStrike(chain, kind, sc.sign) : null;
+    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }), levels, flow, surface, cumulative };
+  }, [data, sc, o.settings.greek, o.settings.view, o.settings.profile]);
 
   const layers: EngineLayer[] = useMemo(() => {
     if (calc?.flow) return calc.flow.status === "ok" ? flowLayers(calc.flow.value) : [];
@@ -251,6 +257,13 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
             </select>
           </label>
         )}
+        {settings.view === "exposure" && <label className="inline-flex items-center gap-1 text-muted">Profile
+          <select aria-label="Exposure profile" className={sel} value={settings.profile} onChange={(e) => onSettings({ ...settings, profile: e.target.value as ExposureProfileKind })}>
+            <option value="spot">Across spot</option>
+            <option value="surface">Spot × IV</option>
+            <option value="cumulative">Cumulative by strike</option>
+          </select>
+        </label>}
         {settings.view === "exposure" && <label className="inline-flex items-center gap-1 text-muted">Sign
           <select aria-label="GEX sign assumption" className={sel} value={settings.scenario} onChange={(e) => onSettings({ ...settings, scenario: e.target.value })}>
             {SIGN_SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -273,7 +286,9 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
               {" "}· coverage {(g.coverage.share * 100).toFixed(0)}% of OI ({g.coverage.contracts} contracts; Greeks {g.coverage.greeks.broker} from the broker, {g.coverage.greeks.model} computed{g.coverage.skipped ? `; ${g.coverage.skipped} without ${settings.greek === "vanna" || settings.greek === "charm" ? "IV" : settings.greek} left out` : ""})
             </p>
             {calc!.levels && <Levels calc={calc!} onPin={onPin} />}
-            {prof && <Profile points={prof.points} spot={g.spot} signed={sc.id !== "unsigned" || settings.greek === "delta" || settings.greek === "vanna" || settings.greek === "charm"} />}
+            {settings.profile === "spot" && prof && <Profile points={prof.points} spot={g.spot} signed={sc.id !== "unsigned" || settings.greek === "delta" || settings.greek === "vanna" || settings.greek === "charm"} />}
+            {settings.profile === "surface" && calc!.surface && (calc!.surface.status === "ok" ? <Surface s={calc!.surface.value} per={info.per} /> : <p className="text-muted">{calc!.surface.reason}</p>)}
+            {settings.profile === "cumulative" && calc!.cumulative && (calc!.cumulative.status === "ok" ? <Cumulative c={calc!.cumulative.value} spot={g.spot} per={info.per} /> : <p className="text-muted">{calc!.cumulative.reason}</p>)}
             <p className="text-muted">
               {sc.note} {info.formula} per strike, in {info.unit}; NSE OI is a quantity of the underlying, so no lot multiplier (lot {g.lotSize ?? "—"}). {GREEK_SOURCE[settings.greek]} Open interest does not show who holds which side: this is a model, not anyone&apos;s actual positions, and the sign of exposure says nothing about direction.
               {g.errors.length ? ` Contract check: ${g.errors.join("; ")}.` : ""}
@@ -335,6 +350,57 @@ function Flow({ r, stamp }: { r: NonNullable<Calc["flow"]>; stamp: string }) {
         {" "}{f.text} High volume relative to OI is a descriptive screen, not evidence of who traded.
       </details>
     </div>
+  );
+}
+
+/** B.46: model total on a grid of spot (columns) and IV multiplier (rows). Purple positive, slate negative; opacity ∝ |value|. */
+function Surface({ s, per }: { s: ExposureSurface; per: string }) {
+  const W = 600, rowH = 14, padL = 44, H = s.ivScales.length * rowH + 14;
+  const cw = (W - padL) / s.spots.length, m = Math.max(Math.abs(s.min), Math.abs(s.max)) || 1;
+  const xOf = (S: number) => padL + ((S - s.spots[0]) / (s.spots[s.spots.length - 1] - s.spots[0])) * (W - padL - cw) + cw / 2;
+  const rows = [...s.ivScales.keys()].reverse(); // highest IV on top
+  return (
+    <figure data-testid="gex-surface" className="max-w-xl">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Modelled exposure for spot ${s.spots[0].toFixed(0)} to ${s.spots[s.spots.length - 1].toFixed(0)} and IV × ${s.ivScales[0]} to ${s.ivScales[s.ivScales.length - 1]}`}>
+        {rows.map((iv, r) => (
+          <g key={iv}>
+            <text x={padL - 4} y={r * rowH + rowH - 4} textAnchor="end" className="fill-current text-muted" fontSize="9">IV ×{s.ivScales[iv].toFixed(2)}</text>
+            {s.values[iv].map((v, k) => <rect key={k} x={padL + k * cw} y={r * rowH} width={cw - 0.5} height={rowH - 1} fill={v >= 0 ? POS : NEG} fillOpacity={0.12 + 0.78 * (Math.abs(v) / m)}><title>{`spot ${s.spots[k].toFixed(1)}, IV ×${s.ivScales[iv].toFixed(2)}: ${fmtInr(v)}${per ? ` ${per}` : ""}`}</title></rect>)}
+            {s.zeros[iv].map((z) => <line key={z} x1={xOf(z)} x2={xOf(z)} y1={r * rowH} y2={r * rowH + rowH - 1} stroke="currentColor" strokeWidth="1.5" className="text-soft" />)}
+          </g>
+        ))}
+        <line x1={xOf(s.spot)} x2={xOf(s.spot)} y1="0" y2={s.ivScales.length * rowH} stroke="currentColor" strokeDasharray="2 2" className="text-muted" />
+        <text x={padL} y={H - 2} fontSize="9" className="fill-current text-muted">{s.spots[0].toFixed(0)}</text>
+        <text x={W} y={H - 2} fontSize="9" textAnchor="end" className="fill-current text-muted">{s.spots[s.spots.length - 1].toFixed(0)}</text>
+      </svg>
+      <figcaption className="text-muted">
+        Model total at spot ±{s.rangePct}% (columns) with every contract&apos;s IV scaled by the row multiplier, time to expiry fixed; range {fmtInr(s.min)} to {fmtInr(s.max)}{per ? ` ${per}` : ""}.
+        {s.zeros.some((z) => z.length) ? ` Short vertical marks: where the total changes sign at that IV (${s.ivScales.map((m, i) => `×${m.toFixed(2)}: ${s.zeros[i].length ? s.zeros[i].map((z) => z.toFixed(0)).join("/") : "none"}`).join("; ")}).` : " The total keeps one sign across the grid."} A model sensitivity, not a forecast.
+      </figcaption>
+    </figure>
+  );
+}
+
+/** B.46: running sum of per-strike exposure from the lowest strike up, with the exposure-weighted median strike. */
+function Cumulative({ c, spot, per }: { c: CumulativeProfile; spot: number; per: string }) {
+  const W = 600, H = 70, pad = 3, pts = c.points;
+  if (pts.length < 2) return <p className="text-muted">Too few strikes for a cumulative profile.</p>;
+  const vs = pts.map((p) => p.cumulative), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), rng = hi - lo || 1;
+  const k0 = pts[0].strike, k1 = pts[pts.length - 1].strike;
+  const x = (k: number) => ((k - k0) / (k1 - k0)) * W, y = (v: number) => pad + (H - 2 * pad) * (1 - (v - lo) / rng);
+  return (
+    <figure data-testid="gex-cumulative" className="max-w-xl">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-14 w-full" role="img" aria-label={`Cumulative modelled exposure by strike from ${k0} to ${k1}`}>
+        <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="text-line" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+        {spot >= k0 && spot <= k1 && <line x1={x(spot)} x2={x(spot)} y1="0" y2={H} className="text-muted" stroke="currentColor" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
+        {c.medianStrike !== null && <line x1={x(c.medianStrike)} x2={x(c.medianStrike)} y1="0" y2={H} stroke={POS} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />}
+        <polyline points={pts.map((p) => `${x(p.strike).toFixed(1)},${y(p.cumulative).toFixed(1)}`).join(" ")} fill="none" stroke={POS} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="text-muted">
+        Running total from strike {k0} up to {k1}: {fmtInr(c.total)}{per ? ` ${per}` : ""} at the top · half of the absolute exposure lies at or below {c.medianStrike ?? "—"} (dashed purple; dotted = spot)
+        {c.signChanges.length ? ` · running total changes sign near ${c.signChanges.map((k) => k.toFixed(0)).join(", ")}` : ""}. Describes where the modelled exposure sits across strikes; not a level forecast.
+      </figcaption>
+    </figure>
   );
 }
 

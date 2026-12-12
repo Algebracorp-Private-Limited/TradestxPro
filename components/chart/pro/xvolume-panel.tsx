@@ -4,13 +4,16 @@ import { MODULE_COLORS } from "@/lib/xchart-pro/tokens";
 import { PROFILE_PERIODS, type ProfilePeriod, type XVolumeSummary } from "@/lib/xchart-pro/analytics/xvolume";
 import { fmtPrice } from "../engine";
 import type { XVolumeSettings } from "./use-chart-xvolume";
+import { COMPOSITE_RANGES, type CompositeProfile, type CompositeRange } from "@/lib/xchart-pro/analytics/composite-profile";
+
+type CompositeState = { status: "ok"; value: CompositeProfile; developing: boolean } | { status: "unavailable"; reason: string } | null;
 
 const ratio = (x: number) => (Number.isFinite(x) ? `${x.toFixed(2)}×` : "–");
 const EVENT_LABEL = { spike: "volume spike", "climax-up": "high-volume up extreme", "climax-down": "high-volume down extreme", "dry-up": "volume dry-up" } as const;
 
 /** XVolume strip under the toolbar: settings, the key levels and the approximation notice. */
-export function XVolumeStrip({ summary, settings, onSettings, onClose, intraday, times }: {
-  summary: XVolumeSummary | null; settings: XVolumeSettings; onSettings(s: XVolumeSettings): void; onClose(): void; intraday: boolean; times: readonly number[];
+export function XVolumeStrip({ summary, composite = null, settings, onSettings, onClose, intraday, times }: {
+  summary: XVolumeSummary | null; composite?: CompositeState; settings: XVolumeSettings; onSettings(s: XVolumeSettings): void; onClose(): void; intraday: boolean; times: readonly number[];
 }) {
   const ok = summary?.status === "ok" ? summary : null;
   const cur = ok?.current?.profile, prev = ok?.previous?.profile;
@@ -26,6 +29,11 @@ export function XVolumeStrip({ summary, settings, onSettings, onClose, intraday,
             <option value="">Profiles off</option>
             {PROFILE_PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label} profiles</option>)}
           </select>
+          <label className="sr-only" htmlFor="xv-composite">Composite profile range</label>
+          <select id="xv-composite" aria-label="Composite profile range" value={settings.composite ?? ""} onChange={(e) => onSettings({ ...settings, composite: (e.target.value || null) as CompositeRange | null })} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+            <option value="">Composite off</option>
+            {COMPOSITE_RANGES.map((r) => <option key={r.id} value={r.id}>Composite: {r.label.toLowerCase()}</option>)}
+          </select>
           {([["valueArea", "Value area"], ["naked", "Naked POCs"], ["events", "Volume events"]] as const).map(([k, label]) => (
             <label key={k} className="flex items-center gap-1 text-muted">
               <input type="checkbox" checked={settings[k]} onChange={(e) => onSettings({ ...settings, [k]: e.target.checked })} />
@@ -34,6 +42,8 @@ export function XVolumeStrip({ summary, settings, onSettings, onClose, intraday,
           ))}
         </p>
         {summary?.status === "unavailable" && <p className="text-gold">Unavailable: {summary.reason}</p>}
+        {settings.composite && composite?.status === "unavailable" && <p className="text-gold">Composite profile unavailable: {composite.reason}</p>}
+        {settings.composite && composite?.status === "ok" && <CompositeLine c={composite.value} developing={composite.developing} day={(i) => (times[i] ? new Date((times[i] + 19800) * 1000).toISOString().slice(0, intraday ? 16 : 10).replace("T", " ") : "")} />}
         {ok && (
           <>
             <p className="font-mono text-muted">
@@ -53,6 +63,18 @@ export function XVolumeStrip({ summary, settings, onSettings, onClose, intraday,
       </div>
       <button onClick={onClose} aria-label="Hide volume intelligence" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
     </div>
+  );
+}
+
+/** B.46 composite profile: range, POC and value area, and the high- and low-volume nodes. */
+function CompositeLine({ c, developing, day }: { c: CompositeProfile; developing: boolean; day(i: number): string }) {
+  const p = c.profile;
+  const list = (xs: CompositeProfile["hvn"]) => (xs.length ? xs.map((n) => fmtPrice(n.price)).join(", ") : "none");
+  return (
+    <p data-testid="xv-composite" className="font-mono text-muted">
+      <span style={{ color: MODULE_COLORS.XVolume }}>Composite</span> {day(c.from)} → {day(c.to)} ({c.bars} bars{developing ? ", developing" : ""}): POC {fmtPrice(p.pocPrice)} · value area {fmtPrice(p.val)}–{fmtPrice(p.vah)} ({Math.round(p.valueArea * 100)}%) · POC at {Math.round(c.pocPosition * 100)}% of the range
+      {" "}· HVN {list(c.hvn)} · LVN {list(c.lvn)} <span title={`Nodes: peaks and troughs of the ${p.rows.length}-row histogram after a ${2 * c.settings.window + 1}-row moving average, with prominence of at least ${Math.round(c.settings.prominence * 100)}% of the largest smoothed row. Descriptive levels; no study of price reaction at them has been run.`}>ⓘ</span>
+    </p>
   );
 }
 
