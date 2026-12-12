@@ -8,6 +8,7 @@ import {
   quickStatus, sanitizeQuickPrefs, slotStatus, type Availability, type MenuItem, type TopMenu, type WorkspaceAction,
 } from "@/lib/xchart-pro/workspace";
 import { usesForStudy } from "@/lib/xchart-pro/competitive-audit";
+import { readinessLine } from "@/lib/xchart-pro/study-readiness";
 import { ToolIcon } from "./icons";
 
 export function PlannedBadge({ a }: { a: Availability }) {
@@ -68,6 +69,7 @@ function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceA
       <div className="p-1">
         {ADVANCED_STUDIES.map((s) => {
           const uses = usesForStudy(s.id);
+          const ready = readinessLine(s.id);
           return (
             <div key={s.id} className="rounded-md px-2.5 py-1.5">
               <div className="flex items-center gap-2 text-xs text-muted" aria-disabled="true">
@@ -75,6 +77,7 @@ function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceA
                 {s.label}
                 <PlannedBadge a={s} />
               </div>
+              {ready && <div className="mt-0.5 pl-4 text-[10px] text-muted" data-testid={`readiness-${s.id}`}>Readiness: {ready}</div>}
               {uses.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1 pl-4 text-[10px]">
                   <span className="text-muted">Available now:</span>
