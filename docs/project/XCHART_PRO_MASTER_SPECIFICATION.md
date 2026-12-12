@@ -39,6 +39,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_GAMMA_LEVELS.md` | B.44 Gamma flip, walls and regimes: definitions, re-priced flip search, IV and sign-scenario uncertainty band, regime wording, chart lines and pinning, validation, limits |
 | `XCHART_OPTIONS_FLOW.md` | B.45 Options flow and premium flow: what the chain data is and is not, estimated premium (volume × close or mid), OI-change premium, moneyness split, volume/OI screen, wording rules, validation, limits |
 | `XCHART_ADVANCED_PROFILES.md` | B.46 Advanced volume and exposure profiles: composite volume profile with high- and low-volume nodes (smoothing, prominence), spot × IV exposure grid with zero crossings, cumulative exposure by strike, validation, counting, what stays blocked |
+| `XCHART_ORDERFLOW_STRATEGIES.md` | B.47 Order-flow strategy library: trade-source-independent data path (TradeEvent → footprint → engine), seven causal order-flow operands, six strategies, approximation gating, results, validation, counting, limits |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |

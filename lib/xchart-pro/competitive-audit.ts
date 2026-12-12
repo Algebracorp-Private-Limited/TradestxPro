@@ -339,7 +339,7 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     verified: [NAME_ONLY], unverified: "The exact indicator list.",
     requiredData: ["Individual trades with aggressor side"], data: "not-found", dataNote: TRADES_NOT_FOUND,
     publicMethodology: "Footprint, delta and CVD are standard public concepts; implementations differ.",
-    equivalent: { summary: "None on live data (the Order Flow menu is planned). B.34 adds a footprint for trade files the user loads and an approximate one from B.33 recordings; neither is a live order-flow feed.", uses: [], paths: ["lib/xchart-pro/flow/footprint.ts"], packages: ["B.34"] },
+    equivalent: { summary: "None on live data (the Order Flow menu is planned). B.34 adds a footprint for trade files the user loads and an approximate one from B.33 recordings; neither is a live order-flow feed. B.47 runs six order-flow strategies on that footprint (Footprint → Strategies).", uses: [], paths: ["lib/xchart-pro/flow/footprint.ts", "lib/xchart-pro/strategy/order-flow.ts"], packages: ["B.34", "B.47"] },
     proposal: "XFlow footprint, delta/CVD, absorption, exhaustion and imbalance (original implementations of public concepts).",
     dependencies: ["B.33"], feasibility: "Not feasible until trade-level data is available.",
     packages: ["B.34", "B.35", "B.36"],
