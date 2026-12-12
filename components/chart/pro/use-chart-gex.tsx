@@ -2,6 +2,8 @@
 
 import { useMemo } from "react";
 import type { EngineLayer } from "../engine";
+import type { DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
+import { gammaLevels, levelDrawings } from "@/lib/xchart-pro/gamma/levels";
 import { useJson } from "./use-chart-vision";
 import { chainFromAnalyze, exposureProfile, fmtInr, greekExposure, GREEK_KINDS, kindInfo, SIGN_SCENARIOS, type AnalyzeResponse, type GreekKind } from "@/lib/xchart-pro/gamma/exposure";
 
@@ -27,7 +29,9 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
     const nowS = Math.floor(t / 1000);
     const chain = chainFromAnalyze(data, nowS);
     const kind = o.settings.greek;
-    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }) };
+    // B.44 levels (walls, flip, regime) belong to the gamma view only.
+    const levels = kind === "gamma" ? gammaLevels(chain, { sign: sc.sign }) : null;
+    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }), levels };
   }, [data, sc, o.settings.greek]);
 
   const layers: EngineLayer[] = useMemo(() => {
@@ -88,7 +92,55 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
         ctx.restore();
       },
     };
-    return [bars, labels];
+    const lv = calc?.levels?.status === "ok" ? calc.levels.value : null;
+    if (!lv) return [bars, labels];
+    const marks: { price: number; text: string; dash: number[] }[] = [];
+    if (lv.walls.call) marks.push({ price: lv.walls.call.strike, text: `Call wall ${lv.walls.call.strike} (modelled)`, dash: [6, 4] });
+    if (lv.walls.put) marks.push({ price: lv.walls.put.strike, text: `Put wall ${lv.walls.put.strike} (modelled)`, dash: [6, 4] });
+    if (lv.flip.value !== null) marks.push({ price: lv.flip.value, text: `Gamma flip ${lv.flip.value.toFixed(1)} (scenario)`, dash: [] });
+    // Walls and the flip span the price pane; the flip's uncertainty band is a light shaded strip.
+    const levelLines: EngineLayer = {
+      pane: "main",
+      z: "below",
+      draw(api) {
+        const { ctx } = api, w = api.pane.width;
+        ctx.save();
+        if (lv.flip.band) {
+          const y0 = api.yOfPrice(lv.flip.band[1]), y1 = api.yOfPrice(lv.flip.band[0]);
+          ctx.globalAlpha = 0.1; ctx.fillStyle = POS; ctx.fillRect(0, Math.min(y0, y1), w, Math.max(1, Math.abs(y1 - y0)));
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = POS; ctx.lineWidth = 1;
+        for (const m of marks) {
+          const y = Math.round(api.yOfPrice(m.price)) + 0.5;
+          if (y < 0 || y > api.pane.height) continue;
+          ctx.setLineDash(m.dash); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.restore();
+      },
+    };
+    const levelLabels: EngineLayer = {
+      pane: "main",
+      z: "above",
+      draw(api) {
+        const { ctx } = api;
+        ctx.save();
+        ctx.font = "10px ui-sans-serif, system-ui"; ctx.textAlign = "left";
+        // Labels sit just above their line; one that would collide with the previous label goes below its line.
+        let prev = -Infinity;
+        for (const m of [...marks].sort((x, z) => z.price - x.price)) {
+          const y = Math.round(api.yOfPrice(m.price)) + 0.5;
+          if (y < 8 || y > api.pane.height - 4) continue;
+          const top = y - 14 < prev + 1 ? y + 2 : y - 14;
+          prev = top + 12;
+          const tw = ctx.measureText(m.text).width;
+          ctx.globalAlpha = 0.85; ctx.fillStyle = api.theme.bg; ctx.fillRect(6, top, tw + 6, 12);
+          ctx.globalAlpha = 1; ctx.fillStyle = POS; ctx.fillText(m.text, 9, top + 9);
+        }
+        ctx.restore();
+      },
+    };
+    return [bars, levelLines, labels, levelLabels];
   }, [calc]);
 
   return { data, error, loading, calc, scenario: sc, layers };
@@ -105,7 +157,7 @@ const GREEK_SOURCE: Record<GreekKind, string> = {
 type Calc = NonNullable<ReturnType<typeof useChartGex>["calc"]>;
 
 /** Strip under the chart: totals, controls, top strikes, the spot profile and the assumptions. */
-export function GexStrip({ calc, error, loading, unavailable, expiries, settings, onSettings, onClose }: { calc: Calc | null; error: string | null; loading: boolean; unavailable: string | null; expiries: string[]; settings: GexSettings; onSettings(s: GexSettings): void; onClose(): void }) {
+export function GexStrip({ calc, error, loading, unavailable, expiries, settings, onSettings, onClose, onPin }: { calc: Calc | null; error: string | null; loading: boolean; unavailable: string | null; expiries: string[]; settings: GexSettings; onSettings(s: GexSettings): void; onClose(): void; onPin?(d: DrawingSpec[]): void }) {
   const sel = "h-6 rounded border border-line bg-panel-2 px-1 text-[11px]";
   const g = calc?.gex.status === "ok" ? calc.gex.value : null;
   const prof = calc?.profile.status === "ok" ? calc.profile.value : null;
@@ -148,6 +200,7 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
               Largest: {g.top.slice(0, 3).map((t) => `${t.strike} (${fmtInr(t.value)}, ${(t.share * 100).toFixed(0)}%)`).join(" · ")}
               {" "}· coverage {(g.coverage.share * 100).toFixed(0)}% of OI ({g.coverage.contracts} contracts; Greeks {g.coverage.greeks.broker} from the broker, {g.coverage.greeks.model} computed{g.coverage.skipped ? `; ${g.coverage.skipped} without ${settings.greek === "vanna" || settings.greek === "charm" ? "IV" : settings.greek} left out` : ""})
             </p>
+            {calc!.levels && <Levels calc={calc!} onPin={onPin} />}
             {prof && <Profile points={prof.points} spot={g.spot} signed={sc.id !== "unsigned" || settings.greek === "delta" || settings.greek === "vanna" || settings.greek === "charm"} />}
             <p className="text-muted">
               {sc.note} {info.formula} per strike, in {info.unit}; NSE OI is a quantity of the underlying, so no lot multiplier (lot {g.lotSize ?? "—"}). {GREEK_SOURCE[settings.greek]} Open interest does not show who holds which side: this is a model, not anyone&apos;s actual positions, and the sign of exposure says nothing about direction.
@@ -155,6 +208,34 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
             </p>
           </>
         )}
+    </div>
+  );
+}
+
+/** B.44: gamma walls, the flip with its uncertainty band, and the modelled regime under the selected scenario. */
+function Levels({ calc, onPin }: { calc: Calc; onPin?(d: DrawingSpec[]): void }) {
+  const r = calc.levels;
+  if (!r) return null;
+  if (r.status !== "ok") return <p className="text-muted">Levels: {r.reason}</p>;
+  const v = r.value, pct = (x: number) => `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`;
+  const asOf = calc.chain.exchangeTime ? new Date(calc.chain.exchangeTime * 1000).toISOString().slice(0, 10) : calc.chain.expiry;
+  const drawings = levelDrawings(v, Math.floor(calc.chain.valuationTime), asOf);
+  return (
+    <div data-testid="gex-levels" className="space-y-0.5 text-soft">
+      <p>
+        Walls: call {v.walls.call ? `${v.walls.call.strike} (${(v.walls.call.share * 100).toFixed(0)}% of call exposure, ${pct(v.walls.call.distancePct)} from spot)` : "—"} · put {v.walls.put ? `${v.walls.put.strike} (${(v.walls.put.share * 100).toFixed(0)}% of put exposure, ${pct(v.walls.put.distancePct)})` : "—"}
+        {" "}· largest observed OI: calls {v.walls.callOi?.strike ?? "—"}, puts {v.walls.putOi?.strike ?? "—"}
+      </p>
+      <p>
+        Flip: {v.flip.value !== null
+          ? `${v.flip.value.toFixed(1)} (${pct(((v.flip.value - v.spot) / v.spot) * 100)} from spot; band ${v.flip.band![0].toFixed(1)}–${v.flip.band![1].toFixed(1)} for IV ×${(1 - v.ivShift).toFixed(2)}–${(1 + v.ivShift).toFixed(2)}${v.flip.crossings.length > 1 ? `; ${v.flip.crossings.length} crossings in ±${v.rangePct}%` : ""})`
+          : v.flip.reason}
+        {" "}· by scenario: {v.flip.byScenario.map((b) => `${b.label.replace("Scenario: opposite side ", "")} ${b.flip !== null ? b.flip.toFixed(1) : "none"}`).join("; ")}
+      </p>
+      <p>
+        Regime: <span className="font-semibold" style={{ color: v.regime.state === "negative" ? NEG : POS }}>{v.regime.state === "near-flip" ? "near the flip" : v.regime.state === "undefined" ? "not defined (unsigned)" : `${v.regime.state} modelled gamma`}</span>. {v.regime.text}
+        {onPin && drawings.length > 0 && <button onClick={() => onPin(drawings)} className="ml-2 rounded border border-line px-1.5 hover:bg-white/5">Pin levels as drawings</button>}
+      </p>
     </div>
   );
 }

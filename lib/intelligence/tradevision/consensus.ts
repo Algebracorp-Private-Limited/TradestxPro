@@ -30,7 +30,7 @@ export const ACTIONS_NOT_OFFERED: { action: AiActionKind; reason: string }[] = [
   { action: "draw-volume-zone", reason: "XVolume zones are not part of this snapshot" },
   { action: "draw-oi-zone", reason: "XInterest zones are not part of this snapshot" },
   { action: "draw-liquidity-zone", reason: "needs verified depth data (B.40)" },
-  { action: "draw-gamma-level", reason: "needs the Gamma Exposure engine (B.42)" },
+  { action: "draw-gamma-level", reason: "modelled gamma levels (B.44) are not part of this snapshot; pin them from the exposure strip" },
 ];
 
 /** Element roles each action may cite as its source. */

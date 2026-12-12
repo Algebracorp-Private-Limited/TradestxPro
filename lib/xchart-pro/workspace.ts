@@ -308,7 +308,7 @@ export const DRAWING_GROUPS: DrawingGroup[] = [
   { id: "oi-tools", label: "Open Interest tools", module: "XInterest", tools: [t("oi-profile", "Anchored OI profile", "B.46")], reason: "A drawable OI profile needs per-contract OI history; the latest-session strike OI profile is an XInterest overlay (B.24)" },
   { id: "order-flow-tools", label: "Order Flow tools", module: "XFlow", tools: [t("footprint-range", "Footprint range", "B.50")], reason: DATA_N },
   { id: "liquidity-tools", label: "Liquidity tools", module: "XLiquidity", tools: [t("liquidity-zone", "Liquidity zone", "B.40")], reason: DATA_DEPTH },
-  { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level", "B.44")], reason: DATA_GEX },
+  { id: "gamma-tools", label: "Gamma Exposure tools", module: "XGamma", tools: [t("gamma-level", "Gamma exposure level (pins the modelled walls and flip)", "B.44")], reason: DATA_GEX },
   { id: "position", label: "Position and risk tools", module: "XRisk", tools: [t("long-position", "Long position", "B.03"), t("short-position", "Short position", "B.03")] },
   { id: "measurement", label: "Measurement tools", module: "XDraw", tools: [t("price-range", "Price range", "B.03"), t("date-range", "Date range", "B.03"), t("date-price-range", "Date and price range", "B.03")] },
   { id: "shapes", label: "Geometric shapes", module: "XDraw", tools: [t("rectangle", "Rectangle", "existing"), t("ellipse", "Ellipse", "B.03"), t("triangle", "Triangle", "B.03"), t("polygon", "Polygon", "B.03"),
