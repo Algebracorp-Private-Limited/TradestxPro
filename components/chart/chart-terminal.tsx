@@ -348,9 +348,9 @@ export function ChartTerminal() {
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const xvLayers = useMemo(() => {
-    const list = [xvolume.layer, xinterest.layer, sweeps.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [xvolume.layer, xinterest.layer, sweeps.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -401,15 +401,16 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
+  const quickOverlays = useMemo(() => new Set(["vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
+    ...(xvOn && xv.composite ? ["vp-composite"] : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
     ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "delta" ? ["dex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view, xv.composite]);
   const toggleQuick = (id: string) => {
     // GEX: modelled gamma exposure from the current option chain (B.42).
     if (id === "gex" || id === "dex") { openGreek(id === "gex" ? "gamma" : "delta"); return; }
@@ -428,6 +429,12 @@ export function ChartTerminal() {
       const k = id === "oi" ? "oiPane" : "changePane";
       if (xiOn && xi[k]) setXi((x) => ({ ...x, [k]: false }));
       else { setXiOn(true); setXi((x) => ({ ...x, [k]: true })); }
+      return;
+    }
+    // Composite Profile (B.46): one profile over the last 100 bars by default; the range is set in the volume strip.
+    if (id === "vp-composite") {
+      if (xvOn && xv.composite) setXv((s) => ({ ...s, composite: null }));
+      else { setXvOn(true); setXv((s) => ({ ...s, composite: s.composite ?? "100" })); }
       return;
     }
     const p = quickPeriod[id];
@@ -907,7 +914,7 @@ export function ChartTerminal() {
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
       {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
-      {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
+      {xvOn && <XVolumeStrip summary={xvolume.summary} composite={xvolume.composite} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
       {strategyOn && (
         <div role="region" aria-label="Strategy" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
