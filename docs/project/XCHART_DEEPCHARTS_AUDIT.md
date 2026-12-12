@@ -31,7 +31,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 5 | Deep Flow | Blocked by data | not-found | — | B.56 |
 | 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Planned (feasible) | partial | — | B.64 |
-| 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`) | B.63 |
+| 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`) | B.63 |
 | 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
@@ -211,7 +211,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Option chain with OI per strike; Implied volatility |
 | Data availability | partial: End-of-day option OI is stored; intraday chain not yet integrated. |
 | Mathematical methodology available publicly | Gamma flip and call/put walls are publicly described concepts; the competitor's definitions are not public. |
-| Existing TradestXPro equivalent | OptionVision overlay (expected move, max pain, largest-OI strikes), the B.42 modelled gamma exposure by strike, and B.44 modelled call and put walls, gamma flip (re-priced, with an IV and sign-scenario uncertainty band) and regime label on the chart, pinnable as drawings. No out-of-sample study of level interaction yet. Code: `lib/xchart-pro/vision.ts`, `lib/intelligence/options/chain-analytics.ts`, `lib/xchart-pro/gamma/exposure.ts`, `lib/xchart-pro/gamma/levels.ts`. Delivered in B.28, B.42, B.44. |
+| Existing TradestXPro equivalent | OptionVision overlay (expected move, max pain, largest-OI strikes), the B.42 modelled gamma exposure by strike, and B.44 modelled call and put walls, gamma flip (re-priced, with an IV and sign-scenario uncertainty band) and regime label on the chart, pinnable as drawings. B.45 adds options flow from the same chain: session volume, OI change and estimated premium (volume × close or mid) by strike and side, with moneyness splits and a volume-relative-to-OI screen; no trade-level option flow (no prints or aggressor side). No out-of-sample study of level interaction yet. Code: `lib/xchart-pro/vision.ts`, `lib/intelligence/options/chain-analytics.ts`, `lib/xchart-pro/gamma/exposure.ts`, `lib/xchart-pro/gamma/levels.ts`, `lib/xchart-pro/gamma/flow.ts`. Delivered in B.28, B.42, B.44, B.45. |
 | Proposed original implementation | XGamma Prime (original): modelled gamma flip, walls and regime from OI and computed Greeks, with uncertainty bands. |
 | Dependencies | B.42, B.44 |
 | Feasibility | Feasible as a modelled estimate. |

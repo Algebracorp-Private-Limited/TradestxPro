@@ -9877,9 +9877,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.45 — Options flow and premium flow",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/use-chart-gex.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_OPTIONS_FLOW.md",
+    "lib/xchart-pro/gamma/flow.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-options-flow.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -9891,21 +9897,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.45; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Options and premium flow view on the XGamma strip and chart (lib/xchart-pro/gamma/flow.ts); tests/xchart-pro-options-flow.test.ts (5); XCHART_OPTIONS_FLOW.md"
+   ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

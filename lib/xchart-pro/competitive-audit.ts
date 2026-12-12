@@ -203,9 +203,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     dataNote: "End-of-day option OI is stored; intraday chain not yet integrated.",
     publicMethodology: "Gamma flip and call/put walls are publicly described concepts; the competitor's definitions are not public.",
     equivalent: {
-      summary: "OptionVision overlay (expected move, max pain, largest-OI strikes), the B.42 modelled gamma exposure by strike, and B.44 modelled call and put walls, gamma flip (re-priced, with an IV and sign-scenario uncertainty band) and regime label on the chart, pinnable as drawings. No out-of-sample study of level interaction yet.",
-      uses: [{ label: "OptionVision on the chart", action: "optionvision" }, { label: "Gamma exposure, walls and flip on the chart", action: "gex" }],
-      paths: ["lib/xchart-pro/vision.ts", "lib/intelligence/options/chain-analytics.ts", "lib/xchart-pro/gamma/exposure.ts", "lib/xchart-pro/gamma/levels.ts"], packages: ["B.28", "B.42", "B.44"],
+      summary: "OptionVision overlay (expected move, max pain, largest-OI strikes), the B.42 modelled gamma exposure by strike, and B.44 modelled call and put walls, gamma flip (re-priced, with an IV and sign-scenario uncertainty band) and regime label on the chart, pinnable as drawings. B.45 adds options flow from the same chain: session volume, OI change and estimated premium (volume × close or mid) by strike and side, with moneyness splits and a volume-relative-to-OI screen; no trade-level option flow (no prints or aggressor side). No out-of-sample study of level interaction yet.",
+      uses: [{ label: "OptionVision on the chart", action: "optionvision" }, { label: "Gamma exposure, walls and flip on the chart", action: "gex" }, { label: "Options and premium flow by strike", action: "options-flow" }],
+      paths: ["lib/xchart-pro/vision.ts", "lib/intelligence/options/chain-analytics.ts", "lib/xchart-pro/gamma/exposure.ts", "lib/xchart-pro/gamma/levels.ts", "lib/xchart-pro/gamma/flow.ts"], packages: ["B.28", "B.42", "B.44", "B.45"],
     },
     proposal: "XGamma Prime (original): modelled gamma flip, walls and regime from OI and computed Greeks, with uncertainty bands.",
     dependencies: ["B.42", "B.44"], feasibility: "Feasible as a modelled estimate.",

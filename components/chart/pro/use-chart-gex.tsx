@@ -4,13 +4,15 @@ import { useMemo } from "react";
 import type { EngineLayer } from "../engine";
 import type { DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
 import { gammaLevels, levelDrawings } from "@/lib/xchart-pro/gamma/levels";
+import { flowChainFromAnalyze, premiumFlow, type PremiumFlow } from "@/lib/xchart-pro/gamma/flow";
 import { useJson } from "./use-chart-vision";
 import { chainFromAnalyze, exposureProfile, fmtInr, greekExposure, GREEK_KINDS, kindInfo, SIGN_SCENARIOS, type AnalyzeResponse, type GreekKind } from "@/lib/xchart-pro/gamma/exposure";
 
 /** XGamma colours: purple for positive (or unsigned) exposure, slate for negative. No green/red: sign is not direction. */
 const POS = "#8B5CF6", NEG = "#94a3b8";
-export type GexSettings = { expiry: string | null; scenario: string; greek: GreekKind };
-export const DEFAULT_GEX: GexSettings = { expiry: null, scenario: "unsigned", greek: "gamma" };
+/** view: modelled Greek exposure (B.42–B.44) or observed options flow with estimated premium (B.45). */
+export type GexSettings = { expiry: string | null; scenario: string; greek: GreekKind; view: "exposure" | "flow" };
+export const DEFAULT_GEX: GexSettings = { expiry: null, scenario: "unsigned", greek: "gamma", view: "exposure" };
 
 /**
  * Modelled Greek exposure on the chart (B.42 gamma; B.43 delta, vanna, charm, vega): the existing chain-analytics route (one request per underlying/expiry),
@@ -31,10 +33,13 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
     const kind = o.settings.greek;
     // B.44 levels (walls, flip, regime) belong to the gamma view only.
     const levels = kind === "gamma" ? gammaLevels(chain, { sign: sc.sign }) : null;
-    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }), levels };
-  }, [data, sc, o.settings.greek]);
+    // B.45 flow uses only observed fields (volume, OI change, price); no model, no sign scenario.
+    const flow = o.settings.view === "flow" ? premiumFlow(flowChainFromAnalyze(data)) : null;
+    return { chain, kind, gex: greekExposure(chain, kind, sc.sign), profile: exposureProfile(chain, kind, { sign: sc.sign }), levels, flow };
+  }, [data, sc, o.settings.greek, o.settings.view]);
 
   const layers: EngineLayer[] = useMemo(() => {
+    if (calc?.flow) return calc.flow.status === "ok" ? flowLayers(calc.flow.value) : [];
     const g = calc?.gex;
     if (!g || g.status !== "ok") return [];
     const rows = g.value.result.byStrike.filter((x) => x.value !== 0);
@@ -146,6 +151,66 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
   return { data, error, loading, calc, scenario: sc, layers };
 }
 
+/**
+ * B.45 flow bars: at each strike, estimated call premium (purple, upper half of the strike's slot) and put premium (slate, lower half),
+ * from the right edge; length ∝ premium. Labels for the three largest legs sit above the candles.
+ */
+function flowLayers(f: PremiumFlow): EngineLayer[] {
+  const rows = f.byStrike.filter((x) => x.call.premium > 0 || x.put.premium > 0);
+  const max = Math.max(...rows.flatMap((x) => [x.call.premium, x.put.premium]), 0) || 1;
+  const geom = (api: Parameters<EngineLayer["draw"]>[0]) => {
+    const span = Math.min(220, api.pane.width * 0.28), right = api.pane.width - 2;
+    let gap = Infinity;
+    for (let i = 1; i < rows.length; i++) gap = Math.min(gap, Math.abs(api.yOfPrice(rows[i].strike) - api.yOfPrice(rows[i - 1].strike)));
+    return { span, right, h: Math.max(2, Math.min(12, Number.isFinite(gap) ? gap * 0.8 : 8)) };
+  };
+  const bars: EngineLayer = {
+    pane: "main",
+    z: "below",
+    draw(api) {
+      const { ctx } = api, { span, right, h } = geom(api), half = Math.max(1, Math.floor(h / 2));
+      ctx.save();
+      ctx.globalAlpha = 0.6;
+      for (const r of rows) {
+        const y = Math.round(api.yOfPrice(r.strike));
+        if (y < -h || y > api.pane.height + h) continue;
+        for (const [v, col, top] of [[r.call.premium, POS, y - half], [r.put.premium, NEG, y]] as const) {
+          if (v <= 0) continue;
+          const w = Math.max(1, (v / max) * span);
+          ctx.fillStyle = col; ctx.fillRect(Math.round(right - w), top, Math.round(w), half);
+        }
+      }
+      ctx.globalAlpha = 1;
+      const ys = Math.round(api.yOfPrice(f.spot)) + 0.5;
+      ctx.strokeStyle = POS; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(right - span, ys); ctx.lineTo(right, ys); ctx.stroke();
+      ctx.restore();
+    },
+  };
+  const labels: EngineLayer = {
+    pane: "main",
+    z: "above",
+    draw(api) {
+      const { ctx } = api, { span, right } = geom(api);
+      ctx.save();
+      ctx.font = "10px ui-sans-serif, system-ui"; ctx.textAlign = "right";
+      const used: number[] = [];
+      for (const t of f.top.slice(0, 3)) {
+        const y = Math.round(api.yOfPrice(t.strike)) + 0.5;
+        if (y < 0 || y > api.pane.height || used.some((u) => Math.abs(u - y) < 13)) continue;
+        used.push(y);
+        const txt = `${t.strike} ${t.side === "call" ? "CE" : "PE"} · ${fmtInr(t.premium)} est. premium`;
+        const tw = ctx.measureText(txt).width, tx = right - span - 6;
+        ctx.globalAlpha = 0.85; ctx.fillStyle = api.theme.bg; ctx.fillRect(Math.round(tx - tw - 3), Math.round(y - 7), Math.round(tw + 6), 13);
+        ctx.globalAlpha = 1; ctx.fillStyle = t.side === "call" ? POS : NEG;
+        ctx.fillText(txt, tx, y + 3);
+      }
+      ctx.restore();
+    },
+  };
+  return [bars, labels];
+}
+
 const GREEK_SOURCE: Record<GreekKind, string> = {
   gamma: "Gamma from the broker where supplied, else Black-Scholes on each contract's IV.",
   delta: "Delta from the broker where supplied, else Black-Scholes on each contract's IV; a put's delta is negative, so call and put exposure partly offset even unsigned.",
@@ -165,14 +230,20 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
   const info = kindInfo(settings.greek);
   const stamp = calc ? (calc.chain.source === "eod" ? `${calc.chain.provider} ${calc.chain.exchangeTime ? new Date(calc.chain.exchangeTime * 1000).toISOString().slice(0, 10) : ""} (end of day)` : `${calc.chain.provider} (live chain)`) : "";
   return (
-    <div data-testid="gex-strip" role="region" aria-label="Greek exposure" className="space-y-1 border-t border-line px-3 py-1.5 text-[11px]">
+    <div data-testid="gex-strip" role="region" aria-label="Greek exposure" className="max-h-[30vh] space-y-1 overflow-y-auto border-t border-line px-3 py-1.5 text-[11px] sm:max-h-none">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold" style={{ color: POS }}>XGamma · {info.label} (modelled)</span>
-        <label className="inline-flex items-center gap-1 text-muted">Greek
+        <span className="font-semibold" style={{ color: POS }}>{settings.view === "flow" ? "XGamma · Options flow (observed volume, estimated premium)" : `XGamma · ${info.label} (modelled)`}</span>
+        <label className="inline-flex items-center gap-1 text-muted">View
+          <select aria-label="XGamma view" className={sel} value={settings.view} onChange={(e) => onSettings({ ...settings, view: e.target.value as GexSettings["view"] })}>
+            <option value="exposure">Greek exposure</option>
+            <option value="flow">Options and premium flow</option>
+          </select>
+        </label>
+        {settings.view === "exposure" && <label className="inline-flex items-center gap-1 text-muted">Greek
           <select aria-label="Exposure Greek" className={sel} value={settings.greek} onChange={(e) => onSettings({ ...settings, greek: e.target.value as GreekKind })}>
             {GREEK_KINDS.map((k) => <option key={k.id} value={k.id}>{k.short} · {k.label}</option>)}
           </select>
-        </label>
+        </label>}
         {expiries.length > 0 && (
           <label className="inline-flex items-center gap-1 text-muted">Expiry
             <select aria-label="GEX expiry" className={sel} value={settings.expiry ?? calc?.chain.expiry ?? ""} onChange={(e) => onSettings({ ...settings, expiry: e.target.value || null })}>
@@ -180,16 +251,17 @@ export function GexStrip({ calc, error, loading, unavailable, expiries, settings
             </select>
           </label>
         )}
-        <label className="inline-flex items-center gap-1 text-muted">Sign
+        {settings.view === "exposure" && <label className="inline-flex items-center gap-1 text-muted">Sign
           <select aria-label="GEX sign assumption" className={sel} value={settings.scenario} onChange={(e) => onSettings({ ...settings, scenario: e.target.value })}>
             {SIGN_SCENARIOS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
-        </label>
+        </label>}
         <button onClick={onClose} aria-label="Close Greek exposure" className="ml-auto text-muted hover:text-white">✕</button>
       </div>
       {unavailable ? <p className="text-muted">{unavailable}</p>
         : loading ? <p className="text-muted">Loading the option chain…</p>
         : error ? <p role="alert" className="text-down">{error}</p>
+        : calc?.flow ? <Flow r={calc.flow} stamp={stamp} />
         : calc && calc.gex.status !== "ok" ? <p className="text-muted">{calc.gex.reason}</p>
         : g && (
           <>
@@ -236,6 +308,32 @@ function Levels({ calc, onPin }: { calc: Calc; onPin?(d: DrawingSpec[]): void })
         Regime: <span className="font-semibold" style={{ color: v.regime.state === "negative" ? NEG : POS }}>{v.regime.state === "near-flip" ? "near the flip" : v.regime.state === "undefined" ? "not defined (unsigned)" : `${v.regime.state} modelled gamma`}</span>. {v.regime.text}
         {onPin && drawings.length > 0 && <button onClick={() => onPin(drawings)} className="ml-2 rounded border border-line px-1.5 hover:bg-white/5">Pin levels as drawings</button>}
       </p>
+    </div>
+  );
+}
+
+/** B.45: options flow and estimated premium flow of the current chain snapshot. */
+function Flow({ r, stamp }: { r: NonNullable<Calc["flow"]>; stamp: string }) {
+  if (r.status !== "ok") return <p className="text-muted">{r.reason}</p>;
+  const f = r.value, t = f.totals, pct = (x: number) => `${(x * 100).toFixed(0)}%`, qty = (x: number) => Math.round(x).toLocaleString("en-IN");
+  const mz = (k: "call" | "put") => `ITM ${pct(f.moneyness[k].itm.share)} · near ${pct(f.moneyness[k].atm.share)} · OTM ${pct(f.moneyness[k].otm.share)}`;
+  return (
+    <div data-testid="flow-panel" className="space-y-0.5 text-soft">
+      <p data-testid="flow-summary">
+        Estimated premium: calls <span style={{ color: POS }}>{fmtInr(t.callPremium)}</span>, puts <span style={{ color: NEG }}>{fmtInr(t.putPremium)}</span> (put/call {t.premiumPcr ?? "—"}) · volume calls {qty(t.callVolume)}, puts {qty(t.putVolume)} (put/call {t.volumePcr ?? "—"}) · spot {f.spot.toFixed(2)} · {f.expiry} · {stamp}
+      </p>
+      <p>By moneyness (±{f.settings.atmBandPct}% of spot is near the money): calls {mz("call")}; puts {mz("put")}</p>
+      <p>Premium of the net OI change: calls {fmtInr(t.callOiChangePremium)}, puts {fmtInr(t.putOiChangePremium)} (positive = open interest added in the session, negative = reduced)</p>
+      <p>Largest: {f.top.slice(0, 4).map((x) => `${x.strike} ${x.side === "call" ? "CE" : "PE"} ${fmtInr(x.premium)} (${pct(x.share)})`).join(" · ")}</p>
+      <p data-testid="flow-activity">
+        Volume ≥ {f.settings.unusualRatio}× OI (and ≥ {pct(f.settings.minVolumeShare)} of its side&apos;s volume): {f.activity.length ? f.activity.map((a) => `${a.strike} ${a.side === "call" ? "CE" : "PE"} ${a.volOi}× (${fmtInr(a.premium)})`).join(" · ") : "none"}
+      </p>
+      <details className="text-muted">
+        <summary className="cursor-pointer">Method and limits: estimated premium; no trades, sides or participants</summary>
+        Premium is estimated as session volume × {f.priceBasis}; it is not the exchange&apos;s reported turnover, which uses each trade&apos;s own price. Volume and OI are quantities of the underlying (lot {f.lotSize ?? "—"}).
+        {" "}Coverage: {f.coverage.priced} of {f.coverage.legsWithVolume} contracts with volume have a price ({pct(f.coverage.pricedVolumeShare)} of volume){f.coverage.unpriced ? `; ${f.coverage.unpriced} without a price left out of premium` : ""}.
+        {" "}{f.text} High volume relative to OI is a descriptive screen, not evidence of who traded.
+      </details>
     </div>
   );
 }
