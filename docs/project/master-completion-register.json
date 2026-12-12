@@ -10153,9 +10153,14 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.51 — Proprietary study competitive assessment",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/workspace-ui.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_STUDY_READINESS.md",
+    "lib/xchart-pro/study-readiness.ts",
+    "scripts/study-readiness-md.ts",
+    "tests/xchart-pro-study-readiness.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10168,22 +10173,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.51; Section 6 tests; Section 9 report",
    "evidence": [
-    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete."
+    "Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete.",
+    "Component-level assessment of the seven B.01.4 studies (83 components): engine (existing/extend/new, file+export checked) and data (live/file/approximate/blocked, checked against the B.32 data-capability register); public evidence refreshed 2026-12-12 (web-search summaries; direct fetch blocked); readiness line in the Advanced Studies menu; generated doc; 5 tests"
    ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

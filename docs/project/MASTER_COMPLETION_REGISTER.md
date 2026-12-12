@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 24 |
-| IMPLEMENTED | 54 |
+| NOT STARTED | 23 |
+| IMPLEMENTED | 55 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,9 +73,9 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
+| NOT_STARTED → IMPLEMENTED | 44 |
 | IN_PROGRESS → DEPLOYED | 43 |
-| NOT_STARTED → IMPLEMENTED | 43 |
-| NOT_STARTED → NOT STARTED | 22 |
+| NOT_STARTED → NOT STARTED | 21 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 203 |
-| NOT STARTED | 31 |
+| DONE | 204 |
+| NOT STARTED | 30 |
 
 | Integration | Requirements |
 |---|---|
@@ -335,7 +335,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B48 | B.48 — Order-flow and liquidity backtesting | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/footprint-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>docs/project/XCHART_FLOW_BACKTESTING.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/liquidity/liquidity-backtest.ts<br>lib/xchart-pro/strategy/flow-backtest.ts<br>tests/xchart-pro-flow-backtesting.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B49 | B.49 — Multi-AI microstructure analysis | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/intelligence/microstructure/route.ts<br>components/chart/pro/footprint-panel.tsx<br>components/chart/pro/micro-consensus.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_MICROSTRUCTURE_AI.md<br>lib/intelligence/microstructure/consensus.ts<br>lib/intelligence/microstructure/payload.ts<br>tests/xchart-pro-microstructure-ai.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B50 | B.50 — Microstructure integration and acceptance | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/intelligence/microstructure/route.ts<br>components/chart/pro/micro-consensus.tsx<br>components/chart/pro/orderbook-view.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_MICROSTRUCTURE_ACCEPTANCE.md<br>lib/intelligence/microstructure/consensus.ts<br>lib/intelligence/microstructure/orderbook-consensus.ts<br>lib/intelligence/microstructure/payload.ts<br>tests/xchart-pro-microstructure-acceptance.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B51 | B.51 — Proprietary study competitive assessment | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B51 | B.51 — Proprietary study competitive assessment | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_READINESS.md<br>lib/xchart-pro/study-readiness.ts<br>scripts/study-readiness-md.ts<br>tests/xchart-pro-study-readiness.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B52 | B.52 — XFrame Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B53 | B.53 — XReversal Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B54 | B.54 — XMarket Radar | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -944,7 +944,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B48 | B.48 — Order-flow and liquidity backtesting | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.48; Section 6 tests; Section 9 report |
 | XP-B49 | B.49 — Multi-AI microstructure analysis | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.49; Section 6 tests; Section 9 report |
 | XP-B50 | B.50 — Microstructure integration and acceptance | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.50; Section 6 tests; Section 9 report |
-| XP-B51 | B.51 — Proprietary study competitive assessment | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.51; Section 6 tests; Section 9 report |
+| XP-B51 | B.51 — Proprietary study competitive assessment | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.51; Section 6 tests; Section 9 report |
 | XP-B52 | B.52 — XFrame Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.52; Section 6 tests; Section 9 report |
 | XP-B53 | B.53 — XReversal Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.53; Section 6 tests; Section 9 report |
 | XP-B54 | B.54 — XMarket Radar | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.54; Section 6 tests; Section 9 report |
@@ -1183,7 +1183,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B48 | components/chart/pro/footprint-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>docs/project/XCHART_FLOW_BACKTESTING.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/liquidity/liquidity-backtest.ts<br>lib/xchart-pro/strategy/flow-backtest.ts<br>tests/xchart-pro-flow-backtesting.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>Order-flow backtest (B.22 tester on footprint bars: sessions with known-side share, cost sensitivity and break-even, walk-forward and PBO; lib/xchart-pro/strategy/flow-backtest.ts) and liquidity event study (forward mid after B.41 events vs baseline, gap-safe, de-clustered; lib/xchart-pro/liquidity/liquidity-backtest.ts); Footprint Backtest detail and DOM order-book outcomes; tests/xchart-pro-flow-backtesting.test.ts (5); XCHART_FLOW_BACKTESTING.md | — |
 | XP-B49 | app/api/intelligence/microstructure/route.ts<br>components/chart/pro/footprint-panel.tsx<br>components/chart/pro/micro-consensus.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_MICROSTRUCTURE_AI.md<br>lib/intelligence/microstructure/consensus.ts<br>lib/intelligence/microstructure/payload.ts<br>tests/xchart-pro-microstructure-ai.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Multi-AI order-flow reading in the Footprint panel: browser sends bar aggregates only; server validates, recomputes facts (xmicro-facts-1) and runs the B.29 consensus engine (xchart.microstructure@1); grounding + participant-claim checks; deterministic rule reading shown separately; 7 tests with scripted providers | — |
 | XP-B50 | app/api/intelligence/microstructure/route.ts<br>components/chart/pro/micro-consensus.tsx<br>components/chart/pro/orderbook-view.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_MICROSTRUCTURE_ACCEPTANCE.md<br>lib/intelligence/microstructure/consensus.ts<br>lib/intelligence/microstructure/orderbook-consensus.ts<br>lib/intelligence/microstructure/payload.ts<br>tests/xchart-pro-microstructure-acceptance.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Milestone 8 acceptance: 8 end-to-end tests (cross-module consistency, prefix causality across footprint/delta/events/strategies/AI facts, recorder-import round trip, approximation flags, order-book chain, safe failure); order-book multi-AI reading (xchart.orderbook@1, facts xbook-facts-1 recomputed with B.41/B.48 engines); acceptance matrix complete/partial/blocked; synthetic benchmarks | — |
-| XP-B51 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete. | — |
+| XP-B51 | components/chart/pro/workspace-ui.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_READINESS.md<br>lib/xchart-pro/study-readiness.ts<br>scripts/study-readiness-md.ts<br>tests/xchart-pro-study-readiness.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Assessment portion completed within B.01 (XCHART_DEEPCHARTS_COMPARISON.md / XCHART_DHAN_FEASIBILITY_REPORT.md); package not complete.<br>Component-level assessment of the seven B.01.4 studies (83 components): engine (existing/extend/new, file+export checked) and data (live/file/approximate/blocked, checked against the B.32 data-capability register); public evidence refreshed 2026-12-12 (web-search summaries; direct fetch blocked); readiness line in the Advanced Studies menu; generated doc; 5 tests | — |
 | XP-B52 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B53 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B54 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

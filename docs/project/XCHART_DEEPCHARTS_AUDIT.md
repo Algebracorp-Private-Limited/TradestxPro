@@ -666,6 +666,6 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 ## What B.31 does not do
 
 * It does not implement order-flow, liquidity or gamma studies; those are B.33–B.64 and are listed above with their blockers.
-* It does not mark B.32 (Dhan data assessment) or B.51 (proprietary study assessment) complete.
+* It does not mark B.32 (Dhan data assessment) complete; that is `XCHART_DATA_CAPABILITY.md`. The component-level study assessment (B.51) is `XCHART_STUDY_READINESS.md`.
 * No counts change: an audit adds no indicator, strategy, detector or drawing tool.
 
