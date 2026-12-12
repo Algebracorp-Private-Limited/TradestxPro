@@ -105,9 +105,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     dataNote: `OHLCV and end-of-day OI are available. ${TRADES_NOT_FOUND}`,
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "72 candlestick detectors and 42 chart, harmonic and structure detectors, all causal (B.30), shown as chart markers.",
-      uses: [{ label: "Candlestick pattern markers", action: "pattern-markers" }, { label: "Chart, harmonic and structure patterns", action: "chart-pattern-markers" }],
-      paths: ["lib/xchart-pro/pattern-markers.ts", "services/quant-engine/app/patterns/chart.py"], packages: ["B.17", "B.18", "B.30"],
+      summary: "B.53 XReversal Intelligence on the chart (Advanced Studies): failed breakouts, volume exhaustion, candlestick detections, OI reversal (daily, with XInterest) and modelled gamma walls (snapshot, with Gamma Exposure) grouped and de-duplicated; forming, confirmed, invalidated and expired states; prior-swing targets with outcome frequencies against a new-extreme baseline. Absorption, delta divergence, large trades and liquidity withdrawal are accepted from a loaded trades file or depth recording only. Plus 72 candlestick and 42 chart, harmonic and structure detectors (B.17, B.18).",
+      uses: [{ label: "XReversal Intelligence", action: "xreversal" }, { label: "Candlestick pattern markers", action: "pattern-markers" }, { label: "Chart, harmonic and structure patterns", action: "chart-pattern-markers" }],
+      paths: ["lib/xchart-pro/studies/xreversal.ts", "lib/xchart-pro/pattern-markers.ts", "services/quant-engine/app/patterns/chart.py"], packages: ["B.17", "B.18", "B.30", "B.53"],
     },
     proposal: "XReversal Intelligence (original): combines failed breakouts, exhaustion, OI reversal and candle confirmation now; absorption and delta divergence once trade data exists.",
     dependencies: ["B.17", "B.18", "B.24", "B.35", "B.36", "B.38"], feasibility: "Partially feasible: price, volume and OI components now; trade components blocked.",

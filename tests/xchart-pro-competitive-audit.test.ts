@@ -22,7 +22,7 @@ for (const m of TOP_MENUS) {
   if (m.status === "active" && m.action) activeActions.add(m.action);
   for (const i of m.items) if (i.status === "active" && i.action) activeActions.add(i.action);
 }
-for (const p of [...PATTERN_CATEGORIES, ...RIGHT_PANEL, ...BOTTOM_PANEL]) if (p.status === "active" && p.action) activeActions.add(p.action);
+for (const p of [...PATTERN_CATEGORIES, ...ADVANCED_STUDIES, ...RIGHT_PANEL, ...BOTTOM_PANEL]) if (p.status === "active" && p.action) activeActions.add(p.action);
 
 test("all 30 features, in the specification's order, with every B.01.3 field filled", () => {
   assert.deepEqual(COMPETITIVE_AUDIT.map((e) => e.name), SPEC_ORDER);
