@@ -10014,9 +10014,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.48 — Order-flow and liquidity backtesting",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/footprint-panel.tsx",
+    "components/chart/pro/orderbook-view.tsx",
+    "docs/project/XCHART_FLOW_BACKTESTING.md",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "lib/xchart-pro/liquidity/liquidity-backtest.ts",
+    "lib/xchart-pro/strategy/flow-backtest.ts",
+    "tests/xchart-pro-flow-backtesting.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10029,22 +10035,23 @@
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.48; Section 6 tests; Section 9 report",
    "evidence": [
-    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N)."
+    "Data dependency: individual trade/side data not found in Dhan public docs (capability class N).",
+    "Order-flow backtest (B.22 tester on footprint bars: sessions with known-side share, cost sensitivity and break-even, walk-forward and PBO; lib/xchart-pro/strategy/flow-backtest.ts) and liquidity event study (forward mid after B.41 events vs baseline, gap-safe, de-clustered; lib/xchart-pro/liquidity/liquidity-backtest.ts); Footprint Backtest detail and DOM order-book outcomes; tests/xchart-pro-flow-backtesting.test.ts (5); XCHART_FLOW_BACKTESTING.md"
    ],
    "milestone": "4.1B-M8",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

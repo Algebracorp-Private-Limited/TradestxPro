@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { DepthSnapshot, QuoteEvent } from "@/lib/xchart-pro/contracts/market-data";
 import { analyzeOrderBook, TOUCH_LABEL, type TouchKind } from "@/lib/xchart-pro/liquidity/orderbook";
+import { DEFAULT_HORIZONS, liquidityEventStudy } from "@/lib/xchart-pro/liquidity/liquidity-backtest";
 
 /**
  * Order-book analysis (B.41) of recorded depth snapshots: how the best bid and ask changed between snapshots compared
@@ -99,12 +100,57 @@ export function OrderBookView({ snaps, quotes, label }: { snaps: DepthSnapshot[]
         ) : <p className="text-muted">None met the rule (size came back at least {a.options.minRefills}× and at least {a.options.refillRatio}× the most ever shown traded there).</p>}
       </section>
 
+      <EventOutcomes snaps={snaps} quotes={quotes} largeK={largeK} />
+
       <p className="text-[11px] leading-relaxed text-muted">
         Snapshots show the net change in displayed size; fills, cancellations, changes and new orders in between cannot be told apart, and there are no order ids, so queue position and true iceberg orders cannot be identified.
         &quot;Trade seen&quot; means a last traded price at that level appeared in a quote snapshot during the interval. A refill episode is consistent with hidden or replenished size and equally with new orders joining; it is reported when its rule was first met.
         A withdrawn level&apos;s intent is not observable — this is not evidence of spoofing. Sizes are resting orders, not traded volume.
       </p>
     </div>
+  );
+}
+
+const bps = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2)}`);
+
+/** B.48: what the mid did after each kind of event in this recording, against every snapshot. */
+function EventOutcomes({ snaps, quotes, largeK }: { snaps: DepthSnapshot[]; quotes: QuoteEvent[]; largeK: number }) {
+  const [h, setH] = useState(DEFAULT_HORIZONS[1]);
+  const st = useMemo(() => liquidityEventStudy(snaps, quotes, { largeK, horizonsS: DEFAULT_HORIZONS }), [snaps, quotes, largeK]);
+  const sel = "h-7 rounded-md border border-line bg-panel-2 px-1.5 text-xs";
+  const rows = st.groups.map((g) => ({ g, x: g.horizons.find((y) => y.horizonS === h)! })).filter((r) => r.x);
+  return (
+    <section aria-labelledby="ob-outcomes" data-testid="liquidity-outcomes">
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <h3 id="ob-outcomes" className="font-semibold">What the mid did after each event</h3>
+        <label className="ml-auto inline-flex items-center gap-1 text-muted">After
+          <select aria-label="Event horizon" className={sel} value={h} onChange={(e) => setH(Number(e.target.value))}>{DEFAULT_HORIZONS.map((v) => <option key={v} value={v}>{v} s</option>)}</select>
+        </label>
+      </div>
+      <p className="mb-1 text-[11px] text-muted">Median spread {st.medianSpreadBps === null ? "—" : `${st.medianSpreadBps.toFixed(2)} bps`} · {st.segments} unbroken segment{st.segments === 1 ? "" : "s"} · changes in basis points of the mid. &quot;Crossed&quot; buys at the ask and sells at the later bid (long), or the reverse (short).</p>
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[640px] text-xs tabular-nums" aria-label="Liquidity event outcomes">
+          <thead className="bg-panel-2 text-[11px] text-muted"><tr>
+            <th className="px-2 py-1 text-left font-medium">Event</th><th className="px-2 py-1 text-right font-medium">n</th><th className="px-2 py-1 text-right font-medium">Mean</th>
+            <th className="px-2 py-1 text-right font-medium">vs all</th><th className="px-2 py-1 text-right font-medium">Up (95% interval)</th><th className="px-2 py-1 text-right font-medium">Crossed long</th><th className="px-2 py-1 text-right font-medium">Crossed short</th>
+          </tr></thead>
+          <tbody>
+            {rows.map(({ g, x }) => (
+              <tr key={g.id} className={`border-t border-line ${x.few ? "text-muted" : ""} ${g.family === "baseline" ? "font-medium" : ""}`}>
+                <td className="px-2 py-1">{g.label}{x.few ? " · few" : ""}</td>
+                <td className="px-2 py-1 text-right font-mono">{x.n}</td>
+                <td className="px-2 py-1 text-right font-mono">{bps(x.meanBps)}</td>
+                <td className="px-2 py-1 text-right font-mono">{g.family === "baseline" ? "—" : bps(x.excessBps)}</td>
+                <td className="px-2 py-1 text-right font-mono">{x.upPct === null ? "—" : `${x.upPct.toFixed(0)}%${x.upCi ? ` (${x.upCi[0].toFixed(0)}–${x.upCi[1].toFixed(0)})` : ""}`}</td>
+                <td className="px-2 py-1 text-right font-mono">{bps(x.longCrossedBps)}</td>
+                <td className="px-2 py-1 text-right font-mono">{bps(x.shortCrossedBps)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details className="mt-1 text-[11px] text-muted"><summary className="cursor-pointer text-soft">How this is measured</summary><ul className="mt-1 list-disc space-y-0.5 pl-5">{st.notes.map((n) => <li key={n}>{n}</li>)}</ul></details>
+    </section>
   );
 }
 
