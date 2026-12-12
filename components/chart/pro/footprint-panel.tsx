@@ -6,13 +6,14 @@ import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport,
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
 import { deltaSeries, type CvdReset, type DeltaSeries } from "@/lib/xchart-pro/flow/delta";
 import { flowEvents, type FlowEvents } from "@/lib/xchart-pro/flow/absorption";
+import { ORDER_FLOW_STRATEGIES, runFlowStrategy } from "@/lib/xchart-pro/strategy/order-flow";
 
 /**
  * XFlow → Footprint (B.34). Builds a footprint from a file the user loads: a trades CSV (true footprint, side as
  * the file gives it or by tick rule) or a B.33 recording (approximate footprint from snapshots). The file is read
  * in this browser only — it is not uploaded, stored or shared. No live feed is connected (see Data capability).
  */
-export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events";
+export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events" | "strategies";
 type Source =
   | { kind: "trades"; name: string; data: TradesImport }
   | { kind: "recording"; name: string; data: RecordingImport };
@@ -329,6 +330,77 @@ function EventList({ fe, fp }: { fe: FlowEvents; fp: Footprint }) {
   );
 }
 
+const pct = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(d)}%`);
+
+/** B.47: run an order-flow strategy on the loaded footprint. Results are a simulation on this sample only. */
+function FlowStrategies({ fp }: { fp: Footprint }) {
+  const [id, setId] = useState(ORDER_FLOW_STRATEGIES[0].id);
+  const [cost, setCost] = useState(0.03);
+  const [slip, setSlip] = useState(0.02);
+  const [allowApprox, setAllowApprox] = useState(false);
+  const spec = ORDER_FLOW_STRATEGIES.find((s) => s.id === id) ?? ORDER_FLOW_STRATEGIES[0];
+  const r = useMemo(() => runFlowStrategy(spec, fp, { costPct: cost, slippagePct: slip, allowApproximate: allowApprox }), [spec, fp, cost, slip, allowApprox]);
+  const sel = "h-7 rounded-md border border-line bg-panel-2 px-1.5 text-xs";
+  const st = r.status === "ok" ? r.stats : null;
+  return (
+    <div data-testid="flow-strategies" className="space-y-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-1 text-muted">Strategy
+          <select aria-label="Order-flow strategy" className={`${sel} max-w-[16rem]`} value={id} onChange={(e) => setId(e.target.value)}>{ORDER_FLOW_STRATEGIES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted">Cost/side
+          <select aria-label="Cost per side" className={sel} value={cost} onChange={(e) => setCost(Number(e.target.value))}>{[0, 0.01, 0.03, 0.05, 0.1].map((k) => <option key={k} value={k}>{k}%</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted">Slippage
+          <select aria-label="Slippage per fill" className={sel} value={slip} onChange={(e) => setSlip(Number(e.target.value))}>{[0, 0.01, 0.02, 0.05, 0.1].map((k) => <option key={k} value={k}>{k}%</option>)}</select>
+        </label>
+        {fp.basis === "snapshot-approximation" && (
+          <label className="inline-flex items-center gap-1 text-gold"><input type="checkbox" checked={allowApprox} onChange={(e) => setAllowApprox(e.target.checked)} /> Run on the approximation</label>
+        )}
+      </div>
+      <p className="text-[11px] text-soft">{spec.description}</p>
+      {r.status !== "ok" ? (
+        <p role="status" className="rounded-md border border-line bg-panel-2 px-3 py-2 text-soft">{r.reason}</p>
+      ) : (<>
+        {r.flow.approximate && <p className="rounded-md border border-gold/40 bg-gold/10 px-3 py-2 text-gold">Approximate: built from quote snapshots, which do not see every trade. Treat these results as indicative only.</p>}
+        <div data-testid="flow-strategy-stats" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          {([
+            ["Closed trades", String(st?.trades ?? 0)],
+            ["Win rate", st?.winRatePct == null ? "—" : `${st.winRatePct.toFixed(1)}%${st.winRateCi ? ` (${st.winRateCi[0].toFixed(0)}–${st.winRateCi[1].toFixed(0)})` : ""}`],
+            ["Net return", pct(st?.totalReturnPct)],
+            ["Max drawdown", st?.maxDrawdownPct == null ? "—" : `${st.maxDrawdownPct.toFixed(2)}%`],
+            ["Profit factor", st?.profitFactor == null || !Number.isFinite(st.profitFactor) ? "—" : st.profitFactor.toFixed(2)],
+            ["Bars used", `${r.flow.finalBars}${r.flow.formingBars ? ` (+${r.flow.formingBars} forming)` : ""}`],
+            ["Unknown side", `${(r.flow.unknownShare * 100).toFixed(1)}%`],
+          ] as const).map(([k, v]) => (
+            <div key={k} className="rounded-md border border-line bg-panel-2 px-2 py-1.5"><div className="text-[10px] text-muted">{k}</div><div className="font-semibold tabular-nums">{v}</div></div>
+          ))}
+        </div>
+        {r.next && <p className="text-[11px] text-soft">Pending at the next bar: {r.next.action} {r.next.side} — {r.next.note}</p>}
+        {r.trades.length > 0 ? (
+          <div className="max-h-56 overflow-auto rounded-lg border border-line">
+            <table className="w-full text-left text-[11px] tabular-nums">
+              <thead className="sticky top-0 bg-panel-2 text-muted"><tr><th className="px-2 py-1">Side</th><th className="px-2 py-1">Entry (IST)</th><th className="px-2 py-1">Entry</th><th className="px-2 py-1">Exit</th><th className="px-2 py-1">Reason</th><th className="px-2 py-1">Bars</th><th className="px-2 py-1">Net</th></tr></thead>
+              <tbody>
+                {r.trades.slice(-100).reverse().map((t) => (
+                  <tr key={`${t.entryIndex}-${t.side}`} className="border-t border-line">
+                    <td className={`px-2 py-1 font-medium ${t.side === "long" ? "text-up" : "text-down"}`}>{t.side}</td>
+                    <td className="whitespace-nowrap px-2 py-1 text-muted">{istDate(t.entryTime)} {ist(t.entryTime)}</td>
+                    <td className="px-2 py-1">{t.entryPrice.toFixed(2)}</td><td className="px-2 py-1">{t.exitPrice.toFixed(2)}</td>
+                    <td className="px-2 py-1 text-soft">{t.exitReason}</td><td className="px-2 py-1">{t.barsHeld}</td>
+                    <td className={`px-2 py-1 ${t.netPct >= 0 ? "text-up" : "text-down"}`}>{pct(t.netPct)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-soft">No closed trades on this sample.</p>}
+        <details className="text-[11px] text-muted"><summary className="cursor-pointer text-soft">Assumptions</summary><ul className="mt-1 list-disc space-y-0.5 pl-5">{r.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
+      </>)}
+    </div>
+  );
+}
+
 function toCsv(fp: Footprint): string {
   const out = [`# ${fp.label}`, `# basis=${fp.basis} instrument=${fp.instrument} rowSize=${fp.rowSize} timeframeS=${fp.options.timeframeS} version=${fp.version}`, "bar_start_utc,price,bid,ask,unknown,volume,delta,buy_imbalance,sell_imbalance,poc,bar_final"];
   for (const b of fp.bars) for (const c of b.cells) out.push([new Date(b.t0 * 1000).toISOString(), c.price, c.bid, c.ask, c.unknown, c.volume, c.delta, c.buyImbalance ? 1 : 0, c.sellImbalance ? 1 : 0, c.price === b.poc ? 1 : 0, b.final ? 1 : 0].join(","));
@@ -396,7 +468,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   }, [src, tf, tick, rowTicks, ratio, stack, pick]);
 
   const fp = built && "fp" in built ? built.fp : null;
-  const geo = useMemo(() => (fp && view !== "cvd" ? layout(fp, view) : null), [fp, view]);
+  const geo = useMemo(() => (fp && view !== "cvd" && view !== "strategies" ? layout(fp, view) : null), [fp, view]);
   const fe = useMemo(() => (fp && view === "events" ? flowEvents(fp, { absorbMult, exhaustPct }) : null), [fp, view, absorbMult, exhaustPct]);
   useEffect(() => {
     if (cvRef.current && fp && geo && !("error" in geo)) draw(cvRef.current, fp, geo, view, fe);
@@ -437,7 +509,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Footprint</h2>
-            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar. Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar; Strategies runs the order-flow strategy library on the loaded trades. Built from a file you load; it stays in this browser.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -480,7 +552,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
             </label>
           </>)}
           <div role="group" aria-label="Cell view" className="ml-auto inline-flex overflow-hidden rounded-md border border-line">
-            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}{viewBtn("events", "Absorption")}
+            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}{viewBtn("events", "Absorption")}{viewBtn("strategies", "Strategies")}
           </div>
         </div>
 
@@ -504,13 +576,13 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
                 <span className="text-soft">{fp.label}</span>
               </div>
               <p className="text-[11px] text-muted">
-                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
+                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && view !== "strategies" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
                 {fp.bars[0] ? ` · ${istDate(fp.bars[0].t0)} IST` : ""} · row {fp.rowSize}
                 {src?.kind === "trades" && src.data.rejected.length > 0 ? ` · ${src.data.rejected.length} rows rejected (first: row ${src.data.rejected[0].row}, ${src.data.rejected[0].reason})` : ""}
                 {fp.rejected.length > 0 ? ` · ${fp.rejected.length} events rejected` : ""}
                 {sideTotal > 0 ? ` · side: ${Object.entries(fp.sideMethods).map(([k, v]) => `${k} ${Math.round((100 * v) / sideTotal)}%`).join(", ")}` : ""}
               </p>
-              {view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
+              {view === "strategies" ? <FlowStrategies fp={fp} /> : view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
                 {geo && "error" in geo ? <p role="alert" className="text-xs text-down">{geo.error}</p> : (
                   <div ref={wrapRef} className="overflow-x-auto rounded-lg border border-line">
                     <canvas ref={cvRef} role="img" aria-label={last ? `Footprint, ${fp.bars.length} bars. Last bar ${ist(last.t0)} IST: volume ${last.volume}, delta ${last.delta}, point of control ${last.poc}.` : "Footprint"} />

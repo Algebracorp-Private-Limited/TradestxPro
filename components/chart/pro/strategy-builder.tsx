@@ -6,10 +6,12 @@ import {
   exportStrategyJson, fieldOperand, getAt, group, importStrategyJson, indicatorOperand, newParam, removeAt, removeParam, replaceAt, toggleNot, type CompOp, type Path,
 } from "@/lib/xchart-pro/strategy/builder";
 import { STRATEGY_INDICATORS } from "@/lib/xchart-pro/strategy/indicators";
+import { FLOW_INDICATOR_IDS } from "@/lib/xchart-pro/strategy/flow-indicators";
 import type { IndicatorRef, Num, ParamDef, StrategySpec, TCondition, TOperand } from "@/lib/xchart-pro/strategy/spec";
 import type { Field } from "@/lib/xchart-pro/contracts/rules";
 
-const INDICATORS = Object.values(STRATEGY_INDICATORS).sort((a, b) => a.name.localeCompare(b.name));
+// Order-flow operands need a trades footprint, which chart candles never carry; they are used from the Footprint panel (B.47).
+const INDICATORS = Object.values(STRATEGY_INDICATORS).filter((d) => !FLOW_INDICATOR_IDS.has(d.id)).sort((a, b) => a.name.localeCompare(b.name));
 const inputCls = "rounded border border-line bg-transparent px-1.5 py-1 text-xs";
 const btnCls = "rounded border border-line px-2 py-1 text-xs hover:bg-white/5";
 

@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 28 |
-| IMPLEMENTED | 50 |
+| NOT STARTED | 27 |
+| IMPLEMENTED | 51 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -74,8 +74,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
-| NOT_STARTED → IMPLEMENTED | 39 |
-| NOT_STARTED → NOT STARTED | 26 |
+| NOT_STARTED → IMPLEMENTED | 40 |
+| NOT_STARTED → NOT STARTED | 25 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 199 |
-| NOT STARTED | 35 |
+| DONE | 200 |
+| NOT STARTED | 34 |
 
 | Integration | Requirements |
 |---|---|
@@ -331,7 +331,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B44 | B.44 — Gamma flip, walls and regimes | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GAMMA_LEVELS.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/gamma/levels.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-gamma-levels.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B45 | B.45 — Options flow and premium flow | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_OPTIONS_FLOW.md<br>lib/xchart-pro/gamma/flow.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-options-flow.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B46 | B.46 — Advanced volume and exposure profiles | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>components/chart/pro/use-chart-xvolume.ts<br>components/chart/pro/xvolume-panel.tsx<br>docs/project/XCHART_ADVANCED_PROFILES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/composite-profile.ts<br>lib/xchart-pro/gamma/profiles.ts<br>tests/xchart-pro-advanced-profiles.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B47 | B.47 — Order-flow strategy library | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B47 | B.47 — Order-flow strategy library | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERFLOW_STRATEGIES.md<br>lib/xchart-pro/strategy/flow-indicators.ts<br>lib/xchart-pro/strategy/order-flow.ts<br>tests/xchart-pro-orderflow-strategies.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B48 | B.48 — Order-flow and liquidity backtesting | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B49 | B.49 — Multi-AI microstructure analysis | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B50 | B.50 — Microstructure integration and acceptance | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -940,7 +940,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B44 | B.44 — Gamma flip, walls and regimes | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.44; Section 6 tests; Section 9 report |
 | XP-B45 | B.45 — Options flow and premium flow | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.45; Section 6 tests; Section 9 report |
 | XP-B46 | B.46 — Advanced volume and exposure profiles | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.46; Section 6 tests; Section 9 report |
-| XP-B47 | B.47 — Order-flow strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.47; Section 6 tests; Section 9 report |
+| XP-B47 | B.47 — Order-flow strategy library | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.47; Section 6 tests; Section 9 report |
 | XP-B48 | B.48 — Order-flow and liquidity backtesting | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.48; Section 6 tests; Section 9 report |
 | XP-B49 | B.49 — Multi-AI microstructure analysis | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.49; Section 6 tests; Section 9 report |
 | XP-B50 | B.50 — Microstructure integration and acceptance | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.50; Section 6 tests; Section 9 report |
@@ -1179,7 +1179,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B44 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GAMMA_LEVELS.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/gamma/levels.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-gamma-levels.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.44: modelled call/put walls (largest call/put Γ·OI·S²·1% strike; observed OI maxima beside them), gamma flip of a stated sign scenario (re-priced total over spot ±15%, grid + bisection, nearest to spot, all crossings listed), uncertainty band from IV ×(1±0.15) and per-scenario flips, regime label (positive / negative / near flip / undefined) with non-directional wording; on the chart and strip, pinnable as drawings (Gamma exposure level tool). Operational overlays 12 → 13. Tests: tests/xchart-pro-gamma-levels.test.ts (5); see XCHART_GAMMA_LEVELS.md | — |
 | XP-B45 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_OPTIONS_FLOW.md<br>lib/xchart-pro/gamma/flow.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-options-flow.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Options and premium flow view on the XGamma strip and chart (lib/xchart-pro/gamma/flow.ts); tests/xchart-pro-options-flow.test.ts (5); XCHART_OPTIONS_FLOW.md | — |
 | XP-B46 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>components/chart/pro/use-chart-xvolume.ts<br>components/chart/pro/xvolume-panel.tsx<br>docs/project/XCHART_ADVANCED_PROFILES.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/analytics/composite-profile.ts<br>lib/xchart-pro/gamma/profiles.ts<br>tests/xchart-pro-advanced-profiles.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Composite volume profile with HVN/LVN nodes (Composite Profile quick button; lib/xchart-pro/analytics/composite-profile.ts); spot x IV and cumulative-by-strike exposure profiles (lib/xchart-pro/gamma/profiles.ts); tests/xchart-pro-advanced-profiles.test.ts (5); XCHART_ADVANCED_PROFILES.md | — |
-| XP-B47 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
+| XP-B47 | components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERFLOW_STRATEGIES.md<br>lib/xchart-pro/strategy/flow-indicators.ts<br>lib/xchart-pro/strategy/order-flow.ts<br>tests/xchart-pro-orderflow-strategies.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>Six order-flow strategies on the B.19 engine reading footprint delta, CVD, absorption, exhaustion, stacked imbalances and divergence (lib/xchart-pro/strategy/order-flow.ts, flow-indicators.ts); Footprint panel Strategies view; tests/xchart-pro-orderflow-strategies.test.ts (6); XCHART_ORDERFLOW_STRATEGIES.md | — |
 | XP-B48 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
 | XP-B49 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B50 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

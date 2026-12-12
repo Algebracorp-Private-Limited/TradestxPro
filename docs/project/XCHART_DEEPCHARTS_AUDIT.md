@@ -373,7 +373,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Individual trades with aggressor side |
 | Data availability | not-found: Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | Footprint, delta and CVD are standard public concepts; implementations differ. |
-| Existing TradestXPro equivalent | None on live data (the Order Flow menu is planned). B.34 adds a footprint for trade files the user loads and an approximate one from B.33 recordings; neither is a live order-flow feed. Code: `lib/xchart-pro/flow/footprint.ts`. Delivered in B.34. |
+| Existing TradestXPro equivalent | None on live data (the Order Flow menu is planned). B.34 adds a footprint for trade files the user loads and an approximate one from B.33 recordings; neither is a live order-flow feed. B.47 runs six order-flow strategies on that footprint (Footprint → Strategies). Code: `lib/xchart-pro/flow/footprint.ts`, `lib/xchart-pro/strategy/order-flow.ts`. Delivered in B.34, B.47. |
 | Proposed original implementation | XFlow footprint, delta/CVD, absorption, exhaustion and imbalance (original implementations of public concepts). |
 | Dependencies | B.33 |
 | Feasibility | Not feasible until trade-level data is available. |
