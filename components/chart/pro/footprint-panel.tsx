@@ -7,6 +7,8 @@ import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
 import { deltaSeries, type CvdReset, type DeltaSeries } from "@/lib/xchart-pro/flow/delta";
 import { flowEvents, type FlowEvents } from "@/lib/xchart-pro/flow/absorption";
 import { ORDER_FLOW_STRATEGIES, runFlowStrategy } from "@/lib/xchart-pro/strategy/order-flow";
+import { flowBacktest, flowWalkForward, type FlowWalkForward } from "@/lib/xchart-pro/strategy/flow-backtest";
+import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 
 /**
  * XFlow → Footprint (B.34). Builds a footprint from a file the user loads: a trades CSV (true footprint, side as
@@ -395,9 +397,75 @@ function FlowStrategies({ fp }: { fp: Footprint }) {
             </table>
           </div>
         ) : <p className="text-soft">No closed trades on this sample.</p>}
+        <FlowBacktestView key={`${spec.id}`} spec={spec} fp={fp} cost={cost} slip={slip} allowApprox={allowApprox} />
         <details className="text-[11px] text-muted"><summary className="cursor-pointer text-soft">Assumptions</summary><ul className="mt-1 list-disc space-y-0.5 pl-5">{r.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
       </>)}
     </div>
+  );
+}
+
+/** B.48: per-session results, cost sensitivity and a walk-forward overfitting check for the chosen strategy. */
+function FlowBacktestView({ spec, fp, cost, slip, allowApprox }: { spec: StrategySpec; fp: Footprint; cost: number; slip: number; allowApprox: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [wf, setWf] = useState<{ key: string; r: FlowWalkForward } | null>(null);
+  const opts = { costPct: cost, slippagePct: slip, allowApproximate: allowApprox };
+  const key = `${spec.id}|${cost}|${slip}|${allowApprox}|${fp.bars.length}|${fp.options.timeframeS}`;
+  const bt = useMemo(() => (open ? flowBacktest(spec, fp, { costPct: cost, slippagePct: slip, allowApproximate: allowApprox }) : null), [open, spec, fp, cost, slip, allowApprox]);
+  const w = wf && wf.key === key ? wf.r : null;
+  const th = "px-2 py-1 font-medium", td = "px-2 py-1";
+  return (
+    <details data-testid="flow-backtest" className="rounded-lg border border-line" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer px-3 py-2 font-medium text-soft">Backtest detail: sessions, costs, walk-forward</summary>
+      {bt && bt.status !== "ok" && <p className="px-3 pb-3 text-soft">{bt.reason}</p>}
+      {bt && bt.status === "ok" && (
+        <div className="space-y-3 px-3 pb-3">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="overflow-x-auto rounded-md border border-line">
+              <table className="w-full text-left text-[11px] tabular-nums" aria-label="Results by session">
+                <thead className="bg-panel-2 text-muted"><tr><th className={th}>Session (IST)</th><th className={th}>Bars</th><th className={th}>Trades</th><th className={th}>Wins</th><th className={th}>Net</th><th className={th}>Known side</th></tr></thead>
+                <tbody>{bt.sessions.map((r) => (
+                  <tr key={r.session} className="border-t border-line">
+                    <td className={`${td} whitespace-nowrap`}>{r.session}</td><td className={td}>{r.bars}</td><td className={td}>{r.trades}</td><td className={td}>{r.wins}</td>
+                    <td className={`${td} ${(r.netReturnPct ?? 0) >= 0 ? "text-up" : "text-down"}`}>{pct(r.netReturnPct)}</td>
+                    <td className={`${td} ${(r.knownSidePct ?? 100) < 80 ? "text-gold" : ""}`}>{r.knownSidePct === null ? "—" : `${r.knownSidePct}%`}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
+            <div className="overflow-x-auto rounded-md border border-line">
+              <table className="w-full text-left text-[11px] tabular-nums" aria-label="Cost sensitivity">
+                <thead className="bg-panel-2 text-muted"><tr><th className={th}>Cost/side</th><th className={th}>Trades</th><th className={th}>Net</th><th className={th}>Win rate</th><th className={th}>Profit factor</th></tr></thead>
+                <tbody>{bt.costs.map((c) => (
+                  <tr key={c.costPct} className={`border-t border-line ${c.costPct === cost ? "font-semibold" : ""}`}>
+                    <td className={td}>{c.costPct}%</td><td className={td}>{c.trades}</td>
+                    <td className={`${td} ${(c.netReturnPct ?? 0) >= 0 ? "text-up" : "text-down"}`}>{pct(c.netReturnPct)}</td>
+                    <td className={td}>{c.winRatePct == null ? "—" : `${c.winRatePct.toFixed(1)}%`}</td><td className={td}>{c.profitFactor == null ? "—" : c.profitFactor.toFixed(2)}</td>
+                  </tr>))}</tbody>
+              </table>
+              <p className="border-t border-line px-2 py-1 text-[11px] text-soft">Break-even cost per side: <b>{bt.breakEvenCostPct === null ? "—" : `${bt.breakEvenCostPct.toFixed(3)}%`}</b>{bt.breakEvenCostPct !== null && bt.breakEvenCostPct <= 0 ? " — the trades lose before any cost" : ""}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            <span>Excursions: avg MFE {pct(bt.report.excursions.avgMfePct, 3)}, avg MAE {pct(bt.report.excursions.avgMaePct, 3)}</span>
+            <span>· longest losing streak {bt.report.streaks.maxLosses}</span>
+            {bt.report.warnings.map((x) => <span key={x} className="text-gold">· {x}</span>)}
+          </div>
+          <div className="space-y-1">
+            <button onClick={() => setWf({ key, r: flowWalkForward(spec, fp, { ...opts, folds: 4, cscvBlocks: 6, minTrades: 10 }) })} className="rounded-md border border-line px-2 py-1 text-xs text-soft hover:border-accent">
+              {w ? "Re-run walk-forward check" : "Run walk-forward check"}
+            </button>
+            {w && w.status !== "ok" && <p className="text-soft">{w.reason}</p>}
+            {w && w.status === "ok" && (
+              <div data-testid="flow-walkforward" className="rounded-md border border-line bg-panel-2 px-3 py-2 text-[11px] text-soft">
+                <p>{w.result.combos} combinations of {w.ranges.map((r) => `${spec.params.find((p) => p.key === r.key)?.label ?? r.key} ${r.from}–${r.to}`).join(", ")}; parameters chosen on earlier blocks, judged on the next.</p>
+                <p className="mt-1 font-medium">Out of sample: {w.result.walkForward.trades} trades, net {pct(w.result.walkForward.stats.totalReturnPct)}, win rate {w.result.walkForward.stats.winRatePct == null ? "—" : `${w.result.walkForward.stats.winRatePct.toFixed(1)}%`}
+                  {w.result.pbo ? ` · PBO ${w.result.pbo.pbo}% of ${w.result.pbo.splits} splits` : " · PBO needs at least two combinations with trades"}</p>
+                <p className="mt-1 text-muted">PBO is the share of splits where the in-sample best ranked in the bottom half out of sample: a frequency over this sample, not a probability of future loss.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </details>
   );
 }
 
