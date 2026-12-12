@@ -159,18 +159,22 @@ export function ruleReading(f: MicroFacts): { reading: MicroReading; rule: strin
 
 export type MicroAnswer = { reading: MicroReading; summary: string; evidence: string[]; observations: { text: string; evidence: string[] }[] };
 
-const SCHEMA: JsonSchema = {
-  type: "object", additionalProperties: false, required: ["reading", "summary", "evidence", "observations"],
-  properties: {
-    reading: { type: "string", enum: [...MICRO_READINGS] },
-    summary: { type: "string", maxLength: 600 },
-    evidence: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 40 } },
-    observations: {
-      type: "array", maxItems: 4,
-      items: { type: "object", additionalProperties: false, required: ["text", "evidence"], properties: { text: { type: "string", maxLength: 240 }, evidence: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", maxLength: 40 } } } },
+/** Answer schema shared by the footprint and order-book readings: no confidence or probability field. */
+export function answerSchema(readings: readonly string[]): JsonSchema {
+  return {
+    type: "object", additionalProperties: false, required: ["reading", "summary", "evidence", "observations"],
+    properties: {
+      reading: { type: "string", enum: [...readings] },
+      summary: { type: "string", maxLength: 600 },
+      evidence: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 60 } },
+      observations: {
+        type: "array", maxItems: 4,
+        items: { type: "object", additionalProperties: false, required: ["text", "evidence"], properties: { text: { type: "string", maxLength: 240 }, evidence: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", maxLength: 60 } } } },
+      },
     },
-  },
-};
+  };
+}
+const SCHEMA = answerSchema(MICRO_READINGS);
 
 export const XCHART_MICROSTRUCTURE = registerPrompt({
   id: "xchart.microstructure",

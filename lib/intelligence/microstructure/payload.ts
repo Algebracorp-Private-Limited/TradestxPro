@@ -40,3 +40,35 @@ export function microstructurePayload(fp: FootprintLike, maxBars: number = MICRO
   };
 }
 
+
+// ---------------------------------------------------------------- order book (B.50)
+export const BOOK_LIMITS = { maxSnapshots: 600, maxLevels: 20, maxQuotes: 3000, minTwoSided: 30 } as const;
+
+/** One depth snapshot as the browser sends it: receipt time and [price, qty] levels, best first. */
+export type BookSnapInput = { t: number; b: [number, number][]; a: [number, number][] };
+/** One quote snapshot: receipt time, last traded price and cumulative session volume (for traded-volume context). */
+export type BookQuoteInput = { t: number; ltp: number; v: number };
+export type BookInput = { instrument: string; levels: number; snaps: BookSnapInput[]; quotes: BookQuoteInput[] };
+
+type SnapLike = { p: { receiptTime: number; instrument: string }; bids: { price: number; qty: number }[]; asks: { price: number; qty: number }[]; levels: number };
+type QuoteLike = { p: { receiptTime: number; instrument: string }; ltp: number; cumVolume?: number };
+
+/**
+ * The compact order-book payload: the last `maxSnapshots` depth snapshots of one instrument (prices and displayed
+ * quantities only) and the quote snapshots inside that time span. Pure; the browser and tests call it.
+ */
+export function orderBookPayload(snaps: readonly SnapLike[], quotes: readonly QuoteLike[], maxSnapshots: number = BOOK_LIMITS.maxSnapshots): BookInput {
+  const instrument = snaps[0]?.p.instrument ?? "";
+  let xs = snaps.filter((s) => s.p.instrument === instrument).slice(-maxSnapshots);
+  const t0 = xs[0]?.p.receiptTime ?? 0, t1 = xs.at(-1)?.p.receiptTime ?? 0;
+  const inSpan = quotes.filter((q) => q.p.instrument === instrument && q.p.receiptTime >= t0 && q.p.receiptTime <= t1 && Number.isFinite(q.cumVolume));
+  const qs = inSpan.slice(-BOOK_LIMITS.maxQuotes);
+  // If quotes had to be cut, start the snapshots where the kept quotes start, so no snapshot is analysed without trading context.
+  if (qs.length < inSpan.length) xs = xs.filter((s) => s.p.receiptTime >= qs[0].p.receiptTime);
+  const lv = (l: { price: number; qty: number }[]) => l.slice(0, BOOK_LIMITS.maxLevels).map((x) => [x.price, x.qty] as [number, number]);
+  return {
+    instrument, levels: Math.min(BOOK_LIMITS.maxLevels, Math.max(1, ...xs.map((s) => s.levels))),
+    snaps: xs.map((s) => ({ t: s.p.receiptTime, b: lv(s.bids), a: lv(s.asks) })),
+    quotes: qs.map((q) => ({ t: q.p.receiptTime, ltp: q.ltp, v: q.cumVolume as number })),
+  };
+}
