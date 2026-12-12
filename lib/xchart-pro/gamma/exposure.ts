@@ -241,6 +241,8 @@ export function modelEvaluator(c: GammaChain, kind: GreekKind, sign: GexSign = {
   return ok({ at, excluded, contracts: legs.length, T });
 }
 
+/** One side of an analyze-route row (structural subset). volume, oiChange and mid feed the B.45 premium flow. */
+export type AnalyzeLeg = { oi: number | null; gamma: number | null; iv: number | null; greeksSource?: "broker" | "model" | null; delta?: number | null; vega?: number | null; volume?: number | null; oiChange?: number | null; mid?: number | null };
 /** The analyze route's response (structural subset) → GammaChain. */
 export type AnalyzeResponse = {
   source: "broker" | "eod";
@@ -251,7 +253,7 @@ export type AnalyzeResponse = {
   analytics: {
     underlying: string;
     spot: number | null;
-    rows: { strike: number; ce: { oi: number | null; gamma: number | null; iv: number | null; greeksSource?: "broker" | "model" | null; delta?: number | null; vega?: number | null } | null; pe: { oi: number | null; gamma: number | null; iv: number | null; greeksSource?: "broker" | "model" | null; delta?: number | null; vega?: number | null } | null }[];
+    rows: { strike: number; ce: AnalyzeLeg | null; pe: AnalyzeLeg | null }[];
   };
 };
 

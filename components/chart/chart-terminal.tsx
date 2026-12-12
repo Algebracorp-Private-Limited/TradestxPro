@@ -207,9 +207,14 @@ export function ChartTerminal() {
   const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
   // GEX / DEX buttons: open the exposure strip on that Greek, or close it when it already shows that Greek.
   const openGreek = useCallback((k: GexSettings["greek"]) => {
-    if (gexOn && gexSet.greek === k) { setGexOn(false); return; }
-    setGexSet((s) => ({ ...s, greek: k })); setGexOn(true);
-  }, [gexOn, gexSet.greek]);
+    if (gexOn && gexSet.view === "exposure" && gexSet.greek === k) { setGexOn(false); return; }
+    setGexSet((s) => ({ ...s, greek: k, view: "exposure" })); setGexOn(true);
+  }, [gexOn, gexSet.greek, gexSet.view]);
+  // Options flow (B.45): the same strip in its flow view (observed volume, estimated premium), or close it when already showing flow.
+  const openFlow = useCallback(() => {
+    if (gexOn && gexSet.view === "flow") { setGexOn(false); return; }
+    setGexSet((s) => ({ ...s, view: "flow" })); setGexOn(true);
+  }, [gexOn, gexSet.view]);
   const [sweepSet, setSweepSet] = useState<SweepSettings>(DEFAULT_SWEEPS);
   const [maRun, setMaRun] = useState<string | null>(null);
   const userStrategies = useUserStrategies();
@@ -401,10 +406,10 @@ export function ChartTerminal() {
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
-    ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.greek === "delta" ? ["dex"] : []),
+    ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "delta" ? ["dex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view]);
   const toggleQuick = (id: string) => {
     // GEX: modelled gamma exposure from the current option chain (B.42).
     if (id === "gex" || id === "dex") { openGreek(id === "gex" ? "gamma" : "delta"); return; }
@@ -482,7 +487,7 @@ export function ChartTerminal() {
       // The Gamma exposure level tool pins the current modelled levels; without a loaded chain it opens the strip.
       if (gexOn && gexLevels && gexChain) pinGammaLevels(levelDrawings(gexLevels, Math.floor(gexChain.valuationTime), gexChain.exchangeTime ? new Date(gexChain.exchangeTime * 1000).toISOString().slice(0, 10) : gexChain.expiry));
       else {
-        setGexSet((s) => ({ ...s, greek: "gamma" })); setGexOn(true);
+        setGexSet((s) => ({ ...s, greek: "gamma", view: "exposure" })); setGexOn(true);
         setAutoRun({ drawings: [], overlays: [], unavailable: [], name: "Gamma exposure level", summary: ["Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows the levels"] });
       }
       drSetTool(null);
@@ -565,6 +570,7 @@ export function ChartTerminal() {
     "stop-runs": () => setSweepOn((v) => !v),
     gex: () => openGreek("gamma"),
     dex: () => openGreek("delta"),
+    "options-flow": openFlow,
     replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
