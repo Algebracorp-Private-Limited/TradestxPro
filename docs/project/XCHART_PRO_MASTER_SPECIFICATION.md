@@ -36,6 +36,7 @@ Companion documents (all in `docs/project/`):
 | `XCHART_ORDERBOOK_ANALYSIS.md` | B.41 Order-book analysis, iceberg and stop-run review: available data, touch changes vs trading seen, withdrawn large levels, labelled refill episodes, stop-run sweeps with historical outcomes, what is blocked (queue, true icebergs), validation |
 | `XCHART_XGAMMA_EXPOSURE.md` | B.42 XGamma Exposure engine: chain inputs and OI units, Γ·OI·S²·1% per strike, sign scenarios, spot profile, contract checks, where it is in the app, validation, limits |
 | `XCHART_GREEK_EXPOSURE.md` | B.43 Delta, vanna, charm and vega exposure: formulas and units, Greek sources (bsVannaCharm), sign scenarios, spot profile, where it is in the app, validation against finite differences and the quant engine, limits |
+| `XCHART_GAMMA_LEVELS.md` | B.44 Gamma flip, walls and regimes: definitions, re-priced flip search, IV and sign-scenario uncertainty band, regime wording, chart lines and pinning, validation, limits |
 | `XCHART_PATTERN_INVENTORY.md` | Candlestick (72, B.17) and chart, harmonic, structure and Elliott-candidate (42, B.18) detectors |
 | `XCHART_ADVANCED_STUDIES_SPECIFICATION.md` | Preliminary specifications of the seven original studies |
 | `XCHART_MARKET_DATA_CAPABILITY_MATRIX.md` | Feature × data classification |

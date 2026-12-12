@@ -203,9 +203,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     dataNote: "End-of-day option OI is stored; intraday chain not yet integrated.",
     publicMethodology: "Gamma flip and call/put walls are publicly described concepts; the competitor's definitions are not public.",
     equivalent: {
-      summary: "OptionVision overlay (expected move, max pain, largest-OI strikes) and the B.42 modelled gamma exposure by strike with stated sign scenarios and a spot profile. Flip, walls and regimes are B.44.",
-      uses: [{ label: "OptionVision on the chart", action: "optionvision" }, { label: "Gamma exposure on the chart", action: "gex" }],
-      paths: ["lib/xchart-pro/vision.ts", "lib/intelligence/options/chain-analytics.ts", "lib/xchart-pro/gamma/exposure.ts"], packages: ["B.28", "B.42"],
+      summary: "OptionVision overlay (expected move, max pain, largest-OI strikes), the B.42 modelled gamma exposure by strike, and B.44 modelled call and put walls, gamma flip (re-priced, with an IV and sign-scenario uncertainty band) and regime label on the chart, pinnable as drawings. No out-of-sample study of level interaction yet.",
+      uses: [{ label: "OptionVision on the chart", action: "optionvision" }, { label: "Gamma exposure, walls and flip on the chart", action: "gex" }],
+      paths: ["lib/xchart-pro/vision.ts", "lib/intelligence/options/chain-analytics.ts", "lib/xchart-pro/gamma/exposure.ts", "lib/xchart-pro/gamma/levels.ts"], packages: ["B.28", "B.42", "B.44"],
     },
     proposal: "XGamma Prime (original): modelled gamma flip, walls and regime from OI and computed Greeks, with uncertainty bands.",
     dependencies: ["B.42", "B.44"], feasibility: "Feasible as a modelled estimate.",

@@ -203,8 +203,24 @@ export function gammaProfile(c: GammaChain, o: { sign?: GexSign; rangePct?: numb
 
 /** The same profile for any Greek kind: re-priced with the existing pricer (delta, vega, gamma) or `bsVannaCharm`. */
 export function exposureProfile(c: GammaChain, kind: GreekKind, o: { sign?: GexSign; rangePct?: number; steps?: number } = {}): Result<{ points: ProfilePoint[]; excluded: number; T: number }> {
-  const sign = o.sign ?? { assumption: "unsigned" }, pkg = kindInfo(kind).pkg;
   const range = o.rangePct ?? 10, steps = Math.max(3, Math.round(o.steps ?? 41));
+  const ev = modelEvaluator(c, kind, o.sign);
+  if (ev.status !== "ok") return ev;
+  const points: ProfilePoint[] = [];
+  for (let k = 0; k < steps; k++) {
+    const S = c.spot! * (1 - range / 100 + (2 * range / 100) * (k / (steps - 1)));
+    points.push({ spot: S, value: ev.value.at(S) });
+  }
+  return ok({ points, excluded: ev.value.excluded, T: ev.value.T });
+}
+
+/**
+ * The model total of one Greek's exposure as a function of a hypothetical spot (and an optional multiplier on every
+ * contract's IV), each contract re-priced with its own IV at the same time to expiry. Used by the profile and by the
+ * B.44 levels (flip search and IV sensitivity). Contracts without IV are left out and counted.
+ */
+export function modelEvaluator(c: GammaChain, kind: GreekKind, sign: GexSign = { assumption: "unsigned" }): Result<{ at(spot: number, ivScale?: number): number; excluded: number; contracts: number; T: number }> {
+  const pkg = kindInfo(kind).pkg;
   if (!finite(c.spot) || c.spot <= 0) return unavailable(["spot"], pkg, "The chain has no underlying price.");
   const T = yearsToExpiryAt(c.expiry, new Date(c.valuationTime * 1000));
   if (!(T > 0)) return unavailable(["option-chain"], pkg, "This expiry has passed at the valuation time.");
@@ -217,14 +233,12 @@ export function exposureProfile(c: GammaChain, kind: GreekKind, o: { sign?: GexS
     legs.push({ K: r.strike, oi: l.oi, iv: l.iv, s, right });
   }
   if (!legs.length) return unavailable(["iv"], pkg, "No contract has both open interest and implied volatility.");
-  const points: ProfilePoint[] = [];
-  for (let k = 0; k < steps; k++) {
-    const S = c.spot * (1 - range / 100 + (2 * range / 100) * (k / (steps - 1)));
+  const at = (S: number, ivScale = 1) => {
     let v = 0;
-    for (const l of legs) v += l.s * l.oi * (legGreek(kind, { oi: l.oi, gamma: null, iv: l.iv }, l.K, l.right, S, T, true)?.value ?? 0);
-    points.push({ spot: S, value: v });
-  }
-  return ok({ points, excluded, T });
+    for (const l of legs) v += l.s * l.oi * (legGreek(kind, { oi: l.oi, gamma: null, iv: l.iv * ivScale }, l.K, l.right, S, T, true)?.value ?? 0);
+    return v;
+  };
+  return ok({ at, excluded, contracts: legs.length, T });
 }
 
 /** The analyze route's response (structural subset) → GammaChain. */

@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 31 |
-| IMPLEMENTED | 47 |
+| NOT STARTED | 30 |
+| IMPLEMENTED | 48 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -74,8 +74,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
 | IN_PROGRESS → DEPLOYED | 43 |
-| NOT_STARTED → IMPLEMENTED | 36 |
-| NOT_STARTED → NOT STARTED | 29 |
+| NOT_STARTED → IMPLEMENTED | 37 |
+| NOT_STARTED → NOT STARTED | 28 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 196 |
-| NOT STARTED | 38 |
+| DONE | 197 |
+| NOT STARTED | 37 |
 
 | Integration | Requirements |
 |---|---|
@@ -328,7 +328,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>components/chart/pro/use-chart-sweeps.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERBOOK_ANALYSIS.md<br>lib/xchart-pro/liquidity/orderbook.ts<br>lib/xchart-pro/liquidity/sweeps.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-orderbook.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B42 | B.42 — XGamma Exposure engine | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_EXPOSURE.md<br>lib/intelligence/options/chain-analytics.ts<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xgamma.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GREEK_EXPOSURE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/options/bs.ts<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-greek-exposure.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B44 | B.44 — Gamma flip, walls and regimes | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B44 | B.44 — Gamma flip, walls and regimes | Phase 4.1B / 4.1B-M8 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GAMMA_LEVELS.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/gamma/levels.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-gamma-levels.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B45 | B.45 — Options flow and premium flow | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B46 | B.46 — Advanced volume and exposure profiles | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B47 | B.47 — Order-flow strategy library | Phase 4.1B / 4.1B-M8 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -937,7 +937,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B41 | B.41 — Iceberg, stop-run and order-book analysis | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.41; Section 6 tests; Section 9 report |
 | XP-B42 | B.42 — XGamma Exposure engine | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.42; Section 6 tests; Section 9 report |
 | XP-B43 | B.43 — Delta, Vanna, Charm and Vega Exposure | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.43; Section 6 tests; Section 9 report |
-| XP-B44 | B.44 — Gamma flip, walls and regimes | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.44; Section 6 tests; Section 9 report |
+| XP-B44 | B.44 — Gamma flip, walls and regimes | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.44; Section 6 tests; Section 9 report |
 | XP-B45 | B.45 — Options flow and premium flow | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.45; Section 6 tests; Section 9 report |
 | XP-B46 | B.46 — Advanced volume and exposure profiles | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.46; Section 6 tests; Section 9 report |
 | XP-B47 | B.47 — Order-flow strategy library | NOT STARTED | NOT STARTED | P2 | 4.1B-M8 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.47; Section 6 tests; Section 9 report |
@@ -1176,7 +1176,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B41 | components/chart/chart-terminal.tsx<br>components/chart/pro/dom-panel.tsx<br>components/chart/pro/orderbook-view.tsx<br>components/chart/pro/use-chart-sweeps.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_ORDERBOOK_ANALYSIS.md<br>lib/xchart-pro/liquidity/orderbook.ts<br>lib/xchart-pro/liquidity/sweeps.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-orderbook.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>B.41: order-book analysis from depth snapshots (touch changes vs trading seen in quote snapshots, large levels withdrawn before price reached them, refill episodes labelled as consistent with hidden or replenished size) in the DOM Analysis view; stop-run sweeps from OHLCV with historical outcome counts under Patterns → Liquidity Patterns. Queue analysis and true iceberg detection blocked (no market-by-order data). Causal (prefix tests). Tests: tests/xchart-pro-orderbook.test.ts (6); see XCHART_ORDERBOOK_ANALYSIS.md | — |
 | XP-B42 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_EXPOSURE.md<br>lib/intelligence/options/chain-analytics.ts<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xgamma.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.42: XGamma Exposure engine — modelled Γ·OI·S²·1% per strike (calls, puts, total) from the existing chain route and pricer, unsigned by default with four labelled sign scenarios, coverage and Greek-source counts, B.03.9 contract check, ±10% spot profile; GEX overlay on the chart and strip (expiry, sign, totals, largest strikes, profile). Operational overlays 7 → 8. Tests: tests/xchart-pro-xgamma.test.ts (5); see XCHART_XGAMMA_EXPOSURE.md | — |
 | XP-B43 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GREEK_EXPOSURE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/options/bs.ts<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-greek-exposure.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.43: delta (Δ·OI·S), vanna (vanna·OI·S), charm (charm·OI·S) and vega (vega·OI) exposure per strike from the existing chain, on the B.42 engine: broker/chain delta and vega with pricer fallback; vanna and charm from bsVannaCharm (lib/options/bs.ts, quant-engine scaling, matches the Python engine to 2.6e-16); same sign scenarios, B.03.9 checks, coverage and ±10% spot profile; DEX quick button and Greek selector on the chart strip. Operational overlays 8 → 12. Tests: tests/xchart-pro-greek-exposure.test.ts (5); see XCHART_GREEK_EXPOSURE.md | — |
-| XP-B44 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B44 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-gex.tsx<br>docs/project/XCHART_GAMMA_LEVELS.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>lib/xchart-pro/gamma/exposure.ts<br>lib/xchart-pro/gamma/levels.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-gamma-levels.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | B.44: modelled call/put walls (largest call/put Γ·OI·S²·1% strike; observed OI maxima beside them), gamma flip of a stated sign scenario (re-priced total over spot ±15%, grid + bisection, nearest to spot, all crossings listed), uncertainty band from IV ×(1±0.15) and per-scenario flips, regime label (positive / negative / near flip / undefined) with non-directional wording; on the chart and strip, pinnable as drawings (Gamma exposure level tool). Operational overlays 12 → 13. Tests: tests/xchart-pro-gamma-levels.test.ts (5); see XCHART_GAMMA_LEVELS.md | — |
 | XP-B45 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B46 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B47 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |

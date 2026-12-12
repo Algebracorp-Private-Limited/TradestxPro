@@ -31,6 +31,8 @@ import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
 import { ChartTypeStrip, CompareStrip, type CompareItem } from "./pro/chart-type-panel";
 import { TERMINAL_CHART_TYPES, isPriceStyle, isTerminalStyle, rebaseCompare } from "@/lib/xchart-pro/chart-types";
 import type { DerivedKind } from "@/lib/xchart-sdk/derived/types";
+import type { DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
+import { levelDrawings } from "@/lib/xchart-pro/gamma/levels";
 import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
 import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
@@ -59,7 +61,8 @@ import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto
 import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
 
 /** Manual tools plus automatic tools whose data capabilities are verified (others stay planned in the rail). */
-const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, ...AUTO_TOOLS.filter((t) => t.requires.every((c) => VERIFIED_CAPABILITIES.has(c))).map((t) => t.id)]);
+// "gamma-level" (B.44) is handled by the terminal itself: it pins the modelled levels from the exposure strip.
+const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, "gamma-level", ...AUTO_TOOLS.filter((t) => t.requires.every((c) => VERIFIED_CAPABILITIES.has(c))).map((t) => t.id)]);
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
@@ -467,7 +470,24 @@ export function ChartTerminal() {
   const tool = dr.tool ?? "cursor";
   const drSetTool = dr.setTool;
   const drAddAll = dr.addAll;
+  // B.44: pin the modelled gamma levels (walls, flip) as ordinary, undoable horizontal-line drawings.
+  const pinGammaLevels = useCallback((d: DrawingSpec[]) => {
+    const added = drAddAll(d);
+    setAutoRun({ drawings: d, overlays: [], unavailable: [], name: "Gamma exposure levels (modelled)", summary: [`${added} level(s) pinned as drawings; they keep the chain date in their label and do not update`] });
+  }, [drAddAll]);
+  const gexLevels = gex.calc?.levels?.status === "ok" ? gex.calc.levels.value : null;
+  const gexChain = gex.calc?.chain ?? null;
   const setTool = useCallback((id: string) => {
+    if (id === "gamma-level") {
+      // The Gamma exposure level tool pins the current modelled levels; without a loaded chain it opens the strip.
+      if (gexOn && gexLevels && gexChain) pinGammaLevels(levelDrawings(gexLevels, Math.floor(gexChain.valuationTime), gexChain.exchangeTime ? new Date(gexChain.exchangeTime * 1000).toISOString().slice(0, 10) : gexChain.expiry));
+      else {
+        setGexSet((s) => ({ ...s, greek: "gamma" })); setGexOn(true);
+        setAutoRun({ drawings: [], overlays: [], unavailable: [], name: "Gamma exposure level", summary: ["Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows the levels"] });
+      }
+      drSetTool(null);
+      return;
+    }
     const auto = AUTO_TOOL_BY_ID[id];
     if (auto) {
       // Automatic tools run once at the last completed bar; results are ordinary drawings (undoable) plus evidence.
@@ -479,7 +499,7 @@ export function ChartTerminal() {
       return;
     }
     drSetTool(id === "cursor" || id === tool || !REGISTERED_TOOL_IDS.has(id) ? null : id);
-  }, [drSetTool, drAddAll, tool, data.bars]);
+  }, [drSetTool, drAddAll, tool, data.bars, gexOn, gexLevels, gexChain, pinGammaLevels]);
 
   // Tool keyboard shortcuts (Alt+key); ignored while typing in a field.
   useEffect(() => {
@@ -782,7 +802,7 @@ export function ChartTerminal() {
       {autoRun && (
         <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p><span className="font-medium" style={{ color: MODULE_COLORS.XDraw }}>{autoRun.name}</span> · {autoRun.drawings.length} drawing(s) added at the last completed bar · model output, not advice</p>
+            <p><span className="font-medium" style={{ color: MODULE_COLORS.XDraw }}>{autoRun.name}</span> · {autoRun.drawings.length} drawing(s) added {autoRun.name.startsWith("Gamma exposure level") ? "from the current option chain" : "at the last completed bar"} · model output, not advice</p>
             {autoRun.summary.filter(Boolean).map((s, i) => <p key={i} className="truncate font-mono text-muted" title={s}>{s}</p>)}
             {autoRun.overlays.slice(0, 2).map((o) => <p key={o.id} className="truncate text-muted" title={o.methodology}>Method: {o.methodology}</p>)}
             {autoRun.unavailable.map((u, i) => <p key={i} className="text-gold">Unavailable ({u.missing.join(", ")}{u.blocker !== "none" ? ` · ${u.blocker}` : ""}): {u.reason}</p>)}
@@ -879,7 +899,7 @@ export function ChartTerminal() {
           drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
-      {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} />}
+      {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
       {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 
