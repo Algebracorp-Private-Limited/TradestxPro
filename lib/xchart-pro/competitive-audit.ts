@@ -220,9 +220,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     requiredData: ["Option chain"], data: "partial", dataNote: "End-of-day chain OI stored; intraday chain not yet integrated.",
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "OptionVision option chain with observed OI and computed Greeks; B.42 modelled gamma exposure per strike (calls, puts, total) on the chart.",
-      uses: [{ label: "OptionVision option chain", href: "/ai-intelligence/option-chain" }, { label: "Gamma exposure on the chart", action: "gex" }],
-      paths: ["lib/intelligence/options/chain-analytics.ts", "lib/intelligence/options/pricing.ts", "lib/xchart-pro/gamma/exposure.ts"], packages: ["B.28", "B.42"],
+      summary: "OptionVision option chain with observed OI and computed Greeks; modelled gamma (B.42) and delta, vanna, charm and vega exposure (B.43) per strike (calls, puts, total) on the chart, with a Greek selector and stated sign scenarios.",
+      uses: [{ label: "OptionVision option chain", href: "/ai-intelligence/option-chain" }, { label: "Gamma exposure on the chart", action: "gex" }, { label: "Delta, vanna, charm and vega exposure on the chart", action: "dex" }],
+      paths: ["lib/intelligence/options/chain-analytics.ts", "lib/intelligence/options/pricing.ts", "lib/options/bs.ts", "lib/xchart-pro/gamma/exposure.ts"], packages: ["B.28", "B.42", "B.43"],
     },
     proposal: "XGamma Chain (original): per-strike modelled gamma, vanna and charm exposure columns beside observed OI.",
     dependencies: ["B.42", "B.43"], feasibility: "Feasible as modelled columns.",

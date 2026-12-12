@@ -100,6 +100,22 @@ export function bsGreeks(i: BsInput): Greeks {
   return { delta: -eq * cdf(-d1), gamma, theta, vega, rho: (-K * T * er * cdf(-d2)) / 100 };
 }
 
+/**
+ * Vanna and charm (BSM), with the quant engine's scaling (services/quant-engine/app/derivatives/options.py):
+ * vanna = ∂delta/∂σ per vol point (÷ 100); charm = change of delta per calendar day that passes (−∂delta/∂T ÷ 365).
+ * Both are 0 at expiry or with zero volatility (delta is then a step function of S).
+ */
+export function bsVannaCharm(i: BsInput): { vanna: number; charm: number } {
+  const { T, r, sigma, q = 0, right } = i;
+  if (T <= 0 || sigma <= 0) return { vanna: 0, charm: 0 };
+  const { d1, d2 } = d1d2(i);
+  const sqT = Math.sqrt(T), st = sigma * sqT, eq = Math.exp(-q * T), phi = pdf(d1);
+  const n1 = right === "CE" ? cdf(d1) : cdf(d1) - 1;
+  const dd1dT = (r - q + 0.5 * sigma * sigma) / st - d1 / (2 * T);
+  const ddeltadT = -q * eq * n1 + eq * phi * dd1dT;
+  return { vanna: (-eq * phi * d2 / sigma) / 100, charm: -ddeltadT / 365 };
+}
+
 /** Implied volatility by bisection to 1e-10 (robust for deep ITM/OTM). Returns NaN when the price is outside no-arbitrage bounds. */
 export function impliedVol(price: number, i: Omit<BsInput, "sigma">): number {
   if (!(price > 0) || i.T <= 0) return NaN;
