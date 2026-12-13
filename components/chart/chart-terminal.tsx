@@ -67,6 +67,7 @@ const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, "gamma-
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
+import { RadarPanel } from "./pro/radar-panel";
 import { TapePanel } from "./pro/tape-panel";
 import { DomPanel } from "./pro/dom-panel";
 import { FootprintPanel, type FootprintView } from "./pro/footprint-panel";
@@ -200,6 +201,7 @@ export function ChartTerminal() {
   const [tvVisible, setTvVisible] = useState<Record<string, boolean>>({});
   const [maOn, setMaOn] = useState(false);
   const [dataCapOn, setDataCapOn] = useState(false);
+  const [radarOn, setRadarOn] = useState(false);
   const [footView, setFootView] = useState<FootprintView | null>(null);
   const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
   const [domOn, setDomOn] = useState<false | "ladder" | "heatmap" | "analysis">(false);
@@ -592,6 +594,7 @@ export function ChartTerminal() {
     orderbook: () => setDomOn("analysis"),
     "stop-runs": () => setSweepOn((v) => !v),
     xreversal: () => setXrevOn((v) => !v),
+    xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
     dex: () => openGreek("delta"),
     "options-flow": openFlow,
@@ -1121,6 +1124,7 @@ export function ChartTerminal() {
       )}
 
       {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
+      {radarOn && <RadarPanel symbol={symbol} tf={tf} onOpen={(s) => { setRadarOn(false); nav({ symbol: s }); }} onClose={() => setRadarOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
       {tapeOn && <TapePanel initialMode={tapeOn} instrument={symbol} onClose={() => setTapeOn(false)} />}
