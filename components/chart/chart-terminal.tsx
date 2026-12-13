@@ -600,6 +600,7 @@ export function ChartTerminal() {
     "stop-runs": () => setSweepOn((v) => !v),
     xreversal: () => setXrevOn((v) => !v),
     xvtracker: () => setXvtOn((v) => !v),
+    xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
     dex: () => openGreek("delta"),

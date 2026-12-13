@@ -16,9 +16,9 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Status | Features | Meaning |
 |---|---|---|
 | Equivalent live | 2 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 16 | Part of the purpose is covered by live features; the rest is planned |
+| Partial | 17 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 1 | Feasible with data we have; not built yet |
-| Blocked by data | 4 | Needs market data that is not available or not verified here |
+| Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
 | Not a software capability | 6 | A commercial, educational or community service |
 
@@ -28,7 +28,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 2 | Deep Trades Reversal | Partial | partial | XReversal Intelligence (action `xreversal`); Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
 | 3 | Deep Radar | Partial | available | XMarket Radar (action `xradar`); Market scan (`/ai-intelligence/market-scan`) | B.54 |
 | 4 | Deep V Tracker 2.0 | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
-| 5 | Deep Flow | Blocked by data | not-found | — | B.56 |
+| 5 | Deep Flow | Partial | not-found | XFlow Momentum (action `xflowmom`) | B.56 |
 | 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`) | B.63 |
@@ -149,13 +149,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Individual trades with aggressor side |
 | Data availability | not-found: Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | None. |
+| Existing TradestXPro equivalent | B.56 XFlow Momentum (Footprint panel, Momentum view, original): per time window the event rate, aggressive buy and sell volume, delta and session CVD, delta velocity and acceleration, run persistence, price impact per unit of delta, a causal z-score of delta against the previous windows, and, with a depth recording, spread expansion and quote withdrawals; momentum episodes start when the z-score crosses a threshold with price following and end on reversal, fading or expiry, with outcomes against a baseline and a rules backtest through the existing flow backtester. Computed only from a loaded trades file (classified) or a quote recording (labelled as a snapshot approximation); there is no live trade feed, so it is unavailable without one of them and never estimated from bars. Code: `lib/xchart-pro/studies/xflowmom.ts`, `components/chart/pro/flow-momentum-view.tsx`. Delivered in B.56. |
 | Proposed original implementation | XFlow Momentum (original): rate of change of cumulative delta normalised by volume, once delta can be computed from real trades. |
 | Dependencies | B.33, B.35 |
-| Feasibility | Not feasible until trade-level data is available. |
+| Feasibility | Feasible from a user-loaded trades file or a quote recording; a live trade feed (broker or vendor line) is needed before it can run continuously. |
 | Implementation package | B.56 |
 | Acceptance criteria | Computed only from recorded trades; Unavailable state shown, never estimated from bars |
-| Status | Blocked by data |
+| Status | Partial |
 
 ### 6. Deep Zones
 

@@ -10,13 +10,15 @@ import { ORDER_FLOW_STRATEGIES, runFlowStrategy } from "@/lib/xchart-pro/strateg
 import { flowBacktest, flowWalkForward, type FlowWalkForward } from "@/lib/xchart-pro/strategy/flow-backtest";
 import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import { MicroConsensusView } from "./micro-consensus";
+import { FlowMomentumView } from "./flow-momentum-view";
+import { eventsFromIntervals, eventsFromTrades } from "@/lib/xchart-pro/studies/xflowmom";
 
 /**
  * XFlow → Footprint (B.34). Builds a footprint from a file the user loads: a trades CSV (true footprint, side as
  * the file gives it or by tick rule) or a B.33 recording (approximate footprint from snapshots). The file is read
  * in this browser only — it is not uploaded, stored or shared. No live feed is connected (see Data capability).
  */
-export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events" | "strategies" | "ai";
+export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events" | "strategies" | "momentum" | "ai";
 type Source =
   | { kind: "trades"; name: string; data: TradesImport }
   | { kind: "recording"; name: string; data: RecordingImport };
@@ -537,7 +539,13 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   }, [src, tf, tick, rowTicks, ratio, stack, pick]);
 
   const fp = built && "fp" in built ? built.fp : null;
-  const geo = useMemo(() => (fp && view !== "cvd" && view !== "strategies" && view !== "ai" ? layout(fp, view) : null), [fp, view]);
+  const geo = useMemo(() => (fp && view !== "cvd" && view !== "strategies" && view !== "momentum" && view !== "ai" ? layout(fp, view) : null), [fp, view]);
+  // XFlow Momentum (B.56) reads the loaded events directly: identified trades, or inferred snapshot intervals.
+  const mom = useMemo(() => {
+    if (!src || view !== "momentum") return null;
+    if (src.kind === "trades") return { events: eventsFromTrades(src.data.trades), basis: "classified-trades" as const, depth: null };
+    return { events: eventsFromIntervals(inferFlowFromSnapshots(src.data.quotes.get(pick) ?? []).intervals), basis: "snapshot-approximation" as const, depth: src.data.depth.get(pick) ?? null };
+  }, [src, view, pick]);
   const fe = useMemo(() => (fp && view === "events" ? flowEvents(fp, { absorbMult, exhaustPct }) : null), [fp, view, absorbMult, exhaustPct]);
   useEffect(() => {
     if (cvRef.current && fp && geo && !("error" in geo)) draw(cvRef.current, fp, geo, view, fe);
@@ -578,7 +586,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Footprint</h2>
-            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar; Strategies runs the order-flow strategy library on the loaded trades; Multi-AI asks each configured AI provider to read the same computed summary. Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar; Strategies runs the order-flow strategy library on the loaded trades; Momentum measures how fast and how persistently aggressive flow arrives and when it fades (XFlow Momentum); Multi-AI asks each configured AI provider to read the same computed summary. Built from a file you load; it stays in this browser.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -621,7 +629,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
             </label>
           </>)}
           <div role="group" aria-label="Cell view" className="ml-auto inline-flex overflow-hidden rounded-md border border-line">
-            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}{viewBtn("events", "Absorption")}{viewBtn("strategies", "Strategies")}{viewBtn("ai", "Multi-AI")}
+            {viewBtn("bidask", "Bid × Ask")}{viewBtn("volume", "Volume")}{viewBtn("delta", "Delta")}{viewBtn("cvd", "CVD")}{viewBtn("events", "Absorption")}{viewBtn("strategies", "Strategies")}{viewBtn("momentum", "Momentum")}{viewBtn("ai", "Multi-AI")}
           </div>
         </div>
 
@@ -645,13 +653,13 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
                 <span className="text-soft">{fp.label}</span>
               </div>
               <p className="text-[11px] text-muted">
-                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && view !== "strategies" && view !== "ai" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
+                {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && view !== "strategies" && view !== "momentum" && view !== "ai" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
                 {fp.bars[0] ? ` · ${istDate(fp.bars[0].t0)} IST` : ""} · row {fp.rowSize}
                 {src?.kind === "trades" && src.data.rejected.length > 0 ? ` · ${src.data.rejected.length} rows rejected (first: row ${src.data.rejected[0].row}, ${src.data.rejected[0].reason})` : ""}
                 {fp.rejected.length > 0 ? ` · ${fp.rejected.length} events rejected` : ""}
                 {sideTotal > 0 ? ` · side: ${Object.entries(fp.sideMethods).map(([k, v]) => `${k} ${Math.round((100 * v) / sideTotal)}%`).join(", ")}` : ""}
               </p>
-              {view === "ai" ? <MicroConsensusView fp={fp} /> : view === "strategies" ? <FlowStrategies fp={fp} /> : view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
+              {view === "ai" ? <MicroConsensusView fp={fp} /> : view === "momentum" && mom ? <FlowMomentumView events={mom.events} basis={mom.basis} depth={mom.depth} fp={fp} /> : view === "strategies" ? <FlowStrategies fp={fp} /> : view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
                 {geo && "error" in geo ? <p role="alert" className="text-xs text-down">{geo.error}</p> : (
                   <div ref={wrapRef} className="overflow-x-auto rounded-lg border border-line">
                     <canvas ref={cvRef} role="img" aria-label={last ? `Footprint, ${fp.bars.length} bars. Last bar ${ist(last.t0)} IST: volume ${last.volume}, delta ${last.delta}, point of control ${last.poc}.` : "Footprint"} />
