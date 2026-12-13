@@ -10414,9 +10414,14 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.57 — XSmart Zones",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/use-chart-xsmartzones.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XSMARTZONES_METHODOLOGY.md",
+    "lib/xchart-pro/studies/xsmartzones.ts",
+    "tests/xchart-pro-xsmartzones.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10428,21 +10433,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.57; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "XSmart Zones engine (structure, supply/demand, period levels, anchored VWAP, profile, Fibonacci, MTF; OI and modelled gamma snapshots; order-independent merge, correlated-group de-duplication, documented strength, lifecycle, invalidation, random-level controls; SmartZone contract) on the chart; 5 tests"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

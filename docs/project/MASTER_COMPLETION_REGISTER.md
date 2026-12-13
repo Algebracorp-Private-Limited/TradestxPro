@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 19 |
-| IMPLEMENTED | 59 |
+| NOT STARTED | 18 |
+| IMPLEMENTED | 60 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,10 +73,10 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → IMPLEMENTED | 48 |
+| NOT_STARTED → IMPLEMENTED | 49 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
-| NOT_STARTED → NOT STARTED | 17 |
+| NOT_STARTED → NOT STARTED | 16 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 208 |
-| NOT STARTED | 26 |
+| DONE | 209 |
+| NOT STARTED | 25 |
 
 | Integration | Requirements |
 |---|---|
@@ -341,7 +341,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B54 | B.54 — XMarket Radar | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | app/api/intelligence/radar/route.ts<br>components/chart/pro/radar-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XRADAR_METHODOLOGY.md<br>lib/xchart-pro/studies/xradar-run.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-xradar.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B55 | B.55 — XVolume Tracker | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/use-chart-xvtracker.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XVTRACKER_METHODOLOGY.md<br>lib/xchart-pro/studies/xvtracker.ts<br>tests/xchart-pro-xvtracker.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B56 | B.56 — XFlow Momentum | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/flow-momentum-view.tsx<br>components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOWMOM_METHODOLOGY.md<br>lib/xchart-pro/studies/xflowmom.ts<br>tests/xchart-pro-xflowmom.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B57 | B.57 — XSmart Zones | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B57 | B.57 — XSmart Zones | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xsmartzones.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XSMARTZONES_METHODOLOGY.md<br>lib/xchart-pro/studies/xsmartzones.ts<br>tests/xchart-pro-xsmartzones.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B58 | B.58 — XEffort Intelligence | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B59 | B.59 — Advanced XTrade classification | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B60 | B.60 — XPattern Builder | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -950,7 +950,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B54 | B.54 — XMarket Radar | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.54; Section 6 tests; Section 9 report |
 | XP-B55 | B.55 — XVolume Tracker | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.55; Section 6 tests; Section 9 report |
 | XP-B56 | B.56 — XFlow Momentum | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.56; Section 6 tests; Section 9 report |
-| XP-B57 | B.57 — XSmart Zones | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.57; Section 6 tests; Section 9 report |
+| XP-B57 | B.57 — XSmart Zones | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.57; Section 6 tests; Section 9 report |
 | XP-B58 | B.58 — XEffort Intelligence | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.58; Section 6 tests; Section 9 report |
 | XP-B59 | B.59 — Advanced XTrade classification | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.59; Section 6 tests; Section 9 report |
 | XP-B60 | B.60 — XPattern Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.60; Section 6 tests; Section 9 report |
@@ -1189,7 +1189,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B54 | app/api/intelligence/radar/route.ts<br>components/chart/pro/radar-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XRADAR_METHODOLOGY.md<br>lib/xchart-pro/studies/xradar-run.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-xradar.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XMarket Radar (up to 25 instruments; 10 features with cross-instrument and own-history percentiles, no blended score; conflicts, threshold alerts, stale exclusion; liquidity and gamma listed unavailable), route POST /api/intelligence/radar (MARKET_ANALYTICS flag, radar rate limit), Advanced Studies panel; tests/xchart-pro-xradar.test.ts | — |
 | XP-B55 | components/chart/pro/use-chart-xvtracker.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XVTRACKER_METHODOLOGY.md<br>lib/xchart-pro/studies/xvtracker.ts<br>tests/xchart-pro-xvtracker.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XVolume Tracker engine (session/monthly clusters, persistent zones, monotone forming/confirmed/tested/weakened/invalidated lifecycle, test outcomes vs baseline bands with Wilson intervals, migration, accumulation pattern, exhaustion, untested POCs, multi-timeframe composites, end-of-day OI, file-only footprint imbalance), chart layer + strip + Advanced Studies action; tests/xchart-pro-xvtracker.test.ts | — |
 | XP-B56 | components/chart/pro/flow-momentum-view.tsx<br>components/chart/pro/footprint-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFLOWMOM_METHODOLOGY.md<br>lib/xchart-pro/studies/xflowmom.ts<br>tests/xchart-pro-xflowmom.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>XFlow Momentum engine (windows, velocity, persistence, impact, causal z, episodes with reversal/fade/expiry, outcomes vs baseline, depth context, rules backtest) in the Footprint panel; 5 tests | — |
-| XP-B57 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B57 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xsmartzones.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XSMARTZONES_METHODOLOGY.md<br>lib/xchart-pro/studies/xsmartzones.ts<br>tests/xchart-pro-xsmartzones.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XSmart Zones engine (structure, supply/demand, period levels, anchored VWAP, profile, Fibonacci, MTF; OI and modelled gamma snapshots; order-independent merge, correlated-group de-duplication, documented strength, lifecycle, invalidation, random-level controls; SmartZone contract) on the chart; 5 tests | — |
 | XP-B58 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B59 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N). | — |
 | XP-B60 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
