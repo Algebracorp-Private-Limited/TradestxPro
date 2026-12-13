@@ -76,7 +76,7 @@ test("the product UI uses module names, never the competitor's, and Advanced Stu
   assert.ok(!/deepcharts|deep ?gamma|deep ?flow|fabervaale/i.test(ui));
   const studies = new Set(ADVANCED_STUDIES.map((s) => s.id));
   for (const e of COMPETITIVE_AUDIT) if (e.study) assert.ok(studies.has(e.study), `${e.name}: unknown study ${e.study}`);
-  assert.deepEqual(usesForStudy("xframe").map((u) => u.action), ["xvolume"]);
+  assert.deepEqual(usesForStudy("xframe").map((u) => u.action), ["xframe", "xvolume"]);
   assert.deepEqual(usesForStudy("xflowmom").map((u) => u.action), ["xflowmom"]);
   assert.equal(usesForStudy("xtrade").length, 0, "blocked studies offer nothing");
   for (const id of ["order-flow", "liquidity"]) {

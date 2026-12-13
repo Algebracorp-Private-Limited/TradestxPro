@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -191,7 +191,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
 
 /** Advanced Studies navigation (B.02.6): all planned; they will publish overlays through the B.03 contract. */
 export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
-  { id: "xframe", label: "XFrame Intelligence", module: "XFrame", ...planned("B.52", "Statistical market framing") },
+  { id: "xframe", label: "XFrame Intelligence", module: "XFrame", description: "Frames each session (or week) against the previous one's value: opening location, acceptance and rejection, migration, and what happened historically after the same open", ...act("xframe") },
   { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", description: "Potential reversals where independent evidence agrees, tracked from forming to confirmed, invalidated or expired", ...act("xreversal") },
   { id: "xradar", label: "XMarket Radar", module: "XMarket Radar", description: "The same features for a list of instruments, ranked across them and against each one's own past", ...act("xradar") },
   { id: "xvtracker", label: "XVolume Tracker", module: "XVolume Tracker", description: "Significant volume zones followed from forming to confirmed, tested, weakened or invalidated", ...act("xvtracker") },
