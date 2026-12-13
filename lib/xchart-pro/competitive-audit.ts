@@ -87,9 +87,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     dataNote: "OHLCV bars give an approximate profile (labelled as such); a true profile needs trade-level data.",
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "Session, weekly and monthly volume profiles with POC, value area and naked POCs (OHLCV approximation).",
-      uses: [{ label: "Volume intelligence (session, week and month profiles)", action: "xvolume" }],
-      paths: ["lib/xchart-pro/analytics/xvolume.ts", "lib/xchart-pro/analytics/volume-profile.ts"], packages: ["B.23"],
+      summary: "B.52 XFrame Intelligence (Advanced Studies or the quick toolbar, original): each IST session (intraday) or week (daily) framed against the previous one's POC, VAH and VAL; opening location, acceptance or rejection at each value edge, value migration, composite and higher-timeframe framing, ATR-offset levels; walk-forward outcome tables by opening location with sample sizes and Wilson intervals (cells below the minimum hidden), bias hit rate against the base rate, interval coverage against its nominal level and direction persistence; the developing period's conditional outcome distribution from its open, never a forecast. Profiles are the OHLCV approximation. Plus session, weekly and monthly volume profiles with naked POCs (B.23).",
+      uses: [{ label: "XFrame Intelligence", action: "xframe" }, { label: "Volume intelligence (session, week and month profiles)", action: "xvolume" }],
+      paths: ["lib/xchart-pro/studies/xframe.ts", "components/chart/pro/use-chart-xframe.tsx", "lib/xchart-pro/analytics/xvolume.ts", "lib/xchart-pro/analytics/volume-profile.ts"], packages: ["B.23", "B.52"],
     },
     proposal: "XFrame Intelligence (original TradestXPro methodology): opening location relative to the prior value area, value migration, and historical conditional outcome distributions per framing state, evaluated out of sample.",
     dependencies: ["B.23", "B.32", "B.33"], feasibility: "Feasible now on OHLCV (approximate profile); exact profile needs trade data.",

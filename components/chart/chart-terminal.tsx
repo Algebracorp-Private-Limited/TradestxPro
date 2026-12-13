@@ -28,6 +28,7 @@ import { DEFAULT_SWEEPS, SweepStrip, useChartSweeps, type SweepSettings } from "
 import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-chart-gex";
 import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
+import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
 import type { SnapshotFactor } from "@/lib/xchart-pro/studies/xsmartzones";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
@@ -214,6 +215,8 @@ export function ChartTerminal() {
   const [xvtOn, setXvtOn] = useState(false);
   const [xvtSet, setXvtSet] = useState<XVTrackerSettings>(DEFAULT_XVTRACKER);
   const [xszOn, setXszOn] = useState(false);
+  const [xfOn, setXfOn] = useState(false);
+  const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
   const [gexOn, setGexOn] = useState(false);
   const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
@@ -378,15 +381,16 @@ export function ChartTerminal() {
       ...(xrevGamma ? xrevGamma.levels.map((l) => ({ family: "modelled-gex" as const, price: l.price, label: `${l.label} (modelled)` })) : []),
     ];
   }, [xiOn, xinterest.summary, xrevGamma]);
+  const xf = useChartXFrame({ enabled: xfOn && chartReady, bars: data.bars, tf, settings: xfSet });
   const xsz = useChartXSmartZones({ enabled: xszOn && chartReady, bars: data.bars, tf, settings: xszSet, colorBlind, snapshots: xszSnapshots });
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const xvLayers = useMemo(() => {
-    const list = [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -409,7 +413,7 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -437,7 +441,7 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["xsmartzones", "vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
+  const quickOverlays = useMemo(() => new Set(["xframe", "xsmartzones", "vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
@@ -445,14 +449,15 @@ export function ChartTerminal() {
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
     ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "delta" ? ["dex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
-    ...(xszOn ? ["xsmartzones"] : []),
+    ...(xszOn ? ["xsmartzones"] : []), ...(xfOn ? ["xframe"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view, xv.composite, xszOn]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view, xv.composite, xszOn, xfOn]);
   const toggleQuick = (id: string) => {
     // GEX: modelled gamma exposure from the current option chain (B.42).
     if (id === "gex" || id === "dex") { openGreek(id === "gex" ? "gamma" : "delta"); return; }
     // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
     if (id === "xsmartzones") { setXszOn((v) => !v); return; }
+    if (id === "xframe") { setXfOn((v) => !v); return; }
     if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
     // DOM opens the read-only depth ladder (five-level depth from the user's broker, or a recording file).
     if (id === "dom") { setDomOn((v) => (v === "ladder" ? false : "ladder")); return; }
@@ -616,6 +621,7 @@ export function ChartTerminal() {
     xreversal: () => setXrevOn((v) => !v),
     xvtracker: () => setXvtOn((v) => !v),
     xsmartzones: () => setXszOn((v) => !v),
+    xframe: () => setXfOn((v) => !v),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -956,6 +962,7 @@ export function ChartTerminal() {
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
+      {xfOn && <XFrameStrip result={xf.result} settings={xfSet} onSettings={setXfSet} onClose={() => setXfOn(false)} />}
       {xszOn && <XSmartZonesStrip result={xsz.result} settings={xszSet} onSettings={setXszSet} onClose={() => setXszOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
       {xvtOn && <XVTrackerStrip result={xvt.result} settings={xvtSet} onSettings={setXvtSet} onClose={() => setXvtOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
       {xrevOn && <XReversalStrip result={replayBeforeEnd ? null : xrev.result} settings={xrevSet} onSettings={setXrevSet} onClose={() => setXrevOn(false)} candleNote={xrev.candleState} />}

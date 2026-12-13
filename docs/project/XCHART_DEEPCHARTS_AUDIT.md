@@ -24,7 +24,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | # | Feature | Status | Data | Available in TradestXPro today | Package |
 |---|---|---|---|---|---|
-| 1 | Deep Frame Engine | Partial | partial | Volume intelligence (session, week and month profiles) (action `xvolume`) | B.52 |
+| 1 | Deep Frame Engine | Partial | partial | XFrame Intelligence (action `xframe`); Volume intelligence (session, week and month profiles) (action `xvolume`) | B.52 |
 | 2 | Deep Trades Reversal | Partial | partial | XReversal Intelligence (action `xreversal`); Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
 | 3 | Deep Radar | Partial | available | XMarket Radar (action `xradar`); Market scan (`/ai-intelligence/market-scan`) | B.54 |
 | 4 | Deep V Tracker 2.0 | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
@@ -69,7 +69,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Volume at price per session; Session calendar |
 | Data availability | partial: OHLCV bars give an approximate profile (labelled as such); a true profile needs trade-level data. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Session, weekly and monthly volume profiles with POC, value area and naked POCs (OHLCV approximation). Code: `lib/xchart-pro/analytics/xvolume.ts`, `lib/xchart-pro/analytics/volume-profile.ts`. Delivered in B.23. |
+| Existing TradestXPro equivalent | B.52 XFrame Intelligence (Advanced Studies or the quick toolbar, original): each IST session (intraday) or week (daily) framed against the previous one's POC, VAH and VAL; opening location, acceptance or rejection at each value edge, value migration, composite and higher-timeframe framing, ATR-offset levels; walk-forward outcome tables by opening location with sample sizes and Wilson intervals (cells below the minimum hidden), bias hit rate against the base rate, interval coverage against its nominal level and direction persistence; the developing period's conditional outcome distribution from its open, never a forecast. Profiles are the OHLCV approximation. Plus session, weekly and monthly volume profiles with naked POCs (B.23). Code: `lib/xchart-pro/studies/xframe.ts`, `components/chart/pro/use-chart-xframe.tsx`, `lib/xchart-pro/analytics/xvolume.ts`, `lib/xchart-pro/analytics/volume-profile.ts`. Delivered in B.23, B.52. |
 | Proposed original implementation | XFrame Intelligence (original TradestXPro methodology): opening location relative to the prior value area, value migration, and historical conditional outcome distributions per framing state, evaluated out of sample. |
 | Dependencies | B.23, B.32, B.33 |
 | Feasibility | Feasible now on OHLCV (approximate profile); exact profile needs trade data. |
