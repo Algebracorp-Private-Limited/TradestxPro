@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -195,7 +195,7 @@ export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", description: "Potential reversals where independent evidence agrees, tracked from forming to confirmed, invalidated or expired", ...act("xreversal") },
   { id: "xradar", label: "XMarket Radar", module: "XMarket Radar", description: "The same features for a list of instruments, ranked across them and against each one's own past", ...act("xradar") },
   { id: "xvtracker", label: "XVolume Tracker", module: "XVolume Tracker", description: "Significant volume zones followed from forming to confirmed, tested, weakened or invalidated", ...act("xvtracker") },
-  { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", ...planned("B.56", DATA_N) },
+  { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", description: "How fast and how persistently aggressive flow arrives, what it moves and when it fades (needs a trades file or recording)", ...act("xflowmom") },
   { id: "xsmartzones", label: "XSmart Zones", module: "XSmart Zones", ...planned("B.57", "Multi-factor zones") },
   { id: "xeffort", label: "XEffort Intelligence", module: "XEffort", ...planned("B.58", "Effort-versus-result analysis") },
   { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", ...planned("B.59", DATA_N) },
