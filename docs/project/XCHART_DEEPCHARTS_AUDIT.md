@@ -29,7 +29,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 3 | Deep Radar | Partial | available | XMarket Radar (action `xradar`); Market scan (`/ai-intelligence/market-scan`) | B.54 |
 | 4 | Deep V Tracker 2.0 | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
 | 5 | Deep Flow | Partial | not-found | XFlow Momentum (action `xflowmom`) | B.56 |
-| 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
+| 6 | Deep Zones | Partial | available | XSmart Zones (action `xsmartzones`); TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`) | B.63 |
 | 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
@@ -169,7 +169,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | OHLCV; Volume profile; OI |
 | Data availability | available: Price, volume and end-of-day OI are available. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Validated support, resistance and supply/demand zones from TradeVision, plus automatic S/R and supply/demand drawing tools. Code: `lib/xchart-pro/vision.ts`, `lib/xchart-pro/auto-tools.ts`. Delivered in B.04, B.28. |
+| Existing TradestXPro equivalent | B.57 XSmart Zones (Advanced Studies or the quick toolbar, original): swing structure, supply/demand bases, previous-period high/low/close, period-anchored VWAP, profile POC and value-area edges, Fibonacci clusters and higher-timeframe pivots merged into zones in a fixed order; correlated factors count once; each zone lists its factors, formation and activation bars, a documented 0–100 strength rank (not a probability), its lifecycle and its invalidation condition, with test outcomes against random-level controls. Largest-OI strikes (XInterest, end of day) and modelled gamma levels (Gamma Exposure) join as current snapshots; footprint imbalances and resting liquidity need a loaded file. Plus validated levels and zones from TradeVision and the automatic S/R and supply/demand drawing tools (B.04, B.28). Code: `lib/xchart-pro/studies/xsmartzones.ts`, `components/chart/pro/use-chart-xsmartzones.tsx`, `lib/xchart-pro/vision.ts`, `lib/xchart-pro/auto-tools.ts`. Delivered in B.04, B.28, B.57. |
 | Proposed original implementation | XSmart Zones (original): confluence of supply/demand, volume profile, OI, anchored VWAP, Fibonacci and prior-session levels, each zone with source, formation time, strength, lifecycle and invalidation. |
 | Dependencies | B.23, B.24, B.28 |
 | Feasibility | Feasible now for price, volume and OI factors. |

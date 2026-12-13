@@ -176,9 +176,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     requiredData: ["OHLCV", "Volume profile", "OI"], data: "available", dataNote: "Price, volume and end-of-day OI are available.",
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "Validated support, resistance and supply/demand zones from TradeVision, plus automatic S/R and supply/demand drawing tools.",
-      uses: [{ label: "TradeVision on the chart (validated levels and zones)", action: "tradevision" }],
-      paths: ["lib/xchart-pro/vision.ts", "lib/xchart-pro/auto-tools.ts"], packages: ["B.04", "B.28"],
+      summary: "B.57 XSmart Zones (Advanced Studies or the quick toolbar, original): swing structure, supply/demand bases, previous-period high/low/close, period-anchored VWAP, profile POC and value-area edges, Fibonacci clusters and higher-timeframe pivots merged into zones in a fixed order; correlated factors count once; each zone lists its factors, formation and activation bars, a documented 0–100 strength rank (not a probability), its lifecycle and its invalidation condition, with test outcomes against random-level controls. Largest-OI strikes (XInterest, end of day) and modelled gamma levels (Gamma Exposure) join as current snapshots; footprint imbalances and resting liquidity need a loaded file. Plus validated levels and zones from TradeVision and the automatic S/R and supply/demand drawing tools (B.04, B.28).",
+      uses: [{ label: "XSmart Zones", action: "xsmartzones" }, { label: "TradeVision on the chart (validated levels and zones)", action: "tradevision" }],
+      paths: ["lib/xchart-pro/studies/xsmartzones.ts", "components/chart/pro/use-chart-xsmartzones.tsx", "lib/xchart-pro/vision.ts", "lib/xchart-pro/auto-tools.ts"], packages: ["B.04", "B.28", "B.57"],
     },
     proposal: "XSmart Zones (original): confluence of supply/demand, volume profile, OI, anchored VWAP, Fibonacci and prior-session levels, each zone with source, formation time, strength, lifecycle and invalidation.",
     dependencies: ["B.23", "B.24", "B.28"], feasibility: "Feasible now for price, volume and OI factors.",
