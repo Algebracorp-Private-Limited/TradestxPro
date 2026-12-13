@@ -27,7 +27,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 1 | Deep Frame Engine | Partial | partial | Volume intelligence (session, week and month profiles) (action `xvolume`) | B.52 |
 | 2 | Deep Trades Reversal | Partial | partial | XReversal Intelligence (action `xreversal`); Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
 | 3 | Deep Radar | Partial | available | XMarket Radar (action `xradar`); Market scan (`/ai-intelligence/market-scan`) | B.54 |
-| 4 | Deep V Tracker 2.0 | Partial | partial | Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
+| 4 | Deep V Tracker 2.0 | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
 | 5 | Deep Flow | Blocked by data | not-found | — | B.56 |
 | 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
@@ -35,7 +35,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
-| 12 | Deep V-Tracker | Partial | partial | Volume intelligence (action `xvolume`) | B.55 |
+| 12 | Deep V-Tracker | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (action `xvolume`) | B.55 |
 | 13 | Pattern Builder & Auto-Backtester | Partial | available | No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
 | 14 | Big Trades | Blocked by data | not-found | — | B.38 |
 | 15 | Multi-year historical data | Partial | partial | Timeframe (action `timeframe`) | B.32 |
@@ -129,7 +129,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Volume per bar; Trades with aggressor side for buy/sell split |
 | Data availability | partial: Bar volume is available. Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Relative volume, volume spikes, climaxes and dry-ups as statistical bar-volume events. Code: `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23. |
+| Existing TradestXPro equivalent | B.55 XVolume Tracker (Advanced Studies, original): significant volume clusters of each completed session (intraday) or month (daily) joined into persistent zones, followed bar by bar through forming, confirmed, tested, weakened and invalidated, with test outcomes against a baseline, migration, accumulation pattern, exhaustion, untested POCs, multi-timeframe composites and end-of-day OI; zones come from the approximate profile. Plus relative volume and statistical bar-volume events (B.23). Code: `lib/xchart-pro/studies/xvtracker.ts`, `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23, B.55. |
 | Proposed original implementation | XVolume Tracker (original): tracks high-volume zones over time and whether price accepts or rejects them; aggressor split added only when trade data exists. |
 | Dependencies | B.23, B.38 |
 | Feasibility | Feasible on bar volume now (labelled approximation). |
@@ -291,7 +291,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Volume per bar; Trades with aggressor side |
 | Data availability | partial: Bar volume is available. Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Relative volume and volume events (same building blocks as feature 4). Code: `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23. |
+| Existing TradestXPro equivalent | XVolume Tracker and volume intelligence, as feature 4 (one study, not counted twice). Code: `lib/xchart-pro/studies/xvtracker.ts`, `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23, B.55. |
 | Proposed original implementation | Covered by XVolume Tracker (original, feature 4); not counted twice. |
 | Dependencies | B.23 |
 | Feasibility | As feature 4. |
