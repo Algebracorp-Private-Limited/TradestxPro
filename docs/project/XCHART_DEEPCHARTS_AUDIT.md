@@ -25,7 +25,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | # | Feature | Status | Data | Available in TradestXPro today | Package |
 |---|---|---|---|---|---|
 | 1 | Deep Frame Engine | Partial | partial | Volume intelligence (session, week and month profiles) (action `xvolume`) | B.52 |
-| 2 | Deep Trades Reversal | Partial | partial | Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
+| 2 | Deep Trades Reversal | Partial | partial | XReversal Intelligence (action `xreversal`); Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
 | 3 | Deep Radar | Partial | available | Market scan (`/ai-intelligence/market-scan`) | B.54 |
 | 4 | Deep V Tracker 2.0 | Partial | partial | Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
 | 5 | Deep Flow | Blocked by data | not-found | — | B.56 |
@@ -89,7 +89,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Individual trades with aggressor side; OHLCV; Open interest |
 | Data availability | partial: OHLCV and end-of-day OI are available. Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | 72 candlestick detectors and 42 chart, harmonic and structure detectors, all causal (B.30), shown as chart markers. Code: `lib/xchart-pro/pattern-markers.ts`, `services/quant-engine/app/patterns/chart.py`. Delivered in B.17, B.18, B.30. |
+| Existing TradestXPro equivalent | B.53 XReversal Intelligence on the chart (Advanced Studies): failed breakouts, volume exhaustion, candlestick detections, OI reversal (daily, with XInterest) and modelled gamma walls (snapshot, with Gamma Exposure) grouped and de-duplicated; forming, confirmed, invalidated and expired states; prior-swing targets with outcome frequencies against a new-extreme baseline. Absorption, delta divergence, large trades and liquidity withdrawal are accepted from a loaded trades file or depth recording only. Plus 72 candlestick and 42 chart, harmonic and structure detectors (B.17, B.18). Code: `lib/xchart-pro/studies/xreversal.ts`, `lib/xchart-pro/pattern-markers.ts`, `services/quant-engine/app/patterns/chart.py`. Delivered in B.17, B.18, B.30, B.53. |
 | Proposed original implementation | XReversal Intelligence (original): combines failed breakouts, exhaustion, OI reversal and candle confirmation now; absorption and delta divergence once trade data exists. |
 | Dependencies | B.17, B.18, B.24, B.35, B.36, B.38 |
 | Feasibility | Partially feasible: price, volume and OI components now; trade components blocked. |

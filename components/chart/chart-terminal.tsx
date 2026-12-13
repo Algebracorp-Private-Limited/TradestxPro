@@ -26,6 +26,7 @@ import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_SWEEPS, SweepStrip, useChartSweeps, type SweepSettings } from "./pro/use-chart-sweeps";
 import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-chart-gex";
+import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
 import { XInterestDetails, XInterestStrip } from "./pro/xinterest-panel";
 import { ChartTypeStrip, CompareStrip, type CompareItem } from "./pro/chart-type-panel";
@@ -203,6 +204,8 @@ export function ChartTerminal() {
   const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
   const [domOn, setDomOn] = useState<false | "ladder" | "heatmap" | "analysis">(false);
   const [sweepOn, setSweepOn] = useState(false);
+  const [xrevOn, setXrevOn] = useState(false);
+  const [xrevSet, setXrevSet] = useState<XReversalSettings>(DEFAULT_XREVERSAL);
   const [gexOn, setGexOn] = useState(false);
   const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
   // GEX / DEX buttons: open the exposure strip on that Greek, or close it when it already shows that Greek.
@@ -343,14 +346,27 @@ export function ChartTerminal() {
   const ovU = ovAvail.ok ? ovAvail.underlying ?? null : null;
   const optionVision = useChartOptionVision({ enabled: ovOn && chartReady, underlying: ovU, expiry: ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null, layers: ovLayers, lastIndex: data.bars.length - 1 });
   const gex = useChartGex({ enabled: gexOn && chartReady && ovAvail.ok, underlying: ovU, settings: gexSet });
+  // XReversal (B.53): OI from XInterest and modelled gamma levels from Gamma Exposure, when those are on.
+  const xrevOi = xiOn && xinterest.summary?.status === "ok" ? xinterest.summary.aligned.futOi : null;
+  const xrevGamma = useMemo(() => {
+    const lv = gexOn && gex.calc?.levels?.status === "ok" ? gex.calc.levels.value : null;
+    if (!lv) return null;
+    const levels = [
+      ...(lv.walls.call ? [{ price: lv.walls.call.strike, label: "call gamma wall" }] : []),
+      ...(lv.walls.put ? [{ price: lv.walls.put.strike, label: "put gamma wall" }] : []),
+      ...(lv.flip.value !== null ? [{ price: lv.flip.value, label: "gamma flip" }] : []),
+    ];
+    return levels.length ? { levels, fromIndex: Math.max(0, data.bars.length - 1) } : null;
+  }, [gexOn, gex.calc, data.bars.length]);
+  const xrev = useChartXReversal({ enabled: xrevOn && chartReady && !replayBeforeEnd, bars: data.bars, tf, symbol, settings: xrevSet, colorBlind, oi: xrevOi, gamma: xrevGamma });
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const xvLayers = useMemo(() => {
-    const list = [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [xvolume.layer, xvolume.compositeLayer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -373,7 +389,7 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -575,6 +591,7 @@ export function ChartTerminal() {
     heatmap: () => setDomOn("heatmap"),
     orderbook: () => setDomOn("analysis"),
     "stop-runs": () => setSweepOn((v) => !v),
+    xreversal: () => setXrevOn((v) => !v),
     gex: () => openGreek("gamma"),
     dex: () => openGreek("delta"),
     "options-flow": openFlow,
@@ -913,6 +930,7 @@ export function ChartTerminal() {
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
+      {xrevOn && <XReversalStrip result={replayBeforeEnd ? null : xrev.result} settings={xrevSet} onSettings={setXrevSet} onClose={() => setXrevOn(false)} candleNote={xrev.candleState} />}
       {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
       {xvOn && <XVolumeStrip summary={xvolume.summary} composite={xvolume.composite} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
 

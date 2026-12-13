@@ -68,15 +68,23 @@ function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceA
     return (
       <div className="p-1">
         {ADVANCED_STUDIES.map((s) => {
-          const uses = usesForStudy(s.id);
-          const ready = readinessLine(s.id);
+          const uses = usesForStudy(s.id).filter((u) => u.action !== s.id);
+          const ready = s.status === "planned" ? readinessLine(s.id) : null;
           return (
             <div key={s.id} className="rounded-md px-2.5 py-1.5">
-              <div className="flex items-center gap-2 text-xs text-muted" aria-disabled="true">
-                <span className="h-2 w-2 rounded-full" style={{ background: MODULE_COLORS[s.module] }} aria-hidden />
-                {s.label}
-                <PlannedBadge a={s} />
-              </div>
+              {s.status === "active" ? (
+                <button onClick={() => s.action && onAction(s.action)} className="flex w-full items-center gap-2 rounded text-left text-xs hover:bg-white/[0.06]">
+                  <span className="h-2 w-2 rounded-full" style={{ background: MODULE_COLORS[s.module] }} aria-hidden />
+                  {s.label}
+                  <span className="ml-auto shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">On chart</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-muted" aria-disabled="true">
+                  <span className="h-2 w-2 rounded-full" style={{ background: MODULE_COLORS[s.module] }} aria-hidden />
+                  {s.label}
+                  <PlannedBadge a={s} />
+                </div>
+              )}
               {ready && <div className="mt-0.5 pl-4 text-[10px] text-muted" data-testid={`readiness-${s.id}`}>Readiness: {ready}</div>}
               {uses.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1 pl-4 text-[10px]">

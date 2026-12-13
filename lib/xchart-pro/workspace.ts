@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -192,7 +192,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
 /** Advanced Studies navigation (B.02.6): all planned; they will publish overlays through the B.03 contract. */
 export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xframe", label: "XFrame Intelligence", module: "XFrame", ...planned("B.52", "Statistical market framing") },
-  { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", ...planned("B.53", "Potential reversal detection") },
+  { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", description: "Potential reversals where independent evidence agrees, tracked from forming to confirmed, invalidated or expired", ...act("xreversal") },
   { id: "xradar", label: "XMarket Radar", module: "XMarket Radar", ...planned("B.54", "Multi-dimensional scanning") },
   { id: "xvtracker", label: "XVolume Tracker", module: "XVolume Tracker", ...planned("B.55", "Volume-zone tracking") },
   { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", ...planned("B.56", DATA_N) },

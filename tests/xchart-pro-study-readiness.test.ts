@@ -31,7 +31,9 @@ test("every B.01.4 study and component is assessed, in specification order", () 
     assert.equal(s.package, PACKAGE[s.study]);
     const menu = ADVANCED_STUDIES.find((m) => m.id === s.study);
     assert.ok(menu, `${s.study} is in the Advanced Studies menu`);
-    assert.equal(menu.status === "planned" ? menu.package : null, s.package);
+    // Planned studies name their package; a built study is an active menu action instead.
+    if (menu.status === "planned") assert.equal(menu.package, s.package);
+    else assert.equal(menu.action, s.study);
     assert.equal(new Set(s.components.map((c) => c.id)).size, s.components.length, `${s.study}: duplicate component ids`);
     assert.deepEqual([...s.buildOrder].sort(), s.components.map((c) => c.id).sort(), `${s.study}: build order covers each component once`);
     for (const n of s.audit) assert.equal(COMPETITIVE_AUDIT.find((e) => e.n === n)?.packages.includes(s.package), true, `${s.study}: audit entry ${n} names ${s.package}`);
