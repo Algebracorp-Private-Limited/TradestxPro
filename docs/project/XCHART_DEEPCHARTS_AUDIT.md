@@ -26,7 +26,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 |---|---|---|---|---|---|
 | 1 | Deep Frame Engine | Partial | partial | Volume intelligence (session, week and month profiles) (action `xvolume`) | B.52 |
 | 2 | Deep Trades Reversal | Partial | partial | XReversal Intelligence (action `xreversal`); Candlestick pattern markers (action `pattern-markers`); Chart, harmonic and structure patterns (action `chart-pattern-markers`) | B.53 |
-| 3 | Deep Radar | Partial | available | Market scan (`/ai-intelligence/market-scan`) | B.54 |
+| 3 | Deep Radar | Partial | available | XMarket Radar (action `xradar`); Market scan (`/ai-intelligence/market-scan`) | B.54 |
 | 4 | Deep V Tracker 2.0 | Partial | partial | Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
 | 5 | Deep Flow | Blocked by data | not-found | — | B.56 |
 | 6 | Deep Zones | Partial | available | TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
@@ -109,7 +109,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Quotes, volume and OI across the universe |
 | Data availability | available: End-of-day F&O activity and daily bars are stored for the NSE universe. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Market scan over the F&O universe with candlestick and chart-pattern scans and sector grouping. Code: `lib/intelligence/market-scan/fo.ts`, `lib/intelligence/market-scan/patterns.ts`. Delivered in B.17, B.18. |
+| Existing TradestXPro equivalent | B.54 XMarket Radar (Advanced Studies): for up to 25 instruments, buying and selling pressure, relative volume, end-of-day OI change and its z-score, trend strength, EWMA volatility, abnormal volume and 20-bar return at the last completed bar, each ranked across the list and against the instrument's own past (no blended score), with conflicts, threshold alerts and stale instruments listed. Liquidity strength and gamma concentration are not fetched per instrument (rate limits). Plus the market scan over the F&O universe with pattern scans (B.17, B.18). Code: `lib/xchart-pro/studies/xradar.ts`, `lib/xchart-pro/studies/xradar-run.ts`, `app/api/intelligence/radar/route.ts`, `lib/intelligence/market-scan/fo.ts`, `lib/intelligence/market-scan/patterns.ts`. Delivered in B.17, B.18, B.54. |
 | Proposed original implementation | XMarket Radar (original): per-instrument pressure, relative volume, OI expansion or contraction, trend and volatility regime as percentiles, with conflicts shown rather than averaged away. |
 | Dependencies | B.23, B.24 |
 | Feasibility | Feasible on end-of-day data now; intraday needs a live feed. |
