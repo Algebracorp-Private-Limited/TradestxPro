@@ -10465,9 +10465,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.58 — XEffort Intelligence",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/use-chart-xeffort.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XEFFORT_METHODOLOGY.md",
+    "lib/xchart-pro/studies/xeffort.ts",
+    "tests/xchart-pro-xeffort.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10479,21 +10483,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.58; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "XEffort Intelligence engine (movement per volume, scaled efficiency, past-only percentiles, OI-adjusted movement, file-input delta efficiency, aggression vs movement and liquidity resistance, labelled OHLCV absorption proxies) with chart strip and markers; 5 tests incl. known ratios and prefix causality"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

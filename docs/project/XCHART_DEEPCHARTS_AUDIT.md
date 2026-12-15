@@ -33,7 +33,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`) | B.63 |
 | 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
-| 10 | Deep NQ Effort by Fabervaale | Partial | partial | Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
+| 10 | Deep NQ Effort by Fabervaale | Partial | partial | XEffort Intelligence (action `xeffort`); Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
 | 12 | Deep V-Tracker | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (action `xvolume`) | B.55 |
 | 13 | Pattern Builder & Auto-Backtester | Partial | available | No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
@@ -251,7 +251,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Volume; Price range; Trades with aggressor side |
 | Data availability | partial: Bar volume and range are available. Individual executed trades with aggressor side are not found in the Dhan public documentation; differences between feed packets are not trades. Nasdaq futures are outside TradestXPro's NSE scope. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | Price-efficiency read-out (price move per unit of volume) in volume intelligence. Code: `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23. |
+| Existing TradestXPro equivalent | XEffort Intelligence (original): close-to-close movement per unit of volume and of OI change, scaled by the instrument's median and ranked against its own past, with labelled OHLCV absorption proxies; delta efficiency and liquidity resistance accept trade-level and depth files. Price efficiency also appears in volume intelligence. Code: `lib/xchart-pro/studies/xeffort.ts`, `lib/xchart-pro/analytics/xvolume.ts`. Delivered in B.23, B.58. |
 | Proposed original implementation | XEffort Intelligence (original): volume-adjusted price efficiency, OI-adjusted movement and historical efficiency percentiles for NSE instruments. |
 | Dependencies | B.23, B.24, B.35 |
 | Feasibility | Feasible on bars now; delta efficiency needs trade data. |

@@ -29,6 +29,7 @@ import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-
 import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
+import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } from "./pro/use-chart-xeffort";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
 import type { SnapshotFactor } from "@/lib/xchart-pro/studies/xsmartzones";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
@@ -217,6 +218,8 @@ export function ChartTerminal() {
   const [xszOn, setXszOn] = useState(false);
   const [xfOn, setXfOn] = useState(false);
   const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
+  const [xeOn, setXeOn] = useState(false);
+  const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
   const [gexOn, setGexOn] = useState(false);
   const [gexSet, setGexSet] = useState<GexSettings>(DEFAULT_GEX);
@@ -382,6 +385,7 @@ export function ChartTerminal() {
     ];
   }, [xiOn, xinterest.summary, xrevGamma]);
   const xf = useChartXFrame({ enabled: xfOn && chartReady, bars: data.bars, tf, settings: xfSet });
+  const xe = useChartXEffort({ enabled: xeOn && chartReady, bars: data.bars, tf, settings: xeSet, oi: xrevOi });
   const xsz = useChartXSmartZones({ enabled: xszOn && chartReady, bars: data.bars, tf, settings: xszSet, colorBlind, snapshots: xszSnapshots });
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
@@ -413,7 +417,7 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -622,6 +626,7 @@ export function ChartTerminal() {
     xvtracker: () => setXvtOn((v) => !v),
     xsmartzones: () => setXszOn((v) => !v),
     xframe: () => setXfOn((v) => !v),
+    xeffort: () => setXeOn((v) => !v),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -962,6 +967,7 @@ export function ChartTerminal() {
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
       {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
+      {xeOn && <XEffortStrip result={xe.result} settings={xeSet} onSettings={setXeSet} onClose={() => setXeOn(false)} />}
       {xfOn && <XFrameStrip result={xf.result} settings={xfSet} onSettings={setXfSet} onClose={() => setXfOn(false)} />}
       {xszOn && <XSmartZonesStrip result={xsz.result} settings={xszSet} onSettings={setXszSet} onClose={() => setXszOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
       {xvtOn && <XVTrackerStrip result={xvt.result} settings={xvtSet} onSettings={setXvtSet} onClose={() => setXvtOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}

@@ -247,9 +247,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     dataNote: `Bar volume and range are available. ${TRADES_NOT_FOUND} Nasdaq futures are outside TradestXPro's NSE scope.`,
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "Price-efficiency read-out (price move per unit of volume) in volume intelligence.",
-      uses: [{ label: "Volume intelligence (price efficiency)", action: "xvolume" }],
-      paths: ["lib/xchart-pro/analytics/xvolume.ts"], packages: ["B.23"],
+      summary: "XEffort Intelligence (original): close-to-close movement per unit of volume and of OI change, scaled by the instrument's median and ranked against its own past, with labelled OHLCV absorption proxies; delta efficiency and liquidity resistance accept trade-level and depth files. Price efficiency also appears in volume intelligence.",
+      uses: [{ label: "XEffort Intelligence", action: "xeffort" }, { label: "Volume intelligence (price efficiency)", action: "xvolume" }],
+      paths: ["lib/xchart-pro/studies/xeffort.ts", "lib/xchart-pro/analytics/xvolume.ts"], packages: ["B.23", "B.58"],
     },
     proposal: "XEffort Intelligence (original): volume-adjusted price efficiency, OI-adjusted movement and historical efficiency percentiles for NSE instruments.",
     dependencies: ["B.23", "B.24", "B.35"], feasibility: "Feasible on bars now; delta efficiency needs trade data.",
