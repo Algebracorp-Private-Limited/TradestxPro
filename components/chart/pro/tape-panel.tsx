@@ -5,6 +5,7 @@ import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport,
 import { filterTape, qtyQuantiles, tapeFromIntervals, tapeFromTrades, tapeWindow, type Tape, type TapeFilter, type TapeRow } from "@/lib/xchart-pro/flow/tape";
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
 import { aggregateTrades, bigTrades, type BigTradeRule, type Print } from "@/lib/xchart-pro/flow/big-trades";
+import { TIERS, xtradeClassify, type Classified } from "@/lib/xchart-pro/flow/xtrade";
 
 /**
  * XTape Time and Sales (B.37). Lists trades from a file the user loads (or, from a B.33 recording, the volume
@@ -32,7 +33,7 @@ function toCsv(t: Tape, rows: TapeRow[]): string {
   return out.join("\n") + "\n";
 }
 
-export type TapeMode = "tape" | "big";
+export type TapeMode = "tape" | "big" | "classify";
 export function TapePanel({ onClose, instrument, initialMode = "tape" }: { onClose(): void; instrument: string; initialMode?: TapeMode }) {
   const [mode, setMode] = useState<TapeMode>(initialMode);
   const [src, setSrc] = useState<Source | null>(null);
@@ -105,7 +106,7 @@ export function TapePanel({ onClose, instrument, initialMode = "tape" }: { onClo
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Time and Sales</h2>
-            <p className="text-xs text-muted">{mode === "big" ? "The largest trades by size, with same-moment fills shown together." : "Every trade in time order, with size, price and aggressor side."} Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">{mode === "big" ? "The largest trades by size, with same-moment fills shown together." : mode === "classify" ? "Each print classified by size tier, side, tick, clustering and what price did next (XTrade)." : "Every trade in time order, with size, price and aggressor side."} Built from a file you load; it stays in this browser.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -121,7 +122,7 @@ export function TapePanel({ onClose, instrument, initialMode = "tape" }: { onClo
             </select>
           )}
           <div role="group" aria-label="Mode" className="inline-flex overflow-hidden rounded-md border border-line">
-            {([["tape", "Tape"], ["big", "Big trades"]] as const).map(([id, l]) => (
+            {([["tape", "Tape"], ["big", "Big trades"], ["classify", "Classify"]] as const).map(([id, l]) => (
               <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id} className={`h-7 px-2.5 text-xs ${mode === id ? "bg-accent/15 font-medium text-accent" : "text-muted hover:text-white"}`}>{l}</button>
             ))}
           </div>
@@ -172,7 +173,7 @@ export function TapePanel({ onClose, instrument, initialMode = "tape" }: { onClo
                 {tape.rejected.length > 0 ? ` · ${tape.rejected.length} out of order` : ""}
                 {rows.length !== tape.rows.length ? ` · ${rows.length.toLocaleString("en-IN")} after filters` : ""}
               </p>
-              {mode === "big" ? <BigTradesView tape={tape} quants={quants} /> : (<>
+              {mode === "classify" ? <ClassifyView tape={tape} /> : mode === "big" ? <BigTradesView tape={tape} quants={quants} /> : (<>
               {w && (
                 <div data-testid="tape-window" className="grid grid-cols-2 gap-2 rounded-lg border border-line p-2.5 text-[11px] sm:grid-cols-4 lg:grid-cols-7">
                   <div className="col-span-2 sm:col-span-4 lg:col-span-7 text-muted">
@@ -347,6 +348,93 @@ function BigTradesView({ tape, quants }: { tape: Tape; quants: number[] }) {
         </div>
       )}
       {res && !res.trades.length && <p className="text-xs text-muted">No prints meet the rule.</p>}
+    </div>
+  );
+}
+
+const HORIZONS = [[10, "10 s"], [30, "30 s"], [60, "1 min"], [300, "5 min"]] as const;
+const MOVES = [1, 2, 5, 10] as const;
+const share = (x: number | null) => (x === null ? "—" : `${Math.round(100 * x)}%`);
+const ciText = (c: [number, number] | null) => (c ? ` (${Math.round(100 * c[0])}–${Math.round(100 * c[1])}%)` : "");
+const outcomeCls = (o: Classified["outcome"]) => (o === "followed through" ? "text-up" : o === "reversed" ? "text-down" : "text-muted");
+
+/** Advanced XTrade classification (B.59): identified trades only, never snapshot intervals. */
+function ClassifyView({ tape }: { tape: Tape }) {
+  const [agg, setAgg] = useState<number>(0);
+  const [horizon, setHorizon] = useState<number>(30);
+  const [moveBps, setMoveBps] = useState<number>(2);
+  const [onlyLarge, setOnlyLarge] = useState(true);
+  const isTrades = tape.kind === "trade";
+  const prints = useMemo((): Print[] => {
+    if (!isTrades) return [];
+    if (agg < 0) return tape.rows.map((r) => ({ t0: r.t, t1: r.t, price: r.price, low: r.price, high: r.price, qty: r.qty, side: r.side, fills: 1, ids: [r.id] }));
+    return aggregateTrades(tape.rows, { windowMs: agg });
+  }, [tape, agg, isTrades]);
+  const res = useMemo(() => xtradeClassify(prints, isTrades ? "trade" : "interval", { horizonS: horizon, moveBps, lookback: 500, minHistory: Math.min(100, Math.max(10, prints.length - 1)) }), [prints, isTrades, horizon, moveBps]);
+  const sel = "h-7 rounded-md border border-line bg-panel-2 px-1.5 text-xs";
+  if (res.status !== "ok") return <p role="status" data-testid="xtrade-unavailable" className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">{res.reason}{isTrades ? "" : " Load a trades CSV instead."}</p>;
+  const list = res.prints.filter((x) => !onlyLarge || x.tier === "large" || x.tier === "very large").slice(-300).reverse();
+  const cells = res.table.filter((c) => c.n > 0);
+  return (
+    <div data-testid="xtrade-view" className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <label className="inline-flex items-center gap-1 text-muted">Aggregate
+          <select aria-label="Aggregate fills for classification" className={sel} value={agg} onChange={(e) => setAgg(Number(e.target.value))}>{AGG.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted">Outcome after
+          <select aria-label="Outcome horizon" className={sel} value={horizon} onChange={(e) => setHorizon(Number(e.target.value))}>{HORIZONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted">Material move
+          <select aria-label="Material move in basis points" className={sel} value={moveBps} onChange={(e) => setMoveBps(Number(e.target.value))}>{MOVES.map((v) => <option key={v} value={v}>{v} bp</option>)}</select>
+        </label>
+        <label className="inline-flex items-center gap-1 text-muted"><input type="checkbox" checked={onlyLarge} onChange={(e) => setOnlyLarge(e.target.checked)} /> Large and very large only</label>
+      </div>
+      <p data-testid="xtrade-summary" className="text-[11px] text-soft">
+        {res.totals.prints.toLocaleString("en-IN")} prints · {TIERS.map((t) => `${t} ${res.totals.byTier[t].toLocaleString("en-IN")}`).join(" · ")} · warm-up {res.totals.warmup} · {res.totals.clustered} in bursts · {res.totals.multiPrice} multi-price · {res.totals.pending} pending (outcome not yet known) · large prints {res.arrival.largePerMin ?? "—"}/min over {res.arrival.minutes} active min
+      </p>
+      <p data-testid="xtrade-baseline" className="text-[11px] text-muted">
+        Baseline, all classified prints with a known side: followed through {share(res.baseline.followShare)}{ciText(res.baseline.ci)} of {res.baseline.scored}; median signed move {res.baseline.medianImpactBps === null ? "—" : res.baseline.medianImpactBps.toFixed(2)} bp after {horizon} s.
+        {res.gaps.length ? ` Recording gaps over ${res.options.gapS} s: ${res.gaps.length} (largest ${Math.max(...res.gaps.map((g) => g.seconds))} s), excluded from the arrival rate.` : " No recording gaps."}
+      </p>
+      <div className="overflow-auto rounded-lg border border-line">
+        <table data-testid="xtrade-table" className="w-full text-left font-mono text-[11px]">
+          <thead className="bg-panel-2 text-muted"><tr><th className="px-2 py-1.5 font-medium">Tier</th><th className="px-2 py-1.5 font-medium">Side</th><th className="px-2 py-1.5 text-right font-medium">Prints</th><th className="px-2 py-1.5 text-right font-medium">Volume</th><th className="px-2 py-1.5 text-right font-medium">Followed through (95%)</th><th className="px-2 py-1.5 text-right font-medium">Reversed</th><th className="px-2 py-1.5 text-right font-medium">Median signed move</th></tr></thead>
+          <tbody>
+            {cells.map((c) => (
+              <tr key={c.tier + c.side} className="border-t border-line">
+                <td className="px-2 py-1">{c.tier}</td>
+                <td className={`px-2 py-1 ${c.side === "buy" ? "text-up" : c.side === "sell" ? "text-down" : "text-muted"}`}>{c.side}</td>
+                <td className="px-2 py-1 text-right">{c.n.toLocaleString("en-IN")}</td>
+                <td className="px-2 py-1 text-right">{fmt(c.volume)}</td>
+                <td className="px-2 py-1 text-right">{c.side === "unknown" ? "not scored" : c.hidden ? `n=${c.scored}, hidden` : `${share(c.followShare)}${ciText(c.ci)}`}</td>
+                <td className="px-2 py-1 text-right">{c.hidden || c.side === "unknown" ? "—" : `${c.reverse}/${c.scored}`}</td>
+                <td className="px-2 py-1 text-right">{c.medianImpactBps === null ? "—" : `${c.medianImpactBps.toFixed(2)} bp`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {list.length > 0 && (
+        <div className="max-h-64 overflow-auto rounded-lg border border-line">
+          <table data-testid="xtrade-list" className="w-full text-left font-mono text-[11px]">
+            <thead className="sticky top-0 bg-panel-2 text-muted"><tr><th className="px-2 py-1.5 font-medium">Time (IST)</th><th className="px-2 py-1.5 text-right font-medium">Price</th><th className="px-2 py-1.5 text-right font-medium">Size</th><th className="px-2 py-1.5 font-medium">Side</th><th className="px-2 py-1.5 font-medium">Tier</th><th className="hidden px-2 py-1.5 font-medium sm:table-cell">Context</th><th className="px-2 py-1.5 font-medium">Outcome</th></tr></thead>
+            <tbody>
+              {list.map((x) => (
+                <tr key={x.index} className="border-t border-line">
+                  <td className="whitespace-nowrap px-2 py-1 text-muted">{istTime(x.t0)}</td>
+                  <td className="px-2 py-1 text-right">{x.price.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right font-bold">{fmt(x.qty)}</td>
+                  <td className={`px-2 py-1 ${x.side === "buy-aggressor" ? "text-up" : x.side === "sell-aggressor" ? "text-down" : "text-muted"}`}>{sideShort(x.side)}</td>
+                  <td className="px-2 py-1">{x.tier}</td>
+                  <td className="hidden px-2 py-1 text-muted sm:table-cell">{[x.tick ? (x.tick === "same" ? "same tick" : `${x.tick}tick`) : "", x.clustered ? `burst ×${x.burst}` : "", x.multiPrice ? `${x.fills} fills, multi-price` : x.fills > 1 ? `${x.fills} fills` : ""].filter(Boolean).join(" · ") || "—"}</td>
+                  <td className={`whitespace-nowrap px-2 py-1 ${outcomeCls(x.outcome)}`}>{x.outcome}{x.impactBps !== null ? ` (${x.impactBps > 0 ? "+" : ""}${x.impactBps.toFixed(2)} bp)` : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-[11px] text-muted">Tiers use the previous 500 prints only (p50, p90, p99). The outcome is the price {horizon} s later, signed by the aggressor side, shown only once that time is in the file. {res.label} Size and aggressiveness do not identify who traded, and aggregated fills are not claimed to be one order.</p>
     </div>
   );
 }
