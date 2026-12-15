@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -403,7 +403,7 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "tester", label: "Strategy Tester", ...act("strategy-tester") },
   { id: "builder", label: "Strategy Builder", ...act("strategy-builder") },
   { id: "pattern-builder", label: "Pattern Builder", ...act("pattern-builder") },
-  { id: "pattern-backtester", label: "Pattern Backtester", ...planned("B.61", "Automatic pattern backtesting") },
+  { id: "pattern-backtester", label: "Pattern Backtester", ...act("pattern-backtester") },
   { id: "optimizer", label: "Strategy Optimizer", ...act("strategy-tester") },
   { id: "journal", label: "Trade Journal", ...planned("B.65", "Journal on paper/broker trades") },
   { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
