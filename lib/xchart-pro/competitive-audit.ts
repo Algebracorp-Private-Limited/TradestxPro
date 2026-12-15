@@ -296,9 +296,9 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     requiredData: ["OHLCV history"], data: "available", dataNote: "Daily and intraday bars available (see feature 15 for depth of history).",
     publicMethodology: NO_METHOD,
     equivalent: {
-      summary: "No-code strategy builder (declarative rules, no code execution) and strategy tester with walk-forward and overfitting checks.",
-      uses: [{ label: "No-code strategy builder", action: "strategy-builder" }, { label: "Strategy tester and optimiser", action: "strategy-tester" }],
-      paths: ["lib/xchart-pro/strategy/builder.ts", "lib/xchart-pro/strategy/tester.ts"], packages: ["B.21", "B.22"],
+      summary: "B.60 XPattern Builder (original): bar patterns as declarative, strictly validated data (bar relations with factors and ATR offsets, direction, volume against its average, trend, swings, OI change), matched causally on the chart's completed bars and saved or exported as JSON; never executed code. Automatic pattern backtesting is B.61; meanwhile the no-code strategy builder and the strategy tester (walk-forward and overfitting checks) cover rule-based testing.",
+      uses: [{ label: "XPattern Builder", action: "pattern-builder" }, { label: "No-code strategy builder", action: "strategy-builder" }, { label: "Strategy tester and optimiser", action: "strategy-tester" }],
+      paths: ["lib/xchart-pro/patterns/xpattern.ts", "lib/xchart-pro/strategy/builder.ts", "lib/xchart-pro/strategy/tester.ts"], packages: ["B.21", "B.22", "B.60"],
     },
     proposal: "XPattern Builder (original): declarative pattern rules (bar relations, swings, volume, OI) feeding the existing tester; automatic event studies per pattern.",
     dependencies: ["B.19", "B.21", "B.22"], feasibility: "Feasible now.",
