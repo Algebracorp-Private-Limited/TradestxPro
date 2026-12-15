@@ -15,8 +15,8 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 2 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 17 | Part of the purpose is covered by live features; the rest is planned |
+| Equivalent live | 3 | An original TradestXPro feature covers the documented purpose and is live |
+| Partial | 16 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 1 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
@@ -36,7 +36,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | XEffort Intelligence (action `xeffort`); Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
 | 12 | Deep V-Tracker | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (action `xvolume`) | B.55 |
-| 13 | Pattern Builder & Auto-Backtester | Partial | available | XPattern Builder (action `pattern-builder`); No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
+| 13 | Pattern Builder & Auto-Backtester | Equivalent live | available | XPattern Builder (action `pattern-builder`); Pattern Backtester (action `pattern-backtester`); No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
 | 14 | Big Trades | Blocked by data | not-found | — | B.38 |
 | 15 | Multi-year historical data | Partial | partial | Timeframe (action `timeframe`) | B.32 |
 | 16 | All Orderflow Indicators | Blocked by data | not-found | — | B.34, B.35, B.36 |
@@ -311,13 +311,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | OHLCV history |
 | Data availability | available: Daily and intraday bars available (see feature 15 for depth of history). |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | B.60 XPattern Builder (original): bar patterns as declarative, strictly validated data (bar relations with factors and ATR offsets, direction, volume against its average, trend, swings, OI change), matched causally on the chart's completed bars and saved or exported as JSON; never executed code. Automatic pattern backtesting is B.61; meanwhile the no-code strategy builder and the strategy tester (walk-forward and overfitting checks) cover rule-based testing. Code: `lib/xchart-pro/patterns/xpattern.ts`, `lib/xchart-pro/strategy/builder.ts`, `lib/xchart-pro/strategy/tester.ts`. Delivered in B.21, B.22, B.60. |
+| Existing TradestXPro equivalent | B.60 XPattern Builder (original): bar patterns as declarative, strictly validated data (bar relations with factors and ATR offsets, direction, volume against its average, trend, swings, OI change), matched causally on the chart's completed bars and saved or exported as JSON; never executed code. B.61 Pattern Backtester (original): an automatic event study of the current pattern from the next bar's open, de-clustered, net of round-trip cost, with forward returns against an all-bars baseline, ATR target/stop/time exits (stop first on ambiguous bars, gaps fill at the open), excursions, in-sample/out-of-sample and walk-forward folds, and past-only regime slices, labelled as a historical simulation. The no-code strategy builder and the strategy tester cover full rule-based strategies. Code: `lib/xchart-pro/patterns/xpattern.ts`, `lib/xchart-pro/patterns/pattern-backtest.ts`, `lib/xchart-pro/strategy/builder.ts`, `lib/xchart-pro/strategy/tester.ts`. Delivered in B.21, B.22, B.60, B.61. |
 | Proposed original implementation | XPattern Builder (original): declarative pattern rules (bar relations, swings, volume, OI) feeding the existing tester; automatic event studies per pattern. |
 | Dependencies | B.19, B.21, B.22 |
 | Feasibility | Feasible now. |
 | Implementation package | B.60, B.61 |
 | Acceptance criteria | Patterns are declarative data, never executed code; Event studies use walk-forward splits and costs; Results labelled as historical simulations |
-| Status | Partial |
+| Status | Equivalent live |
 
 ## General Features
 

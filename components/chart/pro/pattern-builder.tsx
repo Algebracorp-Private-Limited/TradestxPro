@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Marker } from "../engine";
+import { PatternBacktestView } from "./pattern-backtest-view";
 import { completedCount } from "@/lib/xchart-pro/pattern-markers";
 import {
   MAX_CONDITIONS, MAX_PATTERN_BARS, MAX_USER_PATTERNS, MEASURES, OPS, OP_LABEL, PATTERN_TEMPLATES, blankPattern, checkPattern, describeCondition, runPattern,
@@ -139,10 +140,11 @@ function ConditionRow({ c, bars, onChange, onRemove }: { c: Condition; bars: num
   );
 }
 
-/** XPattern Builder dialog (B.60). Patterns are declarative data run by a fixed evaluator; no code is executed. */
-export function PatternBuilder({ bars, tf, oi, shown, onShow, onClose }: {
-  bars: readonly PBar[]; tf: string; oi?: readonly number[] | null; shown: PatternSpec | null; onShow(p: PatternSpec | null): void; onClose(): void;
+/** XPattern Builder dialog (B.60) with the Pattern Backtester tab (B.61). Patterns are declarative data run by a fixed evaluator; no code is executed. */
+export function PatternBuilder({ bars, tf, oi, shown, onShow, onClose, initialTab = "build" }: {
+  bars: readonly PBar[]; tf: string; oi?: readonly number[] | null; shown: PatternSpec | null; onShow(p: PatternSpec | null): void; onClose(): void; initialTab?: "build" | "backtest";
 }) {
+  const [tab, setTab] = useState<"build" | "backtest">(initialTab);
   const store = useUserPatterns();
   const [spec, setSpec] = useState<PatternSpec>(() => shown ?? structuredClone(PATTERN_TEMPLATES[0]));
   const [msg, setMsg] = useState<string | null>(null);
@@ -182,7 +184,15 @@ export function PatternBuilder({ bars, tf, oi, shown, onShow, onClose }: {
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
+        <div role="tablist" aria-label="Pattern views" className="flex gap-1 border-b border-line px-4 pt-2 text-xs">
+          {(["build", "backtest"] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+              className={`-mb-px rounded-t-md border border-b-0 px-3 py-1.5 ${tab === t ? "border-line bg-panel-2 font-medium" : "border-transparent text-muted hover:text-white"}`}>{t === "build" ? "Build" : "Backtest"}</button>
+          ))}
+          <span className="ml-auto self-center truncate pb-1 text-muted">{spec.name}</span>
+        </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-xs">
+          {tab === "backtest" ? <PatternBacktestView spec={check.ok ? check.spec : null} bars={bars} tf={tf} oi={oi} /> : (<>
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label="Start from" className={sel} value="" onChange={(e) => {
               const v = e.target.value;
@@ -225,7 +235,8 @@ export function PatternBuilder({ bars, tf, oi, shown, onShow, onClose }: {
                 : run.reason}
             </p>
           )}
-          <p className="text-muted">Matches describe past bars only; what followed them is studied in the Pattern Backtester (B.61). Saved patterns stay in this browser; export JSON to move them.</p>
+          <p className="text-muted">Matches describe past bars only; what followed them is studied on the Backtest tab. Saved patterns stay in this browser; export JSON to move them.</p>
+          </>)}
           {msg && <p role="status" className="text-gold">{msg}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5 text-xs">

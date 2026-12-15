@@ -221,7 +221,7 @@ export function ChartTerminal() {
   const [xfOn, setXfOn] = useState(false);
   const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
   const [xeOn, setXeOn] = useState(false);
-  const [pbOpen, setPbOpen] = useState(false);
+  const [pbOpen, setPbOpen] = useState<false | "build" | "backtest">(false);
   const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
@@ -633,7 +633,8 @@ export function ChartTerminal() {
     xsmartzones: () => setXszOn((v) => !v),
     xframe: () => setXfOn((v) => !v),
     xeffort: () => setXeOn((v) => !v),
-    "pattern-builder": () => setPbOpen(true),
+    "pattern-builder": () => setPbOpen("build"),
+    "pattern-backtester": () => setPbOpen("backtest"),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1172,12 +1173,12 @@ export function ChartTerminal() {
       {radarOn && <RadarPanel symbol={symbol} tf={tf} onOpen={(s) => { setRadarOn(false); nav({ symbol: s }); }} onClose={() => setRadarOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
-      {pbOpen && <PatternBuilder bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
+      {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (
         <div data-testid="pattern-strip" className="fixed bottom-14 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-1 text-[11px] shadow">
           <span className="font-semibold">◆ {pbShown.name}</span>
           <span className="text-muted">{pb.run.status === "ok" ? `${pb.run.matches.length} matches on completed bars` : pb.run.reason}</span>
-          <button onClick={() => setPbOpen(true)} className="text-accent hover:underline">Edit</button>
+          <button onClick={() => setPbOpen("build")} className="text-accent hover:underline">Edit</button>
           <button onClick={() => setPbShown(null)} aria-label="Hide pattern markers" className="text-muted hover:text-white">✕</button>
         </div>
       )}
