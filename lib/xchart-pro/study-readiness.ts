@@ -383,7 +383,7 @@ export function renderReadinessMarkdown(): string {
     L.push("");
   }
   L.push("## Not covered here", "");
-  L.push("* XTrade classification (B.59) and the three gamma studies (B.62–B.64) have no B.01.4 component list; their public evidence, data blockers and proposals are in the B.31 audit entries 7–9 and 11, and they are assessed in their own packages.");
+  L.push("* XTrade classification (B.59, `XCHART_XTRADE_METHODOLOGY.md`) and the three gamma studies (B.62–B.64) have no B.01.4 component list; their public evidence, data blockers and proposals are in the B.31 audit entries 7–9 and 11, and they are assessed in their own packages.");
   L.push("* This assessment builds no study; packages B.52–B.58 do. A built study becomes an active Advanced Studies menu action, and the menu shows the readiness line only for studies still planned.");
   L.push("* No counts change: an assessment adds no indicator, strategy, detector or drawing tool.", "");
   return L.join("\n");

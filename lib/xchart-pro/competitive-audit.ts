@@ -265,7 +265,7 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     requiredData: ["Market-by-order feed", "Individual trades with aggressor side"], data: "not-found",
     dataNote: `No market-by-order feed is found in the Dhan public documentation. ${TRADES_NOT_FOUND}`,
     publicMethodology: "Only the data source (MBO) is public; the classification is not.",
-    equivalent: { summary: "None.", uses: [], paths: [], packages: [] },
+    equivalent: { summary: "No live equivalent: there is no market-by-order or trade feed. B.59 XTrade classification (original) works only on a trades file the user loads (Time and Sales → Classify): size tiers from the previous 500 prints' percentiles, aggressor side, tick, bursts of large prints, multi-price aggregated prints and the post-trade move after a chosen horizon (pending until that time is in the file), by tier and side against an all-print baseline, with recording gaps listed. Snapshot intervals are refused. Size does not identify who traded.", uses: [], paths: ["lib/xchart-pro/flow/xtrade.ts", "lib/xchart-pro/flow/big-trades.ts"], packages: ["B.38", "B.59"] },
     proposal: "XTrade Intelligence (original): large-trade classification from recorded trades, with thresholds as volume percentiles per instrument.",
     dependencies: ["B.33", "B.37", "B.38"], feasibility: "Not feasible until an order-level or trade-level feed is licensed and recorded.",
     packages: ["B.38", "B.59"],

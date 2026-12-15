@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -198,7 +198,7 @@ export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xflowmom", label: "XFlow Momentum", module: "XFlow Momentum", description: "How fast and how persistently aggressive flow arrives, what it moves and when it fades (needs a trades file or recording)", ...act("xflowmom") },
   { id: "xsmartzones", label: "XSmart Zones", module: "XSmart Zones", description: "Zones where independent factors agree (structure, supply/demand, period levels, VWAP, profile, Fibonacci, OI, modelled gamma), each with its sources, strength, lifecycle and invalidation", ...act("xsmartzones") },
   { id: "xeffort", label: "XEffort Intelligence", module: "XEffort", description: "Effort versus result: price movement per unit of volume (and OI change), ranked against the instrument's own past, with OHLCV absorption proxies", ...act("xeffort") },
-  { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", ...planned("B.59", DATA_N) },
+  { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", description: "Classifies identified trades by size tier, side, tick, clustering and what price did next, against a baseline (needs a trades file; no live trade feed)", ...act("xtrade") },
   { id: "xgamma-chain", label: "XGamma Chain", module: "XGamma", ...planned("B.62", DATA_GEX) },
   { id: "xgamma-prime", label: "XGamma Prime", module: "XGamma", ...planned("B.63", DATA_GEX) },
   { id: "xgamma-inst", label: "XGamma Institutional", module: "XGamma", ...planned("B.64", DATA_GEX) },

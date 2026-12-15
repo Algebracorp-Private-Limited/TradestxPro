@@ -208,7 +208,7 @@ export function ChartTerminal() {
   const [dataCapOn, setDataCapOn] = useState(false);
   const [radarOn, setRadarOn] = useState(false);
   const [footView, setFootView] = useState<FootprintView | null>(null);
-  const [tapeOn, setTapeOn] = useState<false | "tape" | "big">(false);
+  const [tapeOn, setTapeOn] = useState<false | "tape" | "big" | "classify">(false);
   const [domOn, setDomOn] = useState<false | "ladder" | "heatmap" | "analysis">(false);
   const [sweepOn, setSweepOn] = useState(false);
   const [xrevOn, setXrevOn] = useState(false);
@@ -618,6 +618,7 @@ export function ChartTerminal() {
     "data-capability": () => setDataCapOn(true),
     footprint: () => setFootView("bidask"),
     tape: () => setTapeOn("tape"),
+    xtrade: () => setTapeOn("classify"),
     dom: () => setDomOn("ladder"),
     heatmap: () => setDomOn("heatmap"),
     orderbook: () => setDomOn("analysis"),
