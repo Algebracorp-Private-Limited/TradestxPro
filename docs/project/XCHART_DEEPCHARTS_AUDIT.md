@@ -36,7 +36,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | XEffort Intelligence (action `xeffort`); Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
 | 12 | Deep V-Tracker | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (action `xvolume`) | B.55 |
-| 13 | Pattern Builder & Auto-Backtester | Partial | available | No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
+| 13 | Pattern Builder & Auto-Backtester | Partial | available | XPattern Builder (action `pattern-builder`); No-code strategy builder (action `strategy-builder`); Strategy tester and optimiser (action `strategy-tester`) | B.60, B.61 |
 | 14 | Big Trades | Blocked by data | not-found | — | B.38 |
 | 15 | Multi-year historical data | Partial | partial | Timeframe (action `timeframe`) | B.32 |
 | 16 | All Orderflow Indicators | Blocked by data | not-found | — | B.34, B.35, B.36 |
@@ -311,7 +311,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | OHLCV history |
 | Data availability | available: Daily and intraday bars available (see feature 15 for depth of history). |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | No-code strategy builder (declarative rules, no code execution) and strategy tester with walk-forward and overfitting checks. Code: `lib/xchart-pro/strategy/builder.ts`, `lib/xchart-pro/strategy/tester.ts`. Delivered in B.21, B.22. |
+| Existing TradestXPro equivalent | B.60 XPattern Builder (original): bar patterns as declarative, strictly validated data (bar relations with factors and ATR offsets, direction, volume against its average, trend, swings, OI change), matched causally on the chart's completed bars and saved or exported as JSON; never executed code. Automatic pattern backtesting is B.61; meanwhile the no-code strategy builder and the strategy tester (walk-forward and overfitting checks) cover rule-based testing. Code: `lib/xchart-pro/patterns/xpattern.ts`, `lib/xchart-pro/strategy/builder.ts`, `lib/xchart-pro/strategy/tester.ts`. Delivered in B.21, B.22, B.60. |
 | Proposed original implementation | XPattern Builder (original): declarative pattern rules (bar relations, swings, volume, OI) feeding the existing tester; automatic event studies per pattern. |
 | Dependencies | B.19, B.21, B.22 |
 | Feasibility | Feasible now. |

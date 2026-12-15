@@ -30,6 +30,8 @@ import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSet
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
 import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } from "./pro/use-chart-xeffort";
+import { PatternBuilder, usePatternRun } from "./pro/pattern-builder";
+import type { PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
 import type { SnapshotFactor } from "@/lib/xchart-pro/studies/xsmartzones";
 import { DEFAULT_XINTEREST, useChartXInterest, type XInterestSettings } from "./pro/use-chart-xinterest";
@@ -219,6 +221,8 @@ export function ChartTerminal() {
   const [xfOn, setXfOn] = useState(false);
   const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
   const [xeOn, setXeOn] = useState(false);
+  const [pbOpen, setPbOpen] = useState(false);
+  const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
   const [gexOn, setGexOn] = useState(false);
@@ -385,6 +389,7 @@ export function ChartTerminal() {
     ];
   }, [xiOn, xinterest.summary, xrevGamma]);
   const xf = useChartXFrame({ enabled: xfOn && chartReady, bars: data.bars, tf, settings: xfSet });
+  const pb = usePatternRun({ spec: pbShown, bars: data.bars, tf, oi: xrevOi });
   const xe = useChartXEffort({ enabled: xeOn && chartReady, bars: data.bars, tf, settings: xeSet, oi: xrevOi });
   const xsz = useChartXSmartZones({ enabled: xszOn && chartReady, bars: data.bars, tf, settings: xszSet, colorBlind, snapshots: xszSnapshots });
   const tvAvail = tradeVisionAvailability({ symbol, tf, replayBeforeEnd, priceAxis });
@@ -417,7 +422,7 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -628,6 +633,7 @@ export function ChartTerminal() {
     xsmartzones: () => setXszOn((v) => !v),
     xframe: () => setXfOn((v) => !v),
     xeffort: () => setXeOn((v) => !v),
+    "pattern-builder": () => setPbOpen(true),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1166,6 +1172,15 @@ export function ChartTerminal() {
       {radarOn && <RadarPanel symbol={symbol} tf={tf} onOpen={(s) => { setRadarOn(false); nav({ symbol: s }); }} onClose={() => setRadarOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
+      {pbOpen && <PatternBuilder bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
+      {pbShown && pb.run && (
+        <div data-testid="pattern-strip" className="fixed bottom-14 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-1 text-[11px] shadow">
+          <span className="font-semibold">◆ {pbShown.name}</span>
+          <span className="text-muted">{pb.run.status === "ok" ? `${pb.run.matches.length} matches on completed bars` : pb.run.reason}</span>
+          <button onClick={() => setPbOpen(true)} className="text-accent hover:underline">Edit</button>
+          <button onClick={() => setPbShown(null)} aria-label="Hide pattern markers" className="text-muted hover:text-white">✕</button>
+        </div>
+      )}
       {tapeOn && <TapePanel initialMode={tapeOn} instrument={symbol} onClose={() => setTapeOn(false)} />}
 
       {dialog && (

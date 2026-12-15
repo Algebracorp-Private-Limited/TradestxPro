@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 15 |
-| IMPLEMENTED | 63 |
+| NOT STARTED | 14 |
+| IMPLEMENTED | 64 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,11 +73,11 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → IMPLEMENTED | 52 |
+| NOT_STARTED → IMPLEMENTED | 53 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
-| NOT_STARTED → NOT STARTED | 13 |
 | IN_PROGRESS → INTEGRATED | 12 |
+| NOT_STARTED → NOT STARTED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 212 |
-| NOT STARTED | 22 |
+| DONE | 213 |
+| NOT STARTED | 21 |
 
 | Integration | Requirements |
 |---|---|
@@ -344,7 +344,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B57 | B.57 — XSmart Zones | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xsmartzones.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XSMARTZONES_METHODOLOGY.md<br>lib/xchart-pro/studies/xsmartzones.ts<br>tests/xchart-pro-xsmartzones.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B58 | B.58 — XEffort Intelligence | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/use-chart-xeffort.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XEFFORT_METHODOLOGY.md<br>lib/xchart-pro/studies/xeffort.ts<br>tests/xchart-pro-xeffort.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B59 | B.59 — Advanced XTrade classification | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTRADE_METHODOLOGY.md<br>lib/xchart-pro/flow/xtrade.ts<br>tests/xchart-pro-xtrade.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B60 | B.60 — XPattern Builder | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B60 | B.60 — XPattern Builder | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPATTERN_BUILDER_METHODOLOGY.md<br>lib/xchart-pro/patterns/xpattern.ts<br>tests/xchart-pro-xpattern.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B61 | B.61 — Automatic pattern backtesting | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B62 | B.62 — XGamma Chain | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B63 | B.63 — XGamma Prime | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -953,7 +953,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B57 | B.57 — XSmart Zones | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.57; Section 6 tests; Section 9 report |
 | XP-B58 | B.58 — XEffort Intelligence | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.58; Section 6 tests; Section 9 report |
 | XP-B59 | B.59 — Advanced XTrade classification | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.59; Section 6 tests; Section 9 report |
-| XP-B60 | B.60 — XPattern Builder | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.60; Section 6 tests; Section 9 report |
+| XP-B60 | B.60 — XPattern Builder | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.60; Section 6 tests; Section 9 report |
 | XP-B61 | B.61 — Automatic pattern backtesting | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.61; Section 6 tests; Section 9 report |
 | XP-B62 | B.62 — XGamma Chain | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.62; Section 6 tests; Section 9 report |
 | XP-B63 | B.63 — XGamma Prime | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.63; Section 6 tests; Section 9 report |
@@ -1192,7 +1192,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B57 | components/chart/chart-terminal.tsx<br>components/chart/pro/use-chart-xsmartzones.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XSMARTZONES_METHODOLOGY.md<br>lib/xchart-pro/studies/xsmartzones.ts<br>tests/xchart-pro-xsmartzones.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XSmart Zones engine (structure, supply/demand, period levels, anchored VWAP, profile, Fibonacci, MTF; OI and modelled gamma snapshots; order-independent merge, correlated-group de-duplication, documented strength, lifecycle, invalidation, random-level controls; SmartZone contract) on the chart; 5 tests | — |
 | XP-B58 | components/chart/pro/use-chart-xeffort.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XEFFORT_METHODOLOGY.md<br>lib/xchart-pro/studies/xeffort.ts<br>tests/xchart-pro-xeffort.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XEffort Intelligence engine (movement per volume, scaled efficiency, past-only percentiles, OI-adjusted movement, file-input delta efficiency, aggression vs movement and liquidity resistance, labelled OHLCV absorption proxies) with chart strip and markers; 5 tests incl. known ratios and prefix causality | — |
 | XP-B59 | components/chart/pro/tape-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTRADE_METHODOLOGY.md<br>lib/xchart-pro/flow/xtrade.ts<br>tests/xchart-pro-xtrade.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Data dependency: individual trade/side data not found in Dhan public docs (capability class N).<br>Advanced XTrade classification engine on identified trades from a loaded file (past-only size tiers, side, tick, bursts, multi-price prints, horizon-gated post-trade outcome, tier x side tables with Wilson intervals vs baseline, recording gaps; snapshot intervals refused) with Time and Sales Classify view; 5 tests incl. planted rule and prefix causality | — |
-| XP-B60 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B60 | components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPATTERN_BUILDER_METHODOLOGY.md<br>lib/xchart-pro/patterns/xpattern.ts<br>tests/xchart-pro-xpattern.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XPattern Builder: declarative pattern contract (compare with factor and ATR offset, direction, volume vs average, trend, in-window swings, OI) with strict key-by-key validation and size cap, fixed causal evaluator, plain-language descriptions, builder dialog with browser store and JSON import/export, chart markers; 4 tests incl. reference match, prefix causality and rejection of non-data input | — |
 | XP-B61 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B62 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B63 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

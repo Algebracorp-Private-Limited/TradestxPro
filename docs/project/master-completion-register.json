@@ -10552,9 +10552,13 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.60 — XPattern Builder",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/pattern-builder.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XPATTERN_BUILDER_METHODOLOGY.md",
+    "lib/xchart-pro/patterns/xpattern.ts",
+    "tests/xchart-pro-xpattern.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10566,21 +10570,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.60; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "XPattern Builder: declarative pattern contract (compare with factor and ATR offset, direction, volume vs average, trend, in-window swings, OI) with strict key-by-key validation and size cap, fixed causal evaluator, plain-language descriptions, builder dialog with browser store and JSON import/export, chart markers; 4 tests incl. reference match, prefix causality and rejection of non-data input"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

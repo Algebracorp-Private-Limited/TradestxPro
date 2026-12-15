@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -57,7 +57,7 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "pattern-scan", label: "Candlestick (72) and chart (24 of 42) pattern scans (market scan)", ...link("/ai-intelligence/market-scan") },
       { id: "chart-markers", label: "Candlestick pattern markers on this chart", ...act("pattern-markers") },
       { id: "chart-pattern-markers", label: "Chart, harmonic and structure patterns on this chart", ...act("chart-pattern-markers") },
-      { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative custom pattern rules") },
+      { id: "builder", label: "XPattern Builder", description: "Build a bar pattern from rules and mark its matches on this chart", ...act("pattern-builder") },
     ],
   },
   { id: "advanced-studies", label: "Advanced Studies", module: "XFrame", ...planned("B.52–B.64", "Original studies use the shared overlay architecture (B.03); engines are later packages"), items: [] },
@@ -185,8 +185,8 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "oi", label: "OI Patterns", description: "Price/OI combinations and unusual OI changes (end of day)", ...act("xinterest") },
   { id: "order-flow", label: "Order Flow Patterns", ...planned("B.50", DATA_N) },
   { id: "liquidity", label: "Liquidity Patterns (stop-run sweeps)", description: "Price traded beyond a prior extreme and closed back inside; stops may rest there but bars do not show them", ...act("stop-runs") },
-  { id: "custom", label: "Custom Patterns", ...planned("B.60", "XPattern Builder") },
-  { id: "builder", label: "XPattern Builder", ...planned("B.60", "Declarative rule builder") },
+  { id: "custom", label: "Custom Patterns", description: "Your saved XPattern Builder patterns", ...act("pattern-builder") },
+  { id: "builder", label: "XPattern Builder", description: "Declarative rules: bar relations, direction, volume, trend, swings and OI", ...act("pattern-builder") },
 ];
 
 /** Advanced Studies navigation (B.02.6): all planned; they will publish overlays through the B.03 contract. */
@@ -402,7 +402,7 @@ export const RIGHT_PANEL: MenuItem[] = [
 export const BOTTOM_PANEL: MenuItem[] = [
   { id: "tester", label: "Strategy Tester", ...act("strategy-tester") },
   { id: "builder", label: "Strategy Builder", ...act("strategy-builder") },
-  { id: "pattern-builder", label: "Pattern Builder", ...planned("B.60", "XPattern Builder") },
+  { id: "pattern-builder", label: "Pattern Builder", ...act("pattern-builder") },
   { id: "pattern-backtester", label: "Pattern Backtester", ...planned("B.61", "Automatic pattern backtesting") },
   { id: "optimizer", label: "Strategy Optimizer", ...act("strategy-tester") },
   { id: "journal", label: "Trade Journal", ...planned("B.65", "Journal on paper/broker trades") },
