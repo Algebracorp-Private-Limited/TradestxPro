@@ -10727,9 +10727,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.64 — XGamma Institutional research",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/xgamma-institutional-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XGAMMA_INSTITUTIONAL_METHODOLOGY.md",
+    "lib/xchart-pro/gamma/institutional.ts",
+    "services/quant-engine/validation/xgamma_institutional.py",
+    "tests/fixtures/xgamma-institutional-quantlib.json",
+    "tests/xchart-pro-xgamma-institutional.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10741,21 +10747,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.64; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "lib/xchart-pro/gamma/institutional.ts term structure (5 Greeks × up to 6 expiries, unsigned call/put parts), every sign scenario with sign-dependence flag, roll-off, strike totals across expiries, user positions (known sign, share of OI, spot profile); 4 tests incl. agreement with an independent QuantLib calculation (102 contracts, 3 expiries, 4 positions); panel in Advanced Studies; methodology doc"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },
