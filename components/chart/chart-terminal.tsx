@@ -29,6 +29,7 @@ import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-
 import { XGammaChainPanel } from "./pro/xgamma-chain-panel";
 import { XGammaPrimePanel } from "./pro/xgamma-prime-panel";
 import { XGammaInstitutionalPanel } from "./pro/xgamma-institutional-panel";
+import { XPortfolioRiskPanel } from "./pro/xportfolio-risk-panel";
 import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
@@ -228,6 +229,7 @@ export function ChartTerminal() {
   const [xgcOpen, setXgcOpen] = useState(false);
   const [xgpOpen, setXgpOpen] = useState(false);
   const [xgiOpen, setXgiOpen] = useState(false);
+  const [xprOpen, setXprOpen] = useState<false | "risk" | "journal">(false);
   const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
@@ -642,7 +644,7 @@ export function ChartTerminal() {
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
-    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true),
+    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true), "portfolio-risk": () => setXprOpen("risk"), "trade-journal": () => setXprOpen("journal"),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1183,6 +1185,7 @@ export function ChartTerminal() {
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
       {xgpOpen && <XGammaPrimePanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Prime")} dailyBars={tf === "1D" ? data.bars : null} onClose={() => setXgpOpen(false)} />}
       {xgiOpen && <XGammaInstitutionalPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Institutional")} onClose={() => setXgiOpen(false)} />}
+      {xprOpen && <XPortfolioRiskPanel key={xprOpen} symbol={symbol} initialTab={xprOpen} onClose={() => setXprOpen(false)} />}
       {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (

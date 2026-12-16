@@ -10772,9 +10772,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.65 — XPortfolio Risk Manager",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/pro/xportfolio-risk-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XPORTFOLIO_RISK_METHODOLOGY.md",
+    "lib/xchart-pro/risk/portfolio.ts",
+    "services/quant-engine/validation/xportfolio_risk.py",
+    "tests/fixtures/xportfolio-risk-reference.json",
+    "tests/xchart-pro-xportfolio-risk.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10786,21 +10792,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.65; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "lib/xchart-pro/risk/portfolio.ts exposure/concentration, historical + parametric 1-day VaR/ES 95/99 (engine var_es definitions), sample covariance, correlations, Euler risk contributions, diversification bounds, stress tests, limits as breaches (monitoring only), paper-fill journal; 5 tests incl. agreement with the quant engine var_es and NumPy (rel < 1e-9); panel from bottom panel Portfolio Risk / Trade Journal and the layout preset; methodology doc"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

@@ -15,8 +15,8 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 5 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 14 | Part of the purpose is covered by live features; the rest is planned |
+| Equivalent live | 6 | An original TradestXPro feature covers the documented purpose and is live |
+| Partial | 13 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 1 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
@@ -43,7 +43,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 17 | Deep Replay | Partial | partial | Replay (action `replay`) | B.27, B.68 |
 | 18 | Advanced DOM | Partial | partial | DOM (action `dom`) | B.39 |
 | 19 | Demo Trading | Partial | available | Paper trading (`/ai-intelligence/paper`) | B.68 |
-| 20 | Portfolio Risk Manager | Partial | available | XRisk planner (action `xrisk`) | B.65 |
+| 20 | Portfolio Risk Manager | Equivalent live | available | XRisk planner (action `xrisk`); XPortfolio Risk Manager (action `portfolio-risk`); Trade journal (action `trade-journal`) | B.65 |
 | 21 | Trade Copier — Beta | Excluded (governance) | not-applicable | — | — |
 | 22 | Deep Templates | Equivalent live | not-applicable | Layouts (action `layout-presets`); Indicator templates (action `indicator-templates`) | B.67 |
 | 23 | 24/7 Support | Not a software capability | not-applicable | — | — |
@@ -453,13 +453,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Positions; Prices; Volatility |
 | Data availability | available: Prices and computed volatility are available; positions come from paper trading or a connected broker. |
 | Mathematical methodology available publicly | Not applicable. |
-| Existing TradestXPro equivalent | XRisk planner on the chart (entry, stop, size and costs per trade) and the 4.1A portfolio optimisation foundation. Code: `lib/xchart-pro/risk/xrisk.ts`, `lib/intelligence/risk/sizing.ts`. Delivered in B.25. |
+| Existing TradestXPro equivalent | XRisk planner on the chart (entry, stop, size and costs per trade) and the 4.1A portfolio optimisation foundation. B.65 XPortfolio Risk Manager (original): paper-account and manually entered positions with gross, net and concentration, historical-simulation and parametric one-day VaR and ES at 95% and 99% (the quant engine's definitions, cross-checked against it), sample-covariance correlations and Euler risk contributions, diversification reference cases, linear and replayed stress tests, and user-set limits shown as breaches; plus a descriptive journal of paper fills. Monitoring only: it never places, changes or blocks orders. Options are listed but left out of the return-based figures. Code: `lib/xchart-pro/risk/xrisk.ts`, `lib/intelligence/risk/sizing.ts`, `lib/xchart-pro/risk/portfolio.ts`. Delivered in B.25, B.65. |
 | Proposed original implementation | XPortfolio Risk Manager (original): portfolio exposure, correlation-aware risk and limit breaches as alerts. Monitoring only; it never places or blocks orders. |
 | Dependencies | B.25 |
 | Feasibility | Feasible as research and alerts. |
 | Implementation package | B.65 |
 | Acceptance criteria | Research and alerts only, no order control; Risk figures reproducible from inputs |
-| Status | Partial |
+| Status | Equivalent live |
 
 ### 21. Trade Copier — Beta
 
