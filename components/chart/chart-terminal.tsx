@@ -26,6 +26,7 @@ import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_SWEEPS, SweepStrip, useChartSweeps, type SweepSettings } from "./pro/use-chart-sweeps";
 import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-chart-gex";
+import { XGammaChainPanel } from "./pro/xgamma-chain-panel";
 import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
@@ -222,6 +223,7 @@ export function ChartTerminal() {
   const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
   const [xeOn, setXeOn] = useState(false);
   const [pbOpen, setPbOpen] = useState<false | "build" | "backtest">(false);
+  const [xgcOpen, setXgcOpen] = useState(false);
   const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
@@ -635,6 +637,7 @@ export function ChartTerminal() {
     xeffort: () => setXeOn((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
+    "xgamma-chain": () => setXgcOpen(true),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1173,6 +1176,7 @@ export function ChartTerminal() {
       {radarOn && <RadarPanel symbol={symbol} tf={tf} onOpen={(s) => { setRadarOn(false); nav({ symbol: s }); }} onClose={() => setRadarOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
+      {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (
         <div data-testid="pattern-strip" className="fixed bottom-14 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-1 text-[11px] shadow">

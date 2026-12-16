@@ -15,8 +15,8 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 3 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 16 | Part of the purpose is covered by live features; the rest is planned |
+| Equivalent live | 4 | An original TradestXPro feature covers the documented purpose and is live |
+| Partial | 15 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 1 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
@@ -32,7 +32,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 6 | Deep Zones | Partial | available | XSmart Zones (action `xsmartzones`); TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
 | 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`) | B.63 |
-| 9 | DeepGamma Chain | Partial | partial | OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
+| 9 | DeepGamma Chain | Equivalent live | partial | XGamma Chain (action `xgamma-chain`); OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | XEffort Intelligence (action `xeffort`); Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
 | 11 | Deep Trades | Blocked by data | not-found | — | B.38, B.59 |
 | 12 | Deep V-Tracker | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (action `xvolume`) | B.55 |
@@ -231,13 +231,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Option chain |
 | Data availability | partial: End-of-day chain OI stored; intraday chain not yet integrated. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | OptionVision option chain with observed OI and computed Greeks; modelled gamma (B.42) and delta, vanna, charm and vega exposure (B.43) per strike (calls, puts, total) on the chart, with a Greek selector and stated sign scenarios. Code: `lib/intelligence/options/chain-analytics.ts`, `lib/intelligence/options/pricing.ts`, `lib/options/bs.ts`, `lib/xchart-pro/gamma/exposure.ts`. Delivered in B.28, B.42, B.43. |
+| Existing TradestXPro equivalent | B.62 XGamma Chain (original): the chain for one expiry with observed columns (OI, OI change, volume, price) visually separated from derived IV and modelled per-contract Greeks (delta, gamma, vega, vanna, charm; broker Greeks marked where supplied; checked against QuantLib on a 78-contract fixture) and per-strike modelled exposure from the B.42/B.43 engine under stated sign scenarios; descriptive OI totals (put-call ratios, max pain). Also the OptionVision option chain and the exposure overlays on the chart. Code: `lib/xchart-pro/gamma/chain.ts`, `lib/intelligence/options/chain-analytics.ts`, `lib/intelligence/options/pricing.ts`, `lib/options/bs.ts`, `lib/xchart-pro/gamma/exposure.ts`, `tests/fixtures/xgamma-chain-quantlib.json`. Delivered in B.28, B.42, B.43, B.62. |
 | Proposed original implementation | XGamma Chain (original): per-strike modelled gamma, vanna and charm exposure columns beside observed OI. |
 | Dependencies | B.42, B.43 |
 | Feasibility | Feasible as modelled columns. |
 | Implementation package | B.62 |
 | Acceptance criteria | Observed and modelled columns visually separated; Greeks validated against QuantLib |
-| Status | Partial |
+| Status | Equivalent live |
 
 ### 10. Deep NQ Effort by Fabervaale
 
