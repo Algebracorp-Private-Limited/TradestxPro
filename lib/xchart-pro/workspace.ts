@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -405,9 +405,9 @@ export const BOTTOM_PANEL: MenuItem[] = [
   { id: "pattern-builder", label: "Pattern Builder", ...act("pattern-builder") },
   { id: "pattern-backtester", label: "Pattern Backtester", ...act("pattern-backtester") },
   { id: "optimizer", label: "Strategy Optimizer", ...act("strategy-tester") },
-  { id: "journal", label: "Trade Journal", ...planned("B.65", "Journal on paper/broker trades") },
+  { id: "journal", label: "Trade Journal", ...act("trade-journal") },
   { id: "paper", label: "Paper Trading", ...link("/ai-intelligence/paper") },
-  { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
+  { id: "portfolio-risk", label: "Portfolio Risk", ...act("portfolio-risk") },
   { id: "volume-oi", label: "Volume and OI Analytics", ...act("volume-oi") },
   { id: "order-flow", label: "Order Flow Analytics", ...planned("B.50", DATA_N) },
   { id: "tape", label: "Time and Sales", ...act("tape") },
@@ -434,7 +434,7 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "gamma", label: "Gamma Exposure", ...act("gex") },
   { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },
   { id: "strategy-dev", label: "Strategy Development", ...act("strategy-tester") },
-  { id: "portfolio-risk", label: "Portfolio Risk", ...planned("B.65", "XPortfolio Risk Manager") },
+  { id: "portfolio-risk", label: "Portfolio Risk", ...act("portfolio-risk") },
   { id: "custom", label: "Custom Workspace", status: "active" },
 ];
 
