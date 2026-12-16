@@ -117,9 +117,11 @@ export async function computeStudies(indicators: IndicatorRef[], candles: Bar[],
     const outputs: StudyOutput[] = [];
     for (const o of def.compute(bars, params, { intraday })) {
       const vals = o.values.map(sig);
-      let last: number | null = null;
-      for (let i = vals.length - 1; i >= 0; i--) if (vals[i] !== null) { last = vals[i]; break; }
-      outputs.push({ key: o.key, label: o.label, n: vals.length, digest: await sha256Hex(canonicalJson(vals)), last, tail: o.values.slice(-TAIL).map(num) });
+      // Displayed values are read at the as-of bar, as the chart legend does. Some outputs (Ichimoku spans) are
+      // projected past the last bar; the projection is still in the hashed digest but is not the as-of value.
+      const at = bars.length - 1;
+      const last = at >= 0 && at < vals.length ? vals[at] : null;
+      outputs.push({ key: o.key, label: o.label, n: vals.length, digest: await sha256Hex(canonicalJson(vals)), last, tail: o.values.slice(Math.max(0, at - TAIL + 1), at + 1).map(num) });
     }
     out.push({ uid: ind.uid, id: ind.id, name: def.name, params, outputs });
   }

@@ -197,3 +197,21 @@ test("price-based chart types: studies run on the derived bars with the frozen c
   // Time-based types keep no chart settings.
   assert.equal((await freezeChart(input(bars, { typeSettings: settings }))).chartSettings, null);
 });
+
+test("displayed values are read at the as-of bar, not at the end of a projected output", async () => {
+  const bars = mk(150);
+  const ich = [{ uid: "i", id: "ichimoku", params: {} }];
+  const f = await freezeChart(input(bars, { indicators: ich }));
+  const def = (await import("../lib/ta/chart-catalog.ts")).CHART_INDICATOR_BY_ID.ichimoku;
+  const outs = def.compute(bars, (await import("../lib/ta/catalog.ts")).withDefaults(def, {}), { intraday: false });
+  const projected = outs.find((o) => o.values.length > bars.length);
+  assert.ok(projected, "fixture needs a projected output");
+  const rec = f.studies[0].outputs.find((o) => o.key === projected!.key)!;
+  const atAsOf = projected!.values[bars.length - 1];
+  assert.ok(Number.isFinite(atAsOf));
+  assert.ok(Math.abs(rec.last! - atAsOf) < 1e-9 * Math.abs(atAsOf));
+  assert.equal(rec.n, projected!.values.length); // the projection stays in the hashed digest
+  assert.equal(rec.tail.length, 20);
+  assert.equal(rec.tail[19], projected!.values[bars.length - 1]);
+  assert.equal((await verifyBundle(f)).ok, true);
+});
