@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -200,7 +200,7 @@ export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xeffort", label: "XEffort Intelligence", module: "XEffort", description: "Effort versus result: price movement per unit of volume (and OI change), ranked against the instrument's own past, with OHLCV absorption proxies", ...act("xeffort") },
   { id: "xtrade", label: "XTrade Intelligence", module: "XTrade Intelligence", description: "Classifies identified trades by size tier, side, tick, clustering and what price did next, against a baseline (needs a trades file; no live trade feed)", ...act("xtrade") },
   { id: "xgamma-chain", label: "XGamma Chain", module: "XGamma", description: "The option chain with observed OI, volume and prices beside modelled Greeks (checked against QuantLib) and per-strike exposure, visually separated", ...act("xgamma-chain") },
-  { id: "xgamma-prime", label: "XGamma Prime", module: "XGamma", ...planned("B.63", DATA_GEX) },
+  { id: "xgamma-prime", label: "XGamma Prime", module: "XGamma", description: "Modelled walls, flip and regime with their IV and sign uncertainty, daily level snapshots and an out-of-sample study of how price met them against controls", ...act("xgamma-prime") },
   { id: "xgamma-inst", label: "XGamma Institutional", module: "XGamma", ...planned("B.64", DATA_GEX) },
 ];
 

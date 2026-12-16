@@ -318,7 +318,7 @@ Answers audit entry 10 of B.31.
 
 ## Not covered here
 
-* XTrade classification (B.59, `XCHART_XTRADE_METHODOLOGY.md`) XGamma Chain (B.62, `XCHART_XGAMMA_CHAIN_METHODOLOGY.md`) and the other two gamma studies (B.63–B.64) have no B.01.4 component list; their public evidence, data blockers and proposals are in the B.31 audit entries 7–9 and 11, and they are assessed in their own packages.
+* XTrade classification (B.59, `XCHART_XTRADE_METHODOLOGY.md`) XGamma Chain (B.62, `XCHART_XGAMMA_CHAIN_METHODOLOGY.md`), XGamma Prime (B.63, `XCHART_XGAMMA_PRIME_METHODOLOGY.md`) and XGamma Institutional (B.64) have no B.01.4 component list; their public evidence, data blockers and proposals are in the B.31 audit entries 7–9 and 11, and they are assessed in their own packages.
 * This assessment builds no study; packages B.52–B.58 do. A built study becomes an active Advanced Studies menu action, and the menu shows the readiness line only for studies still planned.
 * No counts change: an assessment adds no indicator, strategy, detector or drawing tool.
 
