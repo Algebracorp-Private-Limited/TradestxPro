@@ -39,14 +39,16 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
   const [check, setCheck] = useState<{ id: string; v: Verification } | null>(null);
   const [cmp, setCmp] = useState<{ id: string; c: LiveComparison } | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => { Promise.resolve().then(() => setList(loadStore())); }, []);
+  // The latest list, so an asynchronous freeze or import commits against it rather than the list it started from.
+  const listRef = useRef<FrozenBundle[]>([]);
+  useEffect(() => { Promise.resolve().then(() => { listRef.current = loadStore(); setList(listRef.current); }); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, [onClose]);
   const save = (next: FrozenBundle[]) => {
-    try { localStorage.setItem(STORE, JSON.stringify(next)); setList(next); return true; } catch { setMsg({ ok: false, text: "Browser storage refused the write (full or blocked). Export and delete older snapshots." }); return false; }
+    try { localStorage.setItem(STORE, JSON.stringify(next)); listRef.current = next; setList(next); return true; } catch { setMsg({ ok: false, text: "Browser storage refused the write (full or blocked). Export and delete older snapshots." }); return false; }
   };
   const open = useMemo(() => list.find((b) => b.id === openId) ?? null, [list, openId]);
   const liveRef = useMemo(() => ({ ...split(live.symbol), timeframe: live.timeframe, bars: live.bars, indicators: live.indicators, drawings: live.drawings }), [live.symbol, live.timeframe, live.bars, live.indicators, live.drawings]);
@@ -61,7 +63,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
   }, [open, liveRef]);
 
   const freeze = async () => {
-    if (!live.ready || !live.bars.length) return;
+    if (busy || !live.ready || !live.bars.length) return;
     setBusy(true); setMsg(null);
     try {
       const b = await freezeChart({
@@ -69,13 +71,13 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
         intraday: live.intraday, indicators: live.indicators.map((i) => ({ uid: i.uid, id: i.id, params: i.params })), drawings: live.drawings, replay: live.replay,
         modules: live.modules, createdAt: Date.now(),
       }, { label: label.trim() || `${split(live.symbol).symbol} ${live.timeframe}`, note: note.trim() });
-      const r = addToStore(list, b);
+      const r = addToStore(listRef.current, b);
       if (!r.ok) setMsg({ ok: false, text: r.error });
       else if (save(r.list)) { setMsg({ ok: true, text: `Frozen ${b.bars.length} bars as of ${when(b.snapshot.asOf, live.intraday)} · hash ${b.hash.slice(0, 12)}…` }); setLabel(""); setNote(""); setOpenId(b.id); }
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     setBusy(false);
   };
-  const remove = (id: string) => { if (save(list.filter((b) => b.id !== id)) && openId === id) setOpenId(null); };
+  const remove = (id: string) => { if (busy) return; if (save(listRef.current.filter((b) => b.id !== id)) && openId === id) setOpenId(null); };
   const exportOne = (b: FrozenBundle) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 1)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -83,22 +85,29 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const importFile = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f || busy) return;
     setMsg(null);
     if (f.size > 3_000_000) { setMsg({ ok: false, text: "File too large for a snapshot." }); return; }
+    setBusy(true);
     try {
       const { bundles, rejected } = parseBundles(JSON.parse(await f.text()));
-      let next = list, added = 0;
+      const ok: FrozenBundle[] = [];
       const failed = [...rejected];
       for (const b of bundles) {
         const r = await verifyBundle(b);
         if (!r.hashOk || !r.checksumOk) { failed.push("hash or bar checksum does not match its content"); continue; }
+        if (r.contract.length) { failed.push(`snapshot contract: ${r.contract[0]}`); continue; }
+        ok.push(b);
+      }
+      let next = listRef.current, added = 0;
+      for (const b of ok) {
         const s = addToStore(next, b);
         if (s.ok) { if (s.list !== next) added++; next = s.list; } else failed.push(s.error);
       }
       if (added) save(next);
       setMsg({ ok: !failed.length, text: `${added} snapshot${added === 1 ? "" : "s"} imported${failed.length ? `; ${failed.length} rejected (${failed[0]})` : ""}.` });
     } catch { setMsg({ ok: false, text: "Not a valid JSON file." }); }
+    setBusy(false);
     if (file.current) file.current.value = "";
   };
 
@@ -132,7 +141,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
               <input aria-label="Snapshot label" placeholder="Label (optional)" maxLength={80} className={`${inp} w-48`} value={label} onChange={(e) => setLabel(e.target.value)} />
               <input aria-label="Snapshot note" placeholder="Note (optional)" maxLength={500} className={`${inp} min-w-0 flex-1 sm:w-72 sm:flex-none`} value={note} onChange={(e) => setNote(e.target.value)} />
               <button className={btn} style={{ borderColor: SLATE }} onClick={freeze} disabled={busy || !live.ready || !live.bars.length}>{busy ? "Freezing…" : "Freeze chart"}</button>
-              <button className={btn} onClick={() => file.current?.click()}>Import snapshot</button>
+              <button className={btn} onClick={() => file.current?.click()} disabled={busy}>Import snapshot</button>
               <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="Import snapshot file" onChange={(e) => importFile(e.target.files?.[0])} />
               <span className="text-muted">{list.length} / {MAX_SNAPSHOTS} kept in this browser</span>
             </div>
@@ -156,7 +165,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
                     <td className="space-x-1 px-2 text-right">
                       <button className={btn} onClick={() => setOpenId(b.id === openId ? null : b.id)}>{b.id === openId ? "Close" : "Open"}</button>
                       <button className={btn} onClick={() => exportOne(b)}>Export</button>
-                      <button className={btn} onClick={() => remove(b.id)} aria-label={`Delete snapshot ${b.meta.label}`}>Delete</button>
+                      <button className={btn} onClick={() => remove(b.id)} disabled={busy} aria-label={`Delete snapshot ${b.meta.label}`}>Delete</button>
                     </td>
                   </tr>
                 ))}</tbody>
@@ -224,7 +233,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
                 </>)}
               </div>
               <p className="font-mono text-[11px] text-muted break-all">SHA-256 {open.hash}</p>
-              <RelabelRow key={open.id} b={open} onSave={(m) => save(list.map((x) => (x.id === open.id ? relabel(x, m) : x)))} />
+              <RelabelRow key={open.id} b={open} busy={busy} onSave={(m) => save(listRef.current.map((x) => (x.id === open.id ? relabel(x, m) : x)))} />
             </section>
           )}
           <p data-testid="xfreeze-notes" className="text-muted">Snapshots stay in this browser until you export them. An exported file contains the bars from {live.source || "the data source"}; check your data provider&apos;s terms before sharing it. Renaming a snapshot changes only its label and note, which are not part of the hash.</p>
@@ -234,7 +243,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
   );
 }
 
-function RelabelRow({ b, onSave }: { b: FrozenBundle; onSave(m: { label: string; note: string }): void }) {
+function RelabelRow({ b, busy, onSave }: { b: FrozenBundle; busy: boolean; onSave(m: { label: string; note: string }): void }) {
   const [label, setLabel] = useState(b.meta.label);
   const [note, setNote] = useState(b.meta.note);
   const inp = "h-7 rounded-md border border-line bg-panel-2 px-1.5 text-xs";
@@ -242,7 +251,7 @@ function RelabelRow({ b, onSave }: { b: FrozenBundle; onSave(m: { label: string;
     <div className="flex flex-wrap items-center gap-2">
       <input aria-label="Rename snapshot" maxLength={80} className={`${inp} w-48`} value={label} onChange={(e) => setLabel(e.target.value)} />
       <input aria-label="Edit note" maxLength={500} className={`${inp} min-w-0 flex-1`} value={note} onChange={(e) => setNote(e.target.value)} />
-      <button className="h-7 rounded-md border border-line px-2.5 hover:border-accent disabled:opacity-40" disabled={label === b.meta.label && note === b.meta.note} onClick={() => onSave({ label: label.trim(), note: note.trim() })}>Save label</button>
+      <button className="h-7 rounded-md border border-line px-2.5 hover:border-accent disabled:opacity-40" disabled={busy || (label === b.meta.label && note === b.meta.note)} onClick={() => onSave({ label: label.trim(), note: note.trim() })}>Save label</button>
     </div>
   );
 }

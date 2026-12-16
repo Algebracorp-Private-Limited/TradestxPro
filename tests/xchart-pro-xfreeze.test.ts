@@ -156,6 +156,17 @@ test("store limits, idempotence, input validation and long histories", async () 
   assert.equal(full.ok, false);
   assert.match(!full.ok ? full.error : "", /At most/);
 
+  // A bundle with a valid hash but a broken contract is rejected on load, so it can never reach the list.
+  const broken = clone(a) as unknown as { snapshot: { instrument: unknown } };
+  broken.snapshot.instrument = null;
+  const { hash: _h, id: _i, meta: _m, ...body } = broken as unknown as FrozenBundle;
+  void _h; void _i; void _m;
+  const forgedHash = await sha256Hex(canonicalJson({ ...body, snapshot: { ...body.snapshot, id: undefined } }));
+  const rehashed = { ...broken, hash: forgedHash, id: forgedHash.slice(0, 16), snapshot: { ...broken.snapshot, id: forgedHash.slice(0, 16) } };
+  const pb = parseBundles([rehashed]);
+  assert.equal(pb.bundles.length, 0);
+  assert.match(pb.rejected[0], /instrument/);
+
   const p = parseBundles([{ schema: "nope" }, { ...clone(a), bars: [{ t: 1, o: "x" }] }, clone(a)]);
   assert.equal(p.bundles.length, 1);
   assert.equal(p.rejected.length, 2);

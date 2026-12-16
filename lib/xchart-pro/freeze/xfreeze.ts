@@ -184,6 +184,15 @@ export function checkBundleShape(x: unknown): string[] {
   if (!b.context || typeof b.context.source !== "string" || !Array.isArray(b.context.modules)) e.push("context missing");
   if (b.chartSettings !== null && (typeof b.chartSettings !== "object" || Array.isArray(b.chartSettings))) e.push("chart settings malformed");
   if (!b.meta || typeof b.meta.label !== "string" || typeof b.meta.note !== "string") e.push("meta missing");
+  // A matching hash proves integrity, not that the content is well formed: the contract must hold too.
+  if (!b.snapshot || typeof b.snapshot !== "object") e.push("snapshot missing");
+  else {
+    e.push(...validateSnapshot(b.snapshot).map((x) => `snapshot: ${x}`));
+    const ins = b.snapshot.instrument, ch = b.snapshot.chart;
+    if (typeof ins?.exchange !== "string" || typeof ins?.symbol !== "string") e.push("snapshot: instrument must be text");
+    if (!ch || typeof ch.timeframe !== "string" || typeof ch.style !== "string") e.push("snapshot: chart timeframe and style required");
+    if (Array.isArray(b.studies) && !b.studies.every((x) => x && typeof x.uid === "string" && typeof x.id === "string" && typeof x.name === "string" && x.params && typeof x.params === "object" && Array.isArray(x.outputs))) e.push("studies malformed");
+  }
   return e;
 }
 
