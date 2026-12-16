@@ -15,8 +15,8 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 4 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 15 | Part of the purpose is covered by live features; the rest is planned |
+| Equivalent live | 5 | An original TradestXPro feature covers the documented purpose and is live |
+| Partial | 14 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 1 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
@@ -30,7 +30,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 4 | Deep V Tracker 2.0 | Partial | partial | XVolume Tracker (action `xvtracker`); Volume intelligence (relative volume and volume events) (action `xvolume`) | B.55 |
 | 5 | Deep Flow | Partial | not-found | XFlow Momentum (action `xflowmom`) | B.56 |
 | 6 | Deep Zones | Partial | available | XSmart Zones (action `xsmartzones`); TradeVision on the chart (validated levels and zones) (action `tradevision`) | B.57 |
-| 7 | DeepGamma Institutional | Partial | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`) | B.64 |
+| 7 | DeepGamma Institutional | Equivalent live | partial | Gamma exposure and its profiles on the chart (action `gex`); Delta, vanna, charm and vega exposure (action `dex`); XGamma Institutional (action `xgamma-inst`) | B.64 |
 | 8 | DeepGamma Prime | Partial | partial | OptionVision on the chart (action `optionvision`); Gamma exposure, walls and flip on the chart (action `gex`); Options and premium flow by strike (action `options-flow`); XGamma Prime (action `xgamma-prime`) | B.63 |
 | 9 | DeepGamma Chain | Equivalent live | partial | XGamma Chain (action `xgamma-chain`); OptionVision option chain (`/ai-intelligence/option-chain`); Gamma exposure on the chart (action `gex`); Delta, vanna, charm and vega exposure on the chart (action `dex`) | B.62 |
 | 10 | Deep NQ Effort by Fabervaale | Partial | partial | XEffort Intelligence (action `xeffort`); Volume intelligence (price efficiency) (action `xvolume`) | B.58 |
@@ -191,13 +191,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Option chain with OI per strike; Implied volatility; Underlying price |
 | Data availability | partial: End-of-day option OI is stored; an intraday option-chain client is not yet integrated (B.32). |
 | Mathematical methodology available publicly | Gamma exposure in general is publicly described as OI × gamma × contract size × spot² summed over strikes, under an assumed dealer sign; the competitor's version is not public. |
-| Existing TradestXPro equivalent | Modelled exposure from observed OI and computed Greeks: gamma (B.42) and delta, vanna, charm and vega (B.43) by strike, unsigned by default with labelled sign scenarios; profiles of the model total across spot, on a spot × IV grid with its zero crossings, and cumulative by strike (B.46). Greeks validated against the quant engine (B.43). Never dealer positioning. Code: `lib/xchart-pro/gamma/exposure.ts`, `lib/xchart-pro/gamma/profiles.ts`, `lib/options/bs.ts`. Delivered in B.42, B.43, B.46. |
+| Existing TradestXPro equivalent | Modelled exposure from observed OI and computed Greeks: gamma (B.42) and delta, vanna, charm and vega (B.43) by strike, unsigned by default with labelled sign scenarios; profiles of the model total across spot, on a spot × IV grid with its zero crossings, and cumulative by strike (B.46). Greeks validated against the quant engine (B.43). B.64 XGamma Institutional (original): the five exposures across up to six expiries as unsigned call and put parts, every sign scenario side by side with a flag where the sign of the total depends on the assumption, roll-off by expiry, strike totals across expiries, and the user's own entered positions (known sign) with their share of observed OI and a spot profile beside the modelled market; validated against an independent QuantLib calculation. Never dealer positioning. Code: `lib/xchart-pro/gamma/exposure.ts`, `lib/xchart-pro/gamma/profiles.ts`, `lib/options/bs.ts`, `lib/xchart-pro/gamma/institutional.ts`. Delivered in B.42, B.43, B.46, B.64. |
 | Proposed original implementation | XGamma Institutional (original): modelled exposure from observed OI and computed Greeks, with the sign assumption stated and sensitivity to it shown. Never presented as actual dealer positioning. |
 | Dependencies | B.42, B.43, B.44 |
 | Feasibility | Feasible as a modelled, OI-based estimate. |
 | Implementation package | B.64 |
 | Acceptance criteria | Labelled as modelled from OI, not dealer positioning; Sign assumption shown with its sensitivity; Validated against an independent calculation |
-| Status | Partial |
+| Status | Equivalent live |
 
 ### 8. DeepGamma Prime
 
