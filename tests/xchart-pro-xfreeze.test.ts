@@ -6,6 +6,7 @@ import {
 } from "../lib/xchart-pro/freeze/xfreeze.ts";
 import type { DrawingInstance } from "../lib/xchart-pro/instance.ts";
 import type { Bar } from "../lib/ta/catalog.ts";
+import { buildDerived, usableOnPriceAxis } from "../lib/xchart-pro/chart-types.ts";
 
 // Synthetic, deterministic bars (test fixture, not market data).
 const mk = (n: number, start = 1_700_000_000): Bar[] => Array.from({ length: n }, (_, i) => {
@@ -158,4 +159,30 @@ test("store limits, idempotence, input validation and long histories", async () 
   const p = parseBundles([{ schema: "nope" }, { ...clone(a), bars: [{ t: 1, o: "x" }] }, clone(a)]);
   assert.equal(p.bundles.length, 1);
   assert.equal(p.rejected.length, 2);
+});
+
+test("price-based chart types: studies run on the derived bars with the frozen chart settings, as PriceChart draws them", async () => {
+  const bars = mk(300);
+  const settings = { method: "fixed", size: 1.5 };
+  const sma = [{ uid: "s", id: "sma", params: { length: 10 } }];
+  const f = await freezeChart(input(bars, { style: "renko", typeSettings: settings, indicators: [...sma, { uid: "v", id: "volume", params: {} }] }));
+  assert.equal(f.chartSettings!.size, 1.5);
+  const d = buildDerived("renko", bars, f.chartSettings);
+  assert.ok(d.ok);
+  const direct = await computeStudies(sma, d.ok ? d.bars : [], false);
+  assert.equal(f.studies[0].outputs[0].digest, direct[0].outputs[0].digest);
+  const onCandles = await computeStudies(sma, bars, false);
+  assert.notEqual(f.studies[0].outputs[0].last, onCandles[0].outputs[0].last);
+  // Indicators PriceChart hides on a price axis are recorded as hidden, not computed on candles.
+  assert.equal(usableOnPriceAxis("volume"), false);
+  assert.match(f.studies[1].error!, /hidden on price-based/);
+  assert.equal((await verifyBundle(f)).ok, true);
+  // The brick size is part of the hashed content.
+  const g = await freezeChart(input(bars, { style: "renko", typeSettings: { method: "fixed", size: 3 }, indicators: sma }));
+  const h = await freezeChart(input(bars, { style: "renko", typeSettings: settings, indicators: sma }));
+  assert.notEqual(g.hash, h.hash);
+  const t = clone(h); (t.chartSettings as Record<string, unknown>).size = 3;
+  assert.equal((await verifyBundle(t)).hashOk, false);
+  // Time-based types keep no chart settings.
+  assert.equal((await freezeChart(input(bars, { typeSettings: settings }))).chartSettings, null);
 });

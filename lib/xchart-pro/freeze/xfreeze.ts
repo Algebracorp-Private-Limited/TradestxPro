@@ -16,6 +16,7 @@ import type { DrawingInstance } from "../instance.ts";
 import { barsChecksum, validateSnapshot, type FrozenSnapshot } from "../contracts/snapshot.ts";
 import { withDefaults, type Bar } from "../../ta/catalog.ts";
 import { CHART_INDICATOR_BY_ID } from "../../ta/chart-catalog.ts";
+import { buildDerived, cleanSettings, isPriceStyle, isTerminalStyle, usableOnPriceAxis } from "../chart-types.ts";
 
 export const XFREEZE_VERSION = "xfreeze-1";
 export const MAX_SNAPSHOTS = 20;
@@ -33,6 +34,8 @@ export type FreezeInput = {
   symbol: string;
   timeframe: string;
   style: string;
+  /** Settings of the selected price-based chart type (Renko box size, …); ignored for time-based types. */
+  typeSettings?: Record<string, unknown>;
   bars: Bar[];
   source: string;
   name: string;
@@ -58,6 +61,8 @@ export type FrozenBundle = {
   /** Bars dropped from the start because the chart had more than MAX_BARS. */
   truncated: number;
   context: { source: string; name: string; delayed: string | null; intraday: boolean; replay: boolean; modules: string[] };
+  /** Cleaned settings of a price-based chart type (hashed); null for time-based types. */
+  chartSettings: Record<string, unknown> | null;
   studies: StudyRecord[];
   /** Editable label and note: outside the hash, so renaming never changes the frozen content. */
   meta: { label: string; note: string };
@@ -86,12 +91,28 @@ const num = (x: number) => (Number.isFinite(x) ? x : null);
 /** Values rounded to 12 significant digits so the digest is stable across formatting, not across maths. */
 const sig = (x: number) => (Number.isFinite(x) ? Number(x.toPrecision(12)) : null);
 
+export type StudyBasis = { style: string; settings: Record<string, unknown> | null };
+
+/**
+ * The series indicators run on, exactly as PriceChart does it: price-based chart types (Renko, Kagi, Point &
+ * Figure, Line Break, Range) compute on the derived bars with no intraday context, and indicators that need
+ * volume or session time are not shown on them; time-based types compute on the candles.
+ */
+export function studySeries(bars: Bar[], basis: StudyBasis, intraday: boolean): { bars: Bar[]; intraday: boolean; derived: boolean; error?: string } {
+  if (!isTerminalStyle(basis.style) || !isPriceStyle(basis.style)) return { bars, intraday, derived: false };
+  const b = buildDerived(basis.style, bars, basis.settings ?? undefined);
+  if (!b.ok) return { bars, intraday, derived: false, error: b.error };
+  return { bars: b.bars, intraday: false, derived: true };
+}
+
 /** Computes each indicator on `bars` and digests its outputs. Unknown ids are recorded with an error, never dropped. */
-export async function computeStudies(indicators: IndicatorRef[], bars: Bar[], intraday: boolean): Promise<StudyRecord[]> {
+export async function computeStudies(indicators: IndicatorRef[], candles: Bar[], intraday0: boolean, basis: StudyBasis = { style: "candles", settings: null }): Promise<StudyRecord[]> {
   const out: StudyRecord[] = [];
+  const { bars, intraday, derived } = studySeries(candles, basis, intraday0);
   for (const ind of indicators) {
     const def = CHART_INDICATOR_BY_ID[ind.id];
     if (!def) { out.push({ uid: ind.uid, id: ind.id, name: ind.id, params: { ...ind.params }, outputs: [], error: "indicator not in this build's catalogue" }); continue; }
+    if (derived && !usableOnPriceAxis(ind.id)) { out.push({ uid: ind.uid, id: ind.id, name: def.name, params: withDefaults(def, ind.params), outputs: [], error: "hidden on price-based chart types (needs volume or session time), as on the chart" }); continue; }
     const params = withDefaults(def, ind.params);
     const outputs: StudyOutput[] = [];
     for (const o of def.compute(bars, params, { intraday })) {
@@ -126,9 +147,10 @@ export async function freezeChart(input: FreezeInput, meta: { label?: string; no
     marketDataRef: { source: input.source, firstBar: first, lastBar: lastT, bars: bars.length, checksum: barsChecksum(bars) },
     overlays: [],
   };
-  const studies = await computeStudies(input.indicators, bars, input.intraday);
+  const chartSettings = isTerminalStyle(input.style) && isPriceStyle(input.style) ? cleanSettings(input.style, input.typeSettings) : null;
+  const studies = await computeStudies(input.indicators, bars, input.intraday, { style: input.style, settings: chartSettings });
   const body = {
-    schema: "xchart.freeze" as const, version: 1 as const, engine: XFREEZE_VERSION, snapshot, bars, truncated,
+    schema: "xchart.freeze" as const, version: 1 as const, engine: XFREEZE_VERSION, snapshot, bars, truncated, chartSettings,
     context: { source: input.source, name: input.name, delayed: input.delayed, intraday: input.intraday, replay: input.replay, modules: [...input.modules] },
     studies,
   };
@@ -160,9 +182,12 @@ export function checkBundleShape(x: unknown): string[] {
   else if (!b.bars.every((r) => r && [r.t, r.o, r.h, r.l, r.c, r.v].every((v) => typeof v === "number" && Number.isFinite(v)))) e.push("bars must be finite numbers");
   if (!Array.isArray(b.studies)) e.push("studies missing");
   if (!b.context || typeof b.context.source !== "string" || !Array.isArray(b.context.modules)) e.push("context missing");
+  if (b.chartSettings !== null && (typeof b.chartSettings !== "object" || Array.isArray(b.chartSettings))) e.push("chart settings malformed");
   if (!b.meta || typeof b.meta.label !== "string" || typeof b.meta.note !== "string") e.push("meta missing");
   return e;
 }
+
+export const basisOf = (b: FrozenBundle): StudyBasis => ({ style: b.snapshot.chart.style, settings: b.chartSettings });
 
 /** Reopens a bundle: hash, bar checksum, contract, then recomputes every study from the stored bars. */
 export async function verifyBundle(b: FrozenBundle): Promise<Verification> {
@@ -174,7 +199,7 @@ export async function verifyBundle(b: FrozenBundle): Promise<Verification> {
   const checksumOk = barsChecksum(b.bars) === b.snapshot.marketDataRef.checksum && b.bars.length === b.snapshot.marketDataRef.bars;
   const contract = validateSnapshot(b.snapshot);
   const refs: IndicatorRef[] = b.studies.map((s) => ({ uid: s.uid, id: s.id, params: s.params }));
-  const again = await computeStudies(refs, b.bars, b.context.intraday);
+  const again = await computeStudies(refs, b.bars, b.context.intraday, basisOf(b));
   const studies: StudyCheck[] = [];
   b.studies.forEach((s, i) => {
     const r = again[i];
@@ -236,7 +261,7 @@ export async function compareWithLive(
   const sameData = sameInstrument && barsChecksum(cut) === b.snapshot.marketDataRef.checksum && cut.length === b.bars.length;
   const studies: LiveComparison["studies"] = [];
   if (sameInstrument && cut.length) {
-    const again = await computeStudies(b.studies.map((s) => ({ uid: s.uid, id: s.id, params: s.params })), cut, b.context.intraday);
+    const again = await computeStudies(b.studies.map((s) => ({ uid: s.uid, id: s.id, params: s.params })), cut, b.context.intraday, basisOf(b));
     b.studies.forEach((s, i) => {
       for (const o of s.outputs) {
         const n = again[i]?.outputs.find((x) => x.key === o.key);

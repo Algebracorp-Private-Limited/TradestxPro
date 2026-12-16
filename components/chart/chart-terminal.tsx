@@ -1191,7 +1191,7 @@ export function ChartTerminal() {
       {xfzOpen && (
         <XFreezePanel
           live={{
-            symbol, timeframe: tf, style: layout.style, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
+            symbol, timeframe: tf, style: layout.style, typeSettings: priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
             replay: replayCursor !== null, indicators: layout.indicators, drawings: layout.drawings, ready: chartReady,
             modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
           }}

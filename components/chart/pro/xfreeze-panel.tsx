@@ -15,7 +15,7 @@ const STORE = "txp.xpro.freeze.v1";
 const SLATE = "#475569";
 
 export type FreezeLive = {
-  symbol: string; timeframe: string; style: string; bars: Bar[]; source: string; name: string; delayed: string | null; intraday: boolean;
+  symbol: string; timeframe: string; style: string; typeSettings?: Record<string, unknown>; bars: Bar[]; source: string; name: string; delayed: string | null; intraday: boolean;
   replay: boolean; indicators: ActiveIndicator[]; drawings: DrawingInstance[]; modules: string[]; ready: boolean;
 };
 
@@ -65,7 +65,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
     setBusy(true); setMsg(null);
     try {
       const b = await freezeChart({
-        ...split(live.symbol), timeframe: live.timeframe, style: live.style, bars: live.bars, source: live.source, name: live.name, delayed: live.delayed,
+        ...split(live.symbol), timeframe: live.timeframe, style: live.style, typeSettings: live.typeSettings, bars: live.bars, source: live.source, name: live.name, delayed: live.delayed,
         intraday: live.intraday, indicators: live.indicators.map((i) => ({ uid: i.uid, id: i.id, params: i.params })), drawings: live.drawings, replay: live.replay,
         modules: live.modules, createdAt: Date.now(),
       }, { label: label.trim() || `${split(live.symbol).symbol} ${live.timeframe}`, note: note.trim() });
@@ -181,7 +181,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
                 </>)}
               </div>
               <div className="h-64 overflow-hidden rounded-md border border-line sm:h-80">
-                <PriceChart bars={frozenBars} style={open.snapshot.chart.style as ChartStyle} indicators={frozenIndicators} tf={open.snapshot.chart.timeframe} intraday={open.context.intraday} className="h-full" />
+                <PriceChart bars={frozenBars} style={open.snapshot.chart.style as ChartStyle} indicators={frozenIndicators} typeSettings={open.chartSettings ?? undefined} tf={open.snapshot.chart.timeframe} intraday={open.context.intraday} className="h-full" />
               </div>
               <p className="text-muted">The frozen chart is drawn from the stored bars and indicator parameters. It does not update. {open.snapshot.drawings.length} drawing{open.snapshot.drawings.length === 1 ? " is" : "s are"} stored with it{open.snapshot.drawings.length ? ` (${[...new Set(open.snapshot.drawings.map((d) => d.tool))].join(", ")})` : ""}. Indicator colours are not frozen.{open.truncated ? ` The chart had ${open.truncated} more older bars than the ${open.bars.length} kept.` : ""}</p>
 
@@ -224,7 +224,7 @@ export function XFreezePanel({ live, onClose }: { live: FreezeLive; onClose(): v
                 </>)}
               </div>
               <p className="font-mono text-[11px] text-muted break-all">SHA-256 {open.hash}</p>
-              <RelabelRow b={open} onSave={(m) => save(list.map((x) => (x.id === open.id ? relabel(x, m) : x)))} />
+              <RelabelRow key={open.id} b={open} onSave={(m) => save(list.map((x) => (x.id === open.id ? relabel(x, m) : x)))} />
             </section>
           )}
           <p data-testid="xfreeze-notes" className="text-muted">Snapshots stay in this browser until you export them. An exported file contains the bars from {live.source || "the data source"}; check your data provider&apos;s terms before sharing it. Renaming a snapshot changes only its label and note, which are not part of the hash.</p>

@@ -14,7 +14,8 @@ A frozen bundle (`lib/xchart-pro/freeze/xfreeze.ts`, engine `xfreeze-1`) contain
 |---|---|
 | Snapshot | The B.03.11 `FrozenSnapshot` contract (`lib/xchart-pro/contracts/snapshot.ts`): instrument, as-of time (last bar), timeframe, chart type, drawings (deep copy), indicator ids and parameters, and the market-data reference (source, first and last bar, bar count, FNV-1a checksum). |
 | Bars | The observed bars the chart showed, copied as loaded and never generated, up to 5,000. In replay, the bars end at the replay cursor, so no later bar enters the snapshot. |
-| Studies | For each active indicator: its outputs computed on the stored bars, with a SHA-256 digest of each full output series (values rounded to 12 significant digits), the last value and the last 20 values. |
+| Chart settings | For price-based chart types (Renko, Kagi, Point & Figure, Line Break, Range bars), the validated type settings (brick, box or range size, method, source). These are hashed, so a reopened chart rebuilds the same bricks or columns. |
+| Studies | For each active indicator: its outputs computed on the same series the chart draws (the stored candles for time-based types; the derived bars, with no intraday context, for price-based types, where indicators that need volume or session time are recorded as hidden, as on the chart), with a SHA-256 digest of each full output series (values rounded to 12 significant digits), the last value and the last 20 values. |
 | Context | Data source, instrument name, delay label, intraday flag, replay flag, and the names of other modules that were switched on. |
 | Meta | Label and note. These are editable and are not part of the hash. |
 
@@ -78,6 +79,7 @@ XFreeze can be opened in three ways: the quick toolbar's **XFreeze** button, **S
 - **Canonical form and hash.** The SHA-256 test vector, and that the canonical form is independent of key order.
 - **Determinism and immutability.** Freezing is deterministic and deeply immutable, and the frozen drawings are isolated from later edits.
 - **Reopening.** A reopened snapshot reproduces every indicator output, and SMA(20) is checked independently against the mean of the last 20 closes.
+- **Price-based charts.** On a Renko chart, studies equal a computation on the derived bars with the frozen settings, not on the candles; volume indicators are recorded as hidden; and the brick size is part of the hash.
 - **Tampering.** A changed bar, value, parameter, digest or id is detected. Relabelling keeps the hash.
 - **Replay and causality.** A snapshot taken in replay contains no later bars, and the live comparison is causal: values match exactly when the data is unrevised.
 - **Revisions and state.** A revised bar is reported with its fields, and indicator and drawing differences are reported. Another instrument is not compared.
