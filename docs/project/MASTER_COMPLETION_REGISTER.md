@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 12 |
-| IMPLEMENTED | 66 |
+| NOT STARTED | 11 |
+| IMPLEMENTED | 67 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,12 +73,12 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → IMPLEMENTED | 55 |
+| NOT_STARTED → IMPLEMENTED | 56 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
-| NOT_STARTED → NOT STARTED | 10 |
+| NOT_STARTED → NOT STARTED | 9 |
 | NOT_STARTED → INTEGRATED | 7 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
@@ -86,8 +86,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 215 |
-| NOT STARTED | 19 |
+| DONE | 216 |
+| NOT STARTED | 18 |
 
 | Integration | Requirements |
 |---|---|
@@ -347,7 +347,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B60 | B.60 — XPattern Builder | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPATTERN_BUILDER_METHODOLOGY.md<br>lib/xchart-pro/patterns/xpattern.ts<br>tests/xchart-pro-xpattern.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B61 | B.61 — Automatic pattern backtesting | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/pattern-backtest-view.tsx<br>components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PATTERN_BACKTEST_METHODOLOGY.md<br>lib/xchart-pro/patterns/pattern-backtest.ts<br>tests/xchart-pro-pattern-backtest.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B62 | B.62 — XGamma Chain | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/xgamma-chain-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_CHAIN_METHODOLOGY.md<br>lib/xchart-pro/gamma/chain.ts<br>services/quant-engine/validation/xgamma_chain.py<br>tests/fixtures/xgamma-chain-quantlib.json<br>tests/xchart-pro-xgamma-chain.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B63 | B.63 — XGamma Prime | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B63 | B.63 — XGamma Prime | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/xgamma-prime-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_PRIME_METHODOLOGY.md<br>lib/xchart-pro/gamma/prime.ts<br>tests/xchart-pro-xgamma-prime.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B64 | B.64 — XGamma Institutional research | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B65 | B.65 — XPortfolio Risk Manager | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B66 | B.66 — XFreeze and analytical snapshots | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
@@ -956,7 +956,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B60 | B.60 — XPattern Builder | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.60; Section 6 tests; Section 9 report |
 | XP-B61 | B.61 — Automatic pattern backtesting | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.61; Section 6 tests; Section 9 report |
 | XP-B62 | B.62 — XGamma Chain | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.62; Section 6 tests; Section 9 report |
-| XP-B63 | B.63 — XGamma Prime | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.63; Section 6 tests; Section 9 report |
+| XP-B63 | B.63 — XGamma Prime | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.63; Section 6 tests; Section 9 report |
 | XP-B64 | B.64 — XGamma Institutional research | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.64; Section 6 tests; Section 9 report |
 | XP-B65 | B.65 — XPortfolio Risk Manager | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.65; Section 6 tests; Section 9 report |
 | XP-B66 | B.66 — XFreeze and analytical snapshots | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.66; Section 6 tests; Section 9 report |
@@ -1195,7 +1195,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B60 | components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPATTERN_BUILDER_METHODOLOGY.md<br>lib/xchart-pro/patterns/xpattern.ts<br>tests/xchart-pro-xpattern.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XPattern Builder: declarative pattern contract (compare with factor and ATR offset, direction, volume vs average, trend, in-window swings, OI) with strict key-by-key validation and size cap, fixed causal evaluator, plain-language descriptions, builder dialog with browser store and JSON import/export, chart markers; 4 tests incl. reference match, prefix causality and rejection of non-data input | — |
 | XP-B61 | components/chart/pro/pattern-backtest-view.tsx<br>components/chart/pro/pattern-builder.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_PATTERN_BACKTEST_METHODOLOGY.md<br>lib/xchart-pro/patterns/pattern-backtest.ts<br>tests/xchart-pro-pattern-backtest.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Pattern Backtester: causal event study of a B.60 pattern (next-open entry, de-clustered, net of cost) with all-bars baseline, ATR target/stop/time exits, excursions, IS/OOS, walk-forward folds and past-only regimes; labelled historical simulation; 5 tests | — |
 | XP-B62 | components/chart/pro/xgamma-chain-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_CHAIN_METHODOLOGY.md<br>lib/xchart-pro/gamma/chain.ts<br>services/quant-engine/validation/xgamma_chain.py<br>tests/fixtures/xgamma-chain-quantlib.json<br>tests/xchart-pro-xgamma-chain.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XGamma Chain: one-expiry chain with observed OI/OI change/volume/price separated from derived IV and modelled per-contract Greeks (QuantLib-validated, 78 contracts) and per-strike exposure from the B.42/B.43 engine under stated sign scenarios; descriptive PCR and max pain; 4 tests | — |
-| XP-B63 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B63 | components/chart/pro/xgamma-prime-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XGAMMA_PRIME_METHODOLOGY.md<br>lib/xchart-pro/gamma/prime.ts<br>tests/xchart-pro-xgamma-prime.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | lib/xchart-pro/gamma/prime.ts uncertainty grid (flip per sign scenario × IV 0.85/1/1.15, walls per IV scale), level snapshots, causal OOS level study vs matched controls (Wilson CIs, verdict needs ≥15 OOS touches); 4 tests (planted hold detected, random walk not, no look-ahead, grid = B.44 at IV 1); panel in Advanced Studies; methodology doc | — |
 | XP-B64 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B65 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B66 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
