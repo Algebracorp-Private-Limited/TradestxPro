@@ -30,6 +30,7 @@ import { XGammaChainPanel } from "./pro/xgamma-chain-panel";
 import { XGammaPrimePanel } from "./pro/xgamma-prime-panel";
 import { XGammaInstitutionalPanel } from "./pro/xgamma-institutional-panel";
 import { XPortfolioRiskPanel } from "./pro/xportfolio-risk-panel";
+import { XFreezePanel } from "./pro/xfreeze-panel";
 import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSettings } from "./pro/use-chart-xreversal";
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
@@ -230,6 +231,7 @@ export function ChartTerminal() {
   const [xgpOpen, setXgpOpen] = useState(false);
   const [xgiOpen, setXgiOpen] = useState(false);
   const [xprOpen, setXprOpen] = useState<false | "risk" | "journal">(false);
+  const [xfzOpen, setXfzOpen] = useState(false);
   const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
@@ -458,7 +460,7 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["xframe", "xsmartzones", "vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
+  const quickOverlays = useMemo(() => new Set(["xframe", "xsmartzones", "xfreeze", "vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),
@@ -466,15 +468,16 @@ export function ChartTerminal() {
     ...(xiOn && xi.oiPane ? ["oi"] : []), ...(xiOn && xi.changePane ? ["oi-change"] : []),
     ...(tapeOn === "big" ? ["big-trades"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "gamma" ? ["gex"] : []), ...(gexOn && gexSet.view === "exposure" && gexSet.greek === "delta" ? ["dex"] : []),
     ...(domOn === "ladder" ? ["dom"] : domOn === "heatmap" ? ["liquidity"] : []),
-    ...(xszOn ? ["xsmartzones"] : []), ...(xfOn ? ["xframe"] : []),
+    ...(xszOn ? ["xsmartzones"] : []), ...(xfOn ? ["xframe"] : []), ...(xfzOpen ? ["xfreeze"] : []),
     ...(footView === "events" ? ["absorption", "imbalance"] : footView ? [footView === "bidask" ? "bid-ask" : footView === "delta" ? "delta" : footView === "cvd" ? "cvd" : "footprint"] : []),
-  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view, xv.composite, xszOn, xfOn]);
+  ]), [xvOn, xv.period, xiOn, xi.oiPane, xi.changePane, footView, tapeOn, domOn, gexOn, gexSet.greek, gexSet.view, xv.composite, xszOn, xfOn, xfzOpen]);
   const toggleQuick = (id: string) => {
     // GEX: modelled gamma exposure from the current option chain (B.42).
     if (id === "gex" || id === "dex") { openGreek(id === "gex" ? "gamma" : "delta"); return; }
     // Big Trades opens the Time and Sales panel in its big-trades mode (data from a file the user loads).
     if (id === "xsmartzones") { setXszOn((v) => !v); return; }
     if (id === "xframe") { setXfOn((v) => !v); return; }
+    if (id === "xfreeze") { setXfzOpen((v) => !v); return; }
     if (id === "big-trades") { setTapeOn((v) => (v ? false : "big")); return; }
     // DOM opens the read-only depth ladder (five-level depth from the user's broker, or a recording file).
     if (id === "dom") { setDomOn((v) => (v === "ladder" ? false : "ladder")); return; }
@@ -644,7 +647,7 @@ export function ChartTerminal() {
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
-    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true), "portfolio-risk": () => setXprOpen("risk"), "trade-journal": () => setXprOpen("journal"),
+    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true), "portfolio-risk": () => setXprOpen("risk"), "trade-journal": () => setXprOpen("journal"), xfreeze: () => setXfzOpen(true),
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1185,6 +1188,16 @@ export function ChartTerminal() {
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}
       {xgpOpen && <XGammaPrimePanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Prime")} dailyBars={tf === "1D" ? data.bars : null} onClose={() => setXgpOpen(false)} />}
       {xgiOpen && <XGammaInstitutionalPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Institutional")} onClose={() => setXgiOpen(false)} />}
+      {xfzOpen && (
+        <XFreezePanel
+          live={{
+            symbol, timeframe: tf, style: layout.style, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
+            replay: replayCursor !== null, indicators: layout.indicators, drawings: layout.drawings, ready: chartReady,
+            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
+          }}
+          onClose={() => setXfzOpen(false)}
+        />
+      )}
       {xprOpen && <XPortfolioRiskPanel key={xprOpen} symbol={symbol} initialTab={xprOpen} onClose={() => setXprOpen(false)} />}
       {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}

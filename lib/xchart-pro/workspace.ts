@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -123,6 +123,7 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "png", label: "Save chart as PNG", ...act("screenshot") },
       { id: "drawings-json", label: "Export drawings (JSON)", ...act("export-drawings") },
       { id: "drawings-import", label: "Import drawings (validated JSON)", ...act("import-drawings") },
+      { id: "xfreeze", label: "XFreeze snapshots (freeze, reopen, compare)", ...act("xfreeze") },
     ],
   },
 ];
@@ -369,7 +370,7 @@ export const QUICK_TOOLBAR: QuickItem[] = [
   q("dom", "DOM", "XLiquidity", "overlay:dom", "B.39", DATA_DEPTH),
   q("xframe", "XFrame", "XFrame", "overlay:xframe", "B.52", "XFrame engine"),
   q("xsmartzones", "XSmart Zones", "XSmart Zones", "overlay:xsmartzones", "B.57", "XSmart Zones engine"),
-  q("xfreeze", "XFreeze", "XFreeze", "overlay:xfreeze", "B.66", "Snapshot contract exists (B.03); freeze workflow pending"),
+  q("xfreeze", "XFreeze", "XFreeze", "overlay:xfreeze", "B.66", "XFreeze snapshot engine"),
 ];
 
 /** Right-side panel sections (B.02.9). */
