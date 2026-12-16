@@ -193,7 +193,18 @@ export function checkBundleShape(x: unknown): string[] {
     const ins = b.snapshot.instrument, ch = b.snapshot.chart;
     if (typeof ins?.exchange !== "string" || typeof ins?.symbol !== "string") e.push("snapshot: instrument must be text");
     if (!ch || typeof ch.timeframe !== "string" || typeof ch.style !== "string") e.push("snapshot: chart timeframe and style required");
-    if (Array.isArray(b.studies) && !b.studies.every((x) => x && typeof x.uid === "string" && typeof x.id === "string" && typeof x.name === "string" && x.params && typeof x.params === "object" && Array.isArray(x.outputs))) e.push("studies malformed");
+    const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+    const numMap = (x: unknown) => obj(x) && Object.values(x).every((v) => typeof v === "number" && Number.isFinite(v));
+    const numOrNull = (x: unknown) => x === null || (typeof x === "number" && Number.isFinite(x));
+    if (Array.isArray(b.studies) && !b.studies.every((x) => obj(x) && typeof x.uid === "string" && typeof x.id === "string" && typeof x.name === "string" && numMap(x.params) && (x.error === undefined || typeof x.error === "string")
+      && Array.isArray(x.outputs) && x.outputs.every((o) => obj(o) && typeof o.key === "string" && typeof o.label === "string" && typeof o.digest === "string" && Number.isInteger(o.n) && numOrNull(o.last) && Array.isArray(o.tail) && o.tail.every(numOrNull)))) e.push("studies malformed");
+    const sn = b.snapshot as unknown as Record<string, unknown>;
+    if (Array.isArray(sn.drawings) && !(sn.drawings as unknown[]).every((d) => obj(d) && typeof d.id === "string" && typeof d.tool === "string" && Array.isArray(d.points))) e.push("snapshot: drawings malformed");
+    if (Array.isArray(sn.indicators) && !(sn.indicators as unknown[]).every((i) => obj(i) && typeof i.id === "string" && numMap(i.params))) e.push("snapshot: indicators malformed");
+    if (Array.isArray(sn.overlays) && !(sn.overlays as unknown[]).every(obj)) e.push("snapshot: overlays malformed");
+    const m = sn.marketDataRef;
+    if (!obj(m) || typeof m.source !== "string" || typeof m.checksum !== "string" || ![m.firstBar, m.lastBar, m.bars].every((v) => typeof v === "number" && Number.isFinite(v))) e.push("snapshot: market-data reference malformed");
+    if (Array.isArray(b.studies) && Array.isArray(sn.indicators) && b.studies.length !== (sn.indicators as unknown[]).length) e.push("studies do not match the indicators");
   }
   return e;
 }

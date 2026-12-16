@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MAX_BARS, MAX_SNAPSHOTS, addToStore, canonicalJson, compareWithLive, computeStudies, freezeChart, parseBundles, relabel, sha256Hex, verifyBundle,
+  MAX_BARS, MAX_SNAPSHOTS, addToStore, canonicalJson, checkBundleShape, compareWithLive, computeStudies, freezeChart, parseBundles, relabel, sha256Hex, verifyBundle,
   type FreezeInput, type FrozenBundle,
 } from "../lib/xchart-pro/freeze/xfreeze.ts";
 import type { DrawingInstance } from "../lib/xchart-pro/instance.ts";
@@ -166,6 +166,24 @@ test("store limits, idempotence, input validation and long histories", async () 
   const pb = parseBundles([rehashed]);
   assert.equal(pb.bundles.length, 0);
   assert.match(pb.rejected[0], /instrument/);
+  // Malformed nested records (drawings, indicators, study outputs) are rejected even with a recomputed hash.
+  const rehash = async (mut: (x: FrozenBundle) => void) => {
+    const x = clone(a); mut(x);
+    const { hash: _a, id: _b, meta: _c, ...rest } = x; void _a; void _b; void _c;
+    const h = await sha256Hex(canonicalJson({ ...rest, snapshot: { ...rest.snapshot, id: undefined } }));
+    return { ...x, hash: h, id: h.slice(0, 16), snapshot: { ...x.snapshot, id: h.slice(0, 16) } };
+  };
+  for (const [mut, re] of [
+    [(x: FrozenBundle) => { (x.snapshot as unknown as { drawings: unknown[] }).drawings = [null]; }, /drawings/],
+    [(x: FrozenBundle) => { (x.snapshot as unknown as { indicators: unknown[] }).indicators = [{ id: 5 }]; }, /indicators/],
+    [(x: FrozenBundle) => { (x as unknown as { studies: unknown[] }).studies = [{ uid: "a" }]; }, /studies/],
+  ] as const) {
+    const x = await rehash(mut);
+    const r = parseBundles([x]);
+    assert.equal(r.bundles.length, 0);
+    assert.ok(r.rejected.some((m) => re.test(m)) || checkBundleShape(x).some((m) => re.test(m)), String(re));
+    assert.equal((await verifyBundle(x as FrozenBundle)).ok, false);
+  }
 
   const p = parseBundles([{ schema: "nope" }, { ...clone(a), bars: [{ t: 1, o: "x" }] }, clone(a)]);
   assert.equal(p.bundles.length, 1);
