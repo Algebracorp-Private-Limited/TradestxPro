@@ -122,6 +122,13 @@ test("freezing in replay keeps only bars up to the cursor; live comparison is ca
   for (const s of f2.studies) for (const o of s.outputs) assert.equal(c3.studies.find((x) => x.uid === s.uid && x.key === o.key)!.live, o.last);
   assert.notEqual(f2.studies[0].outputs[0].last, f2.studies[1].outputs[0].last);
 
+  // Identical duplicates are counted, not collapsed.
+  const dup = [{ uid: "p", id: "sma", params: { length: 20 } }, { uid: "q", id: "sma", params: { length: 20 } }];
+  const fd = await freezeChart(input(cut, { indicators: dup }));
+  assert.deepEqual((await compareWithLive(fd, { ...live, indicators: [dup[0]] })).indicators, { added: [], removed: ["sma(length=20)"] });
+  assert.deepEqual((await compareWithLive(fd, { ...live, indicators: [...dup, { uid: "r", id: "sma", params: { length: 20 } }] })).indicators, { added: ["sma(length=20)"], removed: [] });
+  assert.deepEqual((await compareWithLive(fd, { ...live, indicators: dup })).indicators, { added: [], removed: [] });
+
   const other = await compareWithLive(f, { ...live, symbol: "OTHER" });
   assert.equal(other.sameInstrument, false);
   assert.equal(other.change, null);

@@ -292,13 +292,16 @@ export async function compareWithLive(
       }
     });
   }
-  const fz = new Set(b.snapshot.indicators.map(label)), lv = new Set(live.indicators.map(label));
+  // Multiset difference: two identical indicators count twice, so removing one of them is reported.
+  const count = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
+  const fz = count(b.snapshot.indicators.map(label)), lv = count(live.indicators.map(label));
+  const minus = (a: Map<string, number>, c: Map<string, number>) => [...a].flatMap(([k, n]) => Array<string>(Math.max(0, n - (c.get(k) ?? 0))).fill(k));
   const fd = new Map(b.snapshot.drawings.map((d) => [d.id, canonicalJson(d)])), ld = new Map(live.drawings.map((d) => [d.id, canonicalJson(d)]));
   let changed = 0;
   for (const [id, j] of fd) if (ld.has(id) && ld.get(id) !== j) changed++;
   return {
     sameInstrument, matched, missing, revised, newBars, frozenClose, liveClose, change, changePct, studies,
-    indicators: { added: [...lv].filter((x) => !fz.has(x)), removed: [...fz].filter((x) => !lv.has(x)) },
+    indicators: { added: minus(lv, fz), removed: minus(fz, lv) },
     drawings: { added: [...ld.keys()].filter((k) => !fd.has(k)).length, removed: [...fd.keys()].filter((k) => !ld.has(k)).length, changed },
     sameData,
   };
