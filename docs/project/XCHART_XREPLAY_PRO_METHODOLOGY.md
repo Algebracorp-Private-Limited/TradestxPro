@@ -48,7 +48,8 @@ then targets. Prices are those of the paper engine:
 
 A bar that opens beyond the level (a gap) fills at the open, never at a price the bar did not trade. Slippage
 (default 5 bps, adjustable from 0 to 500) is always adverse and applies to market and stop fills only, as these
-execute at market. Limit and stop orders expire after their validity in bars (1 to 5000).
+execute at market. Fill prices keep the instrument's precision (only money totals are rounded to paise), so
+sub-paisa instruments fill at their real prices. Limit and stop orders expire after their validity in bars (1 to 5000).
 
 ## Bracket orders
 

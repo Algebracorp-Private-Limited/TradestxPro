@@ -68,6 +68,8 @@ export type SimResult = {
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** Prices keep the instrument's precision (sub-paisa instruments exist); only money totals are rounded to paise. */
+const rp = (v: number) => Math.round(v * 1e8) / 1e8;
 const isoT = (t: number) => new Date(t * 1000).toISOString();
 const istDate = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
 
@@ -132,7 +134,7 @@ export function simulate(orders: SimOrder[], cancels: Cancels, bars: readonly Si
       if (Math.sign(pos.qty) !== dir) { o.status = "cancelled"; o.note = "position already closed"; return false; }
       qty = Math.min(qty, Math.abs(pos.qty));
     }
-    const price = r2(slip ? base * (1 + (o.side === "BUY" ? 1 : -1) * s.slippageBps / 10_000) : base);
+    const price = rp(slip ? base * (1 + (o.side === "BUY" ? 1 : -1) * s.slippageBps / 10_000) : base);
     const next = pos.qty + (o.side === "BUY" ? qty : -qty);
     if (!s.allowShort && next < 0) { o.status = "rejected"; o.note = "short selling is off"; return false; }
     const costs = r2(costOf(o.side, qty, price, b.t));
@@ -149,7 +151,7 @@ export function simulate(orders: SimOrder[], cancels: Cancels, bars: readonly Si
       if (next === 0 || Math.sign(next) !== Math.sign(pos.qty)) {
         const net = r2(trip.gross - trip.costs);
         const risk = trip.stop !== null ? Math.abs(trip.entryAvg - trip.stop) * trip.qtyMax : 0;
-        trades.push({ side: trip.side, entryBar: trip.entryBar, exitBar: i, qty: trip.qtyMax, entryAvg: r2(trip.entryAvg), exitAvg: r2(trip.exitValue / trip.exitQty), gross: r2(trip.gross), costs: r2(trip.costs), net, bars: i - trip.entryBar, r: risk > 0 ? Math.round((net / risk) * 100) / 100 : null });
+        trades.push({ side: trip.side, entryBar: trip.entryBar, exitBar: i, qty: trip.qtyMax, entryAvg: rp(trip.entryAvg), exitAvg: rp(trip.exitValue / trip.exitQty), gross: r2(trip.gross), costs: r2(trip.costs), net, bars: i - trip.entryBar, r: risk > 0 ? Math.round((net / risk) * 100) / 100 : null });
         trip = null;
         if (next !== 0) trip = { side: next > 0 ? "LONG" : "SHORT", entryBar: i, qtyMax: Math.abs(next), entryAvg: price, exitQty: 0, exitValue: 0, gross: 0, costs: costs - share, stop: o.bracket?.stop ?? null };
       } else if (Math.abs(next) > Math.abs(pos.qty)) { trip.qtyMax = Math.max(trip.qtyMax, Math.abs(next)); trip.entryAvg = position.avg; }
@@ -249,5 +251,5 @@ export function exportSession(meta: { symbol: string; tf: string; source: string
 
 /** Chart markers for fills (B for buys below the bar, S for sells above). */
 export function fillMarkers(fills: readonly SimFill[], colors: { buy: string; sell: string }) {
-  return fills.map((f) => ({ index: f.bar, text: `${f.side === "BUY" ? "B" : "S"}${f.role === "stop" ? " SL" : f.role === "target" ? " TP" : ""} ${f.qty}@${f.price}`, color: f.side === "BUY" ? colors.buy : colors.sell, position: f.side === "BUY" ? "below" as const : "above" as const }));
+  return fills.map((f) => ({ index: f.bar, text: `${f.side === "BUY" ? "B" : "S"}${f.role === "stop" ? " SL" : f.role === "target" ? " TP" : ""} ${f.qty}@${Number(f.price.toPrecision(8))}`, color: f.side === "BUY" ? colors.buy : colors.sell, position: f.side === "BUY" ? "below" as const : "above" as const }));
 }

@@ -165,3 +165,12 @@ test("market orders queued together all fill at the open before an entry-bar sto
   const lone = simulate([order({ placedAt: 1, bracket: { stop: 90, target: null } })], {}, bars, bars.length - 1, NOCOST);
   assert.deepEqual(lone.fills.map((f) => [f.side, f.price, f.note]), [["BUY", 100, null], ["SELL", 90, "stopped on the entry bar (intrabar order assumed adverse)"]]);
 });
+
+test("fill prices keep the instrument's precision (no rounding of sub-paisa prices)", () => {
+  const bars = mk(flat(4, 0.004).map(() => [0.004, 0.0041, 0.0039, 0.004] as [number, number, number, number]));
+  const r = simulate([order({ qty: 100_000, placedAt: 0 }), order({ side: "SELL", qty: 100_000, placedAt: 1 })], {}, bars, bars.length - 1, NOCOST);
+  assert.deepEqual(r.fills.map((f) => f.price), [0.004, 0.004]);
+  assert.equal(r.stats.netPnl, 0);
+  const slipped = simulate([order({ qty: 100_000, placedAt: 0 })], {}, bars, bars.length - 1, { ...NOCOST, slippageBps: 50 });
+  assert.ok(slipped.fills[0].price > 0.004, "adverse slippage stays adverse");
+});
