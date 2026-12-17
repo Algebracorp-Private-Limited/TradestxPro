@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MAIN, MAX_TEMPLATES, MTF_TEMPLATE, TEMPLATE_FORMAT, addTemplate, captureTemplate, checkTemplate, exportTemplates, parseImport, parseStore, renameTemplate,
-  resolveTemplate, syncIndex, tfSeconds, createCrossBus, DEFAULT_PARTS, type CrossMsg, type WorkspaceState, type WorkspaceTemplate,
+  resolveTemplate, syncIndex, periodEnd, createCrossBus, DEFAULT_PARTS, type CrossMsg, type WorkspaceState, type WorkspaceTemplate,
 } from "../lib/xchart-pro/templates/xtemplates.ts";
 import { checkSetup } from "../lib/xchart-pro/chart-grid.ts";
 import { LAYOUT_PRESETS, QUICK_TOOLBAR, TOP_MENUS, WORKSPACE_ACTIONS } from "../lib/xchart-pro/workspace.ts";
@@ -142,12 +142,12 @@ test("linked multi-timeframe preset and crosshair synchronisation", () => {
   const daily = Array.from({ length: 15 }, (_, i) => mon + Math.floor(i / 5) * 7 * day + (i % 5) * day);
   const weekly = [mon, mon + 7 * day, mon + 14 * day];
   // Wednesday of week 2 → weekly bar 1; and each weekly bar → the last daily bar of that week.
-  assert.equal(syncIndex(weekly, daily[7], tfSeconds("1D"), tfSeconds("1W")), 1);
-  assert.equal(syncIndex(daily, weekly[1], tfSeconds("1W"), tfSeconds("1D")), 9);
-  assert.equal(syncIndex(daily, daily[3], day, day), 3, "same timeframe maps to the same bar");
-  assert.equal(syncIndex(weekly, mon - 3 * day, day, 7 * day), null, "before the first bar");
-  assert.equal(syncIndex(weekly, mon + 60 * day, day, 7 * day), null, "after the last bar's period");
-  assert.equal(syncIndex([], mon, day, day), null);
+  assert.equal(syncIndex(weekly, daily[7], "1D", "1W"), 1);
+  assert.equal(syncIndex(daily, weekly[1], "1W", "1D"), 9);
+  assert.equal(syncIndex(daily, daily[3], "1D", "1D"), 3, "same timeframe maps to the same bar");
+  assert.equal(syncIndex(weekly, mon - 3 * day, "1D", "1W"), null, "before the first bar");
+  assert.equal(syncIndex(weekly, mon + 60 * day, "1D", "1W"), null, "after the last bar's period");
+  assert.equal(syncIndex([], mon, "1D", "1D"), null);
 });
 
 test("crosshair bus drops repeated values, so two linked charts cannot keep redrawing each other", () => {
@@ -208,4 +208,17 @@ test("review fixes: style-only and chart-setting differences are previewed; excl
   assert.ok(rt.ok);
   const r2 = resolveTemplate(rt.ok ? rt.template : (null as never), { ...renko, typeSettings: { boxSize: 25 } });
   assert.deepEqual(r2.changes, ["renko settings"]);
+});
+
+test("review fix: monthly crosshair mapping uses calendar months, not 31 days", () => {
+  const d = (y: number, m: number, day: number) => Date.UTC(y, m - 1, day, 3, 45) / 1000; // 09:15 IST sessions
+  // February 2026's first session is Feb 2; its last is Feb 27; March starts on Mar 2.
+  const daily = [d(2026, 1, 30), d(2026, 2, 2), d(2026, 2, 3), d(2026, 2, 27), d(2026, 3, 2), d(2026, 3, 3)];
+  const monthly = [d(2026, 1, 1), d(2026, 2, 2), d(2026, 3, 2)];
+  assert.equal(syncIndex(daily, monthly[1], "1M", "1D"), 3, "February's monthly bar → Feb 27, not March");
+  assert.equal(syncIndex(monthly, daily[4], "1D", "1M"), 2);
+  assert.equal(syncIndex(monthly, daily[3], "1D", "1M"), 1);
+  assert.equal(periodEnd(d(2026, 2, 2), "1M"), Date.UTC(2026, 2, 1) / 1000 - 1);
+  // A week starting on a Tuesday holiday still ends on Sunday.
+  assert.equal(periodEnd(d(2026, 3, 3), "1W"), Date.UTC(2026, 2, 9) / 1000 - 1);
 });

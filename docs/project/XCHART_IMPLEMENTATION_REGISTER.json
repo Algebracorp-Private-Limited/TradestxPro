@@ -792,7 +792,7 @@
    "pr": null,
    "crossReferences": [],
    "notes": "XTemplates workspace templates (browser storage plus JSON import/export; no account sync, which would need a migration) and chart linking: symbol follow and crosshair sync by bar time. Multi-timeframe layout preset is now active. Audit entry 22 extended.",
-   "evidence": "Review fixes: style-only and chart-setting differences previewed, excluded linking kept, layout-only templates keep indicator styles; tests/xchart-pro-xtemplates.test.ts (8 tests)"
+   "evidence": "Second review: calendar-aware weekly/monthly crosshair mapping, timeframe check on every template apply, linked symbol re-applied to replaced arrangements; tests/xchart-pro-xtemplates.test.ts (9 tests)"
   },
   {
    "id": "B.68",

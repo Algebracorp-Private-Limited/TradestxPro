@@ -314,8 +314,10 @@ export function ChartTerminal() {
   useEffect(() => {
     if (!link.symbol) return;
     const live = symbol.startsWith("DELTA:");
+    if (extra.every((c) => c.symbol === symbol)) return;
     Promise.resolve().then(() => setExtra((x) => (x.every((c) => c.symbol === symbol) ? x : x.map((c) => (c.symbol === symbol ? c : { ...c, symbol, tf: c.symbol.startsWith("DELTA:") === live ? c.tf : live ? "1h" : "1D" })))));
-  }, [symbol, link.symbol]);
+    // `extra` is a dependency so a replaced arrangement (opened saved chart, applied template) is re-linked too.
+  }, [symbol, link.symbol, extra]);
 
   const note = (s: string) => {
     setSavedNote(s);
@@ -399,7 +401,10 @@ export function ChartTerminal() {
   };
   const [xtState, setXtState] = useState<WorkspaceState | null>(null);
   /** Applies a resolved template: layout first (it may navigate), then the main chart's type and indicators, linking and preferences. */
-  const applyTemplate = (a: Applied, name: string) => {
+  const applyTemplate = (a: Applied, name: string): string | null => {
+    // Every chart on this instrument must ask for a timeframe its source serves (Delta has no 1M, brokers no 1M).
+    const missing = [...new Set([a.tf, ...(a.setup?.cells.filter((c) => c.symbol === symbol).map((c) => c.tf) ?? [])])].filter((x) => !tfs.includes(x));
+    if (missing.length) return `${data.source || "This data source"} serves only ${tfs.join(", ")} bars for ${symbol}; this template needs ${missing.join(", ")}. Nothing was changed.`;
     if (a.setup) applySetup(a.setup);
     else if (a.tf !== tf) nav({ tf: a.tf });
     const stamp = Date.now();
@@ -418,10 +423,11 @@ export function ChartTerminal() {
     if (a.drawStyles) for (const [tool, st] of Object.entries(a.drawStyles)) writeStyleTemplate(REGISTERED_TOOL_IDS, tool, st);
     setXtState(null);
     note(`Applied template: ${name}`);
+    return null;
   };
   const applyMtf = () => {
-    if (isLive) return note("The linked multi-timeframe preset uses daily, weekly and monthly NSE bars; open an NSE instrument first.");
-    applyTemplate(resolveTemplate(MTF_TEMPLATE, workspaceState()), MTF_TEMPLATE.name);
+    const err = applyTemplate(resolveTemplate(MTF_TEMPLATE, workspaceState()), MTF_TEMPLATE.name);
+    if (err) note(err);
   };
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });

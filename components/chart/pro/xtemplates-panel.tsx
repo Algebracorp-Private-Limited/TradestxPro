@@ -44,7 +44,8 @@ function contents(t: WorkspaceTemplate): string {
 export function XTemplatesPanel({ state, tools, onApply, onClose }: {
   state: WorkspaceState;
   tools: ReadonlySet<string>;
-  onApply(a: Applied, name: string): void;
+  /** Returns an error message when the template cannot be applied to this instrument. */
+  onApply(a: Applied, name: string): string | null;
   onClose(): void;
 }) {
   const [list, setList] = useState<WorkspaceTemplate[]>([]);
@@ -203,7 +204,7 @@ export function XTemplatesPanel({ state, tools, onApply, onClose }: {
                         ? <ul className="list-disc pl-4 text-soft">{resolved.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
                         : <p className="text-soft">Nothing; the workspace already matches this template.</p>}
                       <div className="flex gap-2">
-                        <button className={btn} style={{ borderColor: SLATE }} disabled={!resolved.changes.length} onClick={() => onApply(resolved, t.name)}>Apply</button>
+                        <button className={btn} style={{ borderColor: SLATE }} disabled={!resolved.changes.length} onClick={() => { const err = onApply(resolved, t.name); if (err) setMsg({ ok: false, text: err }); }}>Apply</button>
                         <button className={btn} onClick={() => setPreview(null)}>Cancel</button>
                       </div>
                     </div>

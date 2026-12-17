@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import type { ChartEngine, CrosshairInfo } from "../engine";
-import { syncIndex, tfSeconds, type CrossBus } from "@/lib/xchart-pro/templates/xtemplates";
+import { syncIndex, type CrossBus } from "@/lib/xchart-pro/templates/xtemplates";
 
 /**
  * Links one chart's crosshair to the others on `bus` (B.67). Another chart's crosshair time is mapped to the bar of
@@ -18,7 +18,7 @@ export function useCrossSync(bus: CrossBus, enabled: boolean, source: number, tf
   useEffect(() => bus.subscribe((m) => {
     if (m.source === source) return;
     const s = st.current;
-    const idx = s.enabled && m.t !== null ? syncIndex(s.times, m.t, tfSeconds(m.tf), tfSeconds(s.tf)) : null;
+    const idx = s.enabled && m.t !== null ? syncIndex(s.times, m.t, m.tf, s.tf) : null;
     if (idx === applied.current) return;
     applied.current = idx;
     engineRef.current?.setCrosshair(idx === null ? null : { index: idx, price: null });

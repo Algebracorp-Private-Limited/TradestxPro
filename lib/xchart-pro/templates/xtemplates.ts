@@ -400,16 +400,29 @@ const TF_SECONDS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "3
 export const tfSeconds = (tf: string) => TF_SECONDS[tf] ?? 86400;
 
 /**
- * Index of the bar in `times` (ascending bar start times) that contains the moment the source crosshair points
- * at: the last bar that starts before the source bar ends. Null before the first bar or after the last bar's period.
+ * Last second of the period a bar starting at `t` covers. Weekly and monthly bars use calendar boundaries in UTC,
+ * the same buckets `resample` (lib/ta/catalog.ts) builds them with: a monthly bar starts on the month's first
+ * session, so a fixed 31-day span would run into the next month.
  */
-export function syncIndex(times: readonly number[], t: number, sourceSpan: number, targetSpan: number): number | null {
+export function periodEnd(t: number, tf: string): number {
+  const d = new Date(t * 1000);
+  if (tf === "1M") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000 - 1;
+  if (tf === "1W") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 7) / 1000 - 1;
+  return t + tfSeconds(tf) - 1;
+}
+
+/**
+ * Index of the bar in `times` (ascending bar start times) that contains the moment the source crosshair points
+ * at: the last bar that starts before the source bar's period ends. Null before the first bar, or when the moment
+ * is after the found bar's own period (a gap or past the last bar).
+ */
+export function syncIndex(times: readonly number[], t: number, sourceTf: string, targetTf: string): number | null {
   if (!times.length || !Number.isFinite(t)) return null;
-  const end = t + sourceSpan - 1;
+  const end = periodEnd(t, sourceTf);
   let lo = 0, hi = times.length - 1, ans = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (times[mid] <= end) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
   if (ans < 0) return null;
-  if (t > times[ans] + targetSpan + sourceSpan) return null;
+  if (periodEnd(times[ans], targetTf) < t) return null;
   return ans;
 }
 

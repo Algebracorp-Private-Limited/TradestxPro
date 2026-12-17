@@ -70,12 +70,13 @@ then linking, the quick toolbar and drawing styles. Drawings on the chart are le
 
 The main chart's header in a multi-chart layout has two toggles, saved with the layout:
 
-- **Symbol**: every other chart shows the main instrument; each keeps its own timeframe, type and indicators.
+- **Symbol**: every other chart shows the main instrument; each keeps its own timeframe, type and indicators. This also applies to an arrangement opened later (a saved chart or a template) while the link is on.
   Picking an instrument in any chart changes the main chart and so all of them. Switching between an NSE instrument
   and a Delta Exchange instrument resets a chart's timeframe to that source's default.
 - **Crosshair**: moving over one chart draws a dashed vertical line on the others at the bar that contains the same
   moment. The target bar is the last bar that starts before the source bar ends, so a daily bar maps to its week on
-  a weekly chart and a weekly bar to its month. Nothing is drawn before a chart's first bar or after its last
+  a weekly chart and a weekly bar to its month. Weeks and months use calendar boundaries (Monday to Sunday, first to last day of the month, UTC, as the weekly
+  and monthly bars are built), not fixed 7- or 31-day spans. Nothing is drawn before a chart's first bar or after its last
   bar's period. No horizontal price line is drawn: prices of different instruments or timeframes are not comparable.
 
 A chart engine reports its crosshair on every redraw, including the redraw caused by showing another chart's
@@ -88,7 +89,7 @@ nor show a linked crosshair.
 "Multi-timeframe (linked)" puts the main chart on 1D with weekly and monthly charts of the same instrument beside it
 (one chart on the left, two stacked on the right), with symbol and crosshair linked. It keeps your chart type and indicators; the
 weekly chart has EMA 20 and the monthly EMA 12. It uses end-of-day timeframes only, because NSE intraday bars are not
-stored (B.32); on a Delta Exchange instrument it says so and does nothing. If a chart asks for a timeframe its data source does not serve (broker data has no monthly bars), that chart says so and draws nothing, instead of drawing another timeframe's bars under the requested label. It is available from Templates, from
+stored (B.32); on a Delta Exchange instrument it says so and does nothing. The same check runs for every template, however it is applied: if the current instrument's source does not serve a timeframe the template asks for on that instrument, nothing changes and the reason is shown. If a chart asks for a timeframe its data source does not serve (broker data has no monthly bars), that chart says so and draws nothing, instead of drawing another timeframe's bars under the requested label. It is available from Templates, from
 Layouts → Multi-timeframe, and in the template list, where it can be previewed and exported but not deleted.
 
 ## 7. Storage and limits
