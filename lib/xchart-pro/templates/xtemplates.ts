@@ -334,7 +334,11 @@ export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Ap
     if (add.length) changes.push(`add ${add.join(", ")}`);
     if (rem.length) changes.push(`remove ${rem.join(", ")}`);
     // Same indicators and inputs, but colours, precision, placement or visibility differ.
-    if (!add.length && !rem.length && multisetDiff(t.main.indicators.map(ifull), state.indicators.map(ifull)).length) changes.push("indicator styles, fills, precision, placement or visibility");
+    // Live indicators go through the same validator as templates, so defaults such as hidden: false never count.
+    const live = state.indicators.map((x) => checkTplIndicator(x, "", []) ?? x);
+    if (!add.length && !rem.length && multisetDiff(t.main.indicators.map(ifull), live.map(ifull)).length) changes.push("indicator styles, fills, precision, placement or visibility");
+    // Same indicators and settings in another order: panes are stacked in this order, so it is a visible change.
+    else if (!add.length && !rem.length && canon(t.main.indicators) !== canon(live)) changes.push("indicator order");
   }
   if (t.main.typeSettings && (style ?? state.style) === state.style && canon(t.main.typeSettings) !== canon(state.typeSettings ?? {})) changes.push(`${state.style} settings`);
   let setup: ChartSetup | null = null;

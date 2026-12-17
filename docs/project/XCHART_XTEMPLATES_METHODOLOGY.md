@@ -61,7 +61,7 @@ Converted entries are validated as version 1 afterwards. The browser store accep
 ## 4. Preview and apply
 
 Before anything changes, the panel lists what applying the template would do to the current workspace: chart type,
-timeframe, indicators added and removed (compared as a multiset, so a second EMA 20 counts), indicator colours, precision, placement or visibility, settings of the current chart type, chart count and grid,
+timeframe, indicators added and removed (compared as a multiset, so a second EMA 20 counts), indicator colours, precision, placement or visibility, indicator order (panes stack in that order), settings of the current chart type, chart count and grid,
 linking, quick toolbar and drawing styles. Apply is disabled when nothing would change.
 
 Applying sets the layout first (which may change the timeframe), then the main chart type, settings and indicators,

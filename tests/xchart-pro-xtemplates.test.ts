@@ -202,6 +202,8 @@ test("review fixes: style-only and chart-setting differences are previewed; excl
   const recoloured = { ...s, indicators: s.indicators.map((x, i) => (i === 0 ? { ...x, styles: { ema: { color: "#DC2626", width: 2 } } } : x)) };
   assert.deepEqual(resolveTemplate(t, recoloured).changes, ["indicator styles, fills, precision, placement or visibility"]);
   assert.deepEqual(resolveTemplate(t, s).changes, []);
+  assert.deepEqual(resolveTemplate(t, { ...s, indicators: [...s.indicators].reverse() }).changes, ["indicator order"]);
+  assert.deepEqual(resolveTemplate(t, { ...s, indicators: s.indicators.map((x) => ({ ...x, hidden: false })) }).changes, [], "default values are not a change");
   // Only a chart-type setting changed (Renko box size).
   const renko = state({ style: "renko", typeSettings: { boxSize: 10 }, setup: s.setup });
   const rt = captureTemplate(renko, { name: "Renko 10" }, { ...DEFAULT_PARTS, layout: false }, TOOLS, ctx);
