@@ -58,7 +58,9 @@ limit order for the same quantity. When one fills, the other is cancelled (one-c
 - **Both touched in one bar.** The path inside a bar is unknown, so the stop is assumed to come first (the
   conservative reading). The target is never assumed.
 - **Stop touched on the entry bar.** After the entry fills, the rest of that bar may already reach the stop. It is
-  taken as a stop-out at the stop, or at the entry price if the bar gapped through it. The fill is noted as "stopped
+  taken as a stop-out at the stop, or at the entry price if the bar gapped through it. This check runs after every
+  market order of that bar has filled at the open, so a market exit queued together with the entry closes the
+  position first. The fill is noted as "stopped
   on the entry bar (intrabar order assumed adverse)".
 - **Position closed by other orders.** If you close the position manually or reverse it, the legs are cancelled
   ("position already closed") at that fill, before any later order in the same bar, so a same-bar re-entry never

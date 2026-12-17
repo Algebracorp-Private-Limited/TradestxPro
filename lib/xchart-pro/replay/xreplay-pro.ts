@@ -176,7 +176,20 @@ export function simulate(orders: SimOrder[], cancels: Cancels, bars: readonly Si
       if (c !== undefined && c < i && o.placedAt <= c) { o.status = "cancelled"; o.note = `cancelled at bar ${c + 1}`; }
     }
     const working = live.filter((o) => o.status === "working" && o.placedAt < i).sort((a, b2) => rank(a) - rank(b2) || a.placedAt - b2.placedAt);
+    const pendingStops: { entry: Live; sl: Live; kids: Live[] }[] = [];
+    // The path inside a bar is unknown, so a touch is taken as a stop-out (never as the target) at the stop, or at the
+    // entry when the bar gapped through it.
+    const flushStops = () => {
+      for (const { entry, sl, kids } of pendingStops.splice(0)) {
+        if (sl.status !== "working" || !(entry.side === "BUY" ? b.l <= sl.price! : b.h >= sl.price!)) continue;
+        const base = entry.side === "BUY" ? Math.min(sl.price!, entry.fillPrice!) : Math.max(sl.price!, entry.fillPrice!);
+        if (book(sl, i, base, true, "stopped on the entry bar (intrabar order assumed adverse)")) {
+          for (const k of kids) if (k !== sl && k.status === "working") { k.status = "cancelled"; k.note = "other side of the bracket filled"; }
+        }
+      }
+    };
     for (const o of working) {
+      if (o.type !== "MARKET") flushStops();
       if (o.status !== "working") continue; // an OCO sibling filled earlier in this bar
       const r = tryFill("equity", { side: o.side, type: o.type, limit: o.price, placedD: isoT(bars[o.placedAt].t), validSessions: o.validBars, sessionsSeen: o.seen }, [session]);
       o.seen = r.sessionsSeen;
@@ -192,16 +205,13 @@ export function simulate(orders: SimOrder[], cancels: Cancels, bars: readonly Si
       const mk = (role: Role, type: OrderType, price: number): Live => ({ id: `${o.id}:${role === "stop" ? "sl" : "tp"}`, side: exit, type, qty: o.qty, price, placedAt: i, validBars: 5000, bracket: null, role, parentId: o.id, status: "working", filledAt: null, fillPrice: null, note: null, seen: 0 });
       const kids = [o.bracket.stop !== null ? mk("stop", "STOP", o.bracket.stop) : null, o.bracket.target !== null ? mk("target", "LIMIT", o.bracket.target) : null].filter((x): x is Live => !!x);
       live.push(...kids);
-      // The entry bar itself: after the entry, the rest of the bar may already reach the stop. The path inside a bar is
-      // unknown, so a touch is taken as a stop-out (never as the target) at the stop, or at the entry when it gapped through.
+      // The entry bar itself: after the entry, the rest of the bar may already reach the stop. Checked once every fill
+      // at the open (market orders) is done, so a market exit queued with the entry is not overtaken by an intrabar stop.
       const sl = kids.find((k) => k.role === "stop");
-      if (sl && (o.side === "BUY" ? b.l <= sl.price! : b.h >= sl.price!)) {
-        const base = o.side === "BUY" ? Math.min(sl.price!, o.fillPrice!) : Math.max(sl.price!, o.fillPrice!);
-        if (book(sl, i, base, true, "stopped on the entry bar (intrabar order assumed adverse)")) {
-          for (const k of kids) if (k !== sl && k.status === "working") { k.status = "cancelled"; k.note = "other side of the bracket filled"; }
-        }
-      }
+      if (sl) pendingStops.push({ entry: o, sl, kids });
+      if (o.type !== "MARKET") flushStops();
     }
+    flushStops();
     // Bracket legs belong to the position they protect: once it is closed or reversed by other orders, they go.
     for (const o of live) if (o.status === "working" && o.role !== "entry" && Math.sign(pos.qty) !== (o.side === "SELL" ? 1 : -1)) { o.status = "cancelled"; o.note = "position already closed"; }
     const value = s.kind === "futures" ? cash + pos.qty * (b.c - pos.avg) : cash + pos.qty * b.c;

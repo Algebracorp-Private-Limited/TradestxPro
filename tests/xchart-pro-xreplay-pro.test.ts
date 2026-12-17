@@ -151,3 +151,17 @@ test("a same-bar close and re-entry does not inherit the old bracket; peak quant
   assert.equal(r2.trades.length, 1);
   assert.equal(r2.trades[0].qty, 10);
 });
+
+test("market orders queued together all fill at the open before an entry-bar stop is checked", () => {
+  // Buy 10 with a stop at 90 and a market sell 10, both at the same cursor; the next bar opens at 100 and trades to 89.
+  const bars = mk([...flat(2), [100, 101, 89, 95], ...flat(2, 95)]);
+  const entry = order({ placedAt: 1, bracket: { stop: 90, target: null } });
+  const exit = order({ side: "SELL", placedAt: 1 });
+  const r = simulate([entry, exit], {}, bars, bars.length - 1, NOCOST);
+  assert.equal(r.position.qty, 0, "flat: no unintended short");
+  assert.deepEqual(r.fills.map((f) => [f.side, f.price]), [["BUY", 100], ["SELL", 100]]);
+  assert.equal(r.orders.find((o) => o.id === `${entry.id}:sl`)!.status, "cancelled");
+  // A lone bracketed entry on the same bar is still stopped out on its entry bar.
+  const lone = simulate([order({ placedAt: 1, bracket: { stop: 90, target: null } })], {}, bars, bars.length - 1, NOCOST);
+  assert.deepEqual(lone.fills.map((f) => [f.side, f.price, f.note]), [["BUY", 100, null], ["SELL", 90, "stopped on the entry bar (intrabar order assumed adverse)"]]);
+});
