@@ -45,7 +45,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 19 | Demo Trading | Partial | available | Paper trading (`/ai-intelligence/paper`) | B.68 |
 | 20 | Portfolio Risk Manager | Equivalent live | available | XRisk planner (action `xrisk`); XPortfolio Risk Manager (action `portfolio-risk`); Trade journal (action `trade-journal`) | B.65 |
 | 21 | Trade Copier — Beta | Excluded (governance) | not-applicable | — | — |
-| 22 | Deep Templates | Equivalent live | not-applicable | Layouts (action `layout-presets`); Indicator templates (action `indicator-templates`) | B.67 |
+| 22 | Deep Templates | Equivalent live | not-applicable | Workspace templates (action `workspace-templates`); Linked multi-timeframe preset (action `mtf-preset`); Layouts (action `layout-presets`); Indicator templates (action `indicator-templates`) | B.67 |
 | 23 | 24/7 Support | Not a software capability | not-applicable | — | — |
 | 24 | Freeze Feature | Equivalent live | not-applicable | XFreeze snapshots (action `xfreeze`) | B.66 |
 | 25 | AI Assistant and monthly token allocation | Equivalent live | available | TradeVision on the chart (action `tradevision`); Multi-AI Consensus (action `consensus`) | B.29 |
@@ -493,10 +493,10 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | None |
 | Data availability | not-applicable: No market data needed. |
 | Mathematical methodology available publicly | Not applicable. |
-| Existing TradestXPro equivalent | Named saved charts (up to 4 charts side by side, stacked or in grids, saved to the account and reopened from the Charts dropdown), layout presets, indicator templates and drawing style templates. Code: `lib/xchart-pro/chart-grid.ts`, `lib/xchart-pro/chart-store.ts`, `lib/xchart-pro/style-templates.ts`, `lib/xchart-pro/management.ts`. Delivered in B.02, B.15, B.16, B.31. |
+| Existing TradestXPro equivalent | Named saved charts (up to 4 charts side by side, stacked or in grids, saved to the account and reopened from the Charts dropdown), layout presets, indicator templates and drawing style templates; XTemplates (B.67) saves the whole workspace (chart type, indicators with styles, multi-chart layout, symbol and crosshair linking, quick toolbar, drawing styles) as a versioned template that is validated on load, previewed before it is applied and moved between browsers as JSON, plus a built-in linked multi-timeframe preset. Code: `lib/xchart-pro/templates/xtemplates.ts`, `lib/xchart-pro/chart-grid.ts`, `lib/xchart-pro/chart-store.ts`, `lib/xchart-pro/style-templates.ts`, `lib/xchart-pro/management.ts`. Delivered in B.02, B.15, B.16, B.31, B.67. |
 | Proposed original implementation | XTemplates (original) adds whole-workspace templates and import/export. |
 | Dependencies | B.16 |
-| Feasibility | Live; workspace templates are B.67. |
+| Feasibility | Live (B.67). Templates are kept in the browser and exported as files; account sync would need a new table and is not built. |
 | Implementation package | B.67 |
 | Acceptance criteria | Templates validated on load; Versioned for compatibility |
 | Status | Equivalent live |

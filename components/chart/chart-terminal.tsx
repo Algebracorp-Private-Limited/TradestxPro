@@ -62,6 +62,11 @@ import { blankStrategy, copyStrategy } from "@/lib/xchart-pro/strategy/builder";
 import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import { STRATEGIES, STRATEGY_BY_ID } from "@/lib/xchart-pro/strategy/registry";
 import { ChartCell, toActive, toCell } from "./pro/chart-cell";
+import { XTemplatesPanel } from "./pro/xtemplates-panel";
+import { useCrossSync } from "./pro/cross-sync";
+import { MTF_TEMPLATE, createCrossBus, resolveTemplate, type Applied, type Link, type TplIndicator, type WorkspaceState } from "@/lib/xchart-pro/templates/xtemplates";
+import { readStyleTemplates, replaceStyleTemplates } from "@/lib/xchart-pro/style-templates";
+import { sanitizeQuickPrefs } from "@/lib/xchart-pro/workspace";
 import { ChartsMenu } from "./pro/charts-menu";
 import { useSavedCharts } from "./pro/use-saved-charts";
 import { addChart, cellPlacement, checkSetup, gridTemplate, removeChart, setGrid, type ChartCellConfig, type ChartSetup, type GridId } from "@/lib/xchart-pro/chart-grid";
@@ -232,6 +237,7 @@ export function ChartTerminal() {
   const [xgiOpen, setXgiOpen] = useState(false);
   const [xprOpen, setXprOpen] = useState<false | "risk" | "journal">(false);
   const [xfzOpen, setXfzOpen] = useState(false);
+  const [quickKey, setQuickKey] = useState(0);
   const [pbShown, setPbShown] = useState<PatternSpec | null>(null);
   const [xeSet, setXeSet] = useState<XEffortSettings>(DEFAULT_XEFFORT);
   const [xszSet, setXszSet] = useState<XSmartZonesSettings>(DEFAULT_XSMARTZONES);
@@ -256,6 +262,9 @@ export function ChartTerminal() {
   const [gridId, setGridId] = useState<GridId>("1");
   const [currentChart, setCurrentChart] = useState<{ id: string; name: string } | null>(null);
   const pendingMain = useRef<ChartCellConfig | null>(null);
+  // Chart linking (B.67): extra charts follow the main symbol and/or show the main chart's crosshair time.
+  const [link, setLink] = useState<Link>({ symbol: false, crosshair: false });
+  const crossBus = useMemo(() => createCrossBus(), []);
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -289,17 +298,26 @@ export function ChartTerminal() {
   // The unsaved multi-chart arrangement survives a reload in this browser.
   useEffect(() => {
     try {
-      const raw = JSON.parse(localStorage.getItem("txp.xpro.grid.v1") ?? "null") as { grid?: unknown; extra?: unknown; current?: { id?: unknown; name?: unknown } } | null;
+      const raw = JSON.parse(localStorage.getItem("txp.xpro.grid.v1") ?? "null") as { grid?: unknown; extra?: unknown; current?: { id?: unknown; name?: unknown }; link?: { symbol?: unknown; crosshair?: unknown } } | null;
       if (!raw || !Array.isArray(raw.extra)) return;
       const c = checkSetup({ v: 1, grid: raw.grid, cells: [{ symbol: "NSEIDX:NIFTY 50", tf: "1D", style: "candles", indicators: [] }, ...raw.extra] });
       if (!c.ok) return;
       const cur = raw.current && typeof raw.current.id === "string" && typeof raw.current.name === "string" ? { id: raw.current.id, name: raw.current.name } : null;
-      Promise.resolve().then(() => { setExtra(c.setup.cells.slice(1)); setGridId(c.setup.grid); setCurrentChart(cur); });
+      const lk = { symbol: raw.link?.symbol === true, crosshair: raw.link?.crosshair === true };
+      Promise.resolve().then(() => { setExtra(c.setup.cells.slice(1)); setGridId(c.setup.grid); setCurrentChart(cur); setLink(lk); });
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem("txp.xpro.grid.v1", JSON.stringify({ grid: gridId, extra, current: currentChart })); } catch {}
-  }, [gridId, extra, currentChart]);
+    try { localStorage.setItem("txp.xpro.grid.v1", JSON.stringify({ grid: gridId, extra, current: currentChart, link })); } catch {}
+  }, [gridId, extra, currentChart, link]);
+  // Symbol link: every extra chart shows the main instrument (its own timeframe, type and indicators stay).
+  useEffect(() => {
+    if (!link.symbol) return;
+    const live = symbol.startsWith("DELTA:");
+    if (extra.every((c) => c.symbol === symbol)) return;
+    Promise.resolve().then(() => setExtra((x) => (x.every((c) => c.symbol === symbol) ? x : x.map((c) => (c.symbol === symbol ? c : { ...c, symbol, tf: c.symbol.startsWith("DELTA:") === live ? c.tf : live ? "1h" : "1D" })))));
+    // `extra` is a dependency so a replaced arrangement (opened saved chart, applied template) is re-linked too.
+  }, [symbol, link.symbol, extra]);
 
   const note = (s: string) => {
     setSavedNote(s);
@@ -320,7 +338,8 @@ export function ChartTerminal() {
     setExtra(rest);
     setGridId(next.grid);
     if (m.symbol !== symbol || m.tf !== tf) {
-      pendingMain.current = m;
+      // Only a symbol change reloads the layout; a stale pending main would otherwise apply on a later visit.
+      pendingMain.current = m.symbol !== symbol ? m : null;
       nav({ symbol: m.symbol, tf: m.tf });
     }
     if (m.symbol === symbol) setLayout((l) => ({ ...l, style: (isTerminalStyle(m.style) ? m.style : l.style) as ChartStyle, indicators: toActive(m.indicators, `m${Date.now()}`) }));
@@ -365,6 +384,52 @@ export function ChartTerminal() {
   }), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
   const priceAxis = isPriceStyle(layout.style);
+  const mainTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
+  // A price-axis chart (Renko, Kagi…) has no bar-per-period index, so it neither sends nor shows a linked crosshair.
+  const mainCross = useCrossSync(crossBus, link.crosshair && !priceAxis && extra.length > 0, 0, tf, mainTimes, engineRef);
+  const onMainCrosshair = useCallback((c: CrosshairInfo) => { setCross(c); mainCross(c); }, [mainCross]);
+
+  /** The workspace as XTemplates sees it (B.67). Quick-toolbar and drawing-style preferences are read from storage. */
+  const workspaceState = (): WorkspaceState => {
+    let quick = sanitizeQuickPrefs(null);
+    try { quick = sanitizeQuickPrefs(JSON.parse(localStorage.getItem("txp.xpro.quick") ?? "null")); } catch {}
+    return {
+      symbol, tf, style: layout.style, typeSettings: layout.typeSettings?.[layout.style as DerivedKind],
+      // Every indicator setting except the runtime uid; captureTemplate validates and copies only known fields.
+      indicators: layout.indicators.map((x): TplIndicator => { const c: Partial<ActiveIndicator> = { ...x, params: { ...x.params } }; delete c.uid; return c as TplIndicator; }),
+      setup, link, quick, drawStyles: readStyleTemplates(REGISTERED_TOOL_IDS),
+    };
+  };
+  const [xtState, setXtState] = useState<WorkspaceState | null>(null);
+  /** Applies a resolved template: layout first (it may navigate), then the main chart's type and indicators, linking and preferences. */
+  const applyTemplate = (a: Applied, name: string): string | null => {
+    // Every chart on this instrument must ask for a timeframe its source serves (Delta has no 1M, brokers no 1M).
+    const missing = [...new Set([a.tf, ...(a.setup?.cells.filter((c) => c.symbol === symbol).map((c) => c.tf) ?? [])])].filter((x) => !tfs.includes(x));
+    if (missing.length) return `${data.source || "This data source"} serves only ${tfs.join(", ")} bars for ${symbol}; this template needs ${missing.join(", ")}. Nothing was changed.`;
+    if (a.setup) applySetup(a.setup);
+    else if (a.tf !== tf) nav({ tf: a.tf });
+    const stamp = Date.now();
+    // applySetup rebuilds the main indicators from the layout cell, which carries no styles; keep the current ones
+    // (with their colours and precision) when the template does not set indicators.
+    const keepIndicators = layout.indicators;
+    setLayout((l) => ({
+      ...l,
+      ...(a.style && isTerminalStyle(a.style) ? { style: a.style as ChartStyle } : {}),
+      ...(a.style && a.typeSettings ? { typeSettings: { ...l.typeSettings, [a.style]: a.typeSettings } } : {}),
+      ...(a.indicators ? { indicators: a.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ ...structuredClone(x), uid: `t${stamp}-${i}` })) } : {}),
+      ...(!a.indicators && a.setup ? { indicators: keepIndicators } : {}),
+    }));
+    setLink(a.link);
+    if (a.quick) { try { localStorage.setItem("txp.xpro.quick", JSON.stringify(sanitizeQuickPrefs(a.quick))); } catch {} setQuickKey((k) => k + 1); }
+    if (a.drawStyles) replaceStyleTemplates(REGISTERED_TOOL_IDS, a.drawStyles);
+    setXtState(null);
+    note(`Applied template: ${name}`);
+    return null;
+  };
+  const applyMtf = () => {
+    const err = applyTemplate(resolveTemplate(MTF_TEMPLATE, workspaceState()), MTF_TEMPLATE.name);
+    if (err) note(err);
+  };
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const sweeps = useChartSweeps({ enabled: sweepOn && chartReady, bars: data.bars, tf, settings: sweepSet, colorBlind });
@@ -647,7 +712,7 @@ export function ChartTerminal() {
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
-    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true), "portfolio-risk": () => setXprOpen("risk"), "trade-journal": () => setXprOpen("journal"), xfreeze: () => setXfzOpen(true),
+    "xgamma-prime": () => setXgpOpen(true), "xgamma-inst": () => setXgiOpen(true), "portfolio-risk": () => setXprOpen("risk"), "trade-journal": () => setXprOpen("journal"), xfreeze: () => setXfzOpen(true), "workspace-templates": () => setXtState(workspaceState()), "mtf-preset": applyMtf,
     xflowmom: () => setFootView("momentum"),
     xradar: () => setRadarOn(true),
     gex: () => openGreek("gamma"),
@@ -1069,8 +1134,14 @@ export function ChartTerminal() {
                 <div className="flex items-center gap-1 border-b border-line px-1.5 py-1 text-[11px]">
                   <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-muted">1</span>
                   <span className="truncate text-soft">{symbol} · {tf}</span>
-                  <span className="text-[10px] text-muted">main chart (drawings, studies, panels)</span>
-                  <button onClick={() => gridOp(removeChart(setup, 0))} aria-label="Delete chart 1" title="Delete this chart (the next chart becomes the main chart)" className="ml-auto h-6 w-6 rounded-md text-muted hover:bg-white/5 hover:text-down">✕</button>
+                  <span className="text-[10px] text-muted max-sm:hidden">main chart (drawings, studies, panels)</span>
+                  <span className="ml-auto flex items-center gap-1" role="group" aria-label="Chart linking">
+                    {([["symbol", "Symbol", "Other charts follow this chart's instrument"], ["crosshair", "Crosshair", "Other charts show this chart's crosshair time (dashed), and this chart shows theirs"]] as const).map(([k, label, tip]) => (
+                      <button key={k} data-testid={`xpro-link-${k}`} aria-pressed={link[k]} title={tip} onClick={() => setLink((l) => ({ ...l, [k]: !l[k] }))}
+                        className={`h-6 whitespace-nowrap rounded-md border px-1.5 text-[10px] ${link[k] ? "border-slate-400/60 bg-slate-500/15 text-soft" : "border-line text-muted hover:bg-white/5"}`}>⛓ {label}</button>
+                    ))}
+                  </span>
+                  <button onClick={() => gridOp(removeChart(setup, 0))} aria-label="Delete chart 1" title="Delete this chart (the next chart becomes the main chart)" className="h-6 w-6 rounded-md text-muted hover:bg-white/5 hover:text-down">✕</button>
                 </div>
               )}
               <div className="relative min-h-0 flex-1 h-full">
@@ -1088,7 +1159,7 @@ export function ChartTerminal() {
                   extraMarkers={extraMarkers}
                   intraday={intradayTf}
                   engineRef={engineRef}
-                  onCrosshair={setCross}
+                  onCrosshair={onMainCrosshair}
                   className="h-full"
                 />
               ) : (
@@ -1103,7 +1174,14 @@ export function ChartTerminal() {
                   <ChartCell
                     index={i + 1}
                     cell={c}
-                    onChange={(n) => setExtra((x) => x.map((y, k) => (k === i ? n : y)))}
+                    bus={crossBus}
+                    linkCross={link.crosshair}
+                    linkSymbol={link.symbol}
+                    onChange={(n) => {
+                      // With the symbol linked, picking an instrument in any chart changes the main chart (and so all of them).
+                      if (link.symbol && n.symbol !== c.symbol) return nav({ symbol: n.symbol });
+                      setExtra((x) => x.map((y, k) => (k === i ? n : y)));
+                    }}
                     onRemove={() => gridOp(removeChart(setup, i + 1))}
                     onMakeMain={() => {
                       const cells = [...setup.cells];
@@ -1114,7 +1192,7 @@ export function ChartTerminal() {
                 </div>
               ))}
             </div>
-            <QuickToolbar registered={registered} overlays={quickOverlays} activeIds={quickActive} onToggle={toggleQuick} />
+            <QuickToolbar key={quickKey} registered={registered} overlays={quickOverlays} activeIds={quickActive} onToggle={toggleQuick} />
             {bottom && <BottomPanel onClose={() => setBottom(false)} onAction={(a) => handlers[a as keyof typeof handlers]?.()} />}
           </div>
           {panel && <SidePanel tab={panelTab} setTab={setPanelTab} onClose={() => togglePanel(false)} render={panelContent} />}
@@ -1198,6 +1276,7 @@ export function ChartTerminal() {
           onClose={() => setXfzOpen(false)}
         />
       )}
+      {xtState && <XTemplatesPanel state={xtState} tools={REGISTERED_TOOL_IDS} onApply={applyTemplate} onClose={() => setXtState(null)} />}
       {xprOpen && <XPortfolioRiskPanel key={xprOpen} symbol={symbol} initialTab={xprOpen} onClose={() => setXprOpen(false)} />}
       {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
@@ -1221,7 +1300,7 @@ export function ChartTerminal() {
             <div className="max-h-[60vh] overflow-auto p-2 text-sm">
               {dialog === "presets" && LAYOUT_PRESETS.map((p) => p.status === "active" ? (
                 <button key={p.id} onClick={() => {
-                  if (!p.config) return setDialog("templates");
+                  if (!p.config) { setDialog(null); return p.action ? handlers[p.action]() : setDialog("templates"); }
                   const cfg = p.config;
                   setLayout((l) => ({ ...l, style: cfg.style, indicators: cfg.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ uid: `p${Date.now()}${i}`, id: x.id, params: x.params })) }));
                   setDialog(null);

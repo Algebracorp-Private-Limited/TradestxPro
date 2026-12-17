@@ -35,3 +35,9 @@ export function writeStyleTemplate(tools: ReadonlySet<string>, tool: string, sty
     localStorage.setItem(STYLE_TEMPLATES_KEY, JSON.stringify(cur));
   } catch {}
 }
+/** Replaces the whole set (a workspace template that includes drawing styles, B.67); validated like any other read. */
+export function replaceStyleTemplates(tools: ReadonlySet<string>, all: StyleTemplates) {
+  try {
+    localStorage.setItem(STYLE_TEMPLATES_KEY, JSON.stringify(sanitizeStyleTemplates(all, tools)));
+  } catch {}
+}

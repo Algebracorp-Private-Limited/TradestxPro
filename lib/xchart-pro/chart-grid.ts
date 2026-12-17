@@ -88,7 +88,7 @@ export function setGrid(setup: ChartSetup, grid: GridId): GridResult {
 const SYMBOL_RE = /^[A-Za-z0-9_]{1,16}(:[A-Za-z0-9 &._\-]{1,48})?$/;
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
-function checkIndicator(raw: unknown, where: string, errors: string[]): CellIndicator | null {
+export function checkIndicator(raw: unknown, where: string, errors: string[]): CellIndicator | null {
   if (!isRecord(raw)) { errors.push(`${where}: not an object`); return null; }
   if (typeof raw.id !== "string" || !CHART_INDICATOR_BY_ID[raw.id]) { errors.push(`${where}: unknown indicator`); return null; }
   const params: Record<string, number> = {};
