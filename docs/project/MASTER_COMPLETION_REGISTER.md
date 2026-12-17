@@ -10,8 +10,8 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 
 | Final status | Requirements |
 |---|---|
-| NOT STARTED | 7 |
-| IMPLEMENTED | 71 |
+| NOT STARTED | 6 |
+| IMPLEMENTED | 72 |
 | INTEGRATED | 19 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
@@ -73,21 +73,21 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | Previous verdict → 5.10 status | Requirements |
 |---|---|
 | IN_PROGRESS → VALIDATED | 69 |
-| NOT_STARTED → IMPLEMENTED | 60 |
+| NOT_STARTED → IMPLEMENTED | 61 |
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → INTEGRATED | 12 |
 | IN_PROGRESS → IMPLEMENTED | 11 |
 | NOT_STARTED → INTEGRATED | 7 |
-| NOT_STARTED → NOT STARTED | 5 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
+| NOT_STARTED → NOT STARTED | 4 |
 | IN_PROGRESS → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 220 |
-| NOT STARTED | 14 |
+| DONE | 221 |
+| NOT STARTED | 13 |
 
 | Integration | Requirements |
 |---|---|
@@ -352,7 +352,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B65 | B.65 — XPortfolio Risk Manager | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/xportfolio-risk-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPORTFOLIO_RISK_METHODOLOGY.md<br>lib/xchart-pro/risk/portfolio.ts<br>services/quant-engine/validation/xportfolio_risk.py<br>tests/fixtures/xportfolio-risk-reference.json<br>tests/xchart-pro-xportfolio-risk.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B66 | B.66 — XFreeze and analytical snapshots | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/pro/xfreeze-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFREEZE_METHODOLOGY.md<br>lib/xchart-pro/freeze/xfreeze.ts<br>tests/xchart-pro-xfreeze.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B67 | B.67 — XTemplates and workspace management | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/chart-cell.tsx<br>components/chart/pro/cross-sync.ts<br>components/chart/pro/xtemplates-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTEMPLATES_METHODOLOGY.md<br>lib/xchart-pro/templates/xtemplates.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xtemplates.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
-| XP-B68 | B.68 — XReplay PRO and simulated trading | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
+| XP-B68 | B.68 — XReplay PRO and simulated trading | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | components/chart/chart-terminal.tsx<br>components/chart/pro/xreplay-trade.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_PRO_METHODOLOGY.md<br>lib/intelligence/paper/engine.ts<br>lib/xchart-pro/replay/xreplay-pro.ts<br>tests/xchart-pro-xreplay-pro.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | XP-B69 | B.69 — Advanced study strategy integration | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 | XP-B70 | B.70 — Final advanced intelligence acceptance | Phase 4.1B / 4.1B-M9 | NOT STARTED | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | Authorisation | Authorise package | **NOT STARTED** |
 
@@ -961,7 +961,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B65 | B.65 — XPortfolio Risk Manager | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.65; Section 6 tests; Section 9 report |
 | XP-B66 | B.66 — XFreeze and analytical snapshots | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.66; Section 6 tests; Section 9 report |
 | XP-B67 | B.67 — XTemplates and workspace management | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.67; Section 6 tests; Section 9 report |
-| XP-B68 | B.68 — XReplay PRO and simulated trading | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.68; Section 6 tests; Section 9 report |
+| XP-B68 | B.68 — XReplay PRO and simulated trading | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.68; Section 6 tests; Section 9 report |
 | XP-B69 | B.69 — Advanced study strategy integration | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.69; Section 6 tests; Section 9 report |
 | XP-B70 | B.70 — Final advanced intelligence acceptance | NOT STARTED | NOT STARTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.70; Section 6 tests; Section 9 report |
 
@@ -1200,6 +1200,6 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B65 | components/chart/pro/xportfolio-risk-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XPORTFOLIO_RISK_METHODOLOGY.md<br>lib/xchart-pro/risk/portfolio.ts<br>services/quant-engine/validation/xportfolio_risk.py<br>tests/fixtures/xportfolio-risk-reference.json<br>tests/xchart-pro-xportfolio-risk.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | lib/xchart-pro/risk/portfolio.ts exposure/concentration, historical + parametric 1-day VaR/ES 95/99 (engine var_es definitions), sample covariance, correlations, Euler risk contributions, diversification bounds, stress tests, limits as breaches (monitoring only), paper-fill journal; 5 tests incl. agreement with the quant engine var_es and NumPy (rel < 1e-9); panel from bottom panel Portfolio Risk / Trade Journal and the layout preset; methodology doc | — |
 | XP-B66 | components/chart/pro/xfreeze-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XFREEZE_METHODOLOGY.md<br>lib/xchart-pro/freeze/xfreeze.ts<br>tests/xchart-pro-xfreeze.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XFreeze: SHA-256-hashed immutable chart snapshots (bars, chart type, indicators, drawings); reopen verifies hash, bar checksum, contract and recomputes every indicator output; causal live comparison reports revisions; tests/xchart-pro-xfreeze.test.ts (5 tests) | — |
 | XP-B67 | components/chart/chart-terminal.tsx<br>components/chart/pro/chart-cell.tsx<br>components/chart/pro/cross-sync.ts<br>components/chart/pro/xtemplates-panel.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XTEMPLATES_METHODOLOGY.md<br>lib/xchart-pro/templates/xtemplates.ts<br>lib/xchart-pro/workspace.ts<br>tests/xchart-pro-xtemplates.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | XTemplates: versioned workspace templates (chart type and settings, indicators with styles, multi-chart layout, symbol and crosshair linking, quick toolbar, drawing styles) validated on load, migrated from pre-B.67 indicator templates and saved charts, previewed before apply, imported and exported as JSON; built-in linked multi-timeframe preset; crosshair sync between charts by bar time; tests/xchart-pro-xtemplates.test.ts (7 tests)<br>Review fixes: style-only and chart-setting differences previewed, excluded linking kept, layout-only templates keep indicator styles; tests/xchart-pro-xtemplates.test.ts (8 tests)<br>Second review: calendar-aware weekly/monthly crosshair mapping, timeframe check on every template apply, linked symbol re-applied to replaced arrangements; tests/xchart-pro-xtemplates.test.ts (9 tests)<br>Third review: templates carry and validate every indicator setting (fills, histogram colours, timeframe visibility, label toggles); tests/xchart-pro-xtemplates.test.ts (10 tests) | — |
-| XP-B68 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
+| XP-B68 | components/chart/chart-terminal.tsx<br>components/chart/pro/xreplay-trade.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_PRO_METHODOLOGY.md<br>lib/intelligence/paper/engine.ts<br>lib/xchart-pro/replay/xreplay-pro.ts<br>tests/xchart-pro-xreplay-pro.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Pure replay simulator over bars up to the cursor; paper engine extended with STOP; brackets/OCO, slippage, NSE charges, rewind; 6 tests (causality, fills, brackets, cancels, accounting, export) | — |
 | XP-B69 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |
 | XP-B70 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | — | Per package (Section 6 acceptance tests) | — | — |

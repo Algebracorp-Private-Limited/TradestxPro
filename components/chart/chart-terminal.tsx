@@ -53,6 +53,8 @@ import { useChartConsensus, useChartOptionVision, useChartTradeVision } from "./
 import { ConsensusStrip } from "./pro/consensus-panel";
 import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
+import { XReplayTrade, type TicketInput } from "./pro/xreplay-trade";
+import { DEFAULT_SIM, MAX_ORDERS, exportSession, fillMarkers, rewind, simulate, type Cancels, type SimOrder, type SimSettings } from "@/lib/xchart-pro/replay/xreplay-pro";
 import { REPLAY_SPEEDS, clampCursor, defaultStart, hiddenDrawingIds, oiCutoff } from "@/lib/xchart-pro/replay";
 import type { PositionLevels } from "@/lib/xchart-pro/risk/xrisk";
 import { useUserStrategies } from "./pro/use-user-strategies";
@@ -146,6 +148,8 @@ function readTemplates(): Template[] {
   }
 }
 
+const SIM_KEY = "txp.xpro.replaysim.v1";
+
 function download(name: string, href: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -176,7 +180,16 @@ export function ChartTerminal() {
     }), 1000 / replaySpeed);
     return () => clearInterval(id);
   }, [replayPlaying, replaySpeed, replayN]);
-  const replayTo = (i: number) => setReplay((r) => (r ? { ...r, cursor: clampCursor(i, loaded.bars.length), anchor: clampCursor(i, loaded.bars.length), playing: false } : r));
+  const [sim, setSim] = useState<{ key: string; firstT: number; orders: SimOrder[]; cancels: Cancels; settings: SimSettings }>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(SIM_KEY) ?? "null");
+      if (v && typeof v.key === "string" && typeof v.firstT === "number" && Array.isArray(v.orders) && v.cancels && typeof v.cancels === "object" && v.settings) return { key: v.key, firstT: v.firstT, orders: v.orders.slice(0, MAX_ORDERS), cancels: v.cancels, settings: { ...DEFAULT_SIM, ...v.settings } };
+    } catch {}
+    return { key: "", firstT: 0, orders: [], cancels: {}, settings: DEFAULT_SIM };
+  });
+  const [simOpen, setSimOpen] = useState(false);
+  const simKey = `${symbol}|${tf}`, simFirstT = loaded.bars[0]?.t ?? 0;
+  const simMatches = sim.key === simKey && sim.firstT === simFirstT;
   const tfs = data.tfs.length ? data.tfs : isLive ? LIVE_TFS : EOD_TFS;
 
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
@@ -322,7 +335,21 @@ export function ChartTerminal() {
   const note = (s: string) => {
     setSavedNote(s);
     setTimeout(() => setSavedNote(null), 2500);
+  };  // XReplay PRO: stepping back before an order was placed removes it (and undoes later cancels); the user is now
+  // before it happened. Play only moves forward, so every backward move goes through here or the replay toggle.
+  const simRewind = (cursor: number) => {
+    if (!simMatches) return;
+    const r = rewind(sim.orders, sim.cancels, cursor);
+    if (!r.dropped && Object.keys(r.cancels).length === Object.keys(sim.cancels).length) return;
+    setSim({ ...sim, orders: r.orders, cancels: r.cancels });
+    if (r.dropped) note(`Replay moved back: ${r.dropped} simulated order(s) placed after this bar were removed.`);
   };
+  const replayTo = (i: number) => {
+    const c = clampCursor(i, loaded.bars.length);
+    simRewind(c);
+    setReplay((r) => (r ? { ...r, cursor: c, anchor: c, playing: false } : r));
+  };
+
 
   const nav = (next: { symbol?: string; tf?: string }) => {
     const q = new URLSearchParams({ symbol: next.symbol ?? symbol, tf: next.tf ?? tf });
@@ -497,7 +524,30 @@ export function ChartTerminal() {
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...(tvMarkers ?? [])] : undefined), [patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
+  // XReplay PRO (B.68): simulated orders on the replayed bars. The session is keyed to symbol|tf and the first bar's
+  // time (bar indexes are only meaningful for that series); it lives in this browser only and never reaches a broker.
+  useEffect(() => { try { localStorage.setItem(SIM_KEY, JSON.stringify(sim)); } catch {} }, [sim]);
+  const simEff = useMemo(() => (simMatches ? sim : { key: simKey, firstT: simFirstT, orders: [] as SimOrder[], cancels: {} as Cancels, settings: sim.settings }), [simMatches, sim, simKey, simFirstT]);
+  const simLive = replay !== null && replayCursor !== null;
+  const simResult = useMemo(() => (simLive ? simulate(simEff.orders, simEff.cancels, data.bars, data.bars.length - 1, simEff.settings) : null), [simLive, simEff, data.bars]);
+  const simMarkers = useMemo(() => (simResult && simResult.fills.length ? fillMarkers(simResult.fills, colorBlind ? { buy: "#3b82f6", sell: "#f59e0b" } : { buy: "#22c55e", sell: "#ef4444" }) : []), [simResult, colorBlind]);
+  const simPlace = (o: TicketInput) => {
+    if (replayCursor === null) return;
+    const b = simEff;
+    if (b.orders.length >= MAX_ORDERS) return note(`At most ${MAX_ORDERS} simulated orders per session; export and reset to continue.`);
+    const id = `o${b.orders.length + 1}-${Date.now().toString(36)}`;
+    setSim({ ...b, orders: [...b.orders, { ...o, id, placedAt: replayCursor }] });
+  };
+  const simCancel = (id: string) => { if (replayCursor !== null) setSim({ ...simEff, cancels: { ...simEff.cancels, [id]: replayCursor } }); };
+  const simExport = () => {
+    if (!simResult || replayCursor === null) return;
+    const doc = exportSession({ symbol, tf, source: data.source || "" }, simEff.orders, simEff.cancels, simEff.settings, simResult, replayCursor, data.bars);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" }));
+    download(`xreplay-${symbol.replace(/[^A-Za-z0-9]+/g, "_")}_${tf}.json`, url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -718,7 +768,11 @@ export function ChartTerminal() {
     gex: () => openGreek("gamma"),
     dex: () => openGreek("delta"),
     "options-flow": openFlow,
-    replay: () => setReplay((r) => (r && r.key === `${symbol}|${tf}` ? null : { key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) })),
+    replay: () => {
+      if (replay) { setReplay(null); setSimOpen(false); return; }
+      simRewind(defaultStart(loaded.bars.length));
+      setReplay({ key: `${symbol}|${tf}`, cursor: defaultStart(loaded.bars.length), playing: false, speed: REPLAY_SPEEDS[0], anchor: defaultStart(loaded.bars.length), pre: layout.drawings.map((d) => d.id) });
+    },
     "strategy-compare": () => { setStrategyOn(true); setTesterOn(true); setTesterTab("compare"); },
     "volume-oi": () => { setXiOn(true); setXvOn(true); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
     xvolume: () => { setXvOn((v) => !v); setXv((s) => (s.period ? s : { ...s, period: intradayTf ? "session" : "month" })); },
@@ -1025,7 +1079,8 @@ export function ChartTerminal() {
       {replay && (
         <ReplayStrip times={loadedTimes} cursor={replayCursor ?? 0} playing={replay.playing} speed={replay.speed} intraday={intradayTf}
           onCursor={replayTo} onPlaying={(v) => setReplay((r) => (r ? { ...r, playing: v && r.cursor < loaded.bars.length - 1, anchor: r.cursor } : r))}
-          onSpeed={(v) => setReplay((r) => (r ? { ...r, speed: v } : r))} onExit={() => setReplay(null)}
+          onSpeed={(v) => setReplay((r) => (r ? { ...r, speed: v } : r))} onExit={() => { setReplay(null); setSimOpen(false); }}
+          trading={simOpen} onTrading={() => setSimOpen((v) => !v)}
           notes={[
             "Everything on the chart, every study and panel is computed from bars up to the cursor; no later bar is loaded into them.",
             hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
@@ -1034,6 +1089,11 @@ export function ChartTerminal() {
             ovOn || tvOn || maOn ? "OptionVision, TradeVision and Multi-AI use the latest data and are hidden until the last bar." : "",
             "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
           ].filter(Boolean)} />
+      )}
+      {replay && simOpen && simResult && replayCursor !== null && (
+        <XReplayTrade result={simResult} cursorClose={data.bars[data.bars.length - 1].c} cursorBar={replayCursor} intraday={intradayTf} settings={simEff.settings}
+          ordersCount={simEff.orders.length} onPlace={simPlace} onCancel={simCancel} onSettings={(st) => setSim({ ...simEff, settings: st })}
+          onReset={() => setSim({ key: simKey, firstT: simFirstT, orders: [], cancels: {}, settings: sim.settings })} onExport={simExport} onClose={() => setSimOpen(false)} />
       )}
       {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} drawDisabled={priceAxis ? "The plan uses time-based bars; drawing it needs a time-based chart type (price-based types hide drawings)." : null} />}
       {ovOn && (

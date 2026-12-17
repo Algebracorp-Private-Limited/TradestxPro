@@ -10910,9 +10910,15 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.68 — XReplay PRO and simulated trading",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/xreplay-trade.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XREPLAY_PRO_METHODOLOGY.md",
+    "lib/intelligence/paper/engine.ts",
+    "lib/xchart-pro/replay/xreplay-pro.ts",
+    "tests/xchart-pro-xreplay-pro.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10924,21 +10930,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.68; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Pure replay simulator over bars up to the cursor; paper engine extended with STOP; brackets/OCO, slippage, NSE charges, rewind; 6 tests (causality, fills, brackets, cancels, accounting, export)"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

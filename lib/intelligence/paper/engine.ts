@@ -11,6 +11,9 @@
  *           LIMIT SELL → first session whose high ≥ limit, at max(open, limit)
  *   F&O     only the session close is stored: MARKET → next session's close; LIMIT BUY fills when that
  *           close ≤ limit (at the close), LIMIT SELL when the close ≥ limit (at the close)
+ *           STOP (B.68 replay; the paper account stores MARKET and LIMIT only): STOP BUY → first session whose
+ *           high ≥ trigger, at max(open, trigger); STOP SELL → first session whose low ≤ trigger, at min(open, trigger)
+ *           (a gap through the trigger fills at the open). Close-only data: when the close crosses the trigger.
  *   Orders expire after `valid_sessions` sessions without a fill.
  *
  * Accounting: signed quantity with average price; realised P&L on reductions. Cash moves by the full
@@ -34,7 +37,7 @@ export function parseInstrument(raw: string): Parsed | null {
 }
 
 export type Session = { d: string; o: number | null; h: number | null; l: number | null; c: number };
-export type OrderIn = { side: "BUY" | "SELL"; type: "MARKET" | "LIMIT"; limit: number | null; placedD: string; validSessions: number; sessionsSeen: number };
+export type OrderIn = { side: "BUY" | "SELL"; type: "MARKET" | "LIMIT" | "STOP"; /** Limit price, or the trigger of a STOP order. */ limit: number | null; placedD: string; validSessions: number; sessionsSeen: number };
 
 /** Returns a fill on the first eligible session after the placement date, or the sessions consumed. */
 export function tryFill(kind: Kind, o: OrderIn, sessions: Session[]): { fill: { d: string; price: number } | null; sessionsSeen: number; expired: boolean } {
@@ -44,11 +47,17 @@ export function tryFill(kind: Kind, o: OrderIn, sessions: Session[]): { fill: { 
     seen++;
     if (kind === "equity" && s.o !== null && s.h !== null && s.l !== null) {
       if (o.type === "MARKET") return { fill: { d: s.d, price: s.o }, sessionsSeen: seen, expired: false };
-      if (o.side === "BUY" && s.l <= o.limit!) return { fill: { d: s.d, price: Math.min(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
-      if (o.side === "SELL" && s.h >= o.limit!) return { fill: { d: s.d, price: Math.max(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
+      if (o.type === "STOP") {
+        if (o.side === "BUY" && s.h >= o.limit!) return { fill: { d: s.d, price: Math.max(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
+        if (o.side === "SELL" && s.l <= o.limit!) return { fill: { d: s.d, price: Math.min(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
+      } else {
+        if (o.side === "BUY" && s.l <= o.limit!) return { fill: { d: s.d, price: Math.min(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
+        if (o.side === "SELL" && s.h >= o.limit!) return { fill: { d: s.d, price: Math.max(s.o, o.limit!) }, sessionsSeen: seen, expired: false };
+      }
     } else {
       if (o.type === "MARKET") return { fill: { d: s.d, price: s.c }, sessionsSeen: seen, expired: false };
-      if (o.side === "BUY" ? s.c <= o.limit! : s.c >= o.limit!) return { fill: { d: s.d, price: s.c }, sessionsSeen: seen, expired: false };
+      const stop = o.type === "STOP";
+      if (o.side === "BUY" ? (stop ? s.c >= o.limit! : s.c <= o.limit!) : (stop ? s.c <= o.limit! : s.c >= o.limit!)) return { fill: { d: s.d, price: s.c }, sessionsSeen: seen, expired: false };
     }
     if (seen >= o.validSessions) return { fill: null, sessionsSeen: seen, expired: true };
   }

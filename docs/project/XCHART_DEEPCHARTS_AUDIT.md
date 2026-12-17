@@ -15,8 +15,8 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 7 | An original TradestXPro feature covers the documented purpose and is live |
-| Partial | 13 | Part of the purpose is covered by live features; the rest is planned |
+| Equivalent live | 8 | An original TradestXPro feature covers the documented purpose and is live |
+| Partial | 12 | Part of the purpose is covered by live features; the rest is planned |
 | Planned (feasible) | 0 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
@@ -42,7 +42,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 16 | All Orderflow Indicators | Blocked by data | not-found | — | B.34, B.35, B.36 |
 | 17 | Deep Replay | Partial | partial | Replay (action `replay`) | B.27, B.68 |
 | 18 | Advanced DOM | Partial | partial | DOM (action `dom`) | B.39 |
-| 19 | Demo Trading | Partial | available | Paper trading (`/ai-intelligence/paper`) | B.68 |
+| 19 | Demo Trading | Equivalent live | available | Paper trading (`/ai-intelligence/paper`); Replay, then Trade (simulated) (action `replay`) | B.68 |
 | 20 | Portfolio Risk Manager | Equivalent live | available | XRisk planner (action `xrisk`); XPortfolio Risk Manager (action `portfolio-risk`); Trade journal (action `trade-journal`) | B.65 |
 | 21 | Trade Copier — Beta | Excluded (governance) | not-applicable | — | — |
 | 22 | Deep Templates | Equivalent live | not-applicable | Workspace templates (action `workspace-templates`); Linked multi-timeframe preset (action `mtf-preset`); Layouts (action `layout-presets`); Indicator templates (action `indicator-templates`) | B.67 |
@@ -393,10 +393,10 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Historical bars; Historical ticks for tick replay |
 | Data availability | partial: Bars are available; historical ticks are not. |
 | Mathematical methodology available publicly | Not applicable. |
-| Existing TradestXPro equivalent | XReplay: bar-by-bar replay that hides future bars, with strategy comparison. Code: `lib/xchart-pro/replay.ts`. Delivered in B.27. |
+| Existing TradestXPro equivalent | XReplay: bar-by-bar replay that hides future bars, with strategy comparison; XReplay PRO (B.68) adds simulated market, limit, stop and bracket orders placed during replay, filled on later bars only by the paper engine's documented rules with slippage and NSE charges, and a blotter with fills, round trips and statistics. Tick replay is not available. Code: `lib/xchart-pro/replay.ts`, `lib/xchart-pro/replay/xreplay-pro.ts`, `components/chart/pro/xreplay-trade.tsx`. Delivered in B.27, B.68. |
 | Proposed original implementation | XReplay PRO (original): simulated orders during replay; tick replay only for sessions we have recorded. |
 | Dependencies | B.27, B.33 |
-| Feasibility | Bar replay live; tick replay needs recorded ticks. |
+| Feasibility | Bar replay and simulated orders live (B.68); tick replay needs recorded ticks, which this deployment does not have. |
 | Implementation package | B.27, B.68 |
 | Acceptance criteria | No future bar visible during replay; Simulated fills use the documented fill model |
 | Status | Partial |
@@ -433,13 +433,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | Live or delayed quotes |
 | Data availability | available: Quotes are available through the existing broker quote integration. |
 | Mathematical methodology available publicly | Not applicable. |
-| Existing TradestXPro equivalent | Paper trading engine and page (simulated positions, no broker orders). Code: `lib/intelligence/paper/engine.ts`, `lib/intelligence/paper/store.ts`. |
+| Existing TradestXPro equivalent | Paper trading engine and page (simulated positions on current quotes, no broker orders), and XReplay PRO (B.68): simulated trading from the chart during replay, sharing the paper engine's fill rules (extended with stop orders) and accounting, labelled simulated on every screen. Code: `lib/intelligence/paper/engine.ts`, `lib/intelligence/paper/store.ts`, `lib/xchart-pro/replay/xreplay-pro.ts`, `components/chart/pro/xreplay-trade.tsx`. Delivered in B.68. |
 | Proposed original implementation | XReplay PRO simulated trading from the chart (original), sharing the paper engine. |
 | Dependencies | B.27 |
-| Feasibility | Feasible now. |
+| Feasibility | Live: paper trading page and XReplay PRO (B.68). Neither has any path to a broker. |
 | Implementation package | B.68 |
 | Acceptance criteria | Clearly labelled simulated; Never routes to a broker |
-| Status | Partial |
+| Status | Equivalent live |
 
 ### 20. Portfolio Risk Manager
 
