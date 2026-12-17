@@ -41,7 +41,7 @@ test("capture → store → resolve round trip: instrument-independent, validate
   assert.ok(a.changes.some((c) => c.startsWith("linking")));
   // Applying a template to the workspace it came from changes nothing in the chart.
   const same = resolveTemplate(t, state());
-  assert.deepEqual(same.changes.filter((c) => !c.includes("drawing style")), []);
+  assert.deepEqual(same.changes.filter((c) => !c.startsWith("drawing default styles")), []);
 });
 
 test("validation on load rejects bad values and never repairs them silently", () => {
@@ -242,4 +242,16 @@ test("review fix: every indicator setting survives capture and is validated", ()
   assert.equal(bad({ fills: { cloud: { opacity: 3 } } }).ok, false);
   assert.equal(bad({ visibility: { minutes: true } }).ok, false);
   assert.equal(bad({ scaleLabels: "no" }).ok, false);
+});
+
+test("review fix: an included drawing-style set replaces the current one, an empty set included", () => {
+  const empty = captureTemplate(state({ drawStyles: {} }), { name: "No styles" }, { ...DEFAULT_PARTS, drawStyles: true }, TOOLS, ctx);
+  assert.ok(empty.ok);
+  const t = empty.ok ? empty.template : (null as never);
+  assert.deepEqual(t.drawStyles, {}, "an empty included set is kept as a set, not dropped");
+  const later = state({ drawStyles: { trendline: { color: "#ff0000", width: 2 } } as never });
+  const r = resolveTemplate(t, later);
+  assert.deepEqual(r.drawStyles, {});
+  assert.ok(r.changes.some((c) => c.startsWith("drawing default styles replaced")));
+  assert.ok(!resolveTemplate(t, state({ drawStyles: {} })).changes.some((c) => c.startsWith("drawing")), "same set: no change");
 });

@@ -357,7 +357,8 @@ export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Ap
   }
   if (link.symbol !== state.link.symbol || link.crosshair !== state.link.crosshair) changes.push(`linking: symbol ${link.symbol ? "on" : "off"}, crosshair ${link.crosshair ? "on" : "off"}`);
   if (t.quick && JSON.stringify(t.quick) !== JSON.stringify(state.quick)) changes.push("quick toolbar arrangement");
-  if (t.drawStyles) changes.push(`${Object.keys(t.drawStyles).length} drawing style template(s)`);
+  // An included drawing-style set replaces the stored one (styles added since are removed), so compare whole sets.
+  if (t.drawStyles && canon(t.drawStyles) !== canon(state.drawStyles)) changes.push(`drawing default styles replaced (${Object.keys(t.drawStyles).length} tool${Object.keys(t.drawStyles).length === 1 ? "" : "s"})`);
   return { setup, style, typeSettings: t.main.typeSettings, tf, indicators: t.main.indicators, link, quick: t.quick, drawStyles: t.drawStyles, changes };
 }
 

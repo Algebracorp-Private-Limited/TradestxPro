@@ -65,7 +65,7 @@ import { ChartCell, toActive, toCell } from "./pro/chart-cell";
 import { XTemplatesPanel } from "./pro/xtemplates-panel";
 import { useCrossSync } from "./pro/cross-sync";
 import { MTF_TEMPLATE, createCrossBus, resolveTemplate, type Applied, type Link, type TplIndicator, type WorkspaceState } from "@/lib/xchart-pro/templates/xtemplates";
-import { readStyleTemplates, writeStyleTemplate } from "@/lib/xchart-pro/style-templates";
+import { readStyleTemplates, replaceStyleTemplates } from "@/lib/xchart-pro/style-templates";
 import { sanitizeQuickPrefs } from "@/lib/xchart-pro/workspace";
 import { ChartsMenu } from "./pro/charts-menu";
 import { useSavedCharts } from "./pro/use-saved-charts";
@@ -421,7 +421,7 @@ export function ChartTerminal() {
     }));
     setLink(a.link);
     if (a.quick) { try { localStorage.setItem("txp.xpro.quick", JSON.stringify(sanitizeQuickPrefs(a.quick))); } catch {} setQuickKey((k) => k + 1); }
-    if (a.drawStyles) for (const [tool, st] of Object.entries(a.drawStyles)) writeStyleTemplate(REGISTERED_TOOL_IDS, tool, st);
+    if (a.drawStyles) replaceStyleTemplates(REGISTERED_TOOL_IDS, a.drawStyles);
     setXtState(null);
     note(`Applied template: ${name}`);
     return null;

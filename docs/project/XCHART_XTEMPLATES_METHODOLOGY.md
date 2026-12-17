@@ -65,7 +65,7 @@ timeframe, indicators added and removed (compared as a multiset, so a second EMA
 linking, quick toolbar and drawing styles. Apply is disabled when nothing would change.
 
 Applying sets the layout first (which may change the timeframe), then the main chart type, settings and indicators,
-then linking, the quick toolbar and drawing styles. Drawings on the chart are left alone. A template that sets the layout but not the indicators keeps the main chart's indicators with their colours and precision.
+then linking, the quick toolbar and drawing styles (an included drawing-style set replaces the stored one, so defaults saved since are removed). Drawings on the chart are left alone. A template that sets the layout but not the indicators keeps the main chart's indicators with their colours and precision.
 
 ## 5. Chart linking
 
