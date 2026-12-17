@@ -31,7 +31,7 @@ function contents(t: WorkspaceTemplate): string {
   if (t.main.tf) out.push(t.main.tf);
   if (t.main.indicators) out.push(`${t.main.indicators.length} indicator${t.main.indicators.length === 1 ? "" : "s"}`);
   if (t.layout) out.push(t.layout.cells.length ? `${t.layout.cells.length + 1} charts (${GRID_BY_ID[t.layout.grid].label})` : "single chart");
-  if (t.link.symbol || t.link.crosshair) out.push(`linked ${[t.link.symbol && "symbol", t.link.crosshair && "crosshair"].filter(Boolean).join(" + ")}`);
+  if (t.link) out.push(t.link.symbol || t.link.crosshair ? `linked ${[t.link.symbol && "symbol", t.link.crosshair && "crosshair"].filter(Boolean).join(" + ")}` : "linking off");
   if (t.quick) out.push("quick toolbar");
   if (t.drawStyles) out.push(`${Object.keys(t.drawStyles).length} drawing styles`);
   return out.join(" · ") || "—";

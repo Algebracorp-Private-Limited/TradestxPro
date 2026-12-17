@@ -53,7 +53,8 @@ export type WorkspaceTemplate = {
   };
   /** Extra charts (the main chart is not included); null = keep the current arrangement. */
   layout: { grid: GridId; cells: TplCell[] } | null;
-  link: Link;
+  /** null = keep the current linking (the part was not included when saving). */
+  link: Link | null;
   quick: { order: string[]; hidden: string[] } | null;
   drawStyles: StyleTemplates | null;
 };
@@ -147,8 +148,8 @@ function checkV1(raw: Record<string, unknown>, tools: ReadonlySet<string>): Chec
   }
 
   const lk = raw.link;
-  let link: Link = { symbol: false, crosshair: false };
-  if (lk !== undefined) {
+  let link: Link | null = null;
+  if (lk !== undefined && lk !== null) {
     if (!isRecord(lk) || (lk.symbol !== undefined && typeof lk.symbol !== "boolean") || (lk.crosshair !== undefined && typeof lk.crosshair !== "boolean")) errors.push("link must hold true/false values");
     else link = { symbol: lk.symbol === true, crosshair: lk.crosshair === true };
   }
@@ -173,7 +174,7 @@ function checkV1(raw: Record<string, unknown>, tools: ReadonlySet<string>): Chec
     }
   }
 
-  if (main.style === null && main.tf === null && main.indicators === null && layout === null && quick === null && drawStyles === null && !link.symbol && !link.crosshair) errors.push("template is empty");
+  if (main.style === null && main.tf === null && main.indicators === null && layout === null && quick === null && drawStyles === null && link === null) errors.push("template is empty");
   if (errors.length || !name || description === null) return { ok: false, errors };
   return {
     ok: true, migratedFrom: null, warnings,
@@ -242,7 +243,7 @@ export function captureTemplate(state: WorkspaceState, meta: { name: string; des
       indicators: parts.indicators ? state.indicators : null,
     },
     layout: parts.layout ? { grid: state.setup.grid, cells: state.setup.cells.slice(1).map((c) => ({ ...c, symbol: c.symbol === state.symbol ? MAIN : c.symbol })) } : null,
-    link: parts.link ? state.link : { symbol: false, crosshair: false },
+    link: parts.link ? state.link : null,
     quick: parts.quick ? state.quick : null,
     drawStyles: parts.drawStyles ? state.drawStyles : null,
   };
@@ -262,6 +263,9 @@ export type Applied = {
 };
 
 const ilabel = (i: CellIndicator) => `${i.id}(${Object.keys(i.params).sort().map((k) => `${k}=${i.params[k]}`).join(",")})`;
+/** Canonical JSON (sorted keys) so key order never counts as a difference. */
+const canon = (x: unknown): string => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
+const ifull = (i: TplIndicator) => canon({ id: i.id, params: i.params, placement: i.placement ?? null, hidden: !!i.hidden, styles: i.styles ?? null, precision: i.precision ?? null });
 function multisetDiff(a: string[], b: string[]): string[] {
   const m = new Map<string, number>();
   for (const x of b) m.set(x, (m.get(x) ?? 0) + 1);
@@ -277,6 +281,7 @@ function multisetDiff(a: string[], b: string[]): string[] {
 export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Applied {
   const tf = t.main.tf ?? state.tf;
   const style = t.main.style;
+  const link = t.link ?? state.link;
   const changes: string[] = [];
   if (style !== null && style !== state.style) changes.push(`chart type ${state.style} → ${style}`);
   if (t.main.tf !== null && t.main.tf !== state.tf) changes.push(`timeframe ${state.tf} → ${t.main.tf}`);
@@ -285,10 +290,13 @@ export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Ap
     const rem = multisetDiff(state.indicators.map(ilabel), t.main.indicators.map(ilabel));
     if (add.length) changes.push(`add ${add.join(", ")}`);
     if (rem.length) changes.push(`remove ${rem.join(", ")}`);
+    // Same indicators and inputs, but colours, precision, placement or visibility differ.
+    if (!add.length && !rem.length && multisetDiff(t.main.indicators.map(ifull), state.indicators.map(ifull)).length) changes.push("indicator styles, precision, placement or visibility");
   }
+  if (t.main.typeSettings && (style ?? state.style) === state.style && canon(t.main.typeSettings) !== canon(state.typeSettings ?? {})) changes.push(`${state.style} settings`);
   let setup: ChartSetup | null = null;
   if (t.layout) {
-    const sym = (s: string) => (s === MAIN || t.link.symbol ? state.symbol : s);
+    const sym = (s: string) => (s === MAIN || link.symbol ? state.symbol : s);
     setup = {
       v: 1, grid: t.layout.grid,
       cells: [
@@ -300,10 +308,10 @@ export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Ap
     if (before !== after || state.setup.grid !== setup.grid) changes.push(`charts ${before} → ${after} (${GRID_BY_ID[setup.grid].label})`);
     else if (JSON.stringify(state.setup.cells.slice(1)) !== JSON.stringify(setup.cells.slice(1))) changes.push("extra charts replaced");
   }
-  if (t.link.symbol !== state.link.symbol || t.link.crosshair !== state.link.crosshair) changes.push(`linking: symbol ${t.link.symbol ? "on" : "off"}, crosshair ${t.link.crosshair ? "on" : "off"}`);
+  if (link.symbol !== state.link.symbol || link.crosshair !== state.link.crosshair) changes.push(`linking: symbol ${link.symbol ? "on" : "off"}, crosshair ${link.crosshair ? "on" : "off"}`);
   if (t.quick && JSON.stringify(t.quick) !== JSON.stringify(state.quick)) changes.push("quick toolbar arrangement");
   if (t.drawStyles) changes.push(`${Object.keys(t.drawStyles).length} drawing style template(s)`);
-  return { setup, style, typeSettings: t.main.typeSettings, tf, indicators: t.main.indicators, link: t.link, quick: t.quick, drawStyles: t.drawStyles, changes };
+  return { setup, style, typeSettings: t.main.typeSettings, tf, indicators: t.main.indicators, link, quick: t.quick, drawStyles: t.drawStyles, changes };
 }
 
 /**

@@ -187,3 +187,25 @@ test("workspace wiring: template actions, active multi-timeframe and custom pres
   assert.ok(r.ok);
   assert.deepEqual([MTF_TEMPLATE.main.tf, ...MTF_TEMPLATE.layout!.cells.map((c) => c.tf)], ["1D", "1W", "1M"]);
 });
+
+test("review fixes: style-only and chart-setting differences are previewed; excluded linking keeps the current links", () => {
+  const s = state({ setup: { v: 1, grid: "1", cells: [{ symbol: "NSE:RELIANCE", tf: "1D", style: "candles", indicators: [] }] } });
+  const saved = captureTemplate(s, { name: "Styled" }, { ...DEFAULT_PARTS, layout: false, link: false }, TOOLS, ctx);
+  assert.ok(saved.ok);
+  const t = saved.ok ? saved.template : (null as never);
+  // Linking excluded: stored as null, and applying keeps whatever linking is on now.
+  assert.equal(t.link, null);
+  const linkedNow = resolveTemplate(t, { ...s, link: { symbol: true, crosshair: true } });
+  assert.deepEqual(linkedNow.link, { symbol: true, crosshair: true });
+  assert.ok(!linkedNow.changes.some((c) => c.startsWith("linking")));
+  // Only an indicator colour changed since saving: the preview lists it, so Apply is possible.
+  const recoloured = { ...s, indicators: s.indicators.map((x, i) => (i === 0 ? { ...x, styles: { ema: { color: "#DC2626", width: 2 } } } : x)) };
+  assert.deepEqual(resolveTemplate(t, recoloured).changes, ["indicator styles, precision, placement or visibility"]);
+  assert.deepEqual(resolveTemplate(t, s).changes, []);
+  // Only a chart-type setting changed (Renko box size).
+  const renko = state({ style: "renko", typeSettings: { boxSize: 10 }, setup: s.setup });
+  const rt = captureTemplate(renko, { name: "Renko 10" }, { ...DEFAULT_PARTS, layout: false }, TOOLS, ctx);
+  assert.ok(rt.ok);
+  const r2 = resolveTemplate(rt.ok ? rt.template : (null as never), { ...renko, typeSettings: { boxSize: 25 } });
+  assert.deepEqual(r2.changes, ["renko settings"]);
+});

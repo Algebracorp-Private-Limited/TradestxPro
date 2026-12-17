@@ -24,7 +24,7 @@ A template has format `xchart-workspace-template` and version `1`. Each part is 
 | Quick toolbar | order and hidden entries | off |
 | Drawing styles | per-tool default styles ("Save style as default") | off |
 
-A chart that shows the same instrument as the main chart is stored as `$main`, so a template saved on RELIANCE and
+A part that is not included is stored as "keep": applying the template leaves that part of the workspace as it is (for example, linking stays on if it is on now). A chart that shows the same instrument as the main chart is stored as `$main`, so a template saved on RELIANCE and
 applied on TCS shows TCS in those charts. Other instruments are stored as they are.
 
 Not stored: drawings (they belong to an instrument; XFreeze keeps them with their values), analytical panels and
@@ -60,11 +60,11 @@ Converted entries are validated as version 1 afterwards. The browser store accep
 ## 4. Preview and apply
 
 Before anything changes, the panel lists what applying the template would do to the current workspace: chart type,
-timeframe, indicators added and removed (compared as a multiset, so a second EMA 20 counts), chart count and grid,
+timeframe, indicators added and removed (compared as a multiset, so a second EMA 20 counts), indicator colours, precision, placement or visibility, settings of the current chart type, chart count and grid,
 linking, quick toolbar and drawing styles. Apply is disabled when nothing would change.
 
 Applying sets the layout first (which may change the timeframe), then the main chart type, settings and indicators,
-then linking, the quick toolbar and drawing styles. Drawings on the chart are left alone.
+then linking, the quick toolbar and drawing styles. Drawings on the chart are left alone. A template that sets the layout but not the indicators keeps the main chart's indicators with their colours and precision.
 
 ## 5. Chart linking
 

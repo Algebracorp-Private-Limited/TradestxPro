@@ -403,11 +403,15 @@ export function ChartTerminal() {
     if (a.setup) applySetup(a.setup);
     else if (a.tf !== tf) nav({ tf: a.tf });
     const stamp = Date.now();
+    // applySetup rebuilds the main indicators from the layout cell, which carries no styles; keep the current ones
+    // (with their colours and precision) when the template does not set indicators.
+    const keepIndicators = layout.indicators;
     setLayout((l) => ({
       ...l,
       ...(a.style && isTerminalStyle(a.style) ? { style: a.style as ChartStyle } : {}),
       ...(a.style && a.typeSettings ? { typeSettings: { ...l.typeSettings, [a.style]: a.typeSettings } } : {}),
       ...(a.indicators ? { indicators: a.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ uid: `t${stamp}-${i}`, id: x.id, params: { ...x.params }, ...(x.placement ? { placement: x.placement } : {}), ...(x.hidden ? { hidden: true } : {}), ...(x.styles ? { styles: x.styles } : {}), ...(x.precision !== undefined ? { precision: x.precision } : {}) })) } : {}),
+      ...(!a.indicators && a.setup ? { indicators: keepIndicators } : {}),
     }));
     setLink(a.link);
     if (a.quick) { try { localStorage.setItem("txp.xpro.quick", JSON.stringify(sanitizeQuickPrefs(a.quick))); } catch {} setQuickKey((k) => k + 1); }
