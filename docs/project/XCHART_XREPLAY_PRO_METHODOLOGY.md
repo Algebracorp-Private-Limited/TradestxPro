@@ -61,9 +61,11 @@ limit order for the same quantity. When one fills, the other is cancelled (one-c
   taken as a stop-out at the stop, or at the entry price if the bar gapped through it. The fill is noted as "stopped
   on the entry bar (intrabar order assumed adverse)".
 - **Position closed by other orders.** If you close the position manually or reverse it, the legs are cancelled
-  ("position already closed").
+  ("position already closed") at that fill, before any later order in the same bar, so a same-bar re-entry never
+  inherits the old trade's stop or target.
 
-Bracket R multiples use the distance from the average entry to the bracket stop times the quantity. Trades without a
+Bracket R multiples use the distance from the average entry to the bracket stop times the largest quantity held
+during the trade. Trades without a
 stop have no R.
 
 ## Cancels and rewinding

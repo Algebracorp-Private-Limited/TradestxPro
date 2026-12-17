@@ -130,3 +130,24 @@ test("rewind, order checks, export and markers", () => {
   assert.match(x.notice, /No order was sent to any broker/);
   assert.deepEqual(fillMarkers(r.fills, { buy: "#0f0", sell: "#f00" }), [{ index: 3, text: "B 10@100", color: "#0f0", position: "below" }]);
 });
+
+test("a same-bar close and re-entry does not inherit the old bracket; peak quantity is kept for R", () => {
+  // Long 10 with a stop at 90; at bar 2 the user closes and re-enters long 10 (both market, same cursor).
+  const bars = mk([...flat(3), [100, 101, 89, 95], ...flat(2, 95)]);
+  const entry = order({ placedAt: 0, bracket: { stop: 90, target: null } });
+  const close = order({ side: "SELL", placedAt: 1 });
+  const again = order({ placedAt: 1 });
+  const r = simulate([entry, close, again], {}, bars, bars.length - 1, NOCOST);
+  const leg = r.orders.find((o) => o.id === `${entry.id}:sl`)!;
+  assert.equal(leg.status, "cancelled");
+  assert.equal(leg.note, "position already closed");
+  assert.equal(r.position.qty, 10, "the re-entered position is not stopped out by the old trade's stop");
+  assert.equal(r.trades.length, 1);
+
+  // Buy 10, sell 5, buy 2, sell 7: one trade whose peak size was 10, and R is measured on 10.
+  const b2 = mk(flat(8));
+  const seq = [order({ placedAt: 0, bracket: { stop: 90, target: null } }), order({ side: "SELL", qty: 5, placedAt: 1 }), order({ qty: 2, placedAt: 2 }), order({ side: "SELL", qty: 7, placedAt: 3 })];
+  const r2 = simulate(seq, {}, b2, b2.length - 1, NOCOST);
+  assert.equal(r2.trades.length, 1);
+  assert.equal(r2.trades[0].qty, 10);
+});

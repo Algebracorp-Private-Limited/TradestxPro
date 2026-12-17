@@ -152,11 +152,15 @@ export function simulate(orders: SimOrder[], cancels: Cancels, bars: readonly Si
         trades.push({ side: trip.side, entryBar: trip.entryBar, exitBar: i, qty: trip.qtyMax, entryAvg: r2(trip.entryAvg), exitAvg: r2(trip.exitValue / trip.exitQty), gross: r2(trip.gross), costs: r2(trip.costs), net, bars: i - trip.entryBar, r: risk > 0 ? Math.round((net / risk) * 100) / 100 : null });
         trip = null;
         if (next !== 0) trip = { side: next > 0 ? "LONG" : "SHORT", entryBar: i, qtyMax: Math.abs(next), entryAvg: price, exitQty: 0, exitValue: 0, gross: 0, costs: costs - share, stop: o.bracket?.stop ?? null };
-      } else if (Math.abs(next) > Math.abs(pos.qty)) { trip.qtyMax = Math.abs(next); trip.entryAvg = position.avg; }
+      } else if (Math.abs(next) > Math.abs(pos.qty)) { trip.qtyMax = Math.max(trip.qtyMax, Math.abs(next)); trip.entryAvg = position.avg; }
     } else if (next !== 0) {
       trip = { side: next > 0 ? "LONG" : "SHORT", entryBar: i, qtyMax: Math.abs(next), entryAvg: price, exitQty: 0, exitValue: 0, gross: 0, costs, stop: o.bracket?.stop ?? null };
     }
+    // A fill that closes or reverses the position retires the legs protecting it at once, before any later order in
+    // this bar (a same-bar re-entry must not inherit the old trade's stop). Its own siblings are left to the OCO step.
+    const closedOrFlipped = pos.qty !== 0 && (next === 0 || Math.sign(next) !== Math.sign(pos.qty));
     pos = position;
+    if (closedOrFlipped) for (const x of live) if (x !== o && x.status === "working" && x.role !== "entry" && (o.role === "entry" || x.parentId !== o.parentId)) { x.status = "cancelled"; x.note = "position already closed"; }
     o.status = "filled"; o.filledAt = i; o.fillPrice = price; o.note = note;
     fills.push({ orderId: o.id, role: o.role, bar: i, t: b.t, side: o.side, qty, price, slippage: r2(Math.abs(price - base) * qty), costs, realized, note });
     return true;
