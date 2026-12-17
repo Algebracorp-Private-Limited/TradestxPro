@@ -18,7 +18,7 @@ A template has format `xchart-workspace-template` and version `1`. Each part is 
 |---|---|---|
 | Chart type | style id, and its settings for price-axis types (Renko box size, Kagi reversal…) | on |
 | Timeframe | main chart timeframe | off: the template then keeps whatever timeframe you are on |
-| Indicators | main chart indicators with inputs, placement, visibility, line styles and precision | on |
+| Indicators | main chart indicators with every setting: inputs, placement, hidden, line styles and histogram colours, fills and zones, precision, timeframe visibility, scale and status-line labels | on |
 | Multi-chart layout | grid id and the other charts (symbol, timeframe, type, indicators) | on |
 | Linking | symbol link and crosshair link on or off | on |
 | Quick toolbar | order and hidden entries | off |
@@ -38,7 +38,8 @@ preset is applied. Nothing is repaired silently into something else.
 - Unknown indicator ids, non-finite or out-of-range inputs, more than 30 indicators, unknown chart types,
   timeframes and grid ids, and grids whose chart count does not match are errors.
 - Colours must be hex (`#rgb` to `#rrggbbaa`) or `rgb()`/`rgba()` with plain numbers; any other string (including `url(...)` or script text) is an error.
-  Line width 0.5–10, opacity 0–1, dash `solid`/`dashed`/`dotted`, precision 0–8.
+  Line width 0.5–10, opacity 0–1, dash `solid`/`dashed`/`dotted`, precision 0–8, at most 8 histogram colours, timeframe
+  visibility as five true/false values.
 - Names are 1–60 characters, descriptions up to 300, without `<` or `>`. A template is at most 60 000 characters and
   at most 30 are kept.
 - Quick-toolbar entries and drawing styles for tools this build does not know are dropped with a warning shown in

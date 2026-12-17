@@ -395,7 +395,8 @@ export function ChartTerminal() {
     try { quick = sanitizeQuickPrefs(JSON.parse(localStorage.getItem("txp.xpro.quick") ?? "null")); } catch {}
     return {
       symbol, tf, style: layout.style, typeSettings: layout.typeSettings?.[layout.style as DerivedKind],
-      indicators: layout.indicators.map((x): TplIndicator => ({ id: x.id, params: { ...x.params }, ...(x.placement ? { placement: x.placement } : {}), ...(x.hidden ? { hidden: true } : {}), ...(x.styles ? { styles: x.styles } : {}), ...(x.precision !== undefined ? { precision: x.precision } : {}) })),
+      // Every indicator setting except the runtime uid; captureTemplate validates and copies only known fields.
+      indicators: layout.indicators.map((x): TplIndicator => { const c: Partial<ActiveIndicator> = { ...x, params: { ...x.params } }; delete c.uid; return c as TplIndicator; }),
       setup, link, quick, drawStyles: readStyleTemplates(REGISTERED_TOOL_IDS),
     };
   };
@@ -415,7 +416,7 @@ export function ChartTerminal() {
       ...l,
       ...(a.style && isTerminalStyle(a.style) ? { style: a.style as ChartStyle } : {}),
       ...(a.style && a.typeSettings ? { typeSettings: { ...l.typeSettings, [a.style]: a.typeSettings } } : {}),
-      ...(a.indicators ? { indicators: a.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ uid: `t${stamp}-${i}`, id: x.id, params: { ...x.params }, ...(x.placement ? { placement: x.placement } : {}), ...(x.hidden ? { hidden: true } : {}), ...(x.styles ? { styles: x.styles } : {}), ...(x.precision !== undefined ? { precision: x.precision } : {}) })) } : {}),
+      ...(a.indicators ? { indicators: a.indicators.filter((x) => CHART_INDICATOR_BY_ID[x.id]).map((x, i) => ({ ...structuredClone(x), uid: `t${stamp}-${i}` })) } : {}),
       ...(!a.indicators && a.setup ? { indicators: keepIndicators } : {}),
     }));
     setLink(a.link);

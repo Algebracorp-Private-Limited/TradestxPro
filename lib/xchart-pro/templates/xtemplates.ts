@@ -29,8 +29,19 @@ export const MAIN = "$main";
 const PLACEHOLDER = "TPL:MAIN";
 
 export type LineDash = "solid" | "dashed" | "dotted";
-export type TplStyle = { color?: string; width?: number; visible?: boolean; opacity?: number; dash?: LineDash };
-export type TplIndicator = CellIndicator & { styles?: Record<string, TplStyle>; precision?: number };
+export type TplStyle = { color?: string; width?: number; visible?: boolean; opacity?: number; dash?: LineDash; colors?: string[] };
+export type TplFill = { visible?: boolean; color?: string; down?: string; opacity?: number };
+export type TplVisibility = { minutes: boolean; hours: boolean; days: boolean; weeks: boolean; months: boolean };
+/** Every user setting of a chart indicator (the ActiveIndicator fields except its runtime uid). */
+export type TplIndicator = CellIndicator & {
+  styles?: Record<string, TplStyle>;
+  fills?: Record<string, TplFill>;
+  precision?: number;
+  visibility?: TplVisibility;
+  scaleLabels?: boolean;
+  statusValues?: boolean;
+  statusInputs?: boolean;
+};
 export type TplCell = { symbol: string; tf: string; style: string; indicators: CellIndicator[] };
 export type Link = { symbol: boolean; crosshair: boolean };
 
@@ -80,10 +91,30 @@ function checkStyles(raw: unknown, where: string, errors: string[]): Record<stri
     if (v.opacity !== undefined) { if (typeof v.opacity === "number" && v.opacity >= 0 && v.opacity <= 1) s.opacity = v.opacity; else errors.push(`${where}: opacity of ${k} invalid`); }
     if (v.visible !== undefined) { if (typeof v.visible === "boolean") s.visible = v.visible; else errors.push(`${where}: visibility of ${k} invalid`); }
     if (v.dash !== undefined) { if (v.dash === "solid" || v.dash === "dashed" || v.dash === "dotted") s.dash = v.dash; else errors.push(`${where}: dash of ${k} invalid`); }
+    if (v.colors !== undefined) {
+      if (Array.isArray(v.colors) && v.colors.length <= 8 && v.colors.every((c) => typeof c === "string" && COLOR.test(c))) s.colors = [...(v.colors as string[])];
+      else errors.push(`${where}: colours of ${k} invalid`);
+    }
     out[k] = s;
   }
   return out;
 }
+
+function checkFills(raw: unknown, where: string, errors: string[]): Record<string, TplFill> | undefined {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw) || Object.keys(raw).length > 20) { errors.push(`${where}: fills invalid`); return undefined; }
+  const out: Record<string, TplFill> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(k) || !isRecord(v)) { errors.push(`${where}: fill ${k.slice(0, 32)} invalid`); continue; }
+    const f: TplFill = {};
+    for (const c of ["color", "down"] as const) if (v[c] !== undefined) { if (typeof v[c] === "string" && COLOR.test(v[c] as string)) f[c] = v[c] as string; else errors.push(`${where}: fill colour of ${k} invalid`); }
+    if (v.opacity !== undefined) { if (typeof v.opacity === "number" && v.opacity >= 0 && v.opacity <= 1) f.opacity = v.opacity; else errors.push(`${where}: fill opacity of ${k} invalid`); }
+    if (v.visible !== undefined) { if (typeof v.visible === "boolean") f.visible = v.visible; else errors.push(`${where}: fill visibility of ${k} invalid`); }
+    out[k] = f;
+  }
+  return out;
+}
+const TF_BUCKETS = ["minutes", "hours", "days", "weeks", "months"] as const;
 
 function checkTplIndicator(raw: unknown, where: string, errors: string[]): TplIndicator | null {
   const base = checkIndicator(raw, where, errors);
@@ -94,6 +125,18 @@ function checkTplIndicator(raw: unknown, where: string, errors: string[]): TplIn
   if (raw.precision !== undefined) {
     if (Number.isInteger(raw.precision) && (raw.precision as number) >= 0 && (raw.precision as number) <= 8) out.precision = raw.precision as number;
     else errors.push(`${where}: precision invalid`);
+  }
+  const fl = checkFills(raw.fills, where, errors);
+  if (fl && Object.keys(fl).length) out.fills = fl;
+  if (raw.visibility !== undefined) {
+    const v = raw.visibility;
+    if (isRecord(v) && Object.keys(v).length === 5 && TF_BUCKETS.every((b) => typeof v[b] === "boolean")) out.visibility = Object.fromEntries(TF_BUCKETS.map((b) => [b, v[b]])) as TplVisibility;
+    else errors.push(`${where}: timeframe visibility invalid`);
+  }
+  for (const k of ["scaleLabels", "statusValues", "statusInputs"] as const) {
+    if (raw[k] === undefined) continue;
+    if (typeof raw[k] === "boolean") out[k] = raw[k] as boolean;
+    else errors.push(`${where}: ${k} invalid`);
   }
   return out;
 }
@@ -265,7 +308,7 @@ export type Applied = {
 const ilabel = (i: CellIndicator) => `${i.id}(${Object.keys(i.params).sort().map((k) => `${k}=${i.params[k]}`).join(",")})`;
 /** Canonical JSON (sorted keys) so key order never counts as a difference. */
 const canon = (x: unknown): string => JSON.stringify(x, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
-const ifull = (i: TplIndicator) => canon({ id: i.id, params: i.params, placement: i.placement ?? null, hidden: !!i.hidden, styles: i.styles ?? null, precision: i.precision ?? null });
+const ifull = (i: TplIndicator) => canon(i);
 function multisetDiff(a: string[], b: string[]): string[] {
   const m = new Map<string, number>();
   for (const x of b) m.set(x, (m.get(x) ?? 0) + 1);
@@ -291,7 +334,7 @@ export function resolveTemplate(t: WorkspaceTemplate, state: WorkspaceState): Ap
     if (add.length) changes.push(`add ${add.join(", ")}`);
     if (rem.length) changes.push(`remove ${rem.join(", ")}`);
     // Same indicators and inputs, but colours, precision, placement or visibility differ.
-    if (!add.length && !rem.length && multisetDiff(t.main.indicators.map(ifull), state.indicators.map(ifull)).length) changes.push("indicator styles, precision, placement or visibility");
+    if (!add.length && !rem.length && multisetDiff(t.main.indicators.map(ifull), state.indicators.map(ifull)).length) changes.push("indicator styles, fills, precision, placement or visibility");
   }
   if (t.main.typeSettings && (style ?? state.style) === state.style && canon(t.main.typeSettings) !== canon(state.typeSettings ?? {})) changes.push(`${state.style} settings`);
   let setup: ChartSetup | null = null;

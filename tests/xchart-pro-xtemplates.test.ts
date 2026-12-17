@@ -200,7 +200,7 @@ test("review fixes: style-only and chart-setting differences are previewed; excl
   assert.ok(!linkedNow.changes.some((c) => c.startsWith("linking")));
   // Only an indicator colour changed since saving: the preview lists it, so Apply is possible.
   const recoloured = { ...s, indicators: s.indicators.map((x, i) => (i === 0 ? { ...x, styles: { ema: { color: "#DC2626", width: 2 } } } : x)) };
-  assert.deepEqual(resolveTemplate(t, recoloured).changes, ["indicator styles, precision, placement or visibility"]);
+  assert.deepEqual(resolveTemplate(t, recoloured).changes, ["indicator styles, fills, precision, placement or visibility"]);
   assert.deepEqual(resolveTemplate(t, s).changes, []);
   // Only a chart-type setting changed (Renko box size).
   const renko = state({ style: "renko", typeSettings: { boxSize: 10 }, setup: s.setup });
@@ -221,4 +221,23 @@ test("review fix: monthly crosshair mapping uses calendar months, not 31 days", 
   assert.equal(periodEnd(d(2026, 2, 2), "1M"), Date.UTC(2026, 2, 1) / 1000 - 1);
   // A week starting on a Tuesday holiday still ends on Sunday.
   assert.equal(periodEnd(d(2026, 3, 3), "1W"), Date.UTC(2026, 2, 9) / 1000 - 1);
+});
+
+test("review fix: every indicator setting survives capture and is validated", () => {
+  const full = {
+    id: "macd", params: { fast: 12, slow: 26, signal: 9 }, placement: "separate" as const, hidden: false,
+    styles: { hist: { colors: ["#16A34A", "#DC2626", "rgba(22,163,74,0.5)"], width: 2 } },
+    fills: { cloud: { color: "#2563EB", down: "#DC2626", opacity: 0.2, visible: true } },
+    precision: 3, visibility: { minutes: false, hours: true, days: true, weeks: true, months: false },
+    scaleLabels: false, statusValues: false, statusInputs: true,
+  };
+  const r = captureTemplate(state({ indicators: [full] }), { name: "Full" }, { ...DEFAULT_PARTS, layout: false }, TOOLS, ctx);
+  assert.ok(r.ok, r.ok ? "" : r.errors.join("; "));
+  const ind = r.ok ? r.template.main.indicators![0] : (null as never);
+  for (const k of ["styles", "fills", "precision", "visibility", "scaleLabels", "statusValues", "statusInputs", "placement"] as const) assert.deepEqual(ind[k], full[k], k);
+  const bad = (patch: object) => checkTemplate({ ...JSON.parse(JSON.stringify(r.ok ? r.template : null)), main: { ...JSON.parse(JSON.stringify(r.ok ? r.template.main : null)), indicators: [{ ...full, ...patch }] } }, TOOLS);
+  assert.equal(bad({ styles: { hist: { colors: ["javascript:alert(1)"] } } }).ok, false);
+  assert.equal(bad({ fills: { cloud: { opacity: 3 } } }).ok, false);
+  assert.equal(bad({ visibility: { minutes: true } }).ok, false);
+  assert.equal(bad({ scaleLabels: "no" }).ok, false);
 });
