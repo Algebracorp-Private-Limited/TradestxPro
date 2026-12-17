@@ -10860,9 +10860,17 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.67 — XTemplates and workspace management",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "components/chart/chart-terminal.tsx",
+    "components/chart/pro/chart-cell.tsx",
+    "components/chart/pro/cross-sync.ts",
+    "components/chart/pro/xtemplates-panel.tsx",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_XTEMPLATES_METHODOLOGY.md",
+    "lib/xchart-pro/templates/xtemplates.ts",
+    "lib/xchart-pro/workspace.ts",
+    "tests/xchart-pro-xtemplates.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10874,21 +10882,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.67; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "XTemplates: versioned workspace templates (chart type and settings, indicators with styles, multi-chart layout, symbol and crosshair linking, quick toolbar, drawing styles) validated on load, migrated from pre-B.67 indicator templates and saved charts, previewed before apply, imported and exported as JSON; built-in linked multi-timeframe preset; crosshair sync between charts by bar time; tests/xchart-pro-xtemplates.test.ts (7 tests)"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

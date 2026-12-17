@@ -110,6 +110,8 @@ function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceA
 /** The 22-menu strip (B.02.2). Direct actions run on click; others open a popover. */
 export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Popovers are fixed-position at their button; near the right edge they are pulled left to stay on screen.
+  const [left, setLeft] = useState<number | undefined>(undefined);
   const ref = usePopover(open !== null, () => setOpen(null));
   return (
     <nav aria-label="XChart PRO menus" ref={ref} className="relative flex items-center gap-1 overflow-x-auto border-b border-line bg-panel px-2 py-1 [&>*]:shrink-0">
@@ -118,7 +120,9 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
         const color = MODULE_COLORS[m.module];
         const hasPopover = m.items.length > 0 || m.status === "planned" || ["strategies", "patterns", "advanced-studies"].includes(m.id);
         const direct = m.status === "active" && !hasPopover;
-        const onClick = () => {
+        const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setLeft(window.innerWidth >= 640 ? Math.max(8, Math.min(r.left, window.innerWidth - 328)) : undefined);
           if (direct && m.action) onAction(m.action, m.id);
           else if (m.status === "active" && m.href && !m.items.length) window.location.assign(m.href);
           else setOpen(open === m.id ? null : m.id);
@@ -137,7 +141,7 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
               {m.label}
             </button>
             {open === m.id && (
-              <div role="menu" aria-label={m.label} className="fixed z-40 mt-1 max-h-[80vh] w-80 max-w-[90vw] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:max-w-none">
+              <div role="menu" aria-label={m.label} style={{ left }} className="fixed z-40 mt-1 max-h-[80vh] w-80 max-w-[90vw] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:max-w-none">
                 <div className="flex items-center gap-2 border-b border-line px-3 py-2" style={{ background: tint(color, 0.1) }}>
                   <span className="text-xs font-semibold">{m.label}</span>
                   <span className="text-[10px] text-muted">{m.module}</span>

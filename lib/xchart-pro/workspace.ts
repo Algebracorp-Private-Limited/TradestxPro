@@ -12,7 +12,7 @@ import type { ModuleName } from "./tokens.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -114,7 +114,14 @@ export const TOP_MENUS: TopMenu[] = [
   },
   { id: "replay", label: "Replay", module: "XReplay", ...act("replay"), items: [] },
   { id: "layouts", label: "Layouts", module: "XTemplates", ...act("layout-presets"), items: [] },
-  { id: "templates", label: "Templates", module: "XTemplates", ...act("indicator-templates"), items: [] },
+  {
+    id: "templates", label: "Templates", module: "XTemplates", status: "active",
+    items: [
+      { id: "workspace-templates", label: "Workspace templates (save, apply, import, export)", ...act("workspace-templates") },
+      { id: "mtf-preset", label: "Linked multi-timeframe preset (1D, 1W, 1M)", ...act("mtf-preset") },
+      { id: "indicator-templates", label: "Indicator templates", ...act("indicator-templates") },
+    ],
+  },
   { id: "settings", label: "Settings", module: "XChart PRO", ...act("settings"), items: [] },
   { id: "fullscreen", label: "Fullscreen", module: "XChart PRO", ...act("fullscreen"), items: [] },
   {
@@ -433,10 +440,10 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
   { id: "footprint", label: "Footprint", ...act("footprint") },
   { id: "liquidity", label: "Liquidity and DOM", ...act("dom") },
   { id: "gamma", label: "Gamma Exposure", ...act("gex") },
-  { id: "mtf", label: "Multi-timeframe", ...planned("B.67", "Use the Charts menu to add charts with other timeframes side by side or stacked; a linked one-click multi-timeframe preset (synced crosshair and symbol) is B.67") },
+  { id: "mtf", label: "Multi-timeframe", ...act("mtf-preset") },
   { id: "strategy-dev", label: "Strategy Development", ...act("strategy-tester") },
   { id: "portfolio-risk", label: "Portfolio Risk", ...act("portfolio-risk") },
-  { id: "custom", label: "Custom Workspace", status: "active" },
+  { id: "custom", label: "Custom Workspace", ...act("workspace-templates") },
 ];
 
 /** Status of a drawing slot given the tools the engine has registered. */
