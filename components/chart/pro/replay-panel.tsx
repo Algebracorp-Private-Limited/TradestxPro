@@ -10,9 +10,11 @@ const btn = "rounded border border-line px-1.5 py-0.5 hover:bg-hover disabled:op
  * XReplay strip (B.27): step, play/pause, speed and jump to a date. Everything on the chart is computed from the bars
  * up to the cursor; the notes say what else is cut or paused.
  */
-export function ReplayStrip({ times, cursor, playing, speed, intraday, notes, onCursor, onPlaying, onSpeed, onExit }: {
+export function ReplayStrip({ times, cursor, playing, speed, intraday, notes, onCursor, onPlaying, onSpeed, onExit, trading, onTrading }: {
   times: readonly number[]; cursor: number; playing: boolean; speed: number; intraday: boolean; notes: string[];
   onCursor(i: number): void; onPlaying(v: boolean): void; onSpeed(v: number): void; onExit(): void;
+  /** XReplay PRO (B.68): simulated-trading panel toggle. */
+  trading?: boolean; onTrading?(): void;
 }) {
   const n = times.length, atEnd = cursor >= n - 1;
   const iso = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
@@ -36,6 +38,7 @@ export function ReplayStrip({ times, cursor, playing, speed, intraday, notes, on
               className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]" />
           </label>
           <span className="font-mono text-muted" role="status">{replayLabel(times, cursor, intraday)}</span>
+          {onTrading && <button className={btn} onClick={onTrading} aria-pressed={!!trading} data-testid="xreplay-trade-toggle" style={trading ? { borderColor: MODULE_COLORS.XReplay, color: MODULE_COLORS.XReplay } : undefined}>Trade (simulated)</button>}
           <button className={btn} onClick={onExit}>Exit replay</button>
         </div>
         <p className="text-muted">{notes.join(" ")}</p>
