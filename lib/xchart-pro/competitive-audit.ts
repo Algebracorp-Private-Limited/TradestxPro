@@ -469,12 +469,16 @@ export const COMPETITIVE_AUDIT: AuditEntry[] = [
     verified: [NAME_ONLY], unverified: "All behaviour.",
     requiredData: [], data: "not-applicable", dataNote: "Works on data already loaded.",
     publicMethodology: NO_METHOD,
-    equivalent: { summary: "None yet; drawings and layouts already persist.", uses: [], paths: [], packages: [] },
+    equivalent: {
+      summary: "XFreeze: freezes the chart's bars, chart type, timeframe, indicators and drawings into a SHA-256-hashed, deeply immutable snapshot; reopening verifies the hash and bar checksum and recomputes every indicator output from the stored bars; comparison with the live chart reports revised bars, bars since the freeze and changed state. Other modules are recorded by name only.",
+      uses: [{ label: "XFreeze snapshots", action: "xfreeze" }],
+      paths: ["lib/xchart-pro/freeze/xfreeze.ts", "lib/xchart-pro/contracts/snapshot.ts", "components/chart/pro/xfreeze-panel.tsx"], packages: ["B.03", "B.66"],
+    },
     proposal: "XFreeze (original): an immutable analytical snapshot of the chart (data, studies, drawings, provenance) that can be reopened and compared later.",
     dependencies: ["B.16"], feasibility: "Feasible now.",
     packages: ["B.66"],
     acceptance: ["Snapshot is immutable and hashed", "Reopened snapshot reproduces the same values"],
-    status: "planned",
+    status: "equivalent",
   },
   {
     n: 25, name: "AI Assistant and monthly token allocation", category: "Commercial and Educational Features", sources: [OFFERS],

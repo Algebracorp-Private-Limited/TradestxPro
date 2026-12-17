@@ -15,9 +15,9 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 
 | Status | Features | Meaning |
 |---|---|---|
-| Equivalent live | 6 | An original TradestXPro feature covers the documented purpose and is live |
+| Equivalent live | 7 | An original TradestXPro feature covers the documented purpose and is live |
 | Partial | 13 | Part of the purpose is covered by live features; the rest is planned |
-| Planned (feasible) | 1 | Feasible with data we have; not built yet |
+| Planned (feasible) | 0 | Feasible with data we have; not built yet |
 | Blocked by data | 3 | Needs market data that is not available or not verified here |
 | Excluded (governance) | 1 | Not permitted under the current governance rules |
 | Not a software capability | 6 | A commercial, educational or community service |
@@ -47,7 +47,7 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | 21 | Trade Copier — Beta | Excluded (governance) | not-applicable | — | — |
 | 22 | Deep Templates | Equivalent live | not-applicable | Layouts (action `layout-presets`); Indicator templates (action `indicator-templates`) | B.67 |
 | 23 | 24/7 Support | Not a software capability | not-applicable | — | — |
-| 24 | Freeze Feature | Planned (feasible) | not-applicable | — | B.66 |
+| 24 | Freeze Feature | Equivalent live | not-applicable | XFreeze snapshots (action `xfreeze`) | B.66 |
 | 25 | AI Assistant and monthly token allocation | Equivalent live | available | TradeVision on the chart (action `tradevision`); Multi-AI Consensus (action `consensus`) | B.29 |
 | 26 | Deeptrader Cup | Not a software capability | not-applicable | — | — |
 | 27 | Orderflow Mastery Course | Not a software capability | not-applicable | — | — |
@@ -533,13 +533,13 @@ Phase 4.1B package B.31 completes the assessment brought forward into B.01 (`XCH
 | Required market data | None |
 | Data availability | not-applicable: Works on data already loaded. |
 | Mathematical methodology available publicly | None found in public sources. |
-| Existing TradestXPro equivalent | None yet; drawings and layouts already persist. |
+| Existing TradestXPro equivalent | XFreeze: freezes the chart's bars, chart type, timeframe, indicators and drawings into a SHA-256-hashed, deeply immutable snapshot; reopening verifies the hash and bar checksum and recomputes every indicator output from the stored bars; comparison with the live chart reports revised bars, bars since the freeze and changed state. Other modules are recorded by name only. Code: `lib/xchart-pro/freeze/xfreeze.ts`, `lib/xchart-pro/contracts/snapshot.ts`, `components/chart/pro/xfreeze-panel.tsx`. Delivered in B.03, B.66. |
 | Proposed original implementation | XFreeze (original): an immutable analytical snapshot of the chart (data, studies, drawings, provenance) that can be reopened and compared later. |
 | Dependencies | B.16 |
 | Feasibility | Feasible now. |
 | Implementation package | B.66 |
 | Acceptance criteria | Snapshot is immutable and hashed; Reopened snapshot reproduces the same values |
-| Status | Planned (feasible) |
+| Status | Equivalent live |
 
 ## Commercial and Educational Features
 
