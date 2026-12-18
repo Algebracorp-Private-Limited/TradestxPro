@@ -29,7 +29,7 @@
   "operationalAnalyticalOverlays": 15,
   "validatedAdvancedStudies": 0
  },
- "countsNote": "Audit baseline before B.02–B.07; updated by each package. B.04: +4 manual tools (info line, trend angle, cross line, price zone); +17 operational automatic trend tools (3 more implemented but unavailable until depth B.40 / order flow B.34 / verified option chain B.42). Shared routines (S/R zones, supply/demand) counted once per numbered capability, see XCHART_TRENDLINE_METHODOLOGY.md §6. B.05: +11 manual channel tools (flat, disjoint, 9 anchored analytical channels; parallel and regression were already counted); +2 operational automatic channels (OI-confirmed, multi-timeframe); liquidity/order-flow/gamma channels implemented as explicit unavailable results. Anchored Keltner/Donchian/VWAP drawings are counted separately from the rolling indicators (different objects), see XCHART_CHANNEL_METHODOLOGY.md §1. B.06: +6 manual Fibonacci tools (trend-based time, circles, spiral, speed resistance arcs, wedge, pitchfan; the five SDK Fibonacci tools were already counted and are enhanced, not recounted); +9 operational automatic Fibonacci tools (#12–18, 21, 22); liquidity-Fib (B.40) unavailable and gamma-Fib (B.42) gated on a verified chain, not counted. Presets and colour variants are not counted, see XCHART_FIBONACCI_METHODOLOGY.md §10. B.07: +11 manual tools (Schiff, Modified Schiff and Inside pitchforks; Gann box, square fixed, square, fan, grid, time projection, price projection, Square of Nine — the SDK Andrews pitchfork is enhanced, not recounted); +11 operational automatic tools (pitchfork #5–10, 12; Gann #8, 9, 11, 12); liquidity pitchfork (B.40) unavailable, not counted; level presets and angle sets not counted, see XCHART_PITCHFORK_GANN_METHODOLOGY.md §8. B.08: +6 manual pattern tools (XABCD, Cypher, ABCD, three drives, head and shoulders, triangle pattern); the five harmonic definitions are classification options of XABCD, not separate tools; no automatic tools (automatic detection is B.18), see XCHART_PATTERN_DRAWING_METHODOLOGY.md §5. B.09: +8 manual tools (Elliott impulse, correction, triangle, double and triple combinations; cyclic lines, time cycles, sine line); +1 automatic tool (dominant cycle, significance-tested against red noise); degree notations are a label setting, not counted, see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md §5. B.10: +5 manual tools (forecast, projection, bar pattern, scenario path, volatility cone); +1 automatic tool (XForecast volatility cone with measured out-of-sample coverage); XForecast moves from interface-only to implemented (empirical cone only, no directional model), see XCHART_FORECAST_METHODOLOGY.md §6. B.11: +1 manual tool (fixed range volume profile); anchored volume profile and anchored VWAP are on the rail but not counted (a preset of the profile, and the B.05 VWAP channel calculation ending at the last bar), see XCHART_VOLUME_TOOLS_METHODOLOGY.md §3. B.12: no new tools; monetary risk settings and real-bar outcome evaluation added to the already-counted long/short position and price range, see XCHART_RISK_METHODOLOGY.md §5. B.13: +9 manual tools (rotated rectangle, circle, polyline, arc, curve, double curve, brush, arrow marker, arrow mark); path (polyline with a head), highlighter (brush preset) and arrow mark down (mirror) are on the rail but not counted; freehand capture added to the SDK engine, see XCHART_SHAPES_METHODOLOGY.md §5. B.14: +7 manual tools (note, price note, comment, signpost, flag mark, icon, emoji); the 24 icons and the emoji palette are options of one tool each, not counted, see XCHART_ANNOTATIONS_METHODOLOGY.md §6. B.15: no new tools (management features), see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md §6. B.16: no new tools (persistence and sync), see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md §6. B.17: candlestick detectors 61 → 72 (+11 original TradestXPro rules in candle_ext.py; mirrors, presets and aliases such as meeting lines or deliberation not counted); indecision patterns now report a neutral direction; markers on the chart; see XCHART_CANDLESTICK_METHODOLOGY.md §2. B.18: chart-pattern detectors 24 → 42 (+10 harmonic, +5 chart: island top/bottom, diamond top/bottom, Wolfe wave; +2 market structure: break of structure, change of character; +1 Elliott impulse candidate). Each harmonic counts once for both directions; top/bottom listed separately only where the existing 24 already do; see XCHART_CHART_HARMONIC_METHODOLOGY.md §1. B.19: strategy registry and execution engine; the 4 technical algo examples are ported to executable declarative specs (same strategies, so the strategy count stays 5); see XCHART_STRATEGY_ENGINE_METHODOLOGY.md §1. B.20: technical strategies 5 → 67 (+62 distinct library strategies; MA-type swaps, presets and long/short mirrors not counted, enforced by a logic-signature test); the ~230 target is not met: OI, basis, options, order-flow, liquidity, gamma, multi-timeframe and chart-pattern strategy categories await data or engines; see XCHART_STRATEGY_LIBRARY.md §1. B.21: no count changes; the no-code strategy builder edits declarative specs and user-made strategies are not counted; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md §1. B.22: no count changes; strategy tester and optimiser (walk-forward, CSCV PBO) over the B.19 engine; see XCHART_STRATEGY_TESTER_METHODOLOGY.md §1. B.23: operational analytical overlays 0 → 3 (periodic volume profiles counted once across session/week/month, naked-POC levels, volume-event markers); relative volume and price efficiency are read-outs, not counted as indicators; see XCHART_XVOLUME_METHODOLOGY.md §8. B.24: operational analytical overlays 3 → 7 (futures OI pane with its change view, put-call OI ratio pane, latest-session strike OI profile, unusual OI change markers); no indicator, strategy or detector counts change; see XCHART_XINTEREST_METHODOLOGY.md §5. B.25 adds no countable item (the planner reuses the position drawing tools; counts unchanged). B.26 adds no countable item (chart types reuse the engine and SDK derived series; counts unchanged). B.27 adds no countable item (replay and strategy comparison reuse existing engines; counts unchanged). B.28 adds no countable item (OptionVision and TradeVision overlays reuse existing analytics; counts unchanged). B.29 adds no countable item (consensus readings and AI drawings use the B.03.13 contract and existing drawing types; counts unchanged). B.30 validates existing tools and adds none: counts unchanged. B.31 audits and adds no countable item (multi-chart layouts and saved charts are workspace features): counts unchanged. B.32 assesses data and adds a read-only probe; it adds no countable item — counts unchanged. B.33: counts unchanged (architecture layer; no indicator, strategy, detector or drawing tool added). B.34: counts unchanged (footprint is an order-flow study fed by user files; not added to any of the eight categories). B.35: counts unchanged (delta/CVD is an order-flow view, not a counted indicator). B.36: counts unchanged (order-flow events are panel views, not counted detectors). B.37: counts unchanged (the tape is a panel, not a counted study). B.38 adds a file-fed flow tool; counts unchanged. B.39 adds a read-only DOM; counts unchanged. B.40 adds a liquidity heatmap of recorded depth; counts unchanged. B.41 adds order-book analysis and stop-run sweeps as liquidity studies; counts unchanged. B.42: operational analytical overlays 7 → 8 (GEX by strike on the chart; sign scenarios and expiries are settings of one overlay); see XCHART_XGAMMA_EXPOSURE.md §8. B.43: operational analytical overlays 8 → 12 (delta, vanna, charm and vega exposure by strike: distinct formulas, units and tests; sign scenarios, expiries and profile not counted); see XCHART_GREEK_EXPOSURE.md §8. B.44: operational analytical overlays 12 → 13 (gamma levels: walls, flip with uncertainty band, regime; the pin action and scenarios not counted separately); see XCHART_GAMMA_LEVELS.md §5. B.45 adds one operational overlay (options and premium flow view: 13 → 14); its OI-change premium, moneyness split and volume/OI screen are parts of that view, not separate tools. B.46 adds one operational overlay (composite volume profile with high- and low-volume nodes: 14 → 15; its profile calculation is the B.11 routine and is not counted again); the spot × IV and cumulative exposure profiles are views of the existing exposure overlay. B.47 adds six order-flow strategies (strategies 67 → 73); they need identified trades and run from Footprint → Strategies, not on chart candles. Their seven rule operands wrap existing B.34–B.36 calculations and are not counted as indicators. B.48 adds order-flow and liquidity backtesting over existing strategies and events; counts unchanged. B.49 adds no countable item (AI interpretation layer, as B.29). B.50 adds no countable item (acceptance and the order-book AI reading). B.51 (proprietary study assessment) adds no countable item. B.53 (XReversal) adds one advanced study on the chart; validatedAdvancedStudies stays 0 until it passes an out-of-sample event study on real data; no other count changes. B.54 (XMarket Radar) adds one advanced study (a multi-instrument panel); validatedAdvancedStudies stays 0; no other count changes. B.55 (XVolume Tracker) adds one advanced study on the chart; validatedAdvancedStudies stays 0; no other count changes. B.56 (XFlow Momentum) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.57 (XSmart Zones) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.52 (XFrame Intelligence) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.58 (XEffort Intelligence) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.59 (XTrade classification) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.60 (XPattern Builder) adds no countable item: user patterns are data, not library detectors; counts unchanged. B.61 (pattern backtesting) adds no countable item; counts unchanged. B.62 (XGamma Chain) adds no countable item; counts unchanged. B.63 (XGamma Prime) adds no countable item; counts unchanged. B.64 (XGamma Institutional) adds no countable item; counts unchanged. B.65 (XPortfolio Risk Manager) adds no countable item; counts unchanged. B.66 (XFreeze snapshots) adds no countable item; counts unchanged. B.67 (XTemplates and workspace management) adds no countable item; counts unchanged. B.68 (XReplay PRO) adds no countable item; counts unchanged. B.69 adds six advanced-study strategies (strategies 73 → 79), on ordinary chart bars in the main registry; their six rule operands wrap existing B.52–B.58 study engines and are not counted as indicators (indicators stay 202); validatedAdvancedStudies stays 0.",
+ "countsNote": "Audit baseline before B.02–B.07; updated by each package. B.04: +4 manual tools (info line, trend angle, cross line, price zone); +17 operational automatic trend tools (3 more implemented but unavailable until depth B.40 / order flow B.34 / verified option chain B.42). Shared routines (S/R zones, supply/demand) counted once per numbered capability, see XCHART_TRENDLINE_METHODOLOGY.md §6. B.05: +11 manual channel tools (flat, disjoint, 9 anchored analytical channels; parallel and regression were already counted); +2 operational automatic channels (OI-confirmed, multi-timeframe); liquidity/order-flow/gamma channels implemented as explicit unavailable results. Anchored Keltner/Donchian/VWAP drawings are counted separately from the rolling indicators (different objects), see XCHART_CHANNEL_METHODOLOGY.md §1. B.06: +6 manual Fibonacci tools (trend-based time, circles, spiral, speed resistance arcs, wedge, pitchfan; the five SDK Fibonacci tools were already counted and are enhanced, not recounted); +9 operational automatic Fibonacci tools (#12–18, 21, 22); liquidity-Fib (B.40) unavailable and gamma-Fib (B.42) gated on a verified chain, not counted. Presets and colour variants are not counted, see XCHART_FIBONACCI_METHODOLOGY.md §10. B.07: +11 manual tools (Schiff, Modified Schiff and Inside pitchforks; Gann box, square fixed, square, fan, grid, time projection, price projection, Square of Nine — the SDK Andrews pitchfork is enhanced, not recounted); +11 operational automatic tools (pitchfork #5–10, 12; Gann #8, 9, 11, 12); liquidity pitchfork (B.40) unavailable, not counted; level presets and angle sets not counted, see XCHART_PITCHFORK_GANN_METHODOLOGY.md §8. B.08: +6 manual pattern tools (XABCD, Cypher, ABCD, three drives, head and shoulders, triangle pattern); the five harmonic definitions are classification options of XABCD, not separate tools; no automatic tools (automatic detection is B.18), see XCHART_PATTERN_DRAWING_METHODOLOGY.md §5. B.09: +8 manual tools (Elliott impulse, correction, triangle, double and triple combinations; cyclic lines, time cycles, sine line); +1 automatic tool (dominant cycle, significance-tested against red noise); degree notations are a label setting, not counted, see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md §5. B.10: +5 manual tools (forecast, projection, bar pattern, scenario path, volatility cone); +1 automatic tool (XForecast volatility cone with measured out-of-sample coverage); XForecast moves from interface-only to implemented (empirical cone only, no directional model), see XCHART_FORECAST_METHODOLOGY.md §6. B.11: +1 manual tool (fixed range volume profile); anchored volume profile and anchored VWAP are on the rail but not counted (a preset of the profile, and the B.05 VWAP channel calculation ending at the last bar), see XCHART_VOLUME_TOOLS_METHODOLOGY.md §3. B.12: no new tools; monetary risk settings and real-bar outcome evaluation added to the already-counted long/short position and price range, see XCHART_RISK_METHODOLOGY.md §5. B.13: +9 manual tools (rotated rectangle, circle, polyline, arc, curve, double curve, brush, arrow marker, arrow mark); path (polyline with a head), highlighter (brush preset) and arrow mark down (mirror) are on the rail but not counted; freehand capture added to the SDK engine, see XCHART_SHAPES_METHODOLOGY.md §5. B.14: +7 manual tools (note, price note, comment, signpost, flag mark, icon, emoji); the 24 icons and the emoji palette are options of one tool each, not counted, see XCHART_ANNOTATIONS_METHODOLOGY.md §6. B.15: no new tools (management features), see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md §6. B.16: no new tools (persistence and sync), see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md §6. B.17: candlestick detectors 61 → 72 (+11 original TradestXPro rules in candle_ext.py; mirrors, presets and aliases such as meeting lines or deliberation not counted); indecision patterns now report a neutral direction; markers on the chart; see XCHART_CANDLESTICK_METHODOLOGY.md §2. B.18: chart-pattern detectors 24 → 42 (+10 harmonic, +5 chart: island top/bottom, diamond top/bottom, Wolfe wave; +2 market structure: break of structure, change of character; +1 Elliott impulse candidate). Each harmonic counts once for both directions; top/bottom listed separately only where the existing 24 already do; see XCHART_CHART_HARMONIC_METHODOLOGY.md §1. B.19: strategy registry and execution engine; the 4 technical algo examples are ported to executable declarative specs (same strategies, so the strategy count stays 5); see XCHART_STRATEGY_ENGINE_METHODOLOGY.md §1. B.20: technical strategies 5 → 67 (+62 distinct library strategies; MA-type swaps, presets and long/short mirrors not counted, enforced by a logic-signature test); the ~230 target is not met: OI, basis, options, order-flow, liquidity, gamma, multi-timeframe and chart-pattern strategy categories await data or engines; see XCHART_STRATEGY_LIBRARY.md §1. B.21: no count changes; the no-code strategy builder edits declarative specs and user-made strategies are not counted; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md §1. B.22: no count changes; strategy tester and optimiser (walk-forward, CSCV PBO) over the B.19 engine; see XCHART_STRATEGY_TESTER_METHODOLOGY.md §1. B.23: operational analytical overlays 0 → 3 (periodic volume profiles counted once across session/week/month, naked-POC levels, volume-event markers); relative volume and price efficiency are read-outs, not counted as indicators; see XCHART_XVOLUME_METHODOLOGY.md §8. B.24: operational analytical overlays 3 → 7 (futures OI pane with its change view, put-call OI ratio pane, latest-session strike OI profile, unusual OI change markers); no indicator, strategy or detector counts change; see XCHART_XINTEREST_METHODOLOGY.md §5. B.25 adds no countable item (the planner reuses the position drawing tools; counts unchanged). B.26 adds no countable item (chart types reuse the engine and SDK derived series; counts unchanged). B.27 adds no countable item (replay and strategy comparison reuse existing engines; counts unchanged). B.28 adds no countable item (OptionVision and TradeVision overlays reuse existing analytics; counts unchanged). B.29 adds no countable item (consensus readings and AI drawings use the B.03.13 contract and existing drawing types; counts unchanged). B.30 validates existing tools and adds none: counts unchanged. B.31 audits and adds no countable item (multi-chart layouts and saved charts are workspace features): counts unchanged. B.32 assesses data and adds a read-only probe; it adds no countable item — counts unchanged. B.33: counts unchanged (architecture layer; no indicator, strategy, detector or drawing tool added). B.34: counts unchanged (footprint is an order-flow study fed by user files; not added to any of the eight categories). B.35: counts unchanged (delta/CVD is an order-flow view, not a counted indicator). B.36: counts unchanged (order-flow events are panel views, not counted detectors). B.37: counts unchanged (the tape is a panel, not a counted study). B.38 adds a file-fed flow tool; counts unchanged. B.39 adds a read-only DOM; counts unchanged. B.40 adds a liquidity heatmap of recorded depth; counts unchanged. B.41 adds order-book analysis and stop-run sweeps as liquidity studies; counts unchanged. B.42: operational analytical overlays 7 → 8 (GEX by strike on the chart; sign scenarios and expiries are settings of one overlay); see XCHART_XGAMMA_EXPOSURE.md §8. B.43: operational analytical overlays 8 → 12 (delta, vanna, charm and vega exposure by strike: distinct formulas, units and tests; sign scenarios, expiries and profile not counted); see XCHART_GREEK_EXPOSURE.md §8. B.44: operational analytical overlays 12 → 13 (gamma levels: walls, flip with uncertainty band, regime; the pin action and scenarios not counted separately); see XCHART_GAMMA_LEVELS.md §5. B.45 adds one operational overlay (options and premium flow view: 13 → 14); its OI-change premium, moneyness split and volume/OI screen are parts of that view, not separate tools. B.46 adds one operational overlay (composite volume profile with high- and low-volume nodes: 14 → 15; its profile calculation is the B.11 routine and is not counted again); the spot × IV and cumulative exposure profiles are views of the existing exposure overlay. B.47 adds six order-flow strategies (strategies 67 → 73); they need identified trades and run from Footprint → Strategies, not on chart candles. Their seven rule operands wrap existing B.34–B.36 calculations and are not counted as indicators. B.48 adds order-flow and liquidity backtesting over existing strategies and events; counts unchanged. B.49 adds no countable item (AI interpretation layer, as B.29). B.50 adds no countable item (acceptance and the order-book AI reading). B.51 (proprietary study assessment) adds no countable item. B.53 (XReversal) adds one advanced study on the chart; validatedAdvancedStudies stays 0 until it passes an out-of-sample event study on real data; no other count changes. B.54 (XMarket Radar) adds one advanced study (a multi-instrument panel); validatedAdvancedStudies stays 0; no other count changes. B.55 (XVolume Tracker) adds one advanced study on the chart; validatedAdvancedStudies stays 0; no other count changes. B.56 (XFlow Momentum) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.57 (XSmart Zones) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.52 (XFrame Intelligence) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.58 (XEffort Intelligence) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.59 (XTrade classification) adds one advanced study; validatedAdvancedStudies stays 0; no other count changes. B.60 (XPattern Builder) adds no countable item: user patterns are data, not library detectors; counts unchanged. B.61 (pattern backtesting) adds no countable item; counts unchanged. B.62 (XGamma Chain) adds no countable item; counts unchanged. B.63 (XGamma Prime) adds no countable item; counts unchanged. B.64 (XGamma Institutional) adds no countable item; counts unchanged. B.65 (XPortfolio Risk Manager) adds no countable item; counts unchanged. B.66 (XFreeze snapshots) adds no countable item; counts unchanged. B.67 (XTemplates and workspace management) adds no countable item; counts unchanged. B.68 (XReplay PRO) adds no countable item; counts unchanged. B.69 adds six advanced-study strategies (strategies 73 → 79), on ordinary chart bars in the main registry; their six rule operands wrap existing B.52–B.58 study engines and are not counted as indicators (indicators stay 202); validatedAdvancedStudies stays 0. B.70 (final advanced intelligence acceptance) adds no countable item; counts unchanged; validatedAdvancedStudies stays 0 (no out-of-sample validation on real data yet).",
  "packages": [
   {
    "id": "B.01",
@@ -122,709 +122,772 @@
    "name": "Manual pattern drawing tools",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/57",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.08: 6 manual pattern tools (XABCD with Gartley/Bat/Butterfly/Crab/Deep Crab ratio classification, Cypher, ABCD, three drives, head and shoulders with neckline alerts, triangle pattern with breakout/breakdown alerts); ratio invariance, hand-built constructions, LIN/ZOOM/LOG rendering and alerts tested in tests/xchart-pro-patterns.test.ts; see XCHART_PATTERN_DRAWING_METHODOLOGY.md"
+   "evidence": "B.08: 6 manual pattern tools (XABCD with Gartley/Bat/Butterfly/Crab/Deep Crab ratio classification, Cypher, ABCD, three drives, head and shoulders with neckline alerts, triangle pattern with breakout/breakdown alerts); ratio invariance, hand-built constructions, LIN/ZOOM/LOG rendering and alerts tested in tests/xchart-pro-patterns.test.ts; see XCHART_PATTERN_DRAWING_METHODOLOGY.md",
+   "mergeCommit": "b872d69"
   },
   {
    "id": "B.09",
    "name": "Elliott Waves and cycles",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/58",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.09: 5 manual Elliott tools (impulse with the standard rules, correction ABC classification, triangle ABCDE, double and triple combinations, 7 degree notations) and 3 cycle tools (cyclic lines, time cycles, sine line); automatic dominant cycle tested against seeded AR(1) red-noise surrogates (global max-ratio test, calibrated false-positive rate); tests/xchart-pro-elliott-cycles.test.ts; see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md"
+   "evidence": "B.09: 5 manual Elliott tools (impulse with the standard rules, correction ABC classification, triangle ABCDE, double and triple combinations, 7 degree notations) and 3 cycle tools (cyclic lines, time cycles, sine line); automatic dominant cycle tested against seeded AR(1) red-noise surrogates (global max-ratio test, calibrated false-positive rate); tests/xchart-pro-elliott-cycles.test.ts; see XCHART_ELLIOTT_CYCLES_METHODOLOGY.md",
+   "mergeCommit": "71b8962"
   },
   {
    "id": "B.10",
    "name": "Forecasting and projections",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/59",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.10: 5 manual tools (forecast evaluated on real bars: reached / not reached / pending; measured-move projection; hypothetical bar pattern and scenario path labelled not market data; empirical volatility cone, causal); XForecast engine: coverage-tested volatility cone (out-of-sample hit rate with Wilson intervals, under-coverage after a volatility jump measured); tests/xchart-pro-forecast.test.ts; see XCHART_FORECAST_METHODOLOGY.md"
+   "evidence": "B.10: 5 manual tools (forecast evaluated on real bars: reached / not reached / pending; measured-move projection; hypothetical bar pattern and scenario path labelled not market data; empirical volatility cone, causal); XForecast engine: coverage-tested volatility cone (out-of-sample hit rate with Wilson intervals, under-coverage after a volatility jump measured); tests/xchart-pro-forecast.test.ts; see XCHART_FORECAST_METHODOLOGY.md",
+   "mergeCommit": "b8c8139"
   },
   {
    "id": "B.11",
    "name": "Volume-based drawing tools",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/60",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.11: fixed range volume profile (OHLCV approximation, uniform over each bar's range; POC, 70% value area, up/down by bar direction; refuses to draw when volume is missing), anchored profile and anchored VWAP (presets of already-counted calculations, not counted); conservation, value-area and scale-invariance properties tested in tests/xchart-pro-volume-tools.test.ts; see XCHART_VOLUME_TOOLS_METHODOLOGY.md"
+   "evidence": "B.11: fixed range volume profile (OHLCV approximation, uniform over each bar's range; POC, 70% value area, up/down by bar direction; refuses to draw when volume is missing), anchored profile and anchored VWAP (presets of already-counted calculations, not counted); conservation, value-area and scale-invariance properties tested in tests/xchart-pro-volume-tools.test.ts; see XCHART_VOLUME_TOOLS_METHODOLOGY.md",
+   "mergeCommit": "be397b7"
   },
   {
    "id": "B.12",
    "name": "Measurement and monetary risk",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/61",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.12: long/short position monetary risk (account size, risk %, quantity, lot size rounding, tick size, user-entered round-trip costs; net R:R, % of account) and outcome on real bars after entry (target, stop, gap fills at the open, ambiguous bars, open, pending); price range in ticks and money; no new tools counted; tests/xchart-pro-risk.test.ts; see XCHART_RISK_METHODOLOGY.md"
+   "evidence": "B.12: long/short position monetary risk (account size, risk %, quantity, lot size rounding, tick size, user-entered round-trip costs; net R:R, % of account) and outcome on real bars after entry (target, stop, gap fills at the open, ambiguous bars, open, pending); price range in ticks and money; no new tools counted; tests/xchart-pro-risk.test.ts; see XCHART_RISK_METHODOLOGY.md",
+   "mergeCommit": "4d98628"
   },
   {
    "id": "B.13",
    "name": "Geometric shapes, brushes and arrows",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/62",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.13: rotated rectangle (parallelogram D = A + C − B in bar–price space), circle, polyline, path, arc (circle through three points), curve (quadratic Bézier), double curve (cubic Bézier), brush and highlighter (freehand capture at ≥1.5 px, RDP simplification to ≤512 bar–price points, validated on load), arrow marker, arrow marks up/down; +9 manual tools (path, highlighter, arrow-down not counted); tests/xchart-pro-shapes.test.ts; see XCHART_SHAPES_METHODOLOGY.md"
+   "evidence": "B.13: rotated rectangle (parallelogram D = A + C − B in bar–price space), circle, polyline, path, arc (circle through three points), curve (quadratic Bézier), double curve (cubic Bézier), brush and highlighter (freehand capture at ≥1.5 px, RDP simplification to ≤512 bar–price points, validated on load), arrow marker, arrow marks up/down; +9 manual tools (path, highlighter, arrow-down not counted); tests/xchart-pro-shapes.test.ts; see XCHART_SHAPES_METHODOLOGY.md",
+   "mergeCommit": "4e2a139"
   },
   {
    "id": "B.14",
    "name": "Annotations, icons and emojis",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/63",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.14: note, price note (shows the anchor's price), comment (speech bubble), signpost (attached to the anchor bar's high or low), flag mark, icon (original 24-icon set, path subset parsed and bounded), emoji (validated single emoji); word-wrapped text drawn only with fillText; icon style key validated; +7 manual tools; tests/xchart-pro-annotations.test.ts; see XCHART_ANNOTATIONS_METHODOLOGY.md"
+   "evidence": "B.14: note, price note (shows the anchor's price), comment (speech bubble), signpost (attached to the anchor bar's high or low), flag mark, icon (original 24-icon set, path subset parsed and bounded), emoji (validated single emoji); word-wrapped text drawn only with fillText; icon style key validated; +7 manual tools; tests/xchart-pro-annotations.test.ts; see XCHART_ANNOTATIONS_METHODOLOGY.md",
+   "mergeCommit": "27b2970"
   },
   {
    "id": "B.15",
    "name": "Drawing management",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/64",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.15: rename (validated instance name), z-order (front/forward/backward/back, undoable, keyboard, persisted as layerOrder), groups (one-step show/hide/lock/delete), copy/paste via validated browser clipboard (fresh ids, no owner/alert copied, cross-instrument warning), box zoom, drawing-alert list with last trigger and on/off; retained object tree, timeframe visibility, style templates; no new tools; tests/xchart-pro-management.test.ts; see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md"
+   "evidence": "B.15: rename (validated instance name), z-order (front/forward/backward/back, undoable, keyboard, persisted as layerOrder), groups (one-step show/hide/lock/delete), copy/paste via validated browser clipboard (fresh ids, no owner/alert copied, cross-instrument warning), box zoom, drawing-alert list with last trigger and on/off; retained object tree, timeframe visibility, style templates; no new tools; tests/xchart-pro-management.test.ts; see XCHART_DRAWING_MANAGEMENT_METHODOLOGY.md",
+   "mergeCommit": "99bf4e2"
   },
   {
    "id": "B.16",
    "name": "Persistence and synchronization",
    "milestone": 2,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/65",
    "crossReferences": [],
    "notes": "",
-   "evidence": "B.16: migration 010 chart_drawings (local scratch DB only; not applied to production); GET/PUT /api/charts/drawings with session ownership, validation, rate limit, per-drawing optimistic concurrency (all-or-nothing 409), tombstones and incremental reads; client last-writer-wins merge, offline browser copy, BroadcastChannel across tabs, refetch on focus/online; two-device convergence test on Postgres; no new tools; tests/xchart-pro-sync.test.ts; see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md"
+   "evidence": "B.16: migration 010 chart_drawings (local scratch DB only; not applied to production); GET/PUT /api/charts/drawings with session ownership, validation, rate limit, per-drawing optimistic concurrency (all-or-nothing 409), tombstones and incremental reads; client last-writer-wins merge, offline browser copy, BroadcastChannel across tabs, refetch on focus/online; two-device convergence test on Postgres; no new tools; tests/xchart-pro-sync.test.ts; see XCHART_PERSISTENCE_SYNC_METHODOLOGY.md",
+   "mergeCommit": "1ef3343"
   },
   {
    "id": "B.17",
    "name": "Candlestick pattern library",
    "milestone": 3,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/66",
    "crossReferences": [],
    "notes": "",
-   "evidence": "72 candlestick detectors (61 TA-Lib + 11 original); neutral indecision handling; completed bars only; chart markers; XCHART_CANDLESTICK_METHODOLOGY.md"
+   "evidence": "72 candlestick detectors (61 TA-Lib + 11 original); neutral indecision handling; completed bars only; chart markers; XCHART_CANDLESTICK_METHODOLOGY.md",
+   "mergeCommit": "4db312b"
   },
   {
    "id": "B.18",
    "name": "Automatic chart and harmonic patterns",
    "milestone": 3,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/67",
    "crossReferences": [],
    "notes": "",
-   "evidence": "10 harmonic + 5 chart + 2 structure + 1 Elliott-candidate detectors (42 chart types); causal swing-state detection; /api/charts/patterns kind=chart; terminal pattern strip with Draw; 15 Python + 5 TS tests"
+   "evidence": "10 harmonic + 5 chart + 2 structure + 1 Elliott-candidate detectors (42 chart types); causal swing-state detection; /api/charts/patterns kind=chart; terminal pattern strip with Draw; 15 Python + 5 TS tests",
+   "mergeCommit": "06526e8"
   },
   {
    "id": "B.19",
    "name": "Strategy registry and execution engine",
    "milestone": 3,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/68",
    "crossReferences": [
     "4.1A"
    ],
    "notes": "",
-   "evidence": "Declarative strategy spec on the B.03 rule contract, causal bar-by-bar engine (next-open fills, stops/targets/trail/time/square-off, costs), registry of 4 ported strategies, terminal strategy strip; 12 TS tests incl. no-look-ahead for all strategies"
+   "evidence": "Declarative strategy spec on the B.03 rule contract, causal bar-by-bar engine (next-open fills, stops/targets/trail/time/square-off, costs), registry of 4 ported strategies, terminal strategy strip; 12 TS tests incl. no-look-ahead for all strategies",
+   "mergeCommit": "275e692"
   },
   {
    "id": "B.20",
    "name": "Complete technical strategy library",
    "milestone": 3,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/69",
    "crossReferences": [],
    "notes": "Partial against the ~230 programme target: 67 distinct strategies; remaining categories need data (B.22–B.42).",
-   "evidence": "62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category"
+   "evidence": "62 distinct strategies (registry 66; 67 distinct with the equity setup engine; ~230 target not met), 23 derived causal resolver blocks, logic-signature distinctness test, liveness and no-look-ahead tests for all 66, terminal picker grouped by category",
+   "mergeCommit": "fcfa267"
   },
   {
    "id": "B.21",
    "name": "No-code Strategy Builder",
    "milestone": 4,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/70",
    "crossReferences": [],
    "notes": "Builder only; user strategies are not counted. Migration 011 not applied to production.",
-   "evidence": "No-code strategy builder: form editor for the declarative StrategySpec (fields, 47 indicator blocks, numbers; all/any/not groups; parameters; stop, target, trail, time exit, square-off), strict shape check at every depth (no code), u- id space and User-defined category, JSON import/export, copy-and-edit of all 66 library strategies (identical trades), per-user store via migration 011 (not applied to production) with browser fallback; no change to strategy counts; tests/xchart-pro-strategy-builder.test.ts; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md"
+   "evidence": "No-code strategy builder: form editor for the declarative StrategySpec (fields, 47 indicator blocks, numbers; all/any/not groups; parameters; stop, target, trail, time exit, square-off), strict shape check at every depth (no code), u- id space and User-defined category, JSON import/export, copy-and-edit of all 66 library strategies (identical trades), per-user store via migration 011 (not applied to production) with browser fallback; no change to strategy counts; tests/xchart-pro-strategy-builder.test.ts; see XCHART_STRATEGY_BUILDER_METHODOLOGY.md",
+   "mergeCommit": "a3dba10"
   },
   {
    "id": "B.22",
    "name": "Strategy Tester and Optimizer",
    "milestone": 4,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/71",
    "crossReferences": [
     "4.1A"
    ],
    "notes": "Analysis layer over the B.19 engine; single instrument; grid search up to 400 combinations.",
-   "evidence": "Strategy tester and optimiser over the B.19 engine (no second engine): windowed report with MFE/MAE, target/stop-hit frequency with Wilson intervals, by side/exit/month, drawdown, CSV; bounded grid (400) with shared indicator cache, anchored walk-forward (OOS shown first, no-leakage test), CSCV PBO (70 splits), sensitivity and neighbours; no count changes; tests/xchart-pro-strategy-tester.test.ts; see XCHART_STRATEGY_TESTER_METHODOLOGY.md"
+   "evidence": "Strategy tester and optimiser over the B.19 engine (no second engine): windowed report with MFE/MAE, target/stop-hit frequency with Wilson intervals, by side/exit/month, drawdown, CSV; bounded grid (400) with shared indicator cache, anchored walk-forward (OOS shown first, no-leakage test), CSCV PBO (70 splits), sensitivity and neighbours; no count changes; tests/xchart-pro-strategy-tester.test.ts; see XCHART_STRATEGY_TESTER_METHODOLOGY.md",
+   "mergeCommit": "9fa3619"
   },
   {
    "id": "B.23",
    "name": "XVolume Intelligence",
    "milestone": 5,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/72",
    "crossReferences": [],
    "notes": "OHLCV approximation of volume at price (trade-level profiles: B.33–B.34, composite: B.46); market breadth moved to B.54.",
-   "evidence": "XVolume Intelligence from OHLCV (labelled approximation, reuses B.11 volumeProfile): session/week/month profiles with value area and developing period, naked-POC tests, value migration, causal relative volume (time-of-day slots intraday), causal volume events (spike, high-volume extremes, dry-up), price move per unit volume; chart layer, strip, side panel, quick-toolbar profiles; operational overlays 0 → 3; tests/xchart-pro-xvolume.test.ts; see XCHART_XVOLUME_METHODOLOGY.md"
+   "evidence": "XVolume Intelligence from OHLCV (labelled approximation, reuses B.11 volumeProfile): session/week/month profiles with value area and developing period, naked-POC tests, value migration, causal relative volume (time-of-day slots intraday), causal volume events (spike, high-volume extremes, dry-up), price move per unit volume; chart layer, strip, side panel, quick-toolbar profiles; operational overlays 0 → 3; tests/xchart-pro-xvolume.test.ts; see XCHART_XVOLUME_METHODOLOGY.md",
+   "mergeCommit": "784f8a7"
   },
   {
    "id": "B.24",
    "name": "XInterest Intelligence",
    "milestone": 5,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/73",
    "crossReferences": [],
    "notes": "End-of-day per-underlying OI and latest-session chain only; intraday/per-contract OI history, basis and rollover need recording (moved to B.33); anchored OI drawing moved to B.46.",
-   "evidence": "XInterest Intelligence on end-of-day NSE F&O bhavcopy (fo_activity daily per underlying; fo_contracts latest-session chain): /api/charts/oi, futures OI and OI-change panes, put-call OI ratio pane, unusual OI change markers (causal z), percentiles, price/OI combinations (reuses Futures AI priceOiPattern), strike OI profile with max pain (reuses lib/options/bs.ts maxPain); intraday refused; no positioning inferred; operational overlays 3 → 7; tests/xchart-pro-xinterest.test.ts (incl. DB test); see XCHART_XINTEREST_METHODOLOGY.md"
+   "evidence": "XInterest Intelligence on end-of-day NSE F&O bhavcopy (fo_activity daily per underlying; fo_contracts latest-session chain): /api/charts/oi, futures OI and OI-change panes, put-call OI ratio pane, unusual OI change markers (causal z), percentiles, price/OI combinations (reuses Futures AI priceOiPattern), strike OI profile with max pain (reuses lib/options/bs.ts maxPain); intraday refused; no positioning inferred; operational overlays 3 → 7; tests/xchart-pro-xinterest.test.ts (incl. DB test); see XCHART_XINTEREST_METHODOLOGY.md",
+   "mergeCommit": "2104312"
   },
   {
    "id": "B.25",
    "name": "XRisk entry, exit and stop-loss",
    "milestone": 5,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/74",
    "crossReferences": [],
    "notes": "Research planner, no orders. Margin not shown (no verified source); order-flow and liquidity confirmations unavailable until B.34–B.36/B.39; portfolio risk is B.65. Counts unchanged: the planner reuses the Long/Short position tools and adds no indicator, strategy, detector or drawing tool.",
-   "evidence": "XRisk planner at the last completed bar: entry/zone/confirmation, ATR/swing/percent/manual stops, R-multiple/structure/manual targets, chandelier trailing stop, time exit; sizing via the shared positionSizing (same as Long/Short position drawings), dated statutory cost estimate, margin not shown; volume/OI confirmations (order flow and liquidity unavailable); causal rule history with positionOutcome and Wilson interval (descriptive, not a probability); worst gap; draws a linked position drawing that recalculates when moved; tests/xchart-pro-xrisk.test.ts; see XCHART_XRISK_METHODOLOGY.md"
+   "evidence": "XRisk planner at the last completed bar: entry/zone/confirmation, ATR/swing/percent/manual stops, R-multiple/structure/manual targets, chandelier trailing stop, time exit; sizing via the shared positionSizing (same as Long/Short position drawings), dated statutory cost estimate, margin not shown; volume/OI confirmations (order flow and liquidity unavailable); causal rule history with positionOutcome and Wilson interval (descriptive, not a probability); worst gap; draws a linked position drawing that recalculates when moved; tests/xchart-pro-xrisk.test.ts; see XCHART_XRISK_METHODOLOGY.md",
+   "mergeCommit": "6d5c5d9"
   },
   {
    "id": "B.26",
    "name": "Advanced chart types",
    "milestone": 6,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/75",
    "crossReferences": [],
    "notes": "Display types reuse the engine and SDK derived series; no new calculation engine. Counts unchanged (chart types are not indicators, strategies, detectors or drawing tools). Compare: rebased prices only, time types only; drawings are not translated to price axes.",
-   "evidence": "Terminal chart types 5 → 16 from the existing engine/SDK: 11 time types (hollow, high-low, line with markers, step, baseline, columns added) and 5 price types built by the SDK DerivedSeriesEngine (identity with computeDerived tested), validated settings with SDK resolveSettings, methodology and path-assumption notes, provisional counts, SDK error surfaced; incompatible indicators/drawings/markers hidden on logical axes; Heikin-Ashi real last price; compare up to 3 symbols rebased on exact timestamps without gap filling; tests/xchart-pro-chart-types.test.ts; see XCHART_CHART_TYPES_METHODOLOGY.md"
+   "evidence": "Terminal chart types 5 → 16 from the existing engine/SDK: 11 time types (hollow, high-low, line with markers, step, baseline, columns added) and 5 price types built by the SDK DerivedSeriesEngine (identity with computeDerived tested), validated settings with SDK resolveSettings, methodology and path-assumption notes, provisional counts, SDK error surfaced; incompatible indicators/drawings/markers hidden on logical axes; Heikin-Ashi real last price; compare up to 3 symbols rebased on exact timestamps without gap filling; tests/xchart-pro-chart-types.test.ts; see XCHART_CHART_TYPES_METHODOLOGY.md",
+   "mergeCommit": "daf5959"
   },
   {
    "id": "B.27",
    "name": "XReplay and strategy comparison",
    "milestone": 6,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/76",
    "crossReferences": [],
    "notes": "Replay derives a visible series (bars up to the cursor) used by every consumer; no second engine. Comparison reuses runStrategy and testReport. Counts unchanged (replay and comparison are not indicators, strategies, detectors or drawing tools). See XCHART_XREPLAY_METHODOLOGY.md.",
-   "evidence": "Bar replay on /charts (top menu Replay, Bottom panel → Replay): step ±1/±10, play/pause at 1/2/5/10 bars per second, jump to date; every study, script, strategy, automatic tool, XVolume, XInterest, XRisk and the comparison receive only bars up to the cursor; OI sessions/chains cut by date, server pattern detections by asOf, pre-replay drawings anchored after the cursor hidden, alerts paused. Strategy comparison (Strategies → Compare strategies, tester Compare tab): 2–4 strategies through runStrategy/testReport on the same bars, common window, buy and hold, in-market overlap, selection-bias and small-sample warnings. Also fixes a pre-existing terminal width overflow (chart grid cell min-width) seen on mobile and desktop. Tests: tests/xchart-pro-xreplay.test.ts (9)."
+   "evidence": "Bar replay on /charts (top menu Replay, Bottom panel → Replay): step ±1/±10, play/pause at 1/2/5/10 bars per second, jump to date; every study, script, strategy, automatic tool, XVolume, XInterest, XRisk and the comparison receive only bars up to the cursor; OI sessions/chains cut by date, server pattern detections by asOf, pre-replay drawings anchored after the cursor hidden, alerts paused. Strategy comparison (Strategies → Compare strategies, tester Compare tab): 2–4 strategies through runStrategy/testReport on the same bars, common window, buy and hold, in-market overlap, selection-bias and small-sample warnings. Also fixes a pre-existing terminal width overflow (chart grid cell min-width) seen on mobile and desktop. Tests: tests/xchart-pro-xreplay.test.ts (9).",
+   "mergeCommit": "5ed8b26"
   },
   {
    "id": "B.28",
    "name": "OptionVision and TradeVision integration",
    "milestone": 6,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/77",
    "crossReferences": [
     "4.1D",
     "4.1E"
    ],
    "notes": "Integration only: reuses chainAnalytics/termStructure and the validated TradeVision spec via their existing routes; no new analytics. Options and Greeks indicator category stays planned (needs IV/Greek history). Counts unchanged. See XCHART_VISION_METHODOLOGY.md.",
-   "evidence": "OptionVision and TradeVision on /charts through the existing gated routes (option-chain/analyze, tradevision). OptionVision (Gamma Exposure menu, right panel, Options Research preset): latest-chain strip (expected move, ATM IV/straddle, PCR, skew, max pain, largest OI strikes, term structure, provenance) and toggleable chart levels (±1σ, straddle band, max pain, OI strikes). TradeVision (AI Analysis menu, Bottom panel): validated spec levels, zones and markers mapped by IST date (no snapping), layer toggles reusing the TradeVision page groups, explicit-click grounded AI annotation. Both hidden during replay before the last bar; flags, rate limits and plan gating unchanged. Tests: tests/xchart-pro-vision.test.ts (7)."
+   "evidence": "OptionVision and TradeVision on /charts through the existing gated routes (option-chain/analyze, tradevision). OptionVision (Gamma Exposure menu, right panel, Options Research preset): latest-chain strip (expected move, ATM IV/straddle, PCR, skew, max pain, largest OI strikes, term structure, provenance) and toggleable chart levels (±1σ, straddle band, max pain, OI strikes). TradeVision (AI Analysis menu, Bottom panel): validated spec levels, zones and markers mapped by IST date (no snapping), layer toggles reusing the TradeVision page groups, explicit-click grounded AI annotation. Both hidden during replay before the last bar; flags, rate limits and plan gating unchanged. Tests: tests/xchart-pro-vision.test.ts (7).",
+   "mergeCommit": "4c1ec0d"
   },
   {
    "id": "B.29",
    "name": "XChart Multi-AI Intelligence",
    "milestone": 6,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/78",
    "crossReferences": [
     "4.1G-O"
    ],
    "notes": "Shared multi-AI consensus engine (4.1G-O layer) plus chart readings on the existing TradeVision route; independent single-provider clients on one hashed snapshot; disagreement preserved; no paid provider activated (only env-configured providers take part; DeepSeek/Grok/Mistral need authorisation). AI drawings through the B.03.13 contract. Research history, reports and a point-and-ask AI drawing tool stay planned (4.1G-O). Counts unchanged. See XCHART_MULTI_AI_METHODOLOGY.md.",
-   "evidence": "Shared consensus engine (runIndependent: one single-provider client per configured provider, identical rendered snapshot with SHA-256 hash, same schema/evidence/grounding checks, failures abstain, fallback never counted) and chart reading prompt xchart.consensus@1 on the validated TradeVision spec via the existing route (consensus=1, research gate, rate limit 4/min, recordAnalysis). Readings compared, not merged (unanimous/majority with dissent/split/single/none; no confidence or probability). AI drawings: B.03.13 declarative actions (support/resistance zones, entry/stop/target) grounded at prices of cited elements, converted by aiActionToDrawing, added only on click; 7 other actions listed with reasons. Roster: Claude/OpenAI/Gemini adapters (configured only by env), DeepSeek/Grok/Mistral need authorisation. Terminal strip from AI Analysis menu and right panel. Tests: tests/xchart-pro-multi-ai.test.ts (11)."
+   "evidence": "Shared consensus engine (runIndependent: one single-provider client per configured provider, identical rendered snapshot with SHA-256 hash, same schema/evidence/grounding checks, failures abstain, fallback never counted) and chart reading prompt xchart.consensus@1 on the validated TradeVision spec via the existing route (consensus=1, research gate, rate limit 4/min, recordAnalysis). Readings compared, not merged (unanimous/majority with dissent/split/single/none; no confidence or probability). AI drawings: B.03.13 declarative actions (support/resistance zones, entry/stop/target) grounded at prices of cited elements, converted by aiActionToDrawing, added only on click; 7 other actions listed with reasons. Roster: Claude/OpenAI/Gemini adapters (configured only by env), DeepSeek/Grok/Mistral need authorisation. Terminal strip from AI Analysis menu and right panel. Tests: tests/xchart-pro-multi-ai.test.ts (11).",
+   "mergeCommit": "ce454f2"
   },
   {
    "id": "B.30",
    "name": "Core financial and technical validation",
    "milestone": 7,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/79",
    "crossReferences": [],
    "notes": "Core acceptance checks on existing tools: detector causality/unit invariance (candles 72, chart patterns) with one repaint defect fixed (breakout and retest), strategy trade audit with independent statistics recompute; prior indicator validation (202 vs Python/TA-Lib) and prefix tests kept. Also: white light-theme plot and per-sub-pane log/auto scale. Synthetic benchmarks only. Counts unchanged; validated studies stay 0 (no licensed real-market data). See XCHART_CORE_VALIDATION_METHODOLOGY.md.",
-   "evidence": "Causality and unit-invariance tests for all 72 candlestick detectors and the chart-pattern detectors (formation vs resolution split, no repaint, >1000 checks each); a real breakout-and-retest repaint defect was fixed in chart.py, with a regression test. Strategy trade audit over every strategy on 2 seeds (>2000 trades: fills within bar range, stop/target reached, open/close fill rules, net = gross - costs) plus an independent recompute of the stats. The light chart plot is white; indicator sub-panes have their own log/auto (log only on all-positive panes). Synthetic benchmarks re-run. Tests: services/quant-engine/tests/test_causality.py (6), tests/xchart-pro-core-validation.test.ts (4)."
+   "evidence": "Causality and unit-invariance tests for all 72 candlestick detectors and the chart-pattern detectors (formation vs resolution split, no repaint, >1000 checks each); a real breakout-and-retest repaint defect was fixed in chart.py, with a regression test. Strategy trade audit over every strategy on 2 seeds (>2000 trades: fills within bar range, stop/target reached, open/close fill rules, net = gross - costs) plus an independent recompute of the stats. The light chart plot is white; indicator sub-panes have their own log/auto (log only on all-positive panes). Synthetic benchmarks re-run. Tests: services/quant-engine/tests/test_causality.py (6), tests/xchart-pro-core-validation.test.ts (4).",
+   "mergeCommit": "e88564b"
   },
   {
    "id": "B.31",
    "name": "DeepCharts competitive feature audit",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/80",
    "crossReferences": [],
    "notes": "Full feature audit completed (assessment brought forward in B.01 kept as XCHART_DEEPCHARTS_COMPARISON.md). Evidence is public only; no proprietary algorithm known; every proposal original. 2 equivalent, 14 partial, 2 planned, 5 blocked by data (trade-level or MBO data not found in Dhan docs; depth feed not integrated), 1 excluded (Trade Copier), 6 non-software. Also delivered at the owner's request: multi-chart layouts (up to 4, side by side/stacked/grids), log/auto on every pane, both-axis stretching, named saved charts (migration 012, not applied to production). Counts unchanged. See XCHART_DEEPCHARTS_AUDIT.md and XCHART_MULTI_CHART_LAYOUTS.md.",
-   "evidence": "Competitive feature audit as tested data: 30 features with every B.01.3 field, evidence refreshed from official public pages (search summaries; direct fetch blocked), each live equivalent tied to an active menu action or route and a tested package. Statuses: 2 equivalent, 14 partial, 2 planned, 5 blocked by data, 1 excluded (Trade Copier), 6 non-software. Generated document XCHART_DEEPCHARTS_AUDIT.md. UI: Advanced Studies lists what each planned study can use today; Order Flow and Liquidity menus itemised (all planned); pattern category entries now run their actions (they did nothing before). Owner requests: up to 4 charts side by side, stacked or in grids, with add/delete/make-main; every pane has log/auto; time axis stretch and per-pane vertical pan; named saved charts (migration 012, scratch DB only) with a Charts dropdown. Tests: tests/xchart-pro-competitive-audit.test.ts (5), tests/xchart-pro-chart-grid.test.ts (6)."
+   "evidence": "Competitive feature audit as tested data: 30 features with every B.01.3 field, evidence refreshed from official public pages (search summaries; direct fetch blocked), each live equivalent tied to an active menu action or route and a tested package. Statuses: 2 equivalent, 14 partial, 2 planned, 5 blocked by data, 1 excluded (Trade Copier), 6 non-software. Generated document XCHART_DEEPCHARTS_AUDIT.md. UI: Advanced Studies lists what each planned study can use today; Order Flow and Liquidity menus itemised (all planned); pattern category entries now run their actions (they did nothing before). Owner requests: up to 4 charts side by side, stacked or in grids, with add/delete/make-main; every pane has log/auto; time axis stretch and per-pane vertical pan; named saved charts (migration 012, scratch DB only) with a Charts dropdown. Tests: tests/xchart-pro-competitive-audit.test.ts (5), tests/xchart-pro-chart-grid.test.ts (6).",
+   "mergeCommit": "c1bd088"
   },
   {
    "id": "B.32",
    "name": "Dhan and NSE data capability assessment",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/81",
    "crossReferences": [
     "4.1A"
    ],
    "notes": "Assessment completed as tested data (XCHART_DATA_CAPABILITY_ASSESSMENT.md, generated from lib/xchart-pro/data-capability.ts), superseding the B.01 report and matrix. Endpoints checked against the official dhanhq 2.3.0 SDK; integration claims tied to repository code. Trade prints, trade ids, aggressor side, incremental book and market-by-order data are not offered, so true footprint, delta, Big Trades, iceberg and queue analysis stay N. Read-only owner probe added (XChart → Settings / Instrument details → Data capability); actual test results need the owner's Dhan session and are NOT TESTED until it is run. No paid tier purchased. Counts unchanged.",
-   "evidence": "Data capability register as tested data: 37 Dhan/NSE fields with every B.32 attribute (provider, endpoint, subscription, coverage, frequency, timestamp semantics, history, rate limits, connections, storage, display, redistribution, test result); endpoints verified against the official dhanhq 2.3.0 SDK (MIT) and every integration claim tied to repository code containing the call; every Dhan endpoint the app calls is recorded (reverse scan). 25 documented, 2 derived, 9 not offered (trade prints, trade ids, aggressor side, incremental book, MBO, order ids/add/modify/cancel), 1 NSE. Feature matrix (14 rows) re-classified with rule checks. Read-only owner probe (9 probes, 6 whitelisted market-data endpoints, spaced inside published limits) using the caller's own Dhan session; reports shapes and counts only, never prices. Not run in the build environment (no Dhan session). Tests: tests/xchart-pro-data-capability.test.ts (8)."
+   "evidence": "Data capability register as tested data: 37 Dhan/NSE fields with every B.32 attribute (provider, endpoint, subscription, coverage, frequency, timestamp semantics, history, rate limits, connections, storage, display, redistribution, test result); endpoints verified against the official dhanhq 2.3.0 SDK (MIT) and every integration claim tied to repository code containing the call; every Dhan endpoint the app calls is recorded (reverse scan). 25 documented, 2 derived, 9 not offered (trade prints, trade ids, aggressor side, incremental book, MBO, order ids/add/modify/cancel), 1 NSE. Feature matrix (14 rows) re-classified with rule checks. Read-only owner probe (9 probes, 6 whitelisted market-data endpoints, spaced inside published limits) using the caller's own Dhan session; reports shapes and counts only, never prices. Not run in the build environment (no Dhan session). Tests: tests/xchart-pro-data-capability.test.ts (8).",
+   "mergeCommit": "5bbc382"
   },
   {
    "id": "B.33",
    "name": "Trade-level and order-book architecture",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/82",
    "crossReferences": [],
    "notes": "Library layer in lib/xchart-pro/microstructure: Dhan live-feed and depth decoders, normalisation to B.03 contracts with observed provenance, book checks/metrics (resting liquidity), trade classification gate (tick/quote/Lee–Ready on identified prints only) kept separate from snapshot-inferred intervals (approximated), feed health, versioned recorder with rights header, reconnecting client with injected socket. Data capability panel shows today's order-flow modes (all unavailable). Not deployed; never run against Dhan; no persistence (B.40).",
-   "evidence": "Microstructure layer (Dhan codec, normaliser to B.03 contracts, book metrics, true-vs-inferred trade classification, feed health, recorder, reconnecting client); 12 tests on synthetic packets; not deployed, never run against Dhan"
+   "evidence": "Microstructure layer (Dhan codec, normaliser to B.03 contracts, book metrics, true-vs-inferred trade classification, feed health, recorder, reconnecting client); 12 tests on synthetic packets; not deployed, never run against Dhan",
+   "mergeCommit": "94debe7"
   },
   {
    "id": "B.34",
    "name": "XFlow footprint engine",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/83",
    "crossReferences": [],
    "notes": "lib/xchart-pro/flow: footprint engine with two typed inputs never mixed (identified trades → true footprint; B.33 snapshot intervals → labelled approximation), session-anchored bars, diagonal and stacked imbalances, POC, delta, running delta, causal incremental builder, histogram-cell primitives. Footprint panel (quick toolbar Footprint/Bid-Ask and the Footprint preset; the Order Flow menu stays planned) loads a trades CSV or a B.33 recording in the browser only. Contracts: TradeEvent.sideMethod 'file-supplied', Provenance.entitlement 'user-file'. No live trade data; Order Flow menu remains planned.",
-   "evidence": "XFlow footprint engine (true from identified trades; labelled approximation from B.33 snapshots; diagonal and stacked imbalances, POC, delta, causal builder) and Footprint panel fed by a user-loaded trades CSV or B.33 recording; 12 tests; no live trade data"
+   "evidence": "XFlow footprint engine (true from identified trades; labelled approximation from B.33 snapshots; diagonal and stacked imbalances, POC, delta, causal builder) and Footprint panel fed by a user-loaded trades CSV or B.33 recording; 12 tests; no live trade data",
+   "mergeCommit": "949543c"
   },
   {
    "id": "B.35",
    "name": "Delta and cumulative volume delta",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/84",
    "crossReferences": [],
    "notes": "Delta and CVD engine over B.34 footprints, CVD panel view (price, CVD candles, delta histogram, descriptive divergences). Built from a user-loaded file; no live trade data. Order Flow menu stays planned.",
-   "evidence": "deltaSeries engine (delta, delta %, unknown share, CVD candles with session/continuous reset, bar and CVD-high/low divergences, coverage) from B.34 footprints; CVD view in the footprint panel; Delta and Cumulative Delta quick items; 6 tests; file-fed only, no live trade data"
+   "evidence": "deltaSeries engine (delta, delta %, unknown share, CVD candles with session/continuous reset, bar and CVD-high/low divergences, coverage) from B.34 footprints; CVD view in the footprint panel; Delta and Cumulative Delta quick items; 6 tests; file-fed only, no live trade data",
+   "mergeCommit": "8c64fe4"
   },
   {
    "id": "B.36",
    "name": "Absorption, exhaustion and imbalance",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/85",
    "crossReferences": [],
    "notes": "Absorption (extreme, effort), exhaustion, unfinished auctions and imbalance zones over B.34 footprints; Absorption panel view with event list. Descriptive only; built from a user-loaded file; no live trade data. Order Flow menu stays planned.",
-   "evidence": "flowEvents engine over B.34 footprints: absorption at extremes, effort without result, exhaustion, unfinished auctions (with revisit), imbalance zones (with test); Absorption view in the footprint panel with event list; Absorption and Imbalance quick items; 7 tests; file-fed only, no live trade data"
+   "evidence": "flowEvents engine over B.34 footprints: absorption at extremes, effort without result, exhaustion, unfinished auctions (with revisit), imbalance zones (with test); Absorption view in the footprint panel with event list; Absorption and Imbalance quick items; 7 tests; file-fed only, no live trade data",
+   "mergeCommit": "c8eefde"
   },
   {
    "id": "B.37",
    "name": "XTape Time and Sales",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/86",
    "crossReferences": [],
    "notes": "Time and Sales tape from a user-loaded trades CSV, or an approximate tape of snapshot volume intervals labelled as not identified trades; filters, size highlighting, window statistics. Opened from the bottom and right panels. No live trade data; Order Flow menu item stays planned.",
-   "evidence": "XTape engine (tape from trades or labelled snapshot intervals, rejections, tick direction, filters, size quantiles, causal window statistics) and Time and Sales panel opened from the bottom and right panels; 5 tests; file-fed only, no live trade data"
+   "evidence": "XTape engine (tape from trades or labelled snapshot intervals, rejections, tick direction, filters, size quantiles, causal window statistics) and Time and Sales panel opened from the bottom and right panels; 5 tests; file-fed only, no live trade data",
+   "mergeCommit": "c2b2992"
   },
   {
    "id": "B.38",
    "name": "Big Trades and aggregated transactions",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/87",
    "crossReferences": [],
    "notes": "Implemented from user-loaded trades files only: same-side fill aggregation and fixed or causal percentile big-trade thresholds, shown as the Big trades mode of the Time and Sales panel. Snapshot recordings are refused. Live big trades stay blocked (B.50); size does not identify participants.",
-   "evidence": "Engine lib/xchart-pro/flow/big-trades.ts (aggregateTrades, bigTrades fixed/causal percentile); Big trades mode in the Time and Sales panel from a user-loaded trades file; 5 tests; live data blocked (B.50)"
+   "evidence": "Engine lib/xchart-pro/flow/big-trades.ts (aggregateTrades, bigTrades fixed/causal percentile); Big trades mode in the Time and Sales panel from a user-loaded trades file; 5 tests; live data blocked (B.50)",
+   "mergeCommit": "b12321a"
   },
   {
    "id": "B.39",
    "name": "XLiquidity Depth of Market",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/88",
    "crossReferences": [],
    "notes": "Read-only five-level DOM: the user's own Dhan or Angel One quote depth, asked for every 3 s while the panel is open, or depth snapshots from a recording file. Spread, microprice, imbalance and derived size changes (never called trades). No order entry. Streaming 20-level depth needs a per-user worker, not deployed (B.50).",
-   "evidence": "Engine lib/xchart-pro/liquidity/dom.ts (ladder, cumulative, derived displayed-size changes within both visible ranges, freshness, causal replay index); read-only route /api/charts/depth (user's Dhan or Angel One five-level quote, rate-limited); DOM panel (live poll every 3 s while open, or recording replay); 6 tests; streaming 20-level worker not deployed (B.50)"
+   "evidence": "Engine lib/xchart-pro/liquidity/dom.ts (ladder, cumulative, derived displayed-size changes within both visible ranges, freshness, causal replay index); read-only route /api/charts/depth (user's Dhan or Angel One five-level quote, rate-limited); DOM panel (live poll every 3 s while open, or recording replay); 6 tests; streaming 20-level worker not deployed (B.50)",
+   "mergeCommit": "7a9163a"
   },
   {
    "id": "B.40",
    "name": "Historical liquidity heatmaps",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/89",
    "crossReferences": [],
    "notes": "Heatmap of recorded depth only: a recording file, or the DOM panel's live snapshots captured in this browser while open (memory only, downloadable as a recording). Time-weighted cells; prices outside a snapshot's levels stay unknown; gaps shown. Server-side recording needs a migration and authorisation: designed, not built (B.50).",
-   "evidence": "Engine lib/xchart-pro/liquidity/heatmap.ts (time-weighted cells, observed range vs unknown, capped holds and gaps, prefix causality, display quantile); Heatmap view in the DOM panel from a recording or in-browser session capture (memory only, downloadable); 5 tests; server-side recording designed, not built (B.50)"
+   "evidence": "Engine lib/xchart-pro/liquidity/heatmap.ts (time-weighted cells, observed range vs unknown, capped holds and gaps, prefix causality, display quantile); Heatmap view in the DOM panel from a recording or in-browser session capture (memory only, downloadable); 5 tests; server-side recording designed, not built (B.50)",
+   "mergeCommit": "0f5d6e8"
   },
   {
    "id": "B.41",
    "name": "Iceberg, stop-run and order-book analysis",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/90",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 41\"). Labelled snapshot inference only; queue and order-level iceberg detection need market-by-order data (B.50).",
-   "evidence": "B.41: order-book analysis from depth snapshots (touch changes vs trading seen in quote snapshots, large levels withdrawn before price reached them, refill episodes labelled as consistent with hidden or replenished size) in the DOM Analysis view; stop-run sweeps from OHLCV with historical outcome counts under Patterns → Liquidity Patterns. Queue analysis and true iceberg detection blocked (no market-by-order data). Causal (prefix tests). Tests: tests/xchart-pro-orderbook.test.ts (6); see XCHART_ORDERBOOK_ANALYSIS.md"
+   "evidence": "B.41: order-book analysis from depth snapshots (touch changes vs trading seen in quote snapshots, large levels withdrawn before price reached them, refill episodes labelled as consistent with hidden or replenished size) in the DOM Analysis view; stop-run sweeps from OHLCV with historical outcome counts under Patterns → Liquidity Patterns. Queue analysis and true iceberg detection blocked (no market-by-order data). Causal (prefix tests). Tests: tests/xchart-pro-orderbook.test.ts (6); see XCHART_ORDERBOOK_ANALYSIS.md",
+   "mergeCommit": "4fd9f99"
   },
   {
    "id": "B.42",
    "name": "XGamma Exposure engine",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/91",
    "crossReferences": [
     "4.1E"
    ],
    "notes": "Authorised by the owner (\"Proceed with 42\"). Modelled exposure from public OI; never dealer positioning; sign scenarios labelled.",
-   "evidence": "B.42: XGamma Exposure engine — modelled Γ·OI·S²·1% per strike (calls, puts, total) from the existing chain route and pricer, unsigned by default with four labelled sign scenarios, coverage and Greek-source counts, B.03.9 contract check, ±10% spot profile; GEX overlay on the chart and strip (expiry, sign, totals, largest strikes, profile). Operational overlays 7 → 8. Tests: tests/xchart-pro-xgamma.test.ts (5); see XCHART_XGAMMA_EXPOSURE.md"
+   "evidence": "B.42: XGamma Exposure engine — modelled Γ·OI·S²·1% per strike (calls, puts, total) from the existing chain route and pricer, unsigned by default with four labelled sign scenarios, coverage and Greek-source counts, B.03.9 contract check, ±10% spot profile; GEX overlay on the chart and strip (expiry, sign, totals, largest strikes, profile). Operational overlays 7 → 8. Tests: tests/xchart-pro-xgamma.test.ts (5); see XCHART_XGAMMA_EXPOSURE.md",
+   "mergeCommit": "9c728a4"
   },
   {
    "id": "B.43",
    "name": "Delta, Vanna, Charm and Vega Exposure",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/92",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 43\"). Modelled exposure from public OI; never dealer positioning; sign scenarios labelled.",
-   "evidence": "B.43: delta (Δ·OI·S), vanna (vanna·OI·S), charm (charm·OI·S) and vega (vega·OI) exposure per strike from the existing chain, on the B.42 engine: broker/chain delta and vega with pricer fallback; vanna and charm from bsVannaCharm (lib/options/bs.ts, quant-engine scaling, matches the Python engine to 2.6e-16); same sign scenarios, B.03.9 checks, coverage and ±10% spot profile; DEX quick button and Greek selector on the chart strip. Operational overlays 8 → 12. Tests: tests/xchart-pro-greek-exposure.test.ts (5); see XCHART_GREEK_EXPOSURE.md"
+   "evidence": "B.43: delta (Δ·OI·S), vanna (vanna·OI·S), charm (charm·OI·S) and vega (vega·OI) exposure per strike from the existing chain, on the B.42 engine: broker/chain delta and vega with pricer fallback; vanna and charm from bsVannaCharm (lib/options/bs.ts, quant-engine scaling, matches the Python engine to 2.6e-16); same sign scenarios, B.03.9 checks, coverage and ±10% spot profile; DEX quick button and Greek selector on the chart strip. Operational overlays 8 → 12. Tests: tests/xchart-pro-greek-exposure.test.ts (5); see XCHART_GREEK_EXPOSURE.md",
+   "mergeCommit": "31927b1"
   },
   {
    "id": "B.44",
    "name": "Gamma flip, walls and regimes",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/93",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"If all merged proceed with 44\"). Modelled levels from public OI; never dealer positioning; no claim of price reaction without an out-of-sample study.",
-   "evidence": "B.44: modelled call/put walls (largest call/put Γ·OI·S²·1% strike; observed OI maxima beside them), gamma flip of a stated sign scenario (re-priced total over spot ±15%, grid + bisection, nearest to spot, all crossings listed), uncertainty band from IV ×(1±0.15) and per-scenario flips, regime label (positive / negative / near flip / undefined) with non-directional wording; on the chart and strip, pinnable as drawings (Gamma exposure level tool). Operational overlays 12 → 13. Tests: tests/xchart-pro-gamma-levels.test.ts (5); see XCHART_GAMMA_LEVELS.md"
+   "evidence": "B.44: modelled call/put walls (largest call/put Γ·OI·S²·1% strike; observed OI maxima beside them), gamma flip of a stated sign scenario (re-priced total over spot ±15%, grid + bisection, nearest to spot, all crossings listed), uncertainty band from IV ×(1±0.15) and per-scenario flips, regime label (positive / negative / near flip / undefined) with non-directional wording; on the chart and strip, pinnable as drawings (Gamma exposure level tool). Operational overlays 12 → 13. Tests: tests/xchart-pro-gamma-levels.test.ts (5); see XCHART_GAMMA_LEVELS.md",
+   "mergeCommit": "4b5d731"
   },
   {
    "id": "B.45",
    "name": "Options flow and premium flow",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/94",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 45\"). Observed session volume and OI change from the existing chain; premium is an estimate (volume × close or mid), not reported turnover; no trades, aggressor side or participants inferred.",
-   "evidence": "Options and premium flow view on the XGamma strip and chart (lib/xchart-pro/gamma/flow.ts); tests/xchart-pro-options-flow.test.ts (5); XCHART_OPTIONS_FLOW.md"
+   "evidence": "Options and premium flow view on the XGamma strip and chart (lib/xchart-pro/gamma/flow.ts); tests/xchart-pro-options-flow.test.ts (5); XCHART_OPTIONS_FLOW.md",
+   "mergeCommit": "cc0dc85"
   },
   {
    "id": "B.46",
    "name": "Advanced volume and exposure profiles",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/95",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 46\"). Composite profile is the labelled OHLCV approximation (B.11 routine) plus volume nodes; exposure profiles are model sensitivities from public OI, never dealer positioning. Anchored OI profile stays planned (no per-contract OI history).",
-   "evidence": "Composite volume profile with HVN/LVN nodes (Composite Profile quick button; lib/xchart-pro/analytics/composite-profile.ts); spot x IV and cumulative-by-strike exposure profiles (lib/xchart-pro/gamma/profiles.ts); tests/xchart-pro-advanced-profiles.test.ts (5); XCHART_ADVANCED_PROFILES.md"
+   "evidence": "Composite volume profile with HVN/LVN nodes (Composite Profile quick button; lib/xchart-pro/analytics/composite-profile.ts); spot x IV and cumulative-by-strike exposure profiles (lib/xchart-pro/gamma/profiles.ts); tests/xchart-pro-advanced-profiles.test.ts (5); XCHART_ADVANCED_PROFILES.md",
+   "mergeCommit": "ea777ce"
   },
   {
    "id": "B.47",
    "name": "Order-flow strategy library",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/96",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 47\"). Runs on identified trades from any source normalised to TradeEvent (a trades file now; a broker or vendor trade feed once an adapter is authorised). Snapshot approximations are refused unless the user opts in and are then labelled. No live trade feed is connected.",
-   "evidence": "Six order-flow strategies on the B.19 engine reading footprint delta, CVD, absorption, exhaustion, stacked imbalances and divergence (lib/xchart-pro/strategy/order-flow.ts, flow-indicators.ts); Footprint panel Strategies view; tests/xchart-pro-orderflow-strategies.test.ts (6); XCHART_ORDERFLOW_STRATEGIES.md"
+   "evidence": "Six order-flow strategies on the B.19 engine reading footprint delta, CVD, absorption, exhaustion, stacked imbalances and divergence (lib/xchart-pro/strategy/order-flow.ts, flow-indicators.ts); Footprint panel Strategies view; tests/xchart-pro-orderflow-strategies.test.ts (6); XCHART_ORDERFLOW_STRATEGIES.md",
+   "mergeCommit": "5864984"
   },
   {
    "id": "B.48",
    "name": "Order-flow and liquidity backtesting",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/97",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 48\"). Backtests reuse the B.19 engine, B.22 tester and B.41 events; no second engine. Inputs are user-loaded trades and recorded depth snapshots; no live feed is connected and no event-level book replay exists.",
-   "evidence": "Order-flow backtest (B.22 tester on footprint bars: sessions with known-side share, cost sensitivity and break-even, walk-forward and PBO; lib/xchart-pro/strategy/flow-backtest.ts) and liquidity event study (forward mid after B.41 events vs baseline, gap-safe, de-clustered; lib/xchart-pro/liquidity/liquidity-backtest.ts); Footprint Backtest detail and DOM order-book outcomes; tests/xchart-pro-flow-backtesting.test.ts (5); XCHART_FLOW_BACKTESTING.md"
+   "evidence": "Order-flow backtest (B.22 tester on footprint bars: sessions with known-side share, cost sensitivity and break-even, walk-forward and PBO; lib/xchart-pro/strategy/flow-backtest.ts) and liquidity event study (forward mid after B.41 events vs baseline, gap-safe, de-clustered; lib/xchart-pro/liquidity/liquidity-backtest.ts); Footprint Backtest detail and DOM order-book outcomes; tests/xchart-pro-flow-backtesting.test.ts (5); XCHART_FLOW_BACKTESTING.md",
+   "mergeCommit": "6f018d3"
   },
   {
    "id": "B.49",
    "name": "Multi-AI microstructure analysis",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/98",
    "crossReferences": [
     "4.1G-O"
    ],
    "notes": "Implemented: multi-AI microstructure analysis on the shared B.29 consensus engine. Footprint panel Multi-AI view sends per-bar aggregates (no trades); POST /api/intelligence/microstructure validates and recomputes the facts; every configured provider reads the identical hashed prompt; answers grounded, participant-identity claims rejected, no confidence field; rule reading shown separately. No provider activated. Order-book (B.41/B.48) summaries not yet sent. Doc: docs/project/XCHART_MICROSTRUCTURE_AI.md.",
-   "evidence": "Multi-AI order-flow reading in the Footprint panel: browser sends bar aggregates only; server validates, recomputes facts (xmicro-facts-1) and runs the B.29 consensus engine (xchart.microstructure@1); grounding + participant-claim checks; deterministic rule reading shown separately; 7 tests with scripted providers"
+   "evidence": "Multi-AI order-flow reading in the Footprint panel: browser sends bar aggregates only; server validates, recomputes facts (xmicro-facts-1) and runs the B.29 consensus engine (xchart.microstructure@1); grounding + participant-claim checks; deterministic rule reading shown separately; 7 tests with scripted providers",
+   "mergeCommit": "9aa805b"
   },
   {
    "id": "B.50",
    "name": "Microstructure integration and acceptance",
    "milestone": 8,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/99",
    "crossReferences": [],
    "notes": "Authorised by the owner (\"Proceed with 50\"). Milestone 8 acceptance: end-to-end tests across B.33–B.49 (consistency, prefix causality, recorder round trip, approximation flags, safe failure), order-book multi-AI reading on the shared consensus engine (facts recomputed with the B.41/B.48 engines), synthetic benchmarks, and an acceptance matrix stating what is complete, partial or blocked (live trade feed, market-by-order data, server recording, 20-level streaming). Doc: docs/project/XCHART_MICROSTRUCTURE_ACCEPTANCE.md.",
-   "evidence": "Milestone 8 acceptance: 8 end-to-end tests (cross-module consistency, prefix causality across footprint/delta/events/strategies/AI facts, recorder-import round trip, approximation flags, order-book chain, safe failure); order-book multi-AI reading (xchart.orderbook@1, facts xbook-facts-1 recomputed with B.41/B.48 engines); acceptance matrix complete/partial/blocked; synthetic benchmarks"
+   "evidence": "Milestone 8 acceptance: 8 end-to-end tests (cross-module consistency, prefix causality across footprint/delta/events/strategies/AI facts, recorder-import round trip, approximation flags, order-book chain, safe failure); order-book multi-AI reading (xchart.orderbook@1, facts xbook-facts-1 recomputed with B.41/B.48 engines); acceptance matrix complete/partial/blocked; synthetic benchmarks",
+   "mergeCommit": "51bef21"
   },
   {
    "id": "B.51",
    "name": "Proprietary study competitive assessment",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/100",
    "crossReferences": [],
    "notes": "B.51: lib/xchart-pro/study-readiness.ts assesses every component of XFrame, XReversal, XMarket Radar, XVolume Tracker, XFlow Momentum, XSmart Zones and XEffort (83 components: 41 existing engine, 22 extend, 20 new; data 39 live, 23 loaded-file only, 21 approximation, 0 blocked). Every engine path/export and data field is test-checked against the code and the B.32 register. Public evidence refreshed 2026-12-12 by web search (competitor site fetch blocked by network policy); no proprietary methodology is public, so each study is an original TradestXPro methodology. Builds no study; B.52-B.58 stay planned. XTrade (B.59) and gamma studies (B.62-B.64) are covered by B.31 entries. Doc: docs/project/XCHART_STUDY_READINESS.md.",
-   "evidence": "Component-level assessment of the seven B.01.4 studies (83 components): engine (existing/extend/new, file+export checked) and data (live/file/approximate/blocked, checked against the B.32 data-capability register); public evidence refreshed 2026-12-12 (web-search summaries; direct fetch blocked); readiness line in the Advanced Studies menu; generated doc; 5 tests"
+   "evidence": "Component-level assessment of the seven B.01.4 studies (83 components): engine (existing/extend/new, file+export checked) and data (live/file/approximate/blocked, checked against the B.32 data-capability register); public evidence refreshed 2026-12-12 (web-search summaries; direct fetch blocked); readiness line in the Advanced Studies menu; generated doc; 5 tests",
+   "mergeCommit": "50d7882"
   },
   {
    "id": "B.52",
    "name": "XFrame Intelligence",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/106",
    "crossReferences": [],
    "notes": "Original methodology on the OHLCV profile approximation; walk-forward conditional tables with sample sizes, never forecasts; not validated out of sample on real data.",
-   "evidence": "XFrame engine (session/week frames vs previous value: opening location, acceptance/rejection, migration, composite and higher-timeframe framing, ATR levels; walk-forward outcome tables with minimum sample, bias hit rate vs base rate, interval coverage, persistence; developing-period conditional distribution) on the chart; 5 tests"
+   "evidence": "XFrame engine (session/week frames vs previous value: opening location, acceptance/rejection, migration, composite and higher-timeframe framing, ATR levels; walk-forward outcome tables with minimum sample, bias hit rate vs base rate, interval coverage, persistence; developing-period conditional distribution) on the chart; 5 tests",
+   "mergeCommit": "6aec381"
   },
   {
    "id": "B.53",
    "name": "XReversal Intelligence",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/101",
    "crossReferences": [],
    "notes": "B.53: original XReversal methodology (lib/xchart-pro/studies/xreversal.ts). Evidence: volume climax (B.23), stop-run sweep (B.41), B.17 candlestick detections, futures OI falling at a closing extreme (daily, conventional labels only), modelled gamma wall/flip proximity (snapshot only, applied from the chain's bar onwards, never chooses a side, not dealer positioning); absorption, delta divergence, large trades and liquidity withdrawal accepted only from loaded trades/depth files. Score = distinct evidence groups (not a probability). Lifecycle forming -> confirmed/invalidated/expired; prior-swing target; outcome frequencies with Wilson intervals vs a new-extreme baseline. Advanced Studies -> XReversal Intelligence (chart markers, invalidation/trigger/target lines, strip). Prefix-causality tested. validatedAdvancedStudies stays 0: synthetic validation only, no out-of-sample event study on real data yet.",
-   "evidence": "XReversal engine (9 components in 6 de-duplicated groups; forming/confirmed/invalidated/expired; prior-swing targets; outcome frequencies with Wilson intervals vs new-extreme baseline), chart layer + strip + Advanced Studies action; OI from XInterest, gamma (snapshot only) from Gamma Exposure, candles from the B.17 route; trade/depth evidence via flowEvidence from loaded files; planted, de-dup, gamma-snapshot, prefix-causality and statistics tests (5)"
+   "evidence": "XReversal engine (9 components in 6 de-duplicated groups; forming/confirmed/invalidated/expired; prior-swing targets; outcome frequencies with Wilson intervals vs new-extreme baseline), chart layer + strip + Advanced Studies action; OI from XInterest, gamma (snapshot only) from Gamma Exposure, candles from the B.17 route; trade/depth evidence via flowEvidence from loaded files; planted, de-dup, gamma-snapshot, prefix-causality and statistics tests (5)",
+   "mergeCommit": "0c8cd93"
   },
   {
    "id": "B.54",
    "name": "XMarket Radar",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/102",
    "crossReferences": [],
    "notes": "B.54: original XMarket Radar methodology (lib/xchart-pro/studies/xradar.ts). For up to 25 symbols on the chart timeframe, from completed bars only: buying and selling pressure (CLV x volume share, reported separately), relative volume (B.23), end-of-day futures OI change and z (B.24, conventional labels, daily+ only), trend strength (B.04), EWMA volatility, robust abnormal-volume z, 20-bar return; each ranked across the list (stale instruments excluded) and against its own 250-bar past. No blended score. Conflicts and threshold alerts are an in-panel list only. Liquidity strength and gamma concentration are not fetched per instrument (rate limits) and are listed as unavailable. Not a forecast or probability.",
-   "evidence": "XMarket Radar (up to 25 instruments; 10 features with cross-instrument and own-history percentiles, no blended score; conflicts, threshold alerts, stale exclusion; liquidity and gamma listed unavailable), route POST /api/intelligence/radar (MARKET_ANALYTICS flag, radar rate limit), Advanced Studies panel; tests/xchart-pro-xradar.test.ts"
+   "evidence": "XMarket Radar (up to 25 instruments; 10 features with cross-instrument and own-history percentiles, no blended score; conflicts, threshold alerts, stale exclusion; liquidity and gamma listed unavailable), route POST /api/intelligence/radar (MARKET_ANALYTICS flag, radar rate limit), Advanced Studies panel; tests/xchart-pro-xradar.test.ts",
+   "mergeCommit": "0a00fa8"
   },
   {
    "id": "B.55",
    "name": "XVolume Tracker",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/103",
    "crossReferences": [],
    "notes": "B.55: original XVolume Tracker methodology (lib/xchart-pro/studies/xvtracker.ts). Clusters: high-volume nodes of each completed IST session (intraday) or month (daily) profile above the 90th-percentile row with a concentration filter, known on the first bar after the period. Persistent zones join overlapping clusters within 2 periods. Lifecycle forming/confirmed/tested/weakened/invalidated is monotone and causal (invalidated when a completed period value area lies beyond the band from the last test). Test outcomes are past frequencies with Wilson intervals next to non-volume baseline bands. Annotations: migration, accumulation pattern (descriptive), exhaustion (B.23 climax + fade), untested POCs, B.46 composites, end-of-day OI (conventional), footprint imbalance only from a loaded trades file. Approximate profile label on every result.",
-   "evidence": "XVolume Tracker engine (session/monthly clusters, persistent zones, monotone forming/confirmed/tested/weakened/invalidated lifecycle, test outcomes vs baseline bands with Wilson intervals, migration, accumulation pattern, exhaustion, untested POCs, multi-timeframe composites, end-of-day OI, file-only footprint imbalance), chart layer + strip + Advanced Studies action; tests/xchart-pro-xvtracker.test.ts"
+   "evidence": "XVolume Tracker engine (session/monthly clusters, persistent zones, monotone forming/confirmed/tested/weakened/invalidated lifecycle, test outcomes vs baseline bands with Wilson intervals, migration, accumulation pattern, exhaustion, untested POCs, multi-timeframe composites, end-of-day OI, file-only footprint imbalance), chart layer + strip + Advanced Studies action; tests/xchart-pro-xvtracker.test.ts",
+   "mergeCommit": "e361f70"
   },
   {
    "id": "B.56",
    "name": "XFlow Momentum",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/104",
    "crossReferences": [],
    "notes": "Original methodology on a loaded trades file (classified) or a quote recording (approximate); no live trade feed; not validated out of sample.",
-   "evidence": "XFlow Momentum engine (windows, velocity, persistence, impact, causal z, episodes with reversal/fade/expiry, outcomes vs baseline, depth context, rules backtest) in the Footprint panel; 5 tests"
+   "evidence": "XFlow Momentum engine (windows, velocity, persistence, impact, causal z, episodes with reversal/fade/expiry, outcomes vs baseline, depth context, rules backtest) in the Footprint panel; 5 tests",
+   "mergeCommit": "4327123"
   },
   {
    "id": "B.57",
    "name": "XSmart Zones",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/105",
    "crossReferences": [],
    "notes": "Original methodology from existing factor calculations; strength is a documented rank, not a probability; OI and gamma are snapshots, file-only flow factors are not taken from the chart; not validated out of sample.",
-   "evidence": "XSmart Zones engine (structure, supply/demand, period levels, anchored VWAP, profile, Fibonacci, MTF; OI and modelled gamma snapshots; order-independent merge, correlated-group de-duplication, documented strength, lifecycle, invalidation, random-level controls; SmartZone contract) on the chart; 5 tests"
+   "evidence": "XSmart Zones engine (structure, supply/demand, period levels, anchored VWAP, profile, Fibonacci, MTF; OI and modelled gamma snapshots; order-independent merge, correlated-group de-duplication, documented strength, lifecycle, invalidation, random-level controls; SmartZone contract) on the chart; 5 tests",
+   "mergeCommit": "6de0d98"
   },
   {
    "id": "B.58",
    "name": "XEffort Intelligence",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/107",
    "crossReferences": [],
    "notes": "Original effort-versus-result study (B.58): movement per unit volume, median-scaled efficiency and past-only percentiles; OI-adjusted movement from XInterest on daily F&O; delta, aggression and depth measures accept file inputs and are unavailable on OHLCV charts; absorption proxies are labelled as OHLCV proxies. No claim of reproducing a third-party or named trader's method.",
-   "evidence": "XEffort Intelligence engine (movement per volume, scaled efficiency, past-only percentiles, OI-adjusted movement, file-input delta efficiency, aggression vs movement and liquidity resistance, labelled OHLCV absorption proxies) with chart strip and markers; 5 tests incl. known ratios and prefix causality"
+   "evidence": "XEffort Intelligence engine (movement per volume, scaled efficiency, past-only percentiles, OI-adjusted movement, file-input delta efficiency, aggression vs movement and liquidity resistance, labelled OHLCV absorption proxies) with chart strip and markers; 5 tests incl. known ratios and prefix causality",
+   "mergeCommit": "9e9d36e"
   },
   {
    "id": "B.59",
    "name": "Advanced XTrade classification",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/108",
    "crossReferences": [],
    "notes": "Original trade classification (B.59) for identified trades in a file the user loads; no live trade or market-by-order feed exists (data capability class N), so the audit entry stays blocked-data. Classifications describe trades, never participant identity; snapshot intervals are refused; post-trade outcomes are shown only after their horizon.",
-   "evidence": "Advanced XTrade classification engine on identified trades from a loaded file (past-only size tiers, side, tick, bursts, multi-price prints, horizon-gated post-trade outcome, tier x side tables with Wilson intervals vs baseline, recording gaps; snapshot intervals refused) with Time and Sales Classify view; 5 tests incl. planted rule and prefix causality"
+   "evidence": "Advanced XTrade classification engine on identified trades from a loaded file (past-only size tiers, side, tick, bursts, multi-price prints, horizon-gated post-trade outcome, tier x side tables with Wilson intervals vs baseline, recording gaps; snapshot intervals refused) with Time and Sales Classify view; 5 tests incl. planted rule and prefix causality",
+   "mergeCommit": "dce63d5"
   },
   {
    "id": "B.60",
    "name": "XPattern Builder",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/109",
    "crossReferences": [],
    "notes": "Original pattern builder (B.60): patterns are declarative JSON validated against a strict contract and run by a fixed causal evaluator; no code execution. User patterns are stored in the browser (no migration) and are not counted as detectors. Forward statistics are B.61.",
-   "evidence": "XPattern Builder: declarative pattern contract (compare with factor and ATR offset, direction, volume vs average, trend, in-window swings, OI) with strict key-by-key validation and size cap, fixed causal evaluator, plain-language descriptions, builder dialog with browser store and JSON import/export, chart markers; 4 tests incl. reference match, prefix causality and rejection of non-data input"
+   "evidence": "XPattern Builder: declarative pattern contract (compare with factor and ATR offset, direction, volume vs average, trend, in-window swings, OI) with strict key-by-key validation and size cap, fixed causal evaluator, plain-language descriptions, builder dialog with browser store and JSON import/export, chart markers; 4 tests incl. reference match, prefix causality and rejection of non-data input",
+   "mergeCommit": "7980238"
   },
   {
    "id": "B.61",
    "name": "Automatic pattern backtesting",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/110",
    "crossReferences": [],
    "notes": "Implemented: Pattern Backtester tab in the XPattern Builder; event study with costs, baseline, exits, IS/OOS, walk-forward and regimes; historical simulation, not a forecast.",
-   "evidence": "Pattern Backtester: causal event study of a B.60 pattern (next-open entry, de-clustered, net of cost) with all-bars baseline, ATR target/stop/time exits, excursions, IS/OOS, walk-forward folds and past-only regimes; labelled historical simulation; 5 tests"
+   "evidence": "Pattern Backtester: causal event study of a B.60 pattern (next-open entry, de-clustered, net of cost) with all-bars baseline, ATR target/stop/time exits, excursions, IS/OOS, walk-forward folds and past-only regimes; labelled historical simulation; 5 tests",
+   "mergeCommit": "7d160e3"
   },
   {
    "id": "B.62",
    "name": "XGamma Chain",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/111",
    "crossReferences": [],
    "notes": "Implemented: XGamma Chain panel; observed vs derived/modelled columns separated; Greeks checked against QuantLib; per-strike exposure from the B.42/B.43 engine; no positioning claims.",
-   "evidence": "XGamma Chain: one-expiry chain with observed OI/OI change/volume/price separated from derived IV and modelled per-contract Greeks (QuantLib-validated, 78 contracts) and per-strike exposure from the B.42/B.43 engine under stated sign scenarios; descriptive PCR and max pain; 4 tests"
+   "evidence": "XGamma Chain: one-expiry chain with observed OI/OI change/volume/price separated from derived IV and modelled per-contract Greeks (QuantLib-validated, 78 contracts) and per-strike exposure from the B.42/B.43 engine under stated sign scenarios; descriptive PCR and max pain; 4 tests",
+   "mergeCommit": "df52cbd"
   },
   {
    "id": "B.63",
    "name": "XGamma Prime",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/112",
    "crossReferences": [],
    "notes": "XGamma Prime (original): B.44 levels with an IV × sign uncertainty grid, user-recorded daily snapshots, and a causal out-of-sample touch/hold study against matched control levels. No stored chain history exists, so the study runs on snapshots recorded from now on; verdict stays 'insufficient history' until enough out-of-sample touches exist. Audit entry 8 remains partial.",
-   "evidence": "lib/xchart-pro/gamma/prime.ts uncertainty grid (flip per sign scenario × IV 0.85/1/1.15, walls per IV scale), level snapshots, causal OOS level study vs matched controls (Wilson CIs, verdict needs ≥15 OOS touches); 4 tests (planted hold detected, random walk not, no look-ahead, grid = B.44 at IV 1); panel in Advanced Studies; methodology doc"
+   "evidence": "lib/xchart-pro/gamma/prime.ts uncertainty grid (flip per sign scenario × IV 0.85/1/1.15, walls per IV scale), level snapshots, causal OOS level study vs matched controls (Wilson CIs, verdict needs ≥15 OOS touches); 4 tests (planted hold detected, random walk not, no look-ahead, grid = B.44 at IV 1); panel in Advanced Studies; methodology doc",
+   "mergeCommit": "1ddd01d"
   },
   {
    "id": "B.64",
    "name": "XGamma Institutional research",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/113",
    "crossReferences": [],
    "notes": "XGamma Institutional (original): modelled exposure across up to six expiries with every sign scenario side by side and a sign-dependence flag, roll-off, strike totals across expiries, and the user's entered positions (known sign) beside the modelled market; validated against an independent QuantLib calculation. Audit entry 7 is now equivalent (all three acceptance criteria met); data remains end-of-day OI unless a broker session supplies a live chain.",
-   "evidence": "lib/xchart-pro/gamma/institutional.ts term structure (5 Greeks × up to 6 expiries, unsigned call/put parts), every sign scenario with sign-dependence flag, roll-off, strike totals across expiries, user positions (known sign, share of OI, spot profile); 4 tests incl. agreement with an independent QuantLib calculation (102 contracts, 3 expiries, 4 positions); panel in Advanced Studies; methodology doc"
+   "evidence": "lib/xchart-pro/gamma/institutional.ts term structure (5 Greeks × up to 6 expiries, unsigned call/put parts), every sign scenario with sign-dependence flag, roll-off, strike totals across expiries, user positions (known sign, share of OI, spot profile); 4 tests incl. agreement with an independent QuantLib calculation (102 contracts, 3 expiries, 4 positions); panel in Advanced Studies; methodology doc",
+   "mergeCommit": "d41f558"
   },
   {
    "id": "B.65",
    "name": "XPortfolio Risk Manager",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/114",
    "crossReferences": [
     "4.1A"
    ],
    "notes": "XPortfolio Risk Manager (original, monitoring only): paper and manual positions, exposure and concentration, historical and parametric 1-day VaR/ES with the quant engine's definitions (cross-checked against var_es), correlations and Euler risk contributions, stress tests, user limits shown as breaches, and a descriptive paper-fill journal. Never places, changes or blocks orders. Options are excluded from the return-based figures. Audit entry 20 is now equivalent; the Portfolio Risk and Trade Journal bottom tabs and the Portfolio Risk preset are active.",
-   "evidence": "lib/xchart-pro/risk/portfolio.ts exposure/concentration, historical + parametric 1-day VaR/ES 95/99 (engine var_es definitions), sample covariance, correlations, Euler risk contributions, diversification bounds, stress tests, limits as breaches (monitoring only), paper-fill journal; 5 tests incl. agreement with the quant engine var_es and NumPy (rel < 1e-9); panel from bottom panel Portfolio Risk / Trade Journal and the layout preset; methodology doc"
+   "evidence": "lib/xchart-pro/risk/portfolio.ts exposure/concentration, historical + parametric 1-day VaR/ES 95/99 (engine var_es definitions), sample covariance, correlations, Euler risk contributions, diversification bounds, stress tests, limits as breaches (monitoring only), paper-fill journal; 5 tests incl. agreement with the quant engine var_es and NumPy (rel < 1e-9); panel from bottom panel Portfolio Risk / Trade Journal and the layout preset; methodology doc",
+   "mergeCommit": "6b1e5f5"
   },
   {
    "id": "B.66",
    "name": "XFreeze and analytical snapshots",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/115",
    "crossReferences": [],
    "notes": "XFreeze analytical snapshots: hashed immutable bundle, reopen verification by recomputation, causal live comparison; module outputs other than indicators recorded by name only. Audit entry 24 now equivalent.",
-   "evidence": "XFreeze: SHA-256-hashed immutable chart snapshots (bars, chart type, indicators, drawings); reopen verifies hash, bar checksum, contract and recomputes every indicator output; causal live comparison reports revisions; tests/xchart-pro-xfreeze.test.ts (5 tests)"
+   "evidence": "XFreeze: SHA-256-hashed immutable chart snapshots (bars, chart type, indicators, drawings); reopen verifies hash, bar checksum, contract and recomputes every indicator output; causal live comparison reports revisions; tests/xchart-pro-xfreeze.test.ts (5 tests)",
+   "mergeCommit": "8b23a82"
   },
   {
    "id": "B.67",
    "name": "XTemplates and workspace management",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/116",
    "crossReferences": [],
    "notes": "XTemplates workspace templates (browser storage plus JSON import/export; no account sync, which would need a migration) and chart linking: symbol follow and crosshair sync by bar time. Multi-timeframe layout preset is now active. Audit entry 22 extended.",
-   "evidence": "Third review: templates carry and validate every indicator setting (fills, histogram colours, timeframe visibility, label toggles); tests/xchart-pro-xtemplates.test.ts (10 tests)"
+   "evidence": "Third review: templates carry and validate every indicator setting (fills, histogram colours, timeframe visibility, label toggles); tests/xchart-pro-xtemplates.test.ts (10 tests)",
+   "mergeCommit": "fdeb067"
   },
   {
    "id": "B.68",
    "name": "XReplay PRO and simulated trading",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/117",
    "crossReferences": [],
    "notes": "XReplay PRO: simulated market/limit/stop/bracket orders during bar replay, filled on later bars only (paper engine rules + STOP), adverse slippage on market/stop, NSE charges, OCO with conservative same-bar stop, rewind on stepping back, blotter and statistics with Wilson interval, JSON export labelled simulated. Browser-only; no broker routing. Tick replay not available (no recorded ticks).",
-   "evidence": "Pure replay simulator over bars up to the cursor; paper engine extended with STOP; brackets/OCO, slippage, NSE charges, rewind; 6 tests (causality, fills, brackets, cancels, accounting, export)"
+   "evidence": "Pure replay simulator over bars up to the cursor; paper engine extended with STOP; brackets/OCO, slippage, NSE charges, rewind; 6 tests (causality, fills, brackets, cancels, accounting, export)",
+   "mergeCommit": "4f263cb"
   },
   {
    "id": "B.69",
    "name": "Advanced study strategy integration",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/118",
    "crossReferences": [],
    "notes": "Authorised 2026-12-18 (\"Start B.69\"). Rule operands over the B.52–B.58 studies and six advanced-study strategies on the existing engine; no new engine, backtester or study implementation.",
-   "evidence": "Six advanced-study rule operands (xs_frame, xs_reversal, xs_radar, xs_effort, xs_zones, xs_vzones) wrap the B.52–B.58 study engines and publish only what each study knows at the bar (prefix-tested every 7 bars on intraday and daily fixtures; five deliberate leaks fail the suite). Six original strategies in category Advanced Studies on the B.19 engine: chart signals, tester, optimiser, compare and builder work unchanged. XFlowMom (trades only) and XGamma (snapshots, no history) excluded. tests/xchart-pro-study-strategies.test.ts; docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md"
+   "evidence": "Six advanced-study rule operands (xs_frame, xs_reversal, xs_radar, xs_effort, xs_zones, xs_vzones) wrap the B.52–B.58 study engines and publish only what each study knows at the bar (prefix-tested every 7 bars on intraday and daily fixtures; five deliberate leaks fail the suite). Six original strategies in category Advanced Studies on the B.19 engine: chart signals, tester, optimiser, compare and builder work unchanged. XFlowMom (trades only) and XGamma (snapshots, no history) excluded. tests/xchart-pro-study-strategies.test.ts; docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md",
+   "mergeCommit": "96cd122"
   },
   {
    "id": "B.70",
    "name": "Final advanced intelligence acceptance",
    "milestone": 9,
-   "authorized": false,
-   "status": "NOT STARTED",
+   "authorized": true,
+   "status": "TESTED",
    "pr": null,
    "crossReferences": [],
-   "notes": ""
+   "notes": "Authorised 2026-12-18 (\"Start B.70\"). Final acceptance of Milestone 9 and close of Phase 4.1B: acceptance matrix, end-to-end tests, synthetic benchmarks, XReversal performance fix (no output change), register reconciliation against GitHub and Vercel. No study is validated on real data; validatedAdvancedStudies stays 0.",
+   "evidence": "Milestone 9 acceptance: matrix of B.51–B.70 (lib/xchart-pro/advanced-acceptance.ts; 6 complete, 14 partial with the missing part named); 6 end-to-end acceptance tests (workspace reachability, operand vs engine agreement, tester and optimiser chain, missing-data safety, honest-language and no-code-execution scan, matrix vs registers); synthetic benchmark script; XReversal quadratic target search fixed (15,000 bars 1.04 s to 0.08 s, identical output in 54 cases); both registers reconciled with merged PRs #50–#118, CI runs and Vercel production deployments. tests/xchart-pro-advanced-acceptance.test.ts; docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md"
   }
  ],
  "futureCommercial": [

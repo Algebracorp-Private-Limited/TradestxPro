@@ -61,7 +61,8 @@ export const TOP_MENUS: TopMenu[] = [
       { id: "builder", label: "XPattern Builder", description: "Build a bar pattern from rules and mark its matches on this chart", ...act("pattern-builder") },
     ],
   },
-  { id: "advanced-studies", label: "Advanced Studies", module: "XFrame", ...planned("B.52–B.64", "Original studies use the shared overlay architecture (B.03); engines are later packages"), items: [] },
+  // Active since B.70: every Advanced Studies entry runs on the chart (sub-items are ADVANCED_STUDIES, rendered by the menu).
+  { id: "advanced-studies", label: "Advanced Studies", module: "XFrame", status: "active", items: [] },
   {
     id: "volume-oi", label: "Volume & OI", module: "XVolume", status: "active",
     items: [
@@ -198,7 +199,7 @@ export const PATTERN_CATEGORIES: MenuItem[] = [
   { id: "builder", label: "XPattern Builder", description: "Declarative rules: bar relations, direction, volume, trend, swings and OI", ...act("pattern-builder") },
 ];
 
-/** Advanced Studies navigation (B.02.6): all planned; they will publish overlays through the B.03 contract. */
+/** Advanced Studies navigation (B.02.6; studies delivered in B.52–B.64): each entry opens its study on the chart. */
 export const ADVANCED_STUDIES: (MenuItem & { module: ModuleName })[] = [
   { id: "xframe", label: "XFrame Intelligence", module: "XFrame", description: "Frames each session (or week) against the previous one's value: opening location, acceptance and rejection, migration, and what happened historically after the same open", ...act("xframe") },
   { id: "xreversal", label: "XReversal Intelligence", module: "XReversal", description: "Potential reversals where independent evidence agrees, tracked from forming to confirmed, invalidated or expired", ...act("xreversal") },

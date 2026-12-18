@@ -55,9 +55,13 @@ test("no misleading active controls: every active entry has a handled action or 
     if (it.href) assert.ok(routes(it.href), `${it.id} links to a missing route ${it.href}`);
   }
   // Menus with sub-items must not be active with nothing actionable inside.
-  for (const m of TOP_MENUS) if (m.status === "active" && !m.action && !m.href) assert.ok(m.items.some((i) => i.status === "active"), m.id);
+  // Advanced Studies lists ADVANCED_STUDIES instead of items, so it needs an active study there.
+  for (const m of TOP_MENUS) if (m.status === "active" && !m.action && !m.href) assert.ok(m.items.some((i) => i.status === "active") || (m.id === "advanced-studies" && ADVANCED_STUDIES.some((s) => s.status === "active")), m.id);
   // Order flow, liquidity and DOM-like capabilities stay planned (no verified data).
-  for (const id of ["order-flow", "liquidity", "advanced-studies"]) assert.equal(TOP_MENUS.find((m) => m.id === id)!.status, "planned");
+  for (const id of ["order-flow", "liquidity"]) assert.equal(TOP_MENUS.find((m) => m.id === id)!.status, "planned");
+  // Advanced Studies became active in B.70: every study it lists runs on the chart.
+  assert.equal(TOP_MENUS.find((m) => m.id === "advanced-studies")!.status, "active");
+  assert.ok(ADVANCED_STUDIES.every((s) => s.status === "active"));
   // Replay became active in B.27 (bar replay without future bars); it must run the terminal's replay action.
   const replay = TOP_MENUS.find((m) => m.id === "replay")!;
   assert.equal(replay.status, "active"); assert.equal(replay.action, "replay");

@@ -36,7 +36,7 @@
  * new `extremeLookback` extreme without a formation, so the frequencies can be compared. Frequencies are this
  * history's counts with Wilson intervals, not probabilities.
  */
-import { pivots, type OBar } from "../analytics/core.ts";
+import { pivots, type OBar, type Pivot } from "../analytics/core.ts";
 import { windowAtr } from "../analytics/channel.ts";
 import { volumeEvents } from "../analytics/xvolume.ts";
 import { wilson } from "../analytics/forecast.ts";
@@ -159,9 +159,19 @@ function judge(bars: readonly OBar[], side: RevSide, extreme: number, target: nu
   return start + len - 1 <= bars.length - 1 ? { outcome: "neither", at: start + len - 1 } : { outcome: "pending", at: null };
 }
 
-function targetFor(bars: readonly OBar[], i: number, side: RevSide, trigger: number, k: number): number | null {
-  const ps = pivots(bars, i, k).filter((p) => p.confirmedAt <= i && (side === "top" ? p.kind === "low" && p.price < trigger : p.kind === "high" && p.price > trigger));
-  return ps.length ? ps[ps.length - 1].price : null;
+/**
+ * The latest pivot confirmed by bar i beyond the trigger (a swing low below it for a top, a swing high above it for a
+ * bottom). `piv` is every pivot of the series in bar order; pivots(bars, i, k) is exactly its entries with
+ * confirmedAt <= i, so searching backwards from the last of those gives the same answer without rescanning the bars.
+ */
+function targetFor(piv: readonly Pivot[], i: number, side: RevSide, trigger: number): number | null {
+  let lo = 0, hi = piv.length; // first pivot confirmed after i
+  while (lo < hi) { const m = (lo + hi) >> 1; if (piv[m].confirmedAt <= i) lo = m + 1; else hi = m; }
+  for (let j = lo - 1; j >= 0; j--) {
+    const p = piv[j];
+    if (side === "top" ? p.kind === "low" && p.price < trigger : p.kind === "high" && p.price > trigger) return p.price;
+  }
+  return null;
 }
 
 /**
@@ -238,6 +248,7 @@ export function xreversal(
   for (const e of ev) status.get(e.kind)!.count++;
 
   const atr = windowAtr(bars, o.atrN);
+  const piv = pivots(bars, n - 1, o.pivotK); // every pivot, once; targetFor reads those confirmed by each bar
   const formations: Formation[] = [];
   const byIndex: Evidence[][] = Array.from({ length: n }, () => []);
   for (const e of ev) byIndex[e.index].push(e);
@@ -267,7 +278,7 @@ export function xreversal(
       const groups = [...new Set(evidence.map((e) => COMPONENT_GROUP[e.kind]))].sort();
       if (groups.length < o.minGroups) continue;
 
-      const f: Formation = { side, index: i, from, extreme: ext, extremeIndex: extI, trigger: trig, evidence, groups, score: groups.length, target: targetFor(bars, i, side, trig, o.pivotK), state: "forming", confirmedAt: null, endedAt: null, outcome: null, outcomeAt: null };
+      const f: Formation = { side, index: i, from, extreme: ext, extremeIndex: extI, trigger: trig, evidence, groups, score: groups.length, target: targetFor(piv, i, side, trig), state: "forming", confirmedAt: null, endedAt: null, outcome: null, outcomeAt: null };
       let j = i + 1;
       for (; j < n && j <= i + o.confirmBars; j++) {
         const c = bars[j].c;
@@ -302,7 +313,7 @@ export function xreversal(
       for (let j = i - o.extremeLookback + 1; j < i; j++) if (side === "top" ? bars[j].h >= bars[i].h : bars[j].l <= bars[i].l) { isExt = false; break; }
       if (!isExt || formedAt.has(`${side}:${i}`)) continue;
       const ext = side === "top" ? bars[i].h : bars[i].l;
-      const tgt = targetFor(bars, i, side, side === "top" ? bars[i].l : bars[i].h, o.pivotK);
+      const tgt = targetFor(piv, i, side, side === "top" ? bars[i].l : bars[i].h);
       addOutcome(base, judge(bars, side, ext, tgt, i + 1, o.outcomeBars).outcome);
     }
   }
