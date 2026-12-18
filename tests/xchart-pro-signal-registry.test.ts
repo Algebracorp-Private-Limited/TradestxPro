@@ -194,3 +194,35 @@ test("generated documents are current and the addendum register is consistent", 
   // Corrective packages never renumber B.01–B.70: every corrected id is an existing B package.
   for (const p of CORRECTIVE_PACKAGES) for (const b of p.corrects) assert.match(b, /^B\.(0[1-9]|[1-6]\d|70)$/);
 });
+
+test("no leakage at any setting: every rule stays causal with each indicator parameter at its minimum and maximum", () => {
+  const bars = BARS.slice(0, 420);
+  for (const r of SIGNAL_RULES) {
+    const def = CHART_INDICATOR_BY_ID[r.indicator];
+    for (const p of def.params) {
+      if (p.kind === "bool" || p.kind === "select") continue;
+      // Lengths are capped so the warm-up fits in the series; the point is the extremes of shifts and multipliers.
+      for (const v of [p.min, Math.min(p.max, 120)]) {
+        const params = { [p.key]: v };
+        const full = run(r.id, bars, { params }).signals;
+        const pre = run(r.id, bars.slice(0, 300), { params }).signals.map(key);
+        assert.deepEqual(pre, full.filter((s) => s.index < 300).map(key), `${r.id} ${p.key}=${v}`);
+      }
+    }
+  }
+  // The VWAP display offset is ignored by signals (it only moves the drawn line).
+  assert.deepEqual(run("vwap.price_cross", BARS, { params: { offset: -3 } }).signals.map(key), run("vwap.price_cross").signals.map(key));
+});
+
+test("developing signals follow the same duplicate and cooldown rules as confirmed ones", () => {
+  const all = run("ema.price_cross").signals;
+  const b = all[all.length - 1];
+  const bars = BARS.slice(0, b.index + 1);
+  // As a confirmed bar and as a forming bar, the last bar gives the same answer under a long cooldown.
+  const asConfirmed = run("ema.price_cross", bars, { cooldownBars: 300 }).signals.filter((s) => s.index === b.index);
+  const asDeveloping = run("ema.price_cross", bars, { cooldownBars: 300, completed: b.index, includeDeveloping: true }).signals.filter((s) => s.index === b.index);
+  assert.equal(asDeveloping.length, asConfirmed.length);
+  const plain = run("ema.price_cross", bars, { completed: b.index, includeDeveloping: true }).signals.filter((s) => s.index === b.index);
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].status, "developing");
+});

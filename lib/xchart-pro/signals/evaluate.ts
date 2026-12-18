@@ -63,9 +63,15 @@ export type SignalRun = { signals: Signal[]; stale: boolean; firstValidIndex: nu
 type Outs = Record<string, number[]>;
 const fin = Number.isFinite;
 
+/**
+ * Settings that only move a line on screen. A negative VWAP offset would draw bar t with VWAP from later bars, so
+ * signals always use the unshifted series whatever the chart shows.
+ */
+export const PRESENTATION_ONLY: Readonly<Record<string, Record<string, number>>> = { vwap: { offset: 0 } };
+
 function compute(indicator: string, bars: readonly Bar[], params: Record<string, number>, intraday: boolean): Outs {
   const def = CHART_INDICATOR_BY_ID[indicator];
-  const p = { ...Object.fromEntries(def.params.map((x) => [x.key, x.default])), ...params };
+  const p = { ...Object.fromEntries(def.params.map((x) => [x.key, x.default])), ...params, ...(PRESENTATION_ONLY[indicator] ?? {}) };
   return Object.fromEntries(def.compute(bars as Bar[], p, { intraday }).map((o) => [o.key, o.values]));
 }
 
@@ -262,10 +268,10 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
     if (gate && f.gate) { if (!fin(gate[i]) || gate[i] < f.gate.min) continue; passed.push(`${f.gate.output} ≥ ${f.gate.min}`); }
     if (htfState && f.mtf) { if (htfState(i) !== v) continue; passed.push(`higher timeframe (${f.mtf.factor}× bars) agrees`); }
     const developing = i >= completed;
-    if (!developing) {
-      if (dedupe && v === lastDir) continue;
-      if (i - lastIdx <= cooldown) continue;
-    }
+    // Developing candidates are checked against confirmed history too, so a bar's signal does not depend on whether
+    // the bar is still forming; only confirmed signals update that history.
+    if (dedupe && v === lastDir) continue;
+    if (i - lastIdx <= cooldown) continue;
     const values: Signal["values"] = {};
     for (const k of inputs) values[k] = { current: s[k][i], previous: s[k][i - 1] };
     out.push({
