@@ -80,6 +80,29 @@ test("warm-up and volume checks are applied per bar, so later bars never switch 
   assert.ok(eff.efficiency.slice(0, 60).every((v) => Number.isNaN(v)), "no effort values before volume exists");
 });
 
+test("XFrame acceptance is an event per period, so consecutive accepted periods each signal", () => {
+  // Synthetic: four six-bar sessions, each entirely above the one before (open and every close beyond its VAH).
+  const b: StrategyBars = { time: [], open: [], high: [], low: [], close: [], volume: [] };
+  for (let s = 0; s < 4; s++) {
+    const t0 = Date.UTC(2025, 0, 6 + s, 3, 45) / 1000, base = 1000 + s * 50;
+    for (let k = 0; k < 6; k++) {
+      const c = base + k * 2;
+      b.time.push(t0 + k * 300); b.open.push(c - 1); b.high.push(c + 1); b.low.push(c - 2); b.close.push(c); b.volume.push(1e5);
+    }
+  }
+  const f = STRATEGY_INDICATORS.xs_frame.compute(b, { acceptBars: 1 });
+  for (const s of [1, 2, 3]) {
+    const ev = f.acceptUp.slice(s * 6, s * 6 + 6);
+    assert.equal(ev.filter((v) => v === 1).length, 1, `session ${s} has exactly one acceptance event`);
+  }
+  assert.equal(f.acceptAbove[11], 1); assert.equal(f.acceptAbove[12], 1); // the state stays on across the boundary
+  const r = resolveStrategy(STRATEGY_BY_ID["xs-frame-acceptance"], { acceptBars: 1, hold: 1 });
+  assert.ok(r.ok);
+  const run = runStrategy(r.value, b, { intraday: true });
+  assert.equal(run.status, "ok");
+  if (run.status === "ok") assert.ok(run.trades.length + (run.open ? 1 : 0) >= 2, `entries in more than one session (${run.trades.length} trades)`);
+});
+
 test("no invented values: unsupported timeframes and missing volume give NaN, never a filled value", () => {
   assert.equal(spacing(INTRADAY.time), "intraday");
   assert.equal(spacing(DAILY.time), "daily");

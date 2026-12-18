@@ -35,8 +35,8 @@ export const STUDY_STRATEGIES: StrategySpec[] = [
     "Frames each session (intraday) or week (daily) against the previous one's value area. Long once price is accepted above the previous VAH (consecutive closes beyond it) after opening in or above value; short on the mirror below VAL. Stop at the previous POC, R-multiple target, time exit.", {
       direction: "both",
       params: [prm("acceptBars", "Acceptance (closes beyond)", 2, 1, 10), prm("target", "Target (R)", 2, 0.5, 6, false), prm("hold", "Time exit (bars)", 24, 1, 500)],
-      entryLong: and(xa(I("xs_frame", "acceptAbove", { acceptBars: P("acceptBars") }), K(0.5)), gte(I("xs_frame", "openLoc", { acceptBars: P("acceptBars") }), K(0))),
-      entryShort: and(xa(I("xs_frame", "acceptBelow", { acceptBars: P("acceptBars") }), K(0.5)), lte(I("xs_frame", "openLoc", { acceptBars: P("acceptBars") }), K(0))),
+      entryLong: and(yes(I("xs_frame", "acceptUp", { acceptBars: P("acceptBars") })), gte(I("xs_frame", "openLoc", { acceptBars: P("acceptBars") }), K(0))),
+      entryShort: and(yes(I("xs_frame", "acceptDown", { acceptBars: P("acceptBars") })), lte(I("xs_frame", "openLoc", { acceptBars: P("acceptBars") }), K(0))),
       stop: { kind: "level", long: ref("xs_frame", "prevPoc", { acceptBars: P("acceptBars") }), short: ref("xs_frame", "prevPoc", { acceptBars: P("acceptBars") }) },
       target: { kind: "rMultiple", value: P("target") }, timeExitBars: P("hold"),
     }),

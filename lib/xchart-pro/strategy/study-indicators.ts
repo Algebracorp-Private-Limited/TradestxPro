@@ -90,7 +90,7 @@ const LOC_CODE: Record<OpenLocation, number> = { "below range": -2, "below value
 
 /** XFrame per bar: the current period's open against the previous period's value, that value, and acceptance so far. */
 function frameSeries(b: StrategyBars, acceptBars: number) {
-  const outs = ["openLoc", "prevVah", "prevVal", "prevPoc", "acceptAbove", "acceptBelow"] as const, n = b.close.length;
+  const outs = ["openLoc", "prevVah", "prevVal", "prevPoc", "acceptAbove", "acceptBelow", "acceptUp", "acceptDown"] as const, n = b.close.length;
   const o = blank(outs, n);
   const sp = spacing(b.time);
   const period: ProfilePeriod | null = sp === "intraday" ? "session" : sp === "daily" ? "week" : null;
@@ -108,6 +108,9 @@ function frameSeries(b: StrategyBars, acceptBars: number) {
       o.openLoc[i] = loc; o.prevVah[i] = prev.vah; o.prevVal[i] = prev.val; o.prevPoc[i] = prev.poc;
       o.acceptAbove[i] = up.result === "accepted" && up.index! <= i ? 1 : 0;
       o.acceptBelow[i] = dn.result === "accepted" && dn.index! <= i ? 1 : 0;
+      // Events: 1 only at the acceptance bar of this period, so consecutive periods each give their own signal.
+      o.acceptUp[i] = up.result === "accepted" && up.index === i ? 1 : 0;
+      o.acceptDown[i] = dn.result === "accepted" && dn.index === i ? 1 : 0;
     }
   }
   return o;
@@ -208,9 +211,9 @@ function volumeZoneSeries(b: StrategyBars) {
 
 export const STUDY_INDICATORS: StrategyIndicator[] = [
   {
-    id: "xs_frame", name: "XFrame: open vs previous period's value (−2 below range … +2 above range), its VAH/VAL/POC, acceptance beyond VAH or VAL so far", outputs: ["openLoc", "prevVah", "prevVal", "prevPoc", "acceptAbove", "acceptBelow"],
+    id: "xs_frame", name: "XFrame: open vs previous period's value (−2 below range … +2 above range), its VAH/VAL/POC, acceptance beyond VAH or VAL so far (state) and at the accepting bar (event)", outputs: ["openLoc", "prevVah", "prevVal", "prevPoc", "acceptAbove", "acceptBelow", "acceptUp", "acceptDown"],
     params: [num("acceptBars", 2, 1, 20, true)], needs: VOL,
-    compute: (b, p) => gated(b, shareGate(b), { openLoc: NaN, prevVah: NaN, prevVal: NaN, prevPoc: NaN, acceptAbove: NaN, acceptBelow: NaN }, (x) => frameSeries(x, p.acceptBars)),
+    compute: (b, p) => gated(b, shareGate(b), { openLoc: NaN, prevVah: NaN, prevVal: NaN, prevPoc: NaN, acceptAbove: NaN, acceptBelow: NaN, acceptUp: NaN, acceptDown: NaN }, (x) => frameSeries(x, p.acceptBars)),
   },
   {
     id: "xs_reversal", name: "XReversal: formation (1 at the bar it is known), confirmation (1 at the confirming bar), group score and formation extreme", outputs: ["top", "bottom", "topConfirmed", "bottomConfirmed", "score", "extreme"],

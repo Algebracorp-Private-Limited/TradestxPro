@@ -18,7 +18,7 @@ There is no second strategy engine, backtester or study implementation. The oper
 
 | Operand | Study | Outputs published per bar | Needs |
 |---|---|---|---|
-| `xs_frame` | XFrame (B.52) | `openLoc` (−2 below value … +2 above), `prevVah`, `prevVal`, `prevPoc`, `acceptAbove`, `acceptBelow` | OHLCV + volume |
+| `xs_frame` | XFrame (B.52) | `openLoc` (−2 below value … +2 above), `prevVah`, `prevVal`, `prevPoc`, `acceptAbove`, `acceptBelow` (state: accepted so far this period), `acceptUp`, `acceptDown` (event: 1 at the accepting bar) | OHLCV + volume |
 | `xs_reversal` | XReversal (B.53) | `top`, `bottom` (formation), `topConfirmed`, `bottomConfirmed`, `score` (evidence groups), `extreme` (formation extreme, at the confirmation bar) | OHLCV + volume |
 | `xs_radar` | XMarket Radar (B.54) | `buy`, `sell` (pressure), `abnormal` (robust volume z), `vol` (EWMA volatility, per bar, not annualised) | OHLCV + volume |
 | `xs_effort` | XEffort (B.58) | `efficiency`, `percentile`, `proxy` (absorption proxy present), `proxyClose` (its close location 0–1) | OHLCV + volume |
@@ -61,7 +61,7 @@ All six trade long and short. They are original TradestXPro rule sets written fo
 
 | Strategy | Entry (long; short is the mirror) | Stop | Exit |
 |---|---|---|---|
-| XFrame value-area acceptance | `acceptAbove` turns on (closes beyond the previous VAH) after an open in or above value | Previous POC | 2R target, 24-bar time exit |
+| XFrame value-area acceptance | An `acceptUp` event (the bar that completes the run of closes beyond the previous VAH) in a period that opened in or above value; each period gives its own signal | Previous POC | 2R target, 24-bar time exit |
 | XReversal confirmed reversal | A bottom confirmed with at least 2 evidence groups | Formation extreme | 2R target, 20-bar time exit |
 | XMarket Radar pressure shift | Buying pressure crosses above selling pressure while abnormal volume is above *z* (2) | 2 ATR | Pressure crosses back |
 | XEffort absorption proxy | Absorption proxy closing in the upper 30% of its range | 1.5 ATR | 10-bar time exit |
