@@ -6,7 +6,7 @@ Validation evidence for indicator signals, auto-pattern signals and consensus si
 
 **Scope.** `lib/xchart-pro/signals/registry.ts` (110 rules on 88 of the 195 chart indicators; 106 distinct methods once equivalent rules and filtered variants are excluded) and `lib/xchart-pro/signals/evaluate.ts`. The full rule list is in `XCHART_INDICATOR_SIGNAL_INVENTORY.md`.
 
-### Checks (tests/xchart-pro-signal-registry.test.ts, 16 tests, all pass)
+### Checks (tests/xchart-pro-signal-registry.test.ts, 17 tests, all pass)
 
 | Check | What it proves | Result |
 |---|---|---|
@@ -20,7 +20,7 @@ Validation evidence for indicator signals, auto-pattern signals and consensus si
 | Missing data | Volume rules (OBV, CMF, VWMA, MFI and the volume-confirmed MACD) report *unavailable* on a series without volume rather than returning signals. Bars next to a gap in the closes give no signal. | Pass |
 | Direction semantics | On a noisy flat base followed by an exact linear rise and fall, 40+ trend-following rules (moving averages, trailing stops, Ichimoku, DMI, Vortex, Aroon, MACD, TSI, Fisher, Instantaneous Trendline and the signed momentum oscillators) never end the rise bearish, and all end the fall bearish. A few rules are excluded and documented in the test: lines that reproduce an exact linear trend (linear regression, TEMA), PPO (which fades on a linear rise because it divides by a growing average), and filtered variants. This test found that the Instantaneous Trendline rule was inverted, and it is now fixed; restoring the inverted rule fails the test. | Pass |
 | TDI direction | On flat closes followed by a decline, TDI gives no bullish signal. Its rule reads the signed direction output, gated by TDI ≥ 0, and not the strength line. Restoring the old rule fails the test. | Pass |
-| Missing candles | For every rule, with open, high, low or close missing at scattered bars, no signal falls on a missing candle or on the bar after it, and every reference price is finite. An indicator may carry its last value across a gap; a signal may not. A mutation that removes the check is caught. | Pass |
+| Missing candles | For every rule, with open, high, low or close missing at scattered bars, no signal falls on a missing candle or on the bar after it, and every reference price is finite. An indicator may carry its last value across a gap; a signal may not. A mutation that removes the check is caught. Volume rules also skip candles with missing volume, since a VWAP or OBV can stay finite across one. | Pass |
 | Display-only settings | VWAP's offset, "hide on 1D" and band switches, Ichimoku's lagging span and RSI's zone switches are reset for signal calculation, so changing what the chart shows never changes signals. Any new on/off setting on an indicator that has a signal rule must be classified, or the test fails. | Pass |
 | Duplicates and cooldown | With duplicate suppression on (the default), consecutive signals alternate in direction. A cooldown of N bars keeps every pair of signals more than N bars apart. A developing signal is checked against confirmed history the same way, so a bar gives the same answer whether it is forming or complete. | Pass |
 | Divergence | A constructed lower low on weaker momentum gives a bullish MACD divergence on the bar that confirms the second swing (3 bars after it), not on the swing bar itself. | Pass |

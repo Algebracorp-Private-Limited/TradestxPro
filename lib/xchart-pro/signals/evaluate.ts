@@ -266,7 +266,8 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
   let firstValid: number | null = null, lastDir = 0, lastIdx = -Infinity;
   const cooldown = Math.max(0, o.cooldownBars ?? 0), dedupe = o.suppressDuplicates ?? true;
   // A candle with a missing price never carries a signal, even when an indicator carried its last value across it.
-  const validBar = (k: number) => k >= 0 && fin(bars[k].o) && fin(bars[k].h) && fin(bars[k].l) && fin(bars[k].c);
+  // Volume rules also need the volume of those candles: a VWAP or OBV can stay finite across a missing volume.
+  const validBar = (k: number) => k >= 0 && fin(bars[k].o) && fin(bars[k].h) && fin(bars[k].l) && fin(bars[k].c) && (!wantsVolume || fin(bars[k].v));
   const depth = DEPTH[rule.template.kind] ?? 1;
   for (let i = 1; i < end; i++) {
     let valid = true;

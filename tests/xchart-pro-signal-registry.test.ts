@@ -240,6 +240,18 @@ test("missing candles never carry a signal, for every rule", () => {
   }
 });
 
+test("volume rules never signal on a candle with missing volume", () => {
+  const holes = new Set([34, 35, 120, 260, 261, 444]);
+  const gappy = BARS.map((b, i) => (holes.has(i) ? { ...b, v: NaN } : b));
+  let volumeRules = 0;
+  for (const r of SIGNAL_RULES) {
+    if (!r.needs.includes("volume")) continue;
+    volumeRules++;
+    for (const s of run(r.id, gappy).signals) assert.ok(!holes.has(s.index) && !holes.has(s.index - 1), `${r.id} signal next to a missing volume at ${s.index}`);
+  }
+  assert.ok(volumeRules >= 15);
+});
+
 test("display-only settings never change signals; every switch of a signalling indicator is classified", () => {
   for (const id of new Set(SIGNAL_RULES.map((r) => r.indicator))) {
     for (const p of CHART_INDICATOR_BY_ID[id].params) {
