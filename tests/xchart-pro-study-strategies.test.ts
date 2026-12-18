@@ -9,15 +9,16 @@ import { runStrategy, seriesSource } from "../lib/xchart-pro/strategy/engine.ts"
 
 // Synthetic bars (not market data): a random walk with slow drift cycles and occasional volume bursts.
 function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function series(kind: "intraday" | "daily" | "weekly", n: number, seed = 7, volume = true): StrategyBars {
+function series(kind: "intraday" | "hourly" | "daily" | "weekly", n: number, seed = 7, volume = true): StrategyBars {
   const r = rng(seed), b: StrategyBars = { time: [], open: [], high: [], low: [], close: [], volume: [] };
   let p = 1000, t = Date.UTC(2025, 0, 6, 3, 45) / 1000, k = 0;
   for (let i = 0; i < n; i++) {
-    const o = p * (1 + (r() - 0.5) * 0.002), drift = Math.sin(i / 40) * 0.002;
+    const o = p * (1 + (r() - 0.5) * 0.002), drift = kind === "hourly" ? Math.sin(i / 3) * 0.006 : Math.sin(i / 40) * 0.002;
     const c = o * (1 + (r() - 0.5) * 0.012 + drift), h = Math.max(o, c) * (1 + r() * 0.004), l = Math.min(o, c) * (1 - r() * 0.004);
     b.time.push(t); b.open.push(o); b.high.push(h); b.low.push(l); b.close.push(c); b.volume.push(volume ? Math.round(1e5 * (0.3 + r() * (r() < 0.05 ? 6 : 1.4))) : 0);
     p = c;
     if (kind === "intraday") { k++; if (k === 75) { k = 0; t += 86400 - 74 * 300; if (new Date(t * 1000).getUTCDay() === 6) t += 2 * 86400; } else t += 300; }
+    else if (kind === "hourly") { k++; if (k === 7) { k = 0; t += 86400 - 6 * 3600; if (new Date(t * 1000).getUTCDay() === 6) t += 2 * 86400; } else t += 3600; }
     else if (kind === "daily") { t += 86400; if (new Date(t * 1000).getUTCDay() === 6) t += 2 * 86400; }
     else t += 7 * 86400;
   }
@@ -43,6 +44,40 @@ test("study operands are registered once, wrap the six bar-based studies and rea
       }
     }
   }
+});
+
+function prefixInvariant(name: string, b: StrategyBars, cuts: number[]) {
+  for (const d of STUDY_INDICATORS) {
+    const p = { ...defaults(d.id), ...(d.id === "xs_reversal" ? { minGroups: 1 } : {}) }, full = d.compute(b, p);
+    for (const m of cuts) {
+      const pre = d.compute(cut(b, m), p);
+      for (const o of d.outputs) for (let i = 0; i < m; i++) assert.ok(same(pre[o][i], full[o][i]), `${name} ${d.id}.${o}[${i}] differs with ${m} bars: ${pre[o][i]} vs ${full[o][i]}`);
+    }
+  }
+}
+
+test("warm-up and volume checks are applied per bar, so later bars never switch earlier output on or off", () => {
+  // Every cut through the studies' minimum-history windows (XSmart Zones 50 bars, XEffort 21), on several seeds.
+  // Hourly bars (seven per session) with fast swings, so zones and their tests exist before bar 50.
+  for (const [kind, seed] of [["hourly", 1], ["hourly", 5], ["intraday", 3], ["intraday", 11]] as const) {
+    const b = series(kind, 130, seed);
+    prefixInvariant(`${kind} seed ${seed}`, b, Array.from({ length: 128 }, (_, k) => k + 2));
+  }
+  const hourly = STRATEGY_INDICATORS.xs_zones.compute(series("hourly", 130, 1), {});
+  assert.ok(hourly.supportTest.slice(0, 49).every((v) => v === 0) && hourly.resistanceTest.slice(0, 49).every((v) => v === 0), "no zone test before XSmart Zones has 50 bars");
+  // Volume that disappears: positive for 300 bars, then zero. The share of bars with volume over the whole series
+  // falls below the studies' threshold, but bars 0..i still pass for the early bars.
+  const fade = { ...cut(INTRADAY, 600), volume: cut(INTRADAY, 600).volume.map((v, i) => (i < 300 ? v : 0)) };
+  prefixInvariant("fading volume", fade, Array.from({ length: 118 }, (_, k) => 20 + k * 5));
+  const frame = STRATEGY_INDICATORS.xs_frame.compute(fade, defaults("xs_frame"));
+  assert.ok(frame.prevVah.slice(0, 300).some(Number.isFinite), "early frame levels survive later bars without volume");
+  const zones = STRATEGY_INDICATORS.xs_zones.compute(fade, {});
+  assert.ok(zones.supportTest.slice(0, 300).some((v) => v === 1) || zones.resistanceTest.slice(0, 300).some((v) => v === 1), "zone tests with volume factors early");
+  // Volume that starts late: nothing volume-based before the threshold is met, and nothing is filled in afterwards.
+  const late = { ...cut(INTRADAY, 400), volume: cut(INTRADAY, 400).volume.map((v, i) => (i < 60 ? 0 : v)) };
+  prefixInvariant("late volume", late, Array.from({ length: 76 }, (_, k) => 20 + k * 5));
+  const eff = STRATEGY_INDICATORS.xs_effort.compute(late, defaults("xs_effort"));
+  assert.ok(eff.efficiency.slice(0, 60).every((v) => Number.isNaN(v)), "no effort values before volume exists");
 });
 
 test("no invented values: unsupported timeframes and missing volume give NaN, never a filled value", () => {

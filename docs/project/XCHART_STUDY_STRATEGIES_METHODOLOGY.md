@@ -35,8 +35,15 @@ Strategies evaluate rules at a bar's close and fill at the next bar's open (B.19
 - **Events** are placed at the bar where the study says they became known. A reversal formation appears at its formation bar and its confirmation at its confirmation bar. A frame acceptance appears at the acceptance bar, not earlier in the session. A zone or cluster test appears at the test bar.
 - **Levels** come from what was known at that bar. The XFrame value area is the previous, completed period's. The XSmart zone band and strength are read at the bar, from the band history and the state log. An XVolume Tracker zone uses only the members known by that bar, and the zone's state at that bar.
 - Lifecycle fields that later bars fill in are **never read**: outcomes, `decidedAt`, `endedAt` and final states.
+- **Availability checks are applied per bar.** The studies check their whole input: positive volume on at least 80% of the bars, and a minimum history (XSmart Zones 50 bars, XEffort 21). On a backtest series, later bars could otherwise switch earlier output on or off. The operands apply the same rules to bars 0..i at each bar *i*. Each study runs on the longest prefix that passes, and values are published only at bars that pass. XSmart Zones uses its volume factors (VWAP, volume profile) only at bars whose history passes the volume check; at other bars it uses its price factors, as it does on a series without reliable volume.
 
-The tests check this directly. Every output of every operand is computed on prefixes cut every 7 bars, on an intraday and a daily fixture, and must equal the full-history value at every bar of the prefix. Strategies are also run on a cut series and on a series altered after bar *m*; every trade closed before *m* must be identical.
+The tests check this directly. Every output of every operand is computed on prefixes cut every 7 bars, on an intraday and a daily fixture, and must equal the full-history value at every bar of the prefix. Three further cases are also checked:
+
+- every cut through the warm-up windows, on 5-minute and hourly fixtures;
+- a series whose volume stops partway through;
+- a series whose volume starts late.
+
+Strategies are also run on a cut series and on a series altered after bar *m*; every trade closed before *m* must be identical.
 
 Each leak below was put in deliberately and must make the suite fail:
 
@@ -44,7 +51,7 @@ Each leak below was put in deliberately and must make the suite fail:
 - confirmation placed at the formation bar;
 - the last efficiency value used for every bar;
 - all zone members used regardless of when they became known;
-- the effort flag set to NaN before the study has a result.
+- values published at bars that fail the availability gate.
 
 Event flags are 0, never NaN, while a study that can run has no result yet, so a bar's value does not change as history grows.
 
