@@ -34,13 +34,13 @@ const fmtTime = (intraday: boolean) => (t: number) => {
  */
 export function useChartSignals(opts: { configs: readonly SignalConfig[]; indicators: readonly IndicatorRef[]; bars: readonly Bar[]; tf: string; intraday: boolean; colorBlind: boolean }): ChartSignals {
   const { configs, indicators, bars, tf, intraday, colorBlind } = opts;
-  const lastT = bars[bars.length - 1]?.t;
+  // Completion is judged at the time this bar snapshot arrived, never by a running clock: a bar counts as confirmed only
+  // in a snapshot fetched after it closed, so a forming bar's interim OHLC is never promoted to a confirmed signal.
+  // Until the arrival time is recorded the previous (earlier) time applies, which can only confirm fewer bars.
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
     Promise.resolve().then(() => setNow(Math.floor(Date.now() / 1000)));
-    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 30_000);
-    return () => clearInterval(id);
-  }, [lastT]);
+  }, [bars]);
   return useMemo(() => {
     const n = bars.length ? completedCount(bars.map((b) => b.t), tf, now) : 0;
     const barSeconds = tfSeconds(tf);

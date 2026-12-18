@@ -57,6 +57,7 @@ removed).
 | Marker text: name, reference price, time, developing flag, info icon | `marker label` | Pass |
 | Direction toggles, latest only, spacing (display only) | `which signals are drawn` | Pass |
 | Alerts only for a new confirmed signal on the latest completed bar, recently closed, once, never developing, never during replay | `alerts` | Pass |
+| Live bars count as confirmed only in a snapshot fetched after the bar closed (no wall-clock promotion of a forming bar) | `live confirmation follows the bar snapshot` | Pass |
 | Alert baseline: signals present when a chart opens or alerts are switched on never alert; alerts only for the loaded symbol and timeframe | `alert baseline`, `alerts are gated` | Pass |
 | Apply to other instruments re-links or adds the indicator; defaults for new charts; restore defaults | `apply to other instruments`, `parameters are snapshotted` | Pass |
 | Info panel: reference price is not an execution price; no win rate or probability | `info panel wording` | Pass |

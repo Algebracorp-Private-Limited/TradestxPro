@@ -147,6 +147,12 @@ test("alerts are gated on bars and layout of the current symbol and timeframe", 
   assert.match(readFileSync(new URL("../components/chart/use-bars.ts", import.meta.url), "utf8"), /key: `\$\{symbol\}\|\$\{tf\}`/);
 });
 
+test("live confirmation follows the bar snapshot's arrival, not a running clock", () => {
+  const src = readFileSync(new URL("../components/chart/pro/use-chart-signals.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /setInterval/);
+  assert.match(src, /\}, \[bars\]\);/);
+});
+
 test("apply to other instruments: re-linked to the target's indicator or one is added; same rule replaced", () => {
   const srcInds = [make("rsi", "r1", { length: 7 })];
   const src = [{ ...defaultConfig("rsi.level_exit", "s1", "r1"), mode: "signals" as const }];
