@@ -1,0 +1,43 @@
+# XChart signal validation report
+
+Validation evidence for indicator signals, auto-pattern signals and consensus signals (addendum "XPattern AutoDraw, XIndicator Signals and XSignal Consensus"). Each corrective package adds its section. Figures marked **synthetic** come from generated price series, not from market data or production measurements; nothing here is a measure of trading performance.
+
+## S.01 — Indicator signal registry and evaluator
+
+**Scope.** `lib/xchart-pro/signals/registry.ts` (110 rules on 88 of the 195 chart indicators; 106 distinct methods once equivalent rules and filtered variants are excluded) and `lib/xchart-pro/signals/evaluate.ts`. The full rule list is in `XCHART_INDICATOR_SIGNAL_INVENTORY.md`.
+
+### Checks (tests/xchart-pro-signal-registry.test.ts, 17 tests, all pass)
+
+| Check | What it proves | Result |
+|---|---|---|
+| Coverage | Each of the 195 chart indicators has at least one rule, or is classified as non-directional with a stated reason. No non-directional indicator has a buy/sell rule (ATR, NATR, historical volatility, standard deviation and BB width are checked by name). | Pass |
+| Rule integrity | Rule ids are unique. Every indicator and every output a rule reads exists in the chart catalogue. Each rule has a name, bullish and bearish conditions, a confirmation condition and a methodology. Rules declared equivalent point to a real rule. | Pass |
+| Addendum coverage | All 34 indicators listed in addendum item B.04 have rules. The 8 MACD modes of item B.03 exist in order. MACD defaults are 12 / 26 / 9. | Pass |
+| MACD reference | The signal-line crossovers equal crossovers computed independently from `lib/ta/indicators.ts` `macd()`. The histogram sign reversal gives exactly the same signals (so it is recorded as an equivalent, not as a second method). Other settings change the signals. The trend, volume and higher-timeframe variants only remove signals, and each kept signal names the filter it passed. | Pass |
+| No future-bar leakage | For **every** rule, the signals from the first 150, 333 and 520 bars equal the full run's signals before those bars (so later bars never add, move or remove a past signal). Every signal falls after the rule's warm-up and reads only finite inputs. Each signal's reference price is its bar's close, and its availability time is that bar's close. | Pass (110 rules × 3 cuts) |
+| No leakage at any setting | For every rule and every numeric setting of its indicator, at its minimum and at its maximum (lengths capped at 120), the signals on a 300-bar prefix equal the full run's. The VWAP display offset is ignored by signals: a negative offset would draw VWAP from later bars. A mutation that removes this guard is caught. | Pass |
+| Confirmed by default | With a forming bar present, only completed bars give signals. Developing signals appear only on request and are marked `developing`. When the last completed bar is older than 5 bar periods, the run is flagged stale and developing signals are withheld. | Pass |
+| Missing data | Volume rules (OBV, CMF, VWMA, MFI and the volume-confirmed MACD) report *unavailable* on a series without volume rather than returning signals. Bars next to a gap in the closes give no signal. | Pass |
+| Direction semantics | On a noisy flat base followed by an exact linear rise and fall, 40+ trend-following rules (moving averages, trailing stops, Ichimoku, DMI, Vortex, Aroon, MACD, TSI, Fisher, Instantaneous Trendline and the signed momentum oscillators) never end the rise bearish, and all end the fall bearish. A few rules are excluded and documented in the test: lines that reproduce an exact linear trend (linear regression, TEMA), PPO (which fades on a linear rise because it divides by a growing average), and filtered variants. This test found that the Instantaneous Trendline rule was inverted, and it is now fixed; restoring the inverted rule fails the test. | Pass |
+| TDI direction | On flat closes followed by a decline, TDI gives no bullish signal. Its rule reads the signed direction output, gated by TDI ≥ 0, and not the strength line. Restoring the old rule fails the test. | Pass |
+| Missing candles | For every rule, with open, high, low or close missing at scattered bars, no signal falls on a missing candle or on the bar after it, and every reference price is finite. An indicator may carry its last value across a gap; a signal may not. A mutation that removes the check is caught. Volume rules also skip candles with missing volume, since a VWAP or OBV can stay finite across one. A price indicator whose source is set to Volume counts as a volume rule. | Pass |
+| Display-only settings | VWAP's offset, "hide on 1D" and band switches, Ichimoku's lagging span and RSI's zone switches are reset for signal calculation, so changing what the chart shows never changes signals. Any new on/off setting on an indicator that has a signal rule must be classified, or the test fails. | Pass |
+| Duplicates and cooldown | With duplicate suppression on (the default), consecutive signals alternate in direction. A cooldown of N bars keeps every pair of signals more than N bars apart. A developing signal is checked against confirmed history the same way, so a bar gives the same answer whether it is forming or complete. | Pass |
+| Divergence | A constructed lower low on weaker momentum gives a bullish MACD divergence on the bar that confirms the second swing (3 bars after it), not on the swing bar itself. | Pass |
+| Generated documents | The inventory and the addendum status documents equal their generated output. Every addendum item claimed as implemented or in progress names its evidence, and every blocked item states its reason. | Pass |
+
+### Performance (synthetic)
+
+Each rule is evaluated over a generated daily series; the figure is the median of 5 runs, measured on the development container.
+
+| Bars | All 110 rules | Median rule | Slowest rules |
+|---|---|---|---|
+| 1,000 | 98 ms | 0.8 ms | FRAMA, VFI, Ultimate oscillator, Z-score (2.4–2.7 ms) |
+| 5,000 | 356 ms | 2.6 ms | Connors RSI, Ultimate oscillator, Z-score, VFI (11–13 ms) |
+
+### Limitations
+
+- Signal outcomes (forward returns, hit rates) are not measured in S.01. Historical outcome statistics will only be shown where a validated backtest exists (S.06). No signal is described as a probability.
+- The higher-timeframe filter groups a fixed number of chart bars (5 by default), starting from the first loaded bar. Its alignment is not the exchange calendar's week or month.
+- Divergence uses 3-bar swings within 60 bars and compares the indicator at the two swing bars. It has been checked on constructed cases, not on market data.
+- SafeZone has no rule, because its stops are set from the current bar's own range.
