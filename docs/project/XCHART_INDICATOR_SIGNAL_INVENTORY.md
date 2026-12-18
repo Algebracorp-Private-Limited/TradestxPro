@@ -94,14 +94,14 @@ Every rule reads the outputs of the same indicator calculation the chart draws (
 | `ppo.line_cross` | Percentage Price Oscillator | line-cross | ppo crosses above signal. | ppo crosses below signal. | — | ohlcv | macd |  |
 | `fisher.line_cross` | Fisher Transform | line-cross | fisher crosses above trigger. | fisher crosses below trigger. | — | ohlcv | fisher |  |
 | `cybercycle.line_cross` | Ehlers Cyber Cycle | line-cross | cycle crosses above trigger. | cycle crosses below trigger. | — | ohlcv | cybercycle |  |
-| `itrend.line_cross` | Ehlers Instantaneous Trendline | line-cross | it crosses above trigger. | it crosses below trigger. | — | ohlcv | itrend |  |
+| `itrend.line_cross` | Ehlers Instantaneous Trendline | line-cross | trigger crosses above it. | trigger crosses below it. | — | ohlcv | itrend |  |
 | `coppock.zero_cross` | Coppock Curve | zero-cross | Coppock curve crosses above 0. | Coppock curve crosses below 0. | — | ohlcv | momentum |  |
 | `cfo.zero_cross` | Chande Forecast Oscillator | zero-cross | Chande forecast oscillator crosses above 0. | Chande forecast oscillator crosses below 0. | — | ohlcv | momentum |  |
 | `dti.zero_cross` | Directional Trend Index | zero-cross | Directional trend index crosses above 0. | Directional trend index crosses below 0. | — | ohlcv | momentum |  |
 | `qstick.zero_cross` | Qstick | zero-cross | Qstick crosses above 0. | Qstick crosses below 0. | — | ohlcv | momentum |  |
 | `lrslope.zero_cross` | Linear Regression Slope | zero-cross | Linear-regression slope crosses above 0. | Linear-regression slope crosses below 0. | — | ohlcv | momentum |  |
 | `pfe.zero_cross` | Polarized Fractal Efficiency | zero-cross | Polarized fractal efficiency crosses above 0. | Polarized fractal efficiency crosses below 0. | — | ohlcv | momentum |  |
-| `tdi.zero_cross` | Trend Detection Index | zero-cross | Trend detection index crosses above 0. | Trend detection index crosses below 0. | — | ohlcv | momentum |  |
+| `tdi.zero_cross` | Trend Detection Index | zero-cross | Trend detection index direction crosses above 0. | Trend detection index direction crosses below 0. | tdi ≥ 0 | ohlcv | momentum |  |
 | `obv.ma_cross` | On-Balance Volume | self-ma-cross | OBV crosses above its 20-bar SMA. | OBV crosses below its 20-bar SMA. | — | ohlcv, volume | volume-flow |  |
 | `adl.ma_cross` | Accumulation/Distribution | self-ma-cross | A/D line crosses above its 20-bar SMA. | A/D line crosses below its 20-bar SMA. | — | ohlcv, volume | volume-flow |  |
 | `cmf.zero_cross` | Chaikin Money Flow | zero-cross | Chaikin money flow crosses above 0. | Chaikin money flow crosses below 0. | — | ohlcv, volume | volume-flow |  |
@@ -319,14 +319,14 @@ Every rule reads the outputs of the same indicator calculation the chart draws (
 - `ppo.line_cross` — Bullish when ppo[t] > signal[t] and ppo[t−1] ≤ signal[t−1]; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `fisher.line_cross` — Bullish when fisher[t] > trigger[t] and fisher[t−1] ≤ trigger[t−1]; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `cybercycle.line_cross` — Bullish when cycle[t] > trigger[t] and cycle[t−1] ≤ trigger[t−1]; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
-- `itrend.line_cross` — Bullish when it[t] > trigger[t] and it[t−1] ≤ trigger[t−1]; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
+- `itrend.line_cross` — The trigger (2·IT − IT[2], a leading line) crosses above the trendline for bullish and below for bearish. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `coppock.zero_cross` — Bullish when cc[t] > 0 and cc[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `cfo.zero_cross` — Bullish when cfo[t] > 0 and cfo[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `dti.zero_cross` — Bullish when dti[t] > 0 and dti[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `qstick.zero_cross` — Bullish when qstick[t] > 0 and qstick[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `lrslope.zero_cross` — Bullish when slope[t] > 0 and slope[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `pfe.zero_cross` — Bullish when pfe[t] > 0 and pfe[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
-- `tdi.zero_cross` — Bullish when tdi[t] > 0 and tdi[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
+- `tdi.zero_cross` — The TDI line measures trend strength (positive when trending), not direction; its signed direction output (sum of n-bar momentum) crossing zero is the signal, kept only while TDI is at least 0. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `obv.ma_cross` — The OBV line crosses its own 20-bar simple moving average (accumulation / distribution turn). Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `adl.ma_cross` — The accumulation/distribution line crosses its own 20-bar simple moving average. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.
 - `cmf.zero_cross` — Bullish when cmf[t] > 0 and cmf[t−1] ≤ 0; bearish in reverse. Confirmed at the close of the signal bar; the signal is available from that bar's close and is never moved.

@@ -251,3 +251,41 @@ test("display-only settings never change signals; every switch of a signalling i
   assert.deepEqual(run("vwap.price_cross", BARS, { params: { hideDaily: 1, band1: 0, offset: 5 } }).signals.map(key), base);
   assert.deepEqual(run("rsi.level_exit", BARS, { params: { zones: 0, bg: 1 } }).signals.map(key), run("rsi.level_exit").signals.map(key));
 });
+
+test("direction semantics: trend-following rules end a clean rise bullish and a clean fall bearish", () => {
+  // Noisy flat base, then an exact linear rise and fall. Lines that reproduce an exact linear trend (linear regression,
+  // TEMA) tie with price by construction and are excluded, as are filtered variants (their filters may rightly drop the
+  // turn) and turn/divergence rules (not trend-following).
+  let s = 3;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const closes: number[] = [];
+  for (let i = 0; i < 250; i++) closes.push(100 + (rnd() - 0.5) * 2);
+  for (let i = 0; i < 120; i++) closes.push(100 + i * 0.8);
+  for (let i = 0; i < 120; i++) closes.push(196 - i * 0.8);
+  const bars: Bar[] = closes.map((c, i) => ({ t: 1.7e9 + i * 86400, o: c - 0.1, h: c + 0.5, l: c - 0.5, c, v: 1000 + rnd() * 100 }));
+  const families = new Set(["moving-average", "trailing-stop", "ichimoku", "adx", "vortex", "aroon", "macd", "tsi", "fisher", "itrend"]); // RVGI reads close − open, which these bars hold constant
+  const momentum = new Set(["roc.zero_cross", "mom.zero_cross", "ao.zero_cross", "trix.zero_cross", "coppock.zero_cross", "dti.zero_cross", "lrslope.zero_cross", "pfe.zero_cross", "tdi.zero_cross"]);
+  // PPO is MACD divided by the slow EMA, so on a steady linear rise it fades as price grows (a real property, not a sign error).
+  const skip = new Set(["linreg.price_cross", "tema.price_cross", "tema.fast_slow_cross", "macd.divergence", "macd.hist_turn", "ppo.line_cross"]);
+  let checked = 0, bullishTop = 0;
+  for (const r of SIGNAL_RULES) {
+    if (skip.has(r.id) || r.filters || !(families.has(r.family) || momentum.has(r.id))) continue;
+    const sig = run(r.id, bars, { suppressDuplicates: false }).signals;
+    const lastUp = sig.filter((x) => x.index < 370).at(-1), lastDn = sig.filter((x) => x.index < 490).at(-1);
+    // A rule that never turned in the flat base may have no signal before the top; it must never end the rise bearish.
+    assert.notEqual(lastUp?.direction, "bearish", `${r.id} at the top of the rise`);
+    if (lastUp) bullishTop++;
+    assert.equal(lastDn?.direction, "bearish", `${r.id} at the end of the fall`);
+    checked++;
+  }
+  assert.ok(checked >= 40 && bullishTop >= 30, `${checked} rules checked, ${bullishTop} bullish at the top`);
+});
+
+test("TDI signals follow its direction output, not its strength line", () => {
+  // Flat closes, then a steady decline: the trend strengthens while pointing down, so no bullish signal may appear.
+  const closes = [...Array.from({ length: 71 }, () => 100), ...Array.from({ length: 60 }, (_, i) => 99 - i * 0.5)];
+  const bars: Bar[] = closes.map((c, i) => ({ t: 1.7e9 + i * 86400, o: c, h: c + 0.2, l: c - 0.2, c, v: 1000 }));
+  const sig = run("tdi.zero_cross", bars).signals;
+  assert.ok(sig.every((s) => s.direction === "bearish"), JSON.stringify(sig.map((s) => [s.index, s.direction])));
+  assert.equal(SIGNAL_RULE_BY_ID["tdi.zero_cross"].template.kind === "zero-cross" && (SIGNAL_RULE_BY_ID["tdi.zero_cross"].template as { a: string }).a, "dir");
+});
