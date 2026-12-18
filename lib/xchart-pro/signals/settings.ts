@@ -277,6 +277,16 @@ export function newAlerts(scope: string, c: SignalConfig, signals: readonly Sign
   return signals.filter((s) => s.status === "confirmed" && s.index === lastCompletedIndex && s.availableAt !== null && now - s.availableAt <= maxAgeSec && now >= s.availableAt && c.show[s.direction] && !seen.has(alertKey(scope, c, s)));
 }
 
+/**
+ * Alert baseline: the first evaluation of an alerting config on a chart only records the latest completed bar, so
+ * signals already loaded (when a chart opens or alerts are switched on) never alert. Later evaluations alert only for
+ * signals on bars after the baseline.
+ */
+export function baselineAlerts(prev: number | undefined, lastCompletedTime: number, fresh: readonly Signal[]): { baseline: number; alerts: Signal[] } {
+  if (prev === undefined) return { baseline: lastCompletedTime, alerts: [] };
+  return { baseline: Math.max(prev, lastCompletedTime), alerts: fresh.filter((s) => s.time > prev) };
+}
+
 /** Snapshots each linked indicator's parameters into its configs, so a signal keeps its settings if the indicator is removed. */
 export function syncParams(configs: readonly SignalConfig[], indicators: readonly IndicatorRef[]): SignalConfig[] {
   return configs.map((c) => {

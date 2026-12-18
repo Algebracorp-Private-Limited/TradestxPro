@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  DISPLAY_MODES, LABEL_KINDS, LABEL_MEANING, MAX_SIGNAL_CONFIGS, addSignal, alertKey, applyModes, applyToLayout, defaultConfig, effectiveParams, labelFor, labelWord,
+  DISPLAY_MODES, LABEL_KINDS, baselineAlerts, LABEL_MEANING, MAX_SIGNAL_CONFIGS, addSignal, alertKey, applyModes, applyToLayout, defaultConfig, effectiveParams, labelFor, labelWord,
   modeShows, newAlerts, portableConfigs, restoreDefaults, sanitizeConfig, sanitizeConfigs, syncParams, visibleSignals, type IndicatorRef, type SignalConfig,
 } from "../lib/xchart-pro/signals/settings.ts";
 import { SIGNAL_RULE_BY_ID } from "../lib/xchart-pro/signals/registry.ts";
@@ -127,6 +127,24 @@ test("alerts: only a new confirmed signal on the latest completed bar, recently 
   assert.deepEqual(newAlerts("X|1D", { ...all, enabled: false }, list, 20, new Set(), now, 86_400), []);
   assert.deepEqual(newAlerts("X|1D", { ...all, show: { bullish: false, bearish: true } }, list, 20, new Set(), now, 86_400), []);
   assert.notEqual(alertKey("X|1D", all, last), alertKey("X|1h", all, last), "scoped by instrument and timeframe");
+});
+
+test("alert baseline: signals present when a chart opens or alerts are switched on never alert; later bars do", () => {
+  const open = sig(20, "bullish");
+  const first = baselineAlerts(undefined, open.time, [open]);
+  assert.deepEqual(first.alerts, [], "already loaded at the first evaluation");
+  assert.equal(first.baseline, open.time);
+  assert.deepEqual(baselineAlerts(first.baseline, open.time, [open]).alerts, [], "same bar again");
+  const next = sig(21, "bearish");
+  const second = baselineAlerts(first.baseline, next.time, [next]);
+  assert.deepEqual(second.alerts, [next]);
+  assert.equal(second.baseline, next.time);
+});
+
+test("alerts are gated on bars and layout of the current symbol and timeframe", () => {
+  const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  assert.match(src, /barsKey !== scope \|\| loadedFor !== symbol/);
+  assert.match(readFileSync(new URL("../components/chart/use-bars.ts", import.meta.url), "utf8"), /key: `\$\{symbol\}\|\$\{tf\}`/);
 });
 
 test("apply to other instruments: re-linked to the target's indicator or one is added; same rule replaced", () => {

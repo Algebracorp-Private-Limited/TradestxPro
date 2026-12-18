@@ -88,7 +88,7 @@ import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
 import { SignalsPanel, type SignalAlert } from "./pro/signals-panel";
 import { useChartSignals } from "./pro/use-chart-signals";
-import { addSignal, alertKey, applyModes, applyToLayout, labelWord, newAlerts, portableConfigs, sanitizeConfigs, syncParams, type SignalConfig } from "@/lib/xchart-pro/signals/settings";
+import { addSignal, alertKey, applyModes, baselineAlerts, modeShows, applyToLayout, labelWord, newAlerts, portableConfigs, sanitizeConfigs, syncParams, type SignalConfig } from "@/lib/xchart-pro/signals/settings";
 import { tfSeconds } from "@/lib/xchart-pro/pattern-markers";
 import { RadarPanel } from "./pro/radar-panel";
 import { TapePanel } from "./pro/tape-panel";
@@ -582,22 +582,34 @@ export function ChartTerminal() {
   const signalCfgs = layout.signals ?? EMPTY_SIGNALS;
   const signals = useChartSignals({ configs: signalCfgs, indicators: layout.indicators, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   // In-chart signal alerts: a new confirmed signal on the latest completed bar, once per signal (keys kept in this
-  // browser so a reload does not repeat them). Never during replay, never for history or developing signals.
+  // browser so a reload does not repeat them). Never during replay, never for history or developing signals. Only
+  // when both the bars and the layout belong to this symbol and timeframe; each alerting config first records a
+  // baseline bar, so signals already loaded when the chart opens or alerts are switched on never alert.
+  const alertBaselines = useRef(new Map<string, number>());
+  const barsKey = loaded.key;
   useEffect(() => {
-    if (replay || !signals.results.length) return;
+    const scope = `${symbol}|${tf}`;
+    if (replay || !signals.results.length || barsKey !== scope || loadedFor !== symbol || data.status !== "ready") return;
     let seen: Set<string>;
     try { seen = new Set(JSON.parse(localStorage.getItem(SIGNAL_ALERTS_KEY) ?? "[]")); } catch { seen = new Set(); }
-    const scope = `${symbol}|${tf}`;
     const maxAge = Math.max(120, tfSeconds(tf) ?? 86_400);
     const fired: SignalAlert[] = [];
+    const lastTime = data.bars[signals.lastCompletedIndex]?.t;
+    const active = new Set<string>();
     for (const r of signals.results) {
-      if (r.status !== "ok") continue;
-      for (const s of newAlerts(scope, r.config, r.signals, signals.lastCompletedIndex, seen, signals.now, maxAge)) {
+      const bk = `${scope}|${r.config.id}`;
+      if (r.status !== "ok" || !modeShows(r.config.mode).alerts || !r.config.enabled || lastTime === undefined) continue;
+      active.add(bk);
+      const step = baselineAlerts(alertBaselines.current.get(bk), lastTime, newAlerts(scope, r.config, r.signals, signals.lastCompletedIndex, seen, signals.now, maxAge));
+      alertBaselines.current.set(bk, step.baseline);
+      for (const s of step.alerts) {
         const key = alertKey(scope, r.config, s);
         seen.add(key);
         fired.push({ key, configId: r.config.id, label: `${symbol} ${tf}: ${labelWord(r.config, s.direction)} · ${r.rule.name}`, time: s.time, availableAt: s.availableAt, firedAt: signals.now });
       }
     }
+    // A config that stops alerting (or a chart left) forgets its baseline, so switching alerts on again re-baselines.
+    for (const k of [...alertBaselines.current.keys()]) if (!active.has(k)) alertBaselines.current.delete(k);
     if (!fired.length) return;
     try { localStorage.setItem(SIGNAL_ALERTS_KEY, JSON.stringify([...seen].slice(-500))); } catch {}
     Promise.resolve().then(() => {
@@ -605,7 +617,7 @@ export function ChartTerminal() {
       setSavedNote(`Signal alert: ${fired.map((f) => f.label).join("; ")}`);
       setTimeout(() => setSavedNote(null), 6000);
     });
-  }, [signals, replay, symbol, tf]);
+  }, [signals, replay, symbol, tf, barsKey, loadedFor, data.status, data.bars]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
