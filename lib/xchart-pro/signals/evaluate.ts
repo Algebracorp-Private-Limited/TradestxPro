@@ -80,6 +80,12 @@ function compute(indicator: string, bars: readonly Bar[], params: Record<string,
   return Object.fromEntries(def.compute(bars as Bar[], p, { intraday }).map((o) => [o.key, o.values]));
 }
 
+/** True when a select setting (such as the source) of the indicator is set to volume. */
+export function readsVolumeSource(indicator: string, params: Record<string, number>): boolean {
+  const def = CHART_INDICATOR_BY_ID[indicator];
+  return def.params.some((p) => p.kind === "select" && /volume/i.test(p.options?.[params[p.key] ?? p.default] ?? ""));
+}
+
 /** Output keys a template reads (and the derived series it needs). */
 export function templateInputs(t: SignalTemplate): string[] {
   switch (t.kind) {
@@ -227,7 +233,7 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
   const def = CHART_INDICATOR_BY_ID[rule.indicator];
   if (!def) return unavailable(["indicator"], "engine", `Unknown indicator ${rule.indicator}`);
   if (rule.timeframes === "intraday" && !o.intraday) return unavailable(["intraday-bars"], "data", `${rule.name} needs intraday bars`);
-  const wantsVolume = needsVolume(rule.indicator) || !!rule.filters?.volume;
+  const wantsVolume = needsVolume(rule.indicator) || !!rule.filters?.volume || readsVolumeSource(rule.indicator, { ...(rule.params ?? {}), ...(o.params ?? {}) });
   if (wantsVolume && !bars.some((b) => fin(b.v) && b.v > 0)) return unavailable(["volume"], "data", `${rule.name} needs volume, which this series does not have`);
   if (n < 3) return ok({ signals: [], stale: false, firstValidIndex: null, completed });
 

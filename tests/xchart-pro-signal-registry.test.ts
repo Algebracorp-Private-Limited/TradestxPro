@@ -250,6 +250,11 @@ test("volume rules never signal on a candle with missing volume", () => {
     for (const s of run(r.id, gappy).signals) assert.ok(!holes.has(s.index) && !holes.has(s.index - 1), `${r.id} signal next to a missing volume at ${s.index}`);
   }
   assert.ok(volumeRules >= 15);
+  // A price indicator set to read volume as its source is a volume rule too.
+  const volIdx = CHART_INDICATOR_BY_ID.stochrsi.params.find((p) => p.key === "source")!.options!.indexOf("Volume");
+  assert.ok(volIdx >= 0);
+  for (const s of run("stochrsi.level_exit", gappy, { params: { source: volIdx } }).signals) assert.ok(!holes.has(s.index) && !holes.has(s.index - 1), `stochrsi(volume) at ${s.index}`);
+  assert.equal(evaluateSignals(SIGNAL_RULE_BY_ID["stochrsi.level_exit"], walk(200, 5, false), { params: { source: volIdx } }).status, "unavailable");
 });
 
 test("display-only settings never change signals; every switch of a signalling indicator is classified", () => {
