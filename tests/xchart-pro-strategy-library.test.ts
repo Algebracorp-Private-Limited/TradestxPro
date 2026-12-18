@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LIBRARY } from "../lib/xchart-pro/strategy/library.ts";
 import { PORTED, STRATEGIES } from "../lib/xchart-pro/strategy/registry.ts";
+import { STUDY_STRATEGIES } from "../lib/xchart-pro/strategy/study-strategies.ts";
 import { resolveStrategy, STRATEGY_CATEGORIES, type StrategySpec } from "../lib/xchart-pro/strategy/spec.ts";
 import { runStrategy, type Trade } from "../lib/xchart-pro/strategy/engine.ts";
 import type { StrategyBars } from "../lib/xchart-pro/strategy/indicators.ts";
@@ -47,7 +48,7 @@ const sideSig = (s: StrategySpec, side: "Long" | "Short") => (s[`entry${side}`] 
 
 test("library size and registry composition", () => {
   assert.equal(LIBRARY.length, 62);
-  assert.equal(STRATEGIES.length, PORTED.length + LIBRARY.length);
+  assert.equal(STRATEGIES.length, PORTED.length + LIBRARY.length + STUDY_STRATEGIES.length);
   assert.equal(new Set(STRATEGIES.map((s) => s.id)).size, STRATEGIES.length);
   for (const s of LIBRARY) assert.ok(STRATEGY_CATEGORIES.includes(s.category), s.id);
 });

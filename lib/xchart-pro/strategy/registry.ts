@@ -7,6 +7,7 @@
  */
 import type { IndicatorRef, ParamDef, StrategySpec, TCondition, TOperand } from "./spec.ts";
 import { LIBRARY } from "./library.ts";
+import { STUDY_STRATEGIES } from "./study-strategies.ts";
 
 const P = (key: string) => ({ param: key });
 const ind = (id: string, output?: string, params?: IndicatorRef["params"], offset?: number): TOperand => ({ kind: "indicator", id, ...(output ? { output } : {}), ...(params ? { params } : {}), ...(offset ? { offset } : {}) });
@@ -56,7 +57,7 @@ export const PORTED: StrategySpec[] = [
   },
 ];
 
-/** Registry: ported examples plus the B.20 library. */
-export const STRATEGIES: StrategySpec[] = [...PORTED, ...LIBRARY];
+/** Registry: ported examples, the B.20 library and the B.69 advanced-study strategies. */
+export const STRATEGIES: StrategySpec[] = [...PORTED, ...LIBRARY, ...STUDY_STRATEGIES];
 
 export const STRATEGY_BY_ID: Record<string, StrategySpec> = Object.fromEntries(STRATEGIES.map((s) => [s.id, s]));

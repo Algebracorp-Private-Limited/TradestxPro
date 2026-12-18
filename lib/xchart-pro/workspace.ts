@@ -8,6 +8,7 @@
  * renders it without an actionable control. Planned entries never show market data.
  */
 import type { ModuleName } from "./tokens.ts";
+import { STRATEGIES } from "./strategy/registry.ts";
 
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
@@ -45,7 +46,7 @@ export const TOP_MENUS: TopMenu[] = [
     items: [
       { id: "algo-examples", label: "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)", ...link("/algo-trading") },
       { id: "options-strategies", label: "Options strategy builder (260 structures)", ...link("/ai-intelligence/strategy") },
-      { id: "strategy-run", label: "Technical strategy library on the chart (66 strategies)", ...act("strategy-run") },
+      { id: "strategy-run", label: `Technical strategy library on the chart (${STRATEGIES.length} strategies)`, ...act("strategy-run") },
       { id: "strategy-builder", label: "No-code strategy builder (your own rules, no code)", ...act("strategy-builder") },
       { id: "strategy-tester", label: "Strategy tester and optimiser (walk-forward)", ...act("strategy-tester") },
       { id: "strategy-compare", label: "Compare strategies", ...act("strategy-compare") },

@@ -74,7 +74,7 @@ export type RadarRow = {
 const round = (x: number, d = 4) => (Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : NaN);
 
 /** Rolling buying and selling pressure (CLV × volume share) over `n` bars ending at each bar. */
-export function pressureSeries(bars: readonly OBar[], n = RADAR_LIMITS.window): { buy: number[]; sell: number[] } {
+export function pressureSeries(bars: readonly OBar[], n: number = RADAR_LIMITS.window): { buy: number[]; sell: number[] } {
   const buy = new Array<number>(bars.length).fill(NaN), sell = new Array<number>(bars.length).fill(NaN);
   for (let i = n - 1; i < bars.length; i++) {
     let b = 0, s = 0, v = 0;
@@ -104,7 +104,7 @@ export function ewmaVol(bars: readonly OBar[], lambda = 0.94, periods = 252): nu
 }
 
 /** Robust z of ln(1 + volume) against the median and MAD of the previous `lookback` bars. */
-export function abnormalSeries(bars: readonly OBar[], lookback = RADAR_LIMITS.abnormalLookback): number[] {
+export function abnormalSeries(bars: readonly OBar[], lookback: number = RADAR_LIMITS.abnormalLookback): number[] {
   const lv = bars.map((b) => Math.log1p(Math.max(0, b.v ?? 0)));
   const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   return lv.map((x, i) => {
