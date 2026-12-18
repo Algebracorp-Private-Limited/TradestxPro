@@ -64,10 +64,15 @@ type Outs = Record<string, number[]>;
 const fin = Number.isFinite;
 
 /**
- * Settings that only move a line on screen. A negative VWAP offset would draw bar t with VWAP from later bars, so
- * signals always use the unshifted series whatever the chart shows.
+ * Display-only settings, reset for signal calculation so that what the chart shows never changes the signals. A negative
+ * VWAP offset would draw bar t with VWAP from later bars, and "hide on 1D" would remove the series; band, zone and
+ * lagging-span switches only add or remove drawn lines.
  */
-export const PRESENTATION_ONLY: Readonly<Record<string, Record<string, number>>> = { vwap: { offset: 0 } };
+export const PRESENTATION_ONLY: Readonly<Record<string, Record<string, number>>> = {
+  vwap: { offset: 0, hideDaily: 0, band1: 1, band2: 1, band3: 1 },
+  ichimoku: { chikou: 0 },
+  rsi: { zones: 1, band: 1, bg: 0 },
+};
 
 function compute(indicator: string, bars: readonly Bar[], params: Record<string, number>, intraday: boolean): Outs {
   const def = CHART_INDICATOR_BY_ID[indicator];
@@ -194,6 +199,9 @@ function state(t: SignalTemplate, s: Outs, close: number[], i: number): number {
   }
 }
 
+/** Bars before the signal bar that a template compares against (the signal bar itself is always required). */
+const DEPTH: Partial<Record<SignalTemplate["kind"], number>> = { "hist-turn": 2, "band-breakout": 2, divergence: 0 };
+
 /** Divergence signals by the bar that confirms the second swing. */
 function divergences(t: Extract<SignalTemplate, { kind: "divergence" }>, s: Outs, bars: readonly Bar[]): Map<number, number> {
   const out = new Map<number, number>();
@@ -204,7 +212,7 @@ function divergences(t: Extract<SignalTemplate, { kind: "divergence" }>, s: Outs
     const list = ps.filter((p) => p.kind === kind);
     for (let k = 1; k < list.length; k++) {
       const p1 = list[k - 1], p2 = list[k];
-      if (p2.i - p1.i > t.maxGap || !fin(a[p1.i]) || !fin(a[p2.i])) continue;
+      if (p2.i - p1.i > t.maxGap || !fin(a[p1.i]) || !fin(a[p2.i]) || !fin(p1.price) || !fin(p2.price)) continue;
       if (kind === "low" && p2.price < p1.price && a[p2.i] > a[p1.i]) out.set(p2.confirmedAt, 1);
       if (kind === "high" && p2.price > p1.price && a[p2.i] < a[p1.i]) out.set(p2.confirmedAt, -1);
     }
@@ -257,7 +265,13 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
   const out: Signal[] = [];
   let firstValid: number | null = null, lastDir = 0, lastIdx = -Infinity;
   const cooldown = Math.max(0, o.cooldownBars ?? 0), dedupe = o.suppressDuplicates ?? true;
+  // A candle with a missing price never carries a signal, even when an indicator carried its last value across it.
+  const validBar = (k: number) => k >= 0 && fin(bars[k].o) && fin(bars[k].h) && fin(bars[k].l) && fin(bars[k].c);
+  const depth = DEPTH[rule.template.kind] ?? 1;
   for (let i = 1; i < end; i++) {
+    let valid = true;
+    for (let k = 0; k <= depth && valid; k++) valid = validBar(i - k);
+    if (!valid) continue;
     const v = div ? (div.get(i) ?? (inputs.every((k) => fin(s[k][i])) ? 0 : NaN)) : fire(rule.template, s, close, i, o.levels);
     if (!fin(v)) continue;
     if (firstValid === null) firstValid = i;

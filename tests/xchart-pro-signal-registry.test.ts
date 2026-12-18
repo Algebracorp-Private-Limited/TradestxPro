@@ -5,7 +5,7 @@ import * as ta from "../lib/ta/indicators.ts";
 import {
   MACD_RULES, NON_DIRECTIONAL, isFilteredVariant, NON_DIRECTIONAL_REASONS, SIGNAL_RULES, SIGNAL_RULE_BY_ID, distinctMethodCount, rulesForIndicator, signalInventory,
 } from "../lib/xchart-pro/signals/registry.ts";
-import { evaluateSignals, templateInputs, type Signal } from "../lib/xchart-pro/signals/evaluate.ts";
+import { PRESENTATION_ONLY, evaluateSignals, templateInputs, type Signal } from "../lib/xchart-pro/signals/evaluate.ts";
 import type { Bar } from "../lib/ta/catalog.ts";
 
 function walk(n: number, seed = 7, withVolume = true): Bar[] {
@@ -225,4 +225,29 @@ test("developing signals follow the same duplicate and cooldown rules as confirm
   const plain = run("ema.price_cross", bars, { completed: b.index, includeDeveloping: true }).signals.filter((s) => s.index === b.index);
   assert.equal(plain.length, 1);
   assert.equal(plain[0].status, "developing");
+});
+
+test("missing candles never carry a signal, for every rule", () => {
+  // Gaps of each price field at scattered bars; indicators may carry values across them, signals must not.
+  const holes = new Set([61, 62, 140, 233, 234, 235, 400, 555]);
+  const fields = ["c", "o", "h", "l"] as const;
+  const gappy = BARS.map((b, i) => (holes.has(i) ? { ...b, [fields[i % 4]]: NaN } : b));
+  for (const r of SIGNAL_RULES) {
+    for (const s of run(r.id, gappy).signals) {
+      assert.ok(Number.isFinite(s.referencePrice), `${r.id} at ${s.index}`);
+      assert.ok(!holes.has(s.index) && !holes.has(s.index - 1), `${r.id} signal next to a missing candle at ${s.index}`);
+    }
+  }
+});
+
+test("display-only settings never change signals; every switch of a signalling indicator is classified", () => {
+  for (const id of new Set(SIGNAL_RULES.map((r) => r.indicator))) {
+    for (const p of CHART_INDICATOR_BY_ID[id].params) {
+      if (p.kind === "bool") assert.ok(PRESENTATION_ONLY[id] && p.key in PRESENTATION_ONLY[id], `${id}.${p.key} is a switch not classified as display-only`);
+    }
+  }
+  const base = run("vwap.price_cross").signals.map(key);
+  assert.ok(base.length > 0);
+  assert.deepEqual(run("vwap.price_cross", BARS, { params: { hideDaily: 1, band1: 0, offset: 5 } }).signals.map(key), base);
+  assert.deepEqual(run("rsi.level_exit", BARS, { params: { zones: 0, bg: 1 } }).signals.map(key), run("rsi.level_exit").signals.map(key));
 });
