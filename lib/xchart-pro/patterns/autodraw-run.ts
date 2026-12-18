@@ -1,0 +1,414 @@
+/**
+ * XPattern AutoDraw (S.03): selection state, detection settings, the common detection shape the existing detectors are
+ * adapted to, the settings filter, harmonic ratio checks and the overlay geometry. Pure functions; the detectors are the
+ * existing engines (see autodraw.ts).
+ *
+ * Causality: every adapter keeps the detector's own detection time (the bar on which the pattern is known), and every
+ * confirmation used here (volume, OI, higher timeframe) reads only data available by that time.
+ */
+import { AUTO_CATEGORIES, AUTO_PATTERN_BY_ID, HARMONIC_WINDOWS, type AutoCategory, type AutoEngine, type AutoPatternType } from "./autodraw.ts";
+import type { PatternDetection } from "../pattern-markers.ts";
+import type { VolumeEvent } from "../analytics/xvolume.ts";
+import type { OiEvent } from "../analytics/xinterest.ts";
+import type { Sweep } from "../liquidity/sweeps.ts";
+
+type Bar = { t: number; o: number; h: number; l: number; c: number; v?: number };
+export type AutoStatus = "forming" | "confirmed" | "invalidated" | "expired";
+export type AutoPoint = { time: number; price: number; label: string };
+
+/** One detection from any detector, in one shape. */
+export type AutoDetection = {
+  /** Unique per detection: type, formation start and detection time. */
+  key: string;
+  typeId: string;
+  name: string;
+  engine: AutoEngine;
+  direction: "bullish" | "bearish" | "neutral";
+  status: AutoStatus;
+  /** Bar on which the detection is known (never earlier than the data that defines it). */
+  time: number;
+  startTime: number;
+  points: AutoPoint[];
+  high: number;
+  low: number;
+  confirmation?: number;
+  invalidation?: number;
+  target?: number | null;
+  ratios?: Record<string, number>;
+  /** Observed values shown in the info panel. */
+  values: Record<string, number | string>;
+};
+
+// ---------------------------------------------------------------- settings (A.03)
+
+export type AutoSettings = {
+  /** Bars of history analysed (the most recent completed bars). */
+  lookback: number;
+  /** Detection timeframe: the chart's, or a higher one the source serves. */
+  detectTf: string;
+  /** Pivot sensitivity: bars each side of a swing. */
+  swingBars: number;
+  /** Ratio and level tolerance, %. */
+  tolerancePct: number;
+  /** Minimum swing size, %. */
+  minSwingPct: number;
+  /** Minimum pattern depth for chart patterns, %. */
+  minDepthPct: number;
+  /** Minimum pattern height (high − low) as % of its low. */
+  minSizePct: number;
+  minDurationBars: number;
+  /** Minimum geometric fit (0–100; harmonic patterns only). Not a probability. */
+  minFit: number;
+  volumeConfirm: boolean;
+  volumeMult: number;
+  oiConfirm: boolean;
+  mtfConfirm: boolean;
+  maxDisplayed: number;
+  history: "all" | "latest";
+  direction: "all" | "bullish" | "bearish";
+  show: { forming: boolean; confirmed: boolean; invalidated: boolean };
+  labels: boolean;
+  ratioLabels: boolean;
+  fill: boolean;
+  levels: boolean;
+};
+
+export const DEFAULT_AUTO_SETTINGS: AutoSettings = {
+  lookback: 1000, detectTf: "chart", swingBars: 3, tolerancePct: 3, minSwingPct: 2, minDepthPct: 5, minSizePct: 0, minDurationBars: 0, minFit: 0,
+  volumeConfirm: false, volumeMult: 1.5, oiConfirm: false, mtfConfirm: false, maxDisplayed: 100, history: "all", direction: "all",
+  show: { forming: true, confirmed: true, invalidated: false }, labels: true, ratioLabels: true, fill: false, levels: true,
+};
+/** Ranges shared with the route (the engine receives only clamped values). */
+export const SETTING_RANGES = {
+  lookback: [50, 5000], swingBars: [2, 10], tolerancePct: [1, 10], minSwingPct: [0.5, 10], minDepthPct: [1, 30], minSizePct: [0, 50],
+  minDurationBars: [0, 500], minFit: [0, 100], volumeMult: [1, 5], maxDisplayed: [1, 500],
+} as const;
+type RangeKey = keyof typeof SETTING_RANGES;
+export const clampSetting = (k: RangeKey, v: unknown, d: number) => {
+  const [lo, hi] = SETTING_RANGES[k];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
+};
+const DETECT_TFS = ["chart", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"];
+
+export function sanitizeSettings(raw: unknown): AutoSettings {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const d = DEFAULT_AUTO_SETTINGS;
+  const b = (v: unknown, x: boolean) => (typeof v === "boolean" ? v : x);
+  const show = r.show && typeof r.show === "object" ? (r.show as Record<string, unknown>) : {};
+  const n = (k: RangeKey, int = false) => { const v = clampSetting(k, r[k], d[k]); return int ? Math.round(v) : v; };
+  return {
+    lookback: n("lookback", true), detectTf: DETECT_TFS.includes(String(r.detectTf)) ? String(r.detectTf) : d.detectTf, swingBars: n("swingBars", true),
+    tolerancePct: n("tolerancePct"), minSwingPct: n("minSwingPct"), minDepthPct: n("minDepthPct"), minSizePct: n("minSizePct"),
+    minDurationBars: n("minDurationBars", true), minFit: n("minFit", true), volumeConfirm: b(r.volumeConfirm, d.volumeConfirm), volumeMult: n("volumeMult"),
+    oiConfirm: b(r.oiConfirm, d.oiConfirm), mtfConfirm: b(r.mtfConfirm, d.mtfConfirm), maxDisplayed: n("maxDisplayed", true),
+    history: r.history === "latest" ? "latest" : "all", direction: r.direction === "bullish" || r.direction === "bearish" ? r.direction : "all",
+    show: { forming: b(show.forming, d.show.forming), confirmed: b(show.confirmed, d.show.confirmed), invalidated: b(show.invalidated, d.show.invalidated) },
+    labels: b(r.labels, d.labels), ratioLabels: b(r.ratioLabels, d.ratioLabels), fill: b(r.fill, d.fill), levels: b(r.levels, d.levels),
+  };
+}
+
+/** The next higher timeframe used for multi-timeframe confirmation. */
+export const HIGHER_TF: Readonly<Record<string, string>> = { "1m": "5m", "5m": "15m", "15m": "1h", "30m": "1h", "1h": "1D", "4h": "1D", "1D": "1W", "1W": "1M" };
+
+/**
+ * Settings that depend on data are disabled, with the reason, when the data is missing: volume confirmation without
+ * volume, OI confirmation without an OI series, multi-timeframe confirmation without a higher timeframe the source serves.
+ */
+export function settingAvailability(ctx: { hasVolume: boolean; hasOi: boolean; tf: string; servedTfs: readonly string[] }): { volumeConfirm: string | null; oiConfirm: string | null; mtfConfirm: string | null } {
+  const htf = HIGHER_TF[ctx.tf];
+  return {
+    volumeConfirm: ctx.hasVolume ? null : "This series has no volume.",
+    oiConfirm: ctx.hasOi ? null : "No open-interest series is loaded for this chart (futures OI, end of day; open XInterest).",
+    mtfConfirm: htf && ctx.servedTfs.includes(htf) ? null : `No higher timeframe is served for ${ctx.tf} on this source.`,
+  };
+}
+/** Settings with unavailable data-dependent confirmations switched off. */
+export function effectiveSettings(s: AutoSettings, avail: ReturnType<typeof settingAvailability>): AutoSettings {
+  return { ...s, volumeConfirm: s.volumeConfirm && !avail.volumeConfirm, oiConfirm: s.oiConfirm && !avail.oiConfirm, mtfConfirm: s.mtfConfirm && !avail.mtfConfirm };
+}
+
+// ---------------------------------------------------------------- selection (A.01)
+
+export type AutoTemplate = { name: string; selected: string[]; settings: AutoSettings };
+export type AutoSelection = { selected: string[]; favourites: string[]; recent: string[]; templates: AutoTemplate[] };
+export const EMPTY_SELECTION: AutoSelection = { selected: [], favourites: [], recent: [], templates: [] };
+export const MAX_RECENT = 12;
+export const MAX_TEMPLATES = 20;
+const ID = /^(candles|chart|volume|oi|liquidity|custom):[\w .=()/+-]{1,64}$/;
+const ids = (v: unknown, max: number) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && ID.test(x)))].slice(0, max) : []);
+
+export function sanitizeSelection(raw: unknown): AutoSelection {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const templates = Array.isArray(r.templates)
+    ? r.templates.filter((t): t is Record<string, unknown> => !!t && typeof t === "object" && typeof (t as { name?: unknown }).name === "string").slice(0, MAX_TEMPLATES)
+      .map((t) => ({ name: String(t.name).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 40) || "Template", selected: ids(t.selected, 400), settings: sanitizeSettings(t.settings) }))
+    : [];
+  return { selected: ids(r.selected, 400), favourites: ids(r.favourites, 400), recent: ids(r.recent, MAX_RECENT), templates };
+}
+export function toggleSelected(s: AutoSelection, id: string): AutoSelection {
+  const on = s.selected.includes(id);
+  return { ...s, selected: on ? s.selected.filter((x) => x !== id) : [...s.selected, id], recent: on ? s.recent : [id, ...s.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) };
+}
+export const setSelected = (s: AutoSelection, list: readonly string[], on: boolean): AutoSelection =>
+  ({ ...s, selected: on ? [...new Set([...s.selected, ...list])] : s.selected.filter((x) => !list.includes(x)) });
+export const toggleFavourite = (s: AutoSelection, id: string): AutoSelection =>
+  ({ ...s, favourites: s.favourites.includes(id) ? s.favourites.filter((x) => x !== id) : [...s.favourites, id] });
+export function saveTemplate(s: AutoSelection, name: string, settings: AutoSettings): AutoSelection {
+  const t = { name: name.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 40) || "Template", selected: [...s.selected], settings };
+  return { ...s, templates: [...s.templates.filter((x) => x.name !== t.name), t].slice(-MAX_TEMPLATES) };
+}
+/** Types of a category (built-in plus custom). */
+export const typesIn = (cat: AutoCategory, types: readonly AutoPatternType[]) => types.filter((t) => t.categories.includes(cat));
+export const CATEGORY_ORDER = AUTO_CATEGORIES;
+
+/** The engine kinds a selection needs fetched. */
+export function enginesNeeded(selected: readonly string[]): Set<AutoEngine> {
+  return new Set(selected.map((id) => id.split(":")[0] as AutoEngine));
+}
+
+// ---------------------------------------------------------------- adapters
+
+const STATUS: Record<string, AutoStatus> = { pending: "forming", unconfirmed: "forming", forming: "forming", confirmed: "confirmed", invalidated: "invalidated", expired: "expired" };
+
+/** Engine detection (candlestick or chart) → common shape. Detections of unknown types are dropped. */
+export function fromEngine(d: PatternDetection, kind: "candles" | "chart"): AutoDetection | null {
+  const typeId = `${kind}:${d.pattern}`;
+  const t = AUTO_PATTERN_BY_ID[typeId];
+  if (!t) return null;
+  const c = d.levels?.confirmation;
+  const confirmation = typeof c === "number" ? c : c ? (d.direction === "bearish" ? c.bearish : c.bullish) : undefined;
+  return {
+    key: `${typeId}|${d.startTime}|${d.time}`, typeId, name: t.name, engine: kind, direction: d.direction, status: STATUS[d.status] ?? "forming",
+    time: d.time, startTime: d.startTime, points: d.points ?? [], high: d.patternHigh, low: d.patternLow,
+    ...(confirmation !== undefined ? { confirmation } : {}), ...(d.levels?.invalidation !== undefined ? { invalidation: d.levels.invalidation } : {}),
+    ...(d.target !== undefined ? { target: d.target } : {}), ...(d.ratios ? { ratios: d.ratios } : {}),
+    values: { "Confirmation rule": d.confirmation, "Invalidation rule": d.invalidation, ...(d.breakout ? { Breakout: d.breakout } : {}) },
+  };
+}
+
+export function fromVolume(events: readonly VolumeEvent[], bars: readonly Bar[]): AutoDetection[] {
+  return events.flatMap((e) => {
+    const b = bars[e.index];
+    if (!b) return [];
+    const t = AUTO_PATTERN_BY_ID[`volume:${e.kind}`];
+    const direction = e.kind === "climax-up" ? "bearish" : e.kind === "climax-down" ? "bullish" : e.kind === "dry-up" ? "neutral" : e.barDirection === "up" ? "bullish" : e.barDirection === "down" ? "bearish" : "neutral";
+    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "volume" as const, direction, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, values: { "Volume z-score": +e.z.toFixed(2), Volume: b.v ?? NaN, "Bar direction": e.barDirection } }];
+  });
+}
+
+export function fromOi(events: readonly OiEvent[], bars: readonly Bar[]): AutoDetection[] {
+  return events.flatMap((e) => {
+    const b = bars[e.index];
+    if (!b) return [];
+    const t = AUTO_PATTERN_BY_ID[`oi:${e.kind}`];
+    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "oi" as const, direction: "neutral" as const, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, values: { "OI change %": +e.oiChangePct.toFixed(2), "OI-change z-score": +e.z.toFixed(2), ...(e.conventional ? { "Conventional reading": e.conventional } : {}) } }];
+  });
+}
+
+export function fromSweeps(sweeps: readonly Sweep[], bars: readonly Bar[]): AutoDetection[] {
+  return sweeps.flatMap((s) => {
+    const at = bars[s.confirmIndex], lv = bars[s.levelIndex], sw = bars[s.sweepIndex];
+    if (!at || !lv || !sw) return [];
+    const t = AUTO_PATTERN_BY_ID[`liquidity:${s.kind}`];
+    const high = s.kind === "high-sweep";
+    return [{
+      key: `${t.id}|${lv.t}|${at.t}`, typeId: t.id, name: t.name, engine: "liquidity" as const, direction: high ? "bearish" as const : "bullish" as const,
+      status: s.outcome === "re-broken" ? "invalidated" as const : "confirmed" as const, time: at.t, startTime: lv.t,
+      points: [{ time: lv.t, price: s.level, label: "level" }, { time: sw.t, price: s.extreme, label: "sweep" }],
+      high: Math.max(s.level, s.extreme), low: Math.min(s.level, s.extreme), invalidation: s.level,
+      values: { Level: s.level, Extreme: s.extreme, ...(s.penAtr !== null ? { "Penetration (ATR)": +s.penAtr.toFixed(2) } : {}), ...(s.volRatio !== null ? { "Volume ratio": +s.volRatio.toFixed(2) } : {}), Outcome: s.outcome ?? "pending" },
+    }];
+  });
+}
+
+export function fromCustom(type: AutoPatternType, matches: readonly { index: number; t: number }[], bars: readonly Bar[], span: number): AutoDetection[] {
+  return matches.flatMap((m) => {
+    const b = bars[m.index], s = bars[Math.max(0, m.index - span + 1)];
+    if (!b || !s) return [];
+    const seg = bars.slice(Math.max(0, m.index - span + 1), m.index + 1);
+    return [{ key: `${type.id}|${s.t}|${b.t}`, typeId: type.id, name: type.name, engine: "custom" as const, direction: type.bias === "bullish" ? "bullish" as const : type.bias === "bearish" ? "bearish" as const : "neutral" as const, status: "confirmed" as const, time: b.t, startTime: s.t, points: [], high: Math.max(...seg.map((x) => x.h)), low: Math.min(...seg.map((x) => x.l)), values: { Bars: span } }];
+  });
+}
+
+// ---------------------------------------------------------------- harmonic checks
+
+export type RatioCheck = { ratio: string; observed: number; expected: string; pass: boolean };
+const RATIO_LABEL = (k: string) => k.replace("_", "/");
+
+/**
+ * Observed leg ratios against the pattern's windows (each widened by the tolerance) and a geometric fit 0–100: 100 when
+ * every ratio sits on its exact value or the centre of its range, falling to 0 at the tolerance edge. A geometric fit
+ * is not a probability of anything.
+ */
+export function harmonicCheck(typeKey: string, ratios: Readonly<Record<string, number>> | undefined, tolPct: number): { checks: RatioCheck[]; fit: number | null; classified: boolean } {
+  const base = typeKey.replace(" (harmonic)", "");
+  const w = HARMONIC_WINDOWS[base];
+  if (!w || !ratios) return { checks: [], fit: null, classified: !!ratios && (base === "AB=CD" || base === "three drives") };
+  const tol = tolPct / 100;
+  const checks: RatioCheck[] = [];
+  const scores: number[] = [];
+  for (const [k, win] of Object.entries(w)) {
+    const x = ratios[k];
+    if (typeof x !== "number" || !Number.isFinite(x)) { checks.push({ ratio: RATIO_LABEL(k), observed: NaN, expected: Array.isArray(win) ? `${win[0]}–${win[1]}` : String(win), pass: false }); scores.push(0); continue; }
+    const [lo, hi] = Array.isArray(win) ? win : [win, win];
+    const pass = lo * (1 - tol) <= x && x <= hi * (1 + tol);
+    const mid = (lo + hi) / 2, half = (hi - lo) / 2 + hi * tol;
+    scores.push(half > 0 ? Math.max(0, 1 - Math.abs(x - mid) / half) : x === mid ? 1 : 0);
+    checks.push({ ratio: RATIO_LABEL(k), observed: x, expected: Array.isArray(win) ? `${win[0]}–${win[1]}` : String(win), pass });
+  }
+  return { checks, fit: Math.round((100 * scores.reduce((a, b) => a + b, 0)) / Math.max(1, scores.length)), classified: checks.length > 0 && checks.every((c) => c.pass) };
+}
+
+// ---------------------------------------------------------------- filtering
+
+export const indexAtOrBefore = (times: readonly number[], t: number) => {
+  let lo = 0, hi = times.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (times[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+};
+
+/** Volume at the detection bar at least `mult` × the mean of the previous 20 bars (causal). */
+export function volumeConfirmed(d: AutoDetection, bars: readonly Bar[], mult: number): boolean | null {
+  const i = indexAtOrBefore(bars.map((b) => b.t), d.time);
+  if (i < 20) return null;
+  const v = bars[i].v, prev = bars.slice(i - 20, i).map((b) => b.v ?? NaN);
+  if (!Number.isFinite(v) || prev.some((x) => !Number.isFinite(x))) return null;
+  return (v as number) >= mult * (prev.reduce((a, b) => a + b, 0) / 20);
+}
+/** OI rose on the detection bar (new positions behind it); null when OI is missing there. */
+export function oiConfirmed(d: AutoDetection, times: readonly number[], oi: readonly number[] | null): boolean | null {
+  if (!oi) return null;
+  const i = indexAtOrBefore(times, d.time);
+  if (i < 1 || !Number.isFinite(oi[i]) || !Number.isFinite(oi[i - 1]) || oi[i - 1] <= 0) return null;
+  return oi[i] > oi[i - 1];
+}
+/**
+ * A higher-timeframe detection of the same direction that was already known when this one was (its bar had closed by
+ * the close of this detection's bar) and is at most `window` higher bars old.
+ */
+export function mtfConfirmed(d: AutoDetection, htf: readonly AutoDetection[], tfSec: number, htfSec: number, window = 20): boolean {
+  if (d.direction === "neutral") return false;
+  const known = d.time + tfSec;
+  return htf.some((h) => h.direction === d.direction && h.time + htfSec <= known && h.time >= d.time - window * htfSec);
+}
+
+export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number };
+export type FilterResult = { shown: AutoDetection[]; hidden: Record<string, number>; confirmations: Record<string, { volume: boolean | null; oi: boolean | null; mtf: boolean | null }> };
+
+/** Applies the detection settings. Every step is reported in `hidden` so the panel can say why detections are missing. */
+export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, ctx: FilterContext): FilterResult {
+  const hidden: Record<string, number> = {};
+  const drop = (why: string) => { hidden[why] = (hidden[why] ?? 0) + 1; return false; };
+  const times = ctx.bars.map((b) => b.t);
+  const from = times[Math.max(0, times.length - s.lookback)] ?? -Infinity;
+  const confirmations: FilterResult["confirmations"] = {};
+  let out = dets.filter((d) => {
+    if (d.time < from) return drop("Outside the lookback");
+    if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
+    if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
+    if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return drop("Smaller than the minimum size");
+    if (s.minDurationBars > 0) {
+      const a = indexAtOrBefore(times, d.startTime), b = indexAtOrBefore(times, d.time);
+      if (b - a + 1 < s.minDurationBars) return drop("Shorter than the minimum duration");
+    }
+    const t = AUTO_PATTERN_BY_ID[d.typeId];
+    if (t?.categories.includes("harmonic")) {
+      const h = harmonicCheck(t.key, d.ratios, s.tolerancePct);
+      if (!h.classified) return drop("Unclassified XABCD structure (not shown as a harmonic)");
+      if (h.fit !== null && h.fit < s.minFit) return drop("Below the minimum geometric fit");
+    }
+    const c = {
+      volume: s.volumeConfirm ? volumeConfirmed(d, ctx.bars, s.volumeMult) : null,
+      oi: s.oiConfirm ? oiConfirmed(d, times, ctx.oi) : null,
+      mtf: s.mtfConfirm && ctx.htf ? mtfConfirmed(d, ctx.htf, ctx.tfSec, ctx.htfSec) : null,
+    };
+    confirmations[d.key] = c;
+    if (s.volumeConfirm && c.volume !== true) return drop("No volume confirmation");
+    if (s.oiConfirm && c.oi !== true) return drop("No OI confirmation");
+    if (s.mtfConfirm && ctx.htf && c.mtf !== true) return drop("No higher-timeframe confirmation");
+    return true;
+  }).sort((a, b) => a.time - b.time || a.key.localeCompare(b.key));
+  if (s.history === "latest") {
+    const last = new Map<string, AutoDetection>();
+    for (const d of out) last.set(d.typeId, d);
+    const keep = new Set([...last.values()].map((d) => d.key));
+    out = out.filter((d) => keep.has(d.key) || drop("Older than the latest of its pattern"));
+  }
+  if (out.length > s.maxDisplayed) {
+    hidden["Beyond the maximum displayed"] = out.length - s.maxDisplayed;
+    out = out.slice(-s.maxDisplayed);
+  }
+  return { shown: out, hidden, confirmations };
+}
+
+// ---------------------------------------------------------------- history and timestamps
+
+/**
+ * Detection history for one chart: when each detection was first observed in this browser, and every detection that
+ * was ever confirmed. A confirmed detection missing from a later run is kept (marked `retained`) with its original
+ * timestamps, so confirmed history never disappears when new data arrives.
+ */
+export type DetectionHistory = { firstSeen: Record<string, number>; confirmed: Record<string, AutoDetection> };
+export const EMPTY_HISTORY: DetectionHistory = { firstSeen: {}, confirmed: {} };
+export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[], now: number): { history: DetectionHistory; detections: (AutoDetection & { retained?: boolean })[] } {
+  const firstSeen = { ...h.firstSeen }, confirmed = { ...h.confirmed };
+  for (const d of run) {
+    if (firstSeen[d.key] === undefined) firstSeen[d.key] = now;
+    if (d.status === "confirmed" && !confirmed[d.key]) confirmed[d.key] = d;
+  }
+  const keys = new Set(run.map((d) => d.key));
+  const retained = Object.values(confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
+  const trim = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).slice(-2000));
+  return { history: { firstSeen: trim(firstSeen), confirmed: trim(confirmed) }, detections: [...run, ...retained] };
+}
+
+/** The first close after detection beyond the confirmation level in the pattern's direction (null when none yet). */
+export function confirmationTime(d: AutoDetection, bars: readonly Bar[]): number | null {
+  if (d.confirmation === undefined || d.direction === "neutral") return d.status === "confirmed" && d.engine !== "candles" && d.engine !== "chart" ? d.time : null;
+  const i0 = indexAtOrBefore(bars.map((b) => b.t), d.time);
+  for (let i = Math.max(0, i0); i < bars.length; i++) {
+    const c = bars[i].c;
+    if (d.direction === "bullish" ? c > d.confirmation : c < d.confirmation) return bars[i].t;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- overlay geometry (A.05)
+
+export type Shape =
+  | { kind: "path"; points: { time: number; price: number }[]; closed: boolean; fill: boolean; dashed: boolean }
+  | { kind: "point"; time: number; price: number; label: string }
+  | { kind: "level"; role: "confirmation" | "invalidation" | "target"; price: number; from: number }
+  | { kind: "ratio"; time: number; price: number; text: string };
+
+/** Drawing primitives for one detection. Candlestick, volume, OI and custom detections are markers only (never over candles). */
+export function shapesFor(d: AutoDetection, s: AutoSettings): Shape[] {
+  if (d.points.length < 2) return levelShapes(d, s);
+  const out: Shape[] = [{ kind: "path", points: d.points.map((p) => ({ time: p.time, price: p.price })), closed: false, fill: s.fill && d.points.length >= 3, dashed: d.status === "invalidated" || d.status === "forming" }];
+  for (const p of d.points) out.push({ kind: "point", time: p.time, price: p.price, label: p.label });
+  if (s.ratioLabels && d.ratios) {
+    const at = d.points[d.points.length - 1];
+    const text = Object.entries(d.ratios).filter(([, v]) => Number.isFinite(v)).slice(0, 4).map(([k, v]) => `${RATIO_LABEL(k)} ${v.toFixed(3)}`).join("  ");
+    if (text) out.push({ kind: "ratio", time: at.time, price: at.price, text });
+  }
+  return [...out, ...levelShapes(d, s)];
+}
+function levelShapes(d: AutoDetection, s: AutoSettings): Shape[] {
+  const out: Shape[] = [];
+  if (d.confirmation !== undefined && Number.isFinite(d.confirmation)) out.push({ kind: "level", role: "confirmation", price: d.confirmation, from: d.time });
+  if (s.levels && d.invalidation !== undefined && Number.isFinite(d.invalidation)) out.push({ kind: "level", role: "invalidation", price: d.invalidation, from: d.time });
+  if (s.levels && typeof d.target === "number" && Number.isFinite(d.target)) out.push({ kind: "level", role: "target", price: d.target, from: d.time });
+  return out;
+}
+
+/** Zoom-dependent visibility: what is drawn at a given bar spacing (px per bar). */
+export function zoomVisibility(spacing: number): { points: boolean; ratios: boolean; labels: boolean } {
+  return { points: spacing >= 3, ratios: spacing >= 6, labels: spacing >= 1.5 };
+}
+
+/** Compact marker text: initials, plus a status suffix for forming and invalidated detections. */
+export function compactLabel(d: AutoDetection): string {
+  const words = d.name.replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9=]+/).filter(Boolean);
+  const ab = words.map((w) => (/^\d/.test(w) ? w : w[0].toUpperCase())).join("").slice(0, 4) || "?";
+  return d.status === "forming" ? `${ab}?` : d.status === "invalidated" ? `${ab}✕` : ab;
+}

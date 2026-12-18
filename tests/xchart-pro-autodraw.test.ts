@@ -1,0 +1,289 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  AUTO_CATEGORIES, AUTO_PATTERN_BY_ID, AUTO_PATTERN_TYPES, CATEGORY_LABELS, CATEGORY_UNAVAILABLE, ENGINE_CANDLES, ENGINE_CHART, HARMONIC_WINDOWS, customType,
+} from "../lib/xchart-pro/patterns/autodraw.ts";
+import {
+  DEFAULT_AUTO_SETTINGS, EMPTY_HISTORY, EMPTY_SELECTION, MAX_RECENT, applySettings, clampSetting, compactLabel, confirmationTime, effectiveSettings, enginesNeeded,
+  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
+  settingAvailability, shapesFor, toggleFavourite, toggleSelected, typesIn, volumeConfirmed, zoomVisibility, type AutoDetection, type AutoSettings,
+} from "../lib/xchart-pro/patterns/autodraw-run.ts";
+import type { PatternDetection } from "../lib/xchart-pro/pattern-markers.ts";
+
+const DAY = 86_400, T0 = 1_700_000_000;
+const bars = (n: number, f: (i: number) => Partial<{ o: number; h: number; l: number; c: number; v: number }> = () => ({})) =>
+  Array.from({ length: n }, (_, i) => ({ t: T0 + i * DAY, o: 100, h: 101, l: 99, c: 100, v: 1000, ...f(i) }));
+const det = (o: Partial<AutoDetection> = {}): AutoDetection => ({
+  key: `chart:double bottom|${o.startTime ?? T0}|${o.time ?? T0 + 10 * DAY}`, typeId: "chart:double bottom", name: "double bottom", engine: "chart", direction: "bullish", status: "confirmed",
+  time: T0 + 10 * DAY, startTime: T0, points: [], high: 110, low: 100, values: {}, ...o,
+});
+const S = (o: Partial<AutoSettings> = {}): AutoSettings => ({ ...DEFAULT_AUTO_SETTINGS, ...o });
+const ctx = (b = bars(200)) => ({ bars: b, oi: null, htf: null, tfSec: DAY, htfSec: 7 * DAY });
+
+// ------------------------------------------------------------------ catalogue (A.01)
+
+test("the catalogue matches the Python engine's detectors exactly (72 candlestick, 42 chart/harmonic/structure, harmonic windows)", (t) => {
+  let out: string;
+  try { out = execFileSync("python3", [join(import.meta.dirname, "../scripts/pattern-catalog-check.py")], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); }
+  catch { t.skip("python3 unavailable"); return; }
+  const py = JSON.parse(out) as { candles: [string, string, string, string][]; chart: string[]; harmonics: Record<string, unknown> };
+  assert.equal(ENGINE_CANDLES.length, 72);
+  assert.equal(ENGINE_CHART.length, 42);
+  assert.deepEqual(ENGINE_CANDLES.map((c) => [...c]), py.candles);
+  assert.deepEqual([...ENGINE_CHART].sort(), [...py.chart].sort());
+  assert.deepEqual(JSON.parse(JSON.stringify(HARMONIC_WINDOWS)), py.harmonics);
+});
+
+test("every pattern type has an id, a category, and the info A.04 requires; ids are unique and not inflated", () => {
+  const ids = AUTO_PATTERN_TYPES.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(AUTO_PATTERN_TYPES.length, 72 + 42 + 8, "engine detectors plus eight TypeScript detectors; no aliases or presets");
+  for (const t of AUTO_PATTERN_TYPES) {
+    assert.ok(t.categories.length > 0, t.id);
+    for (const k of ["name", "explanation", "interpretation", "methodology", "formation", "confirmation", "invalidation"] as const) assert.ok(t[k].trim().length > 3, `${t.id} ${k}`);
+    assert.ok(t.limitations.length > 0, t.id);
+    assert.equal(AUTO_PATTERN_BY_ID[t.id], t);
+    const text = JSON.stringify(t);
+    assert.doesNotMatch(text, /probability of (profit|success)|win rate of \d|\d+% (accurate|success)/i, t.id);
+  }
+});
+
+test("all 14 categories are present; order-flow is unavailable with a reason; every other built-in category has detectors", () => {
+  assert.equal(AUTO_CATEGORIES.length, 14);
+  for (const c of AUTO_CATEGORIES) assert.ok(CATEGORY_LABELS[c]);
+  assert.match(CATEGORY_UNAVAILABLE["order-flow"] ?? "", /\w{10}/);
+  for (const c of AUTO_CATEGORIES) {
+    if (c === "order-flow" || c === "custom") continue;
+    assert.ok(typesIn(c, AUTO_PATTERN_TYPES).length > 0, c);
+  }
+  assert.equal(typesIn("order-flow", AUTO_PATTERN_TYPES).length, 0, "no fabricated order-flow detectors");
+  assert.ok(typesIn("harmonic", AUTO_PATTERN_TYPES).length === 10);
+  const cu = customType({ id: "p-x", name: "My bar", bias: "bullish" });
+  assert.deepEqual(cu.categories, ["custom"]);
+  assert.equal(cu.id, "custom:p-x");
+});
+
+// ------------------------------------------------------------------ selection
+
+test("selection: individual, category, select all, deselect, favourites, recent, templates; sanitising is safe and idempotent", () => {
+  let s = toggleSelected(EMPTY_SELECTION, "chart:double top");
+  assert.deepEqual(s.selected, ["chart:double top"]);
+  assert.deepEqual(s.recent, ["chart:double top"]);
+  s = toggleSelected(s, "chart:double top");
+  assert.deepEqual(s.selected, []);
+  const harm = typesIn("harmonic", AUTO_PATTERN_TYPES).map((t) => t.id);
+  s = setSelected(s, harm, true);
+  assert.equal(s.selected.length, 10);
+  s = setSelected(s, harm.slice(0, 3), false);
+  assert.equal(s.selected.length, 7);
+  s = toggleFavourite(s, harm[0]);
+  assert.deepEqual(s.favourites, [harm[0]]);
+  for (let i = 0; i < 20; i++) s = toggleSelected(s, `candles:${ENGINE_CANDLES[i][0]}`);
+  assert.equal(s.recent.length, MAX_RECENT);
+  s = saveTemplate(s, "  <b>Mine</b>  ", S({ swingBars: 5 }));
+  assert.equal(s.templates[0].name, "bMine/b");
+  assert.equal(s.templates[0].settings.swingBars, 5);
+  const clean = sanitizeSelection(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(sanitizeSelection(clean), clean);
+  const bad = sanitizeSelection({ selected: ["chart:x", "evil:<script>", 5, "chart:x"], templates: [{ name: 3 }, { name: "a", selected: "no", settings: { lookback: 1e9 } }] });
+  assert.deepEqual(bad.selected, ["chart:x"]);
+  assert.equal(bad.templates.length, 1);
+  assert.equal(bad.templates[0].settings.lookback, 5000);
+  assert.deepEqual([...enginesNeeded(["chart:a", "candles:b", "volume:spike", "chart:c"])].sort(), ["candles", "chart", "volume"]);
+});
+
+test("settings: sanitised and clamped; defaults match the route's former hard-coded values; restore defaults is the default object", () => {
+  const d = sanitizeSettings(undefined);
+  assert.deepEqual(d, DEFAULT_AUTO_SETTINGS);
+  assert.equal(d.swingBars, 3);
+  assert.equal(d.tolerancePct, 3);
+  assert.equal(d.minDepthPct, 5);
+  assert.equal(d.minSwingPct, 2);
+  const s = sanitizeSettings({ lookback: -5, swingBars: 999, direction: "up", history: "x", show: { forming: "yes" }, detectTf: "<x>" });
+  assert.equal(s.lookback, 50);
+  assert.equal(s.swingBars, 10);
+  assert.equal(s.direction, "all");
+  assert.equal(s.history, "all");
+  assert.equal(s.detectTf, "chart");
+  assert.deepEqual(sanitizeSettings(s), s);
+  assert.equal(clampSetting("swingBars", "abc", 3), 3);
+  assert.equal(clampSetting("tolerancePct", 50, 3), 10);
+});
+
+test("data-dependent confirmations are disabled with a reason when the data is missing, and switched off in effect", () => {
+  const none = settingAvailability({ hasVolume: false, hasOi: false, tf: "1D", servedTfs: ["1D"] });
+  assert.match(none.volumeConfirm ?? "", /no volume/i);
+  assert.match(none.oiConfirm ?? "", /open-interest/i);
+  assert.match(none.mtfConfirm ?? "", /higher timeframe/i);
+  const e = effectiveSettings(S({ volumeConfirm: true, oiConfirm: true, mtfConfirm: true }), none);
+  assert.equal(e.volumeConfirm || e.oiConfirm || e.mtfConfirm, false);
+  const all = settingAvailability({ hasVolume: true, hasOi: true, tf: "1D", servedTfs: ["1D", "1W"] });
+  assert.deepEqual(all, { volumeConfirm: null, oiConfirm: null, mtfConfirm: null });
+  assert.equal(effectiveSettings(S({ mtfConfirm: true }), all).mtfConfirm, true);
+});
+
+// ------------------------------------------------------------------ adapters
+
+test("engine adapter keeps the detector's detection time, levels and ratios; unknown types are dropped", () => {
+  const p: PatternDetection = {
+    pattern: "double bottom", name: "Double bottom", direction: "bullish", status: "pending", time: T0 + 30 * DAY, startTime: T0 + 5 * DAY, patternHigh: 120, patternLow: 100,
+    confirmation: "close above 120", invalidation: "close below 100", target: 140, points: [{ time: T0 + 5 * DAY, price: 100, label: "B1" }, { time: T0 + 15 * DAY, price: 120, label: "N" }],
+    levels: { confirmation: 120, invalidation: 100 },
+  } as unknown as PatternDetection;
+  const a = fromEngine(p, "chart");
+  assert.ok(a);
+  assert.equal(a.time, T0 + 30 * DAY);
+  assert.equal(a.status, "forming");
+  assert.equal(a.confirmation, 120);
+  assert.equal(a.invalidation, 100);
+  assert.equal(a.target, 140);
+  assert.equal(fromEngine({ ...p, pattern: "made up" } as PatternDetection, "chart"), null);
+  const both = fromEngine({ ...p, direction: "bearish", levels: { confirmation: { bullish: 120, bearish: 100 } } } as unknown as PatternDetection, "chart");
+  assert.equal(both?.confirmation, 100);
+});
+
+test("liquidity and custom adapters: detection at the confirming bar, re-broken sweeps are invalidated", () => {
+  const b = bars(30);
+  const sw = fromSweeps([{ kind: "high-sweep", levelIndex: 2, sweepIndex: 10, confirmIndex: 11, level: 105, extreme: 107, penAtr: 0.5, volRatio: 1.2, outcome: "re-broken" } as never], b);
+  assert.equal(sw.length, 1);
+  assert.equal(sw[0].time, b[11].t);
+  assert.equal(sw[0].status, "invalidated");
+  assert.equal(sw[0].direction, "bearish");
+  const cu = fromCustom(customType({ id: "p-x", name: "X", bias: "bearish" }), [{ index: 20, t: b[20].t }], b, 3);
+  assert.equal(cu[0].startTime, b[18].t);
+  assert.equal(cu[0].time, b[20].t);
+  assert.equal(cu[0].direction, "bearish");
+});
+
+// ------------------------------------------------------------------ harmonics
+
+test("harmonic check: classified only when every ratio passes; fit is 0–100 and called a geometric fit, never a probability", () => {
+  const good = harmonicCheck("gartley (harmonic)", { AB_XA: 0.618, BC_AB: 0.634, CD_BC: 1.445, AD_XA: 0.786 }, 3);
+  assert.equal(good.classified, true);
+  assert.equal(good.fit, 100);
+  const bad = harmonicCheck("gartley (harmonic)", { AB_XA: 0.618, BC_AB: 0.634, CD_BC: 1.445, AD_XA: 0.95 }, 3);
+  assert.equal(bad.classified, false);
+  assert.equal(bad.checks.find((c) => c.ratio === "AD/XA")?.pass, false);
+  assert.ok(bad.fit !== null && bad.fit < 100);
+  assert.equal(harmonicCheck("gartley (harmonic)", undefined, 3).classified, false);
+  const shown = applySettings([det({ typeId: "chart:gartley (harmonic)", key: "g1", ratios: { AB_XA: 0.618, BC_AB: 0.634, CD_BC: 1.445, AD_XA: 0.95 } })], S(), ctx());
+  assert.equal(shown.shown.length, 0);
+  assert.equal(shown.hidden["Unclassified XABCD structure (not shown as a harmonic)"], 1);
+  const fitFloor = applySettings([det({ typeId: "chart:gartley (harmonic)", key: "g2", ratios: { AB_XA: 0.6, BC_AB: 0.86, CD_BC: 1.6, AD_XA: 0.79 } })], S({ minFit: 99 }), ctx());
+  assert.equal(fitFloor.hidden["Below the minimum geometric fit"], 1);
+  const src = readFileSync(join(import.meta.dirname, "../components/chart/pro/auto-patterns-panel.tsx"), "utf8");
+  assert.match(src, /not a probability/);
+  assert.doesNotMatch(src, /win rate: \{|probability of profit: \{/i);
+});
+
+// ------------------------------------------------------------------ filters
+
+test("applySettings: lookback, direction, status, size, duration, latest-only and max displayed, each with a reason", () => {
+  const b = bars(200);
+  const at = (i: number) => b[i].t;
+  const list = [
+    det({ key: "old", time: at(5), startTime: at(1) }),
+    det({ key: "bear", direction: "bearish", time: at(150), startTime: at(140) }),
+    det({ key: "form", status: "forming", time: at(160), startTime: at(150) }),
+    det({ key: "inv", status: "invalidated", time: at(161), startTime: at(150) }),
+    det({ key: "tiny", high: 100.5, low: 100, time: at(170), startTime: at(160) }),
+    det({ key: "short", time: at(171), startTime: at(171) }),
+    det({ key: "a", time: at(180), startTime: at(170) }),
+    det({ key: "b", time: at(190), startTime: at(180) }),
+  ];
+  const r = applySettings(list, S({ lookback: 100, direction: "bullish", minSizePct: 1, minDurationBars: 3, show: { forming: true, confirmed: true, invalidated: false } }), ctx(b));
+  assert.deepEqual(r.shown.map((d) => d.key), ["form", "a", "b"]);
+  assert.equal(r.hidden["Outside the lookback"], 1);
+  assert.equal(r.hidden["Other direction"], 1);
+  assert.equal(r.hidden["Status invalidated hidden"], 1);
+  assert.equal(r.hidden["Smaller than the minimum size"], 1);
+  assert.equal(r.hidden["Shorter than the minimum duration"], 1);
+  const latest = applySettings(list.slice(6), S({ history: "latest" }), ctx(b));
+  assert.deepEqual(latest.shown.map((d) => d.key), ["b"]);
+  const max = applySettings(list.slice(6), S({ maxDisplayed: 1 }), ctx(b));
+  assert.deepEqual(max.shown.map((d) => d.key), ["b"]);
+  assert.equal(max.hidden["Beyond the maximum displayed"], 1);
+});
+
+test("volume, OI and higher-timeframe confirmations are causal (no data after the detection bar is read)", () => {
+  const b = bars(60, (i) => ({ v: i === 40 ? 5000 : i === 41 ? 1 : 1000 }));
+  assert.equal(volumeConfirmed(det({ time: b[40].t }), b, 2), true);
+  assert.equal(volumeConfirmed(det({ time: b[39].t }), b, 2), false);
+  assert.equal(volumeConfirmed(det({ time: b[5].t }), b, 2), null, "not enough history");
+  const b2 = b.map((x, i) => (i > 40 ? { ...x, v: 10 ** 9 } : x));
+  assert.equal(volumeConfirmed(det({ time: b2[40].t }), b2, 2), true, "later bars do not change the answer");
+  const times = b.map((x) => x.t), oi = b.map((_, i) => (i === 30 ? 200 : 100));
+  assert.equal(oiConfirmed(det({ time: times[30] }), times, oi), true);
+  assert.equal(oiConfirmed(det({ time: times[31] }), times, oi), false);
+  assert.equal(oiConfirmed(det({ time: times[30] }), times, null), null);
+  const d = det({ time: T0 + 30 * DAY });
+  const weekly = (t: number, direction: AutoDetection["direction"] = "bullish") => det({ key: `w${t}`, time: t, direction });
+  assert.equal(mtfConfirmed(d, [weekly(T0 + 21 * DAY)], DAY, 7 * DAY), true, "weekly bar closed before the daily detection was known");
+  assert.equal(mtfConfirmed(d, [weekly(T0 + 28 * DAY)], DAY, 7 * DAY), false, "weekly bar still open: not yet known");
+  assert.equal(mtfConfirmed(d, [weekly(T0 + 21 * DAY, "bearish")], DAY, 7 * DAY), false);
+  const r = applySettings([det({ key: "v", time: b[39].t, startTime: b[30].t })], S({ volumeConfirm: true }), ctx(b));
+  assert.equal(r.hidden["No volume confirmation"], 1);
+});
+
+test("history keeps confirmed detections with their original timestamps when a later run drops them", () => {
+  const a = det({ key: "A", status: "confirmed" }), f = det({ key: "F", status: "forming" });
+  const one = mergeHistory(EMPTY_HISTORY, [a, f], 1000);
+  assert.equal(one.history.firstSeen.A, 1000);
+  const two = mergeHistory(one.history, [], 2000);
+  assert.deepEqual(two.detections.map((d) => d.key), ["A"]);
+  assert.equal(two.detections[0].retained, true);
+  assert.equal(two.detections[0].time, a.time);
+  assert.equal(two.history.firstSeen.A, 1000, "first-seen time is preserved");
+  const three = mergeHistory(two.history, [a], 3000);
+  assert.equal(three.detections.length, 1, "not duplicated when it reappears");
+});
+
+test("confirmation time is the first close beyond the confirmation level at or after detection", () => {
+  const b = bars(30, (i) => ({ c: i === 25 ? 130 : 100 }));
+  assert.equal(confirmationTime(det({ time: b[10].t, confirmation: 120 }), b), b[25].t);
+  assert.equal(confirmationTime(det({ time: b[26].t, confirmation: 120 }), b), null);
+  assert.equal(confirmationTime(det({ time: b[10].t, confirmation: 90, direction: "bearish" }), b), null);
+});
+
+// ------------------------------------------------------------------ overlay
+
+test("overlay shapes: paths and points only for multi-point patterns, levels by settings, dashed when not confirmed", () => {
+  const pts = [{ time: T0, price: 100, label: "X" }, { time: T0 + DAY, price: 110, label: "A" }, { time: T0 + 2 * DAY, price: 104, label: "B" }];
+  const d = det({ points: pts, status: "forming", confirmation: 111, invalidation: 99, target: 120, ratios: { AB_XA: 0.6 } });
+  const sh = shapesFor(d, S({ fill: true }));
+  const path = sh.find((x) => x.kind === "path");
+  assert.ok(path && path.kind === "path" && path.dashed && path.fill);
+  assert.equal(sh.filter((x) => x.kind === "point").length, 3);
+  assert.ok(sh.some((x) => x.kind === "ratio"));
+  assert.deepEqual(sh.filter((x) => x.kind === "level").map((x) => x.kind === "level" && x.role), ["confirmation", "invalidation", "target"]);
+  const noLv = shapesFor(d, S({ levels: false, ratioLabels: false }));
+  assert.deepEqual(noLv.filter((x) => x.kind === "level").map((x) => x.kind === "level" && x.role), ["confirmation"]);
+  assert.ok(!noLv.some((x) => x.kind === "ratio"));
+  assert.equal(shapesFor(det({ points: [] }), S()).filter((x) => x.kind === "path").length, 0, "candlestick-style detections are markers only");
+  assert.deepEqual(zoomVisibility(1), { points: false, ratios: false, labels: false });
+  assert.deepEqual(zoomVisibility(8), { points: true, ratios: true, labels: true });
+  assert.equal(compactLabel(det({ name: "head and shoulders" })), "HAS");
+  assert.equal(compactLabel(det({ name: "double bottom", status: "forming" })), "DB?");
+  assert.equal(compactLabel(det({ name: "gartley (harmonic)", status: "invalidated" })), "G✕");
+});
+
+// ------------------------------------------------------------------ route and menu
+
+test("the patterns route clamps the detection settings and includes them in the cache key", () => {
+  const src = readFileSync(join(import.meta.dirname, "../app/api/charts/patterns/route.ts"), "utf8");
+  assert.match(src, /clampSetting\(k,/);
+  for (const k of ["swingBars", "tolerancePct", "minDepthPct", "minSwingPct"]) assert.match(src, new RegExp(`q\\("${k}"\\)`), k);
+  assert.match(src, /params: chartParams/);
+});
+
+test("Auto Patterns is its own toolbar menu, separate from manual drawing; overlays never place manual anchors", async () => {
+  const { TOP_MENUS } = await import("../lib/xchart-pro/workspace.ts");
+  const m = TOP_MENUS.find((x) => x.id === "auto-patterns");
+  assert.ok(m);
+  assert.equal(m.module, "XPattern");
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.doesNotMatch(hook, /addAll|setDrawings|drAdd/, "detections become drawings only when the user copies one");
+});

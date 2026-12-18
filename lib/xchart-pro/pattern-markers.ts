@@ -30,6 +30,8 @@ export type PatternDetection = {
   points?: PatternPoint[];
   target?: number | null;
   ratios?: Record<string, number>;
+  /** Chart patterns: the engine's numeric levels at detection (S.03 draws them). */
+  levels?: { confirmation?: number | { bullish: number; bearish: number }; invalidation?: number };
 };
 /** B.17 name, kept for compatibility. */
 export type CandleDetection = PatternDetection;
@@ -95,6 +97,9 @@ export function normalizeChartDetection(d: Record<string, unknown>, times: reado
     points,
     target: typeof tgt === "number" ? tgt : null,
     ...(d.ratios ? { ratios: d.ratios as Record<string, number> } : {}),
+    ...(typeof conf === "number" || (conf && typeof conf === "object") || typeof inv === "number"
+      ? { levels: { ...(typeof conf === "number" || (conf && typeof conf === "object") ? { confirmation: conf as number | { bullish: number; bearish: number } } : {}), ...(typeof inv === "number" ? { invalidation: inv } : {}) } }
+      : {}),
   };
 }
 

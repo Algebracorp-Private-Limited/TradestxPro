@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/intelligence/http";
 import { router } from "@/lib/quant/router";
 import { contentVersion } from "@/lib/quant/cache";
 import { barsAsOf, completedCount, normalizeChartDetection, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
+import { DEFAULT_AUTO_SETTINGS, clampSetting } from "@/lib/xchart-pro/patterns/autodraw-run";
 
 /**
  * Pattern detections for the chart the user is viewing: candlestick patterns (Phase 4.1B.17) or chart, harmonic and
@@ -17,6 +18,9 @@ import { barsAsOf, completedCount, normalizeChartDetection, type PatternDetectio
  * whose period has fully elapsed are analysed, so a forming candle is never a detection input. Detection runs in
  * the Python quant engine (72 candlestick detectors; 41 chart, harmonic and structure types); 503 when it is not
  * configured. Chart patterns are reported at the bar their last swing was confirmed, never earlier.
+ *
+ * Optional detection settings (XPattern AutoDraw, S.03), clamped to fixed ranges and part of the cache key:
+ * lookback (bars), and for kind=chart swingBars (pivot sensitivity), tolerancePct, minDepthPct, minSwingPct.
  */
 const MIN_BARS = 30;
 const MAX_BARS = 5000;
@@ -39,16 +43,23 @@ export const GET = userHandler(async ({ req, user }) => {
   if (!data) return fail("Unknown symbol or timeframe.", 404);
   const upTo = barsAsOf(data.bars, u.searchParams.get("asOf"));
   if (!upTo) return fail("Invalid asOf.");
-  const all = upTo.slice(-MAX_BARS);
+  const q = (k: "lookback" | "swingBars" | "tolerancePct" | "minDepthPct" | "minSwingPct") => {
+    const raw = u.searchParams.get(k);
+    const v = clampSetting(k, raw === null || raw === "" ? NaN : Number(raw), DEFAULT_AUTO_SETTINGS[k]);
+    return k === "lookback" || k === "swingBars" ? Math.round(v) : v;
+  };
+  const lookback = u.searchParams.has("lookback") ? q("lookback") : MAX_BARS;
+  const all = upTo.slice(-Math.min(MAX_BARS, lookback));
   const n = completedCount(all.map((b) => b.t), tf, Math.floor(Date.now() / 1000));
   const bars = all.slice(0, n);
   if (bars.length < MIN_BARS) return fail(`Pattern detection needs at least ${MIN_BARS} completed bars.`, 422);
   const series = { time: bars.map((b) => b.t), open: bars.map((b) => b.o), high: bars.map((b) => b.h), low: bars.map((b) => b.l), close: bars.map((b) => b.c) };
   const cacheAs = { instrument: symbol, dataVersion: contentVersion(series), timeframe: tf, source: data.source.toLowerCase(), scope: `user:${user.id}` as const, freshness: tf.endsWith("m") || tf.endsWith("h") ? ("intraday" as const) : ("eod" as const) };
   const common = { ok: true, kind, symbol, tf, source: data.source, bars: bars.length, asOf: bars[bars.length - 1].t, excludedFormingBars: all.length - bars.length };
+  const chartParams = { swingBars: q("swingBars"), tolerancePct: q("tolerancePct"), minDepthPct: q("minDepthPct"), minSwingPct: q("minSwingPct") };
   if (kind === "chart") {
     const volume = bars.every((b) => Number.isFinite(b.v)) ? bars.map((b) => b.v) : undefined;
-    const r = await router().engineOnly("patterns.chart", (c) => c.chartPatterns({ data: { ...series, ...(volume ? { volume } : {}) }, swingBars: 3, tolerancePct: 3, minDepthPct: 5, minSwingPct: 2 }), { points: bars.length * 5 }, cacheAs);
+    const r = await router().engineOnly("patterns.chart", (c) => c.chartPatterns({ data: { ...series, ...(volume ? { volume } : {}) }, ...chartParams }), { points: bars.length * 5 }, { ...cacheAs, params: chartParams });
     if (!r.available) return fail(r.reason, 503);
     const res = r.value.result as unknown as { detections: Record<string, unknown>[]; method: Record<string, unknown>; disclaimer: string };
     const detections = res.detections.map((d) => normalizeChartDetection(d, series.time)).filter((d): d is PatternDetection => d !== null);
