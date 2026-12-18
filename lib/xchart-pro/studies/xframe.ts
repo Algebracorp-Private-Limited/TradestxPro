@@ -77,7 +77,8 @@ export function openLocation(open: number, v: Value): OpenLocation {
   return "in value";
 }
 
-const valueOf = (q: PeriodProfile, bars: readonly XVBar[]): Value => {
+/** Value area and range of a profiled period (exported for the B.69 strategy adapter). */
+export const valueOf = (q: PeriodProfile, bars: readonly XVBar[]): Value => {
   let high = -Infinity, low = Infinity;
   for (let i = q.from; i <= q.to; i++) { high = Math.max(high, bars[i].h); low = Math.min(low, bars[i].l); }
   return { poc: q.profile!.pocPrice, vah: q.profile!.vah, val: q.profile!.val, high, low };

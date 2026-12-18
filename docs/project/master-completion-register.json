@@ -10955,9 +10955,18 @@
    "phase": "Phase 4.1B",
    "module": "XChart PRO",
    "requirement": "B.69 — Advanced study strategy integration",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md",
+    "lib/xchart-pro/strategy/indicators.ts",
+    "lib/xchart-pro/strategy/registry.ts",
+    "lib/xchart-pro/strategy/study-indicators.ts",
+    "lib/xchart-pro/strategy/study-strategies.ts",
+    "lib/xchart-pro/studies/xframe.ts",
+    "lib/xchart-pro/studies/xradar.ts",
+    "tests/xchart-pro-strategy-library.test.ts",
+    "tests/xchart-pro-study-strategies.test.ts"
    ],
    "apiEndpoints": [],
    "databaseDependencies": [],
@@ -10969,21 +10978,23 @@
    "priority": "P2",
    "correctiveAction": "Implement per Phase 4.1B specification (not authorised yet)",
    "acceptanceCriteria": "Phase 4.1B specification for B.69; Section 6 tests; Section 9 report",
-   "evidence": [],
+   "evidence": [
+    "Six advanced-study rule operands (xs_frame, xs_reversal, xs_radar, xs_effort, xs_zones, xs_vzones) wrap the B.52–B.58 study engines and publish only what each study knows at the bar (prefix-tested every 7 bars on intraday and daily fixtures; five deliberate leaks fail the suite). Six original strategies in category Advanced Studies on the B.19 engine: chart signals, tester, optimiser, compare and builder work unchanged. XFlowMom (trades only) and XGamma (snapshots, no history) excluded. tests/xchart-pro-study-strategies.test.ts; docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md"
+   ],
    "milestone": "4.1B-M9",
    "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "NOT_STARTED",
    "closure": {
-    "implementation": "NOT STARTED",
+    "implementation": "DONE",
     "integration": "NOT STARTED",
     "financialValidation": "PENDING",
     "automatedTesting": "NONE",
     "deployment": "NOT DEPLOYED",
     "productionAcceptance": "NOT VERIFIED",
-    "pr": "—",
+    "pr": "see PR (not merged)",
     "sha": "—",
-    "remainingDependency": "Authorisation",
+    "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
   },

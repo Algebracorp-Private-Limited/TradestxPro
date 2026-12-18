@@ -6,6 +6,7 @@
 import * as ta from "../../ta/indicators.ts";
 import type { DataCapability } from "../contracts/market-data.ts";
 import { FLOW_INDICATORS } from "./flow-indicators.ts";
+import { STUDY_INDICATORS } from "./study-indicators.ts";
 
 export type StrategyBars = { time: number[]; open: number[]; high: number[]; low: number[]; close: number[]; volume: number[] };
 export type IndicatorParamDef = { key: string; default: number; min: number; max: number; integer: boolean };
@@ -200,6 +201,7 @@ export const STRATEGY_INDICATORS: Record<string, StrategyIndicator> = Object.fro
       compute: (b, p) => { const r = ta.vwapBands(b.close.map((c, i) => (b.high[i] + b.low[i] + c) / 3), b.volume, b.time, "session"); return { vwap: r.vwap, upper: r.vwap.map((v, i) => v + p.mult * r.sd[i]), lower: r.vwap.map((v, i) => v - p.mult * r.sd[i]) }; },
     },
     ...FLOW_INDICATORS,
+    ...STUDY_INDICATORS,
   ] satisfies StrategyIndicator[]).map((d) => [d.id, d]),
 );
 
