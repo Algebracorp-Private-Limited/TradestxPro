@@ -86,6 +86,10 @@ const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, "gamma-
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
+import { SignalsPanel, type SignalAlert } from "./pro/signals-panel";
+import { useChartSignals } from "./pro/use-chart-signals";
+import { addSignal, alertKey, applyModes, applyToLayout, labelWord, newAlerts, portableConfigs, sanitizeConfigs, syncParams, type SignalConfig } from "@/lib/xchart-pro/signals/settings";
+import { tfSeconds } from "@/lib/xchart-pro/pattern-markers";
 import { RadarPanel } from "./pro/radar-panel";
 import { TapePanel } from "./pro/tape-panel";
 import { DomPanel } from "./pro/dom-panel";
@@ -98,7 +102,16 @@ const COMPARE_COLORS = ["#38bdf8", "#f472b6", "#facc15"];
 const MAX_COMPARE = 3;
 
 /** Drawings are v2 instances rendered by the single SDK drawing engine (B.03); legacy saves are migrated on load. */
-type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>> };
+/** `signals` (S.02) is optional so layouts saved before it load unchanged. */
+type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[] };
+const EMPTY_SIGNALS: SignalConfig[] = [];
+const SIGNALS_DEFAULT_KEY = "txp.xpro.signals.default";
+const SIGNAL_ALERTS_KEY = "txp.xpro.signal-alerts.v1";
+/** An indicator added for a signal: the user's saved defaults for that indicator, then the signal's parameters. */
+const signalIndicator = (id: string, uid: string, params: Record<string, number> = {}): ActiveIndicator => {
+  const base = newIndicator(CHART_INDICATOR_BY_ID[id]);
+  return { ...base, uid, params: { ...base.params, ...params } };
+};
 const CHART_ID = "charts-main";
 const instrumentOf = (symbol: string) => ({ exchange: symbol.split(":")[0], symbol: symbol.split(":").slice(1).join(":") || symbol });
 /** Local (browser) drawings are owned by the local workspace; server ownership arrives with B.16/B.67 sync. */
@@ -129,10 +142,18 @@ const DEFAULT_LAYOUT: Layout = {
 function loadLayout(symbol: string): Layout {
   try {
     const raw = localStorage.getItem(`txp.layout.${symbol}`) ?? localStorage.getItem("txp.layout.default");
+    const own = !!localStorage.getItem(`txp.layout.${symbol}`);
+    let out: Layout = DEFAULT_LAYOUT;
     if (raw) {
       const l = JSON.parse(raw) as Partial<Layout>;
-      return { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: localStorage.getItem(`txp.layout.${symbol}`) ? restoreDrawings(l.drawings, symbol) : [], style: isTerminalStyle(l.style) ? l.style : "candles", typeSettings: l.typeSettings && typeof l.typeSettings === "object" ? l.typeSettings : undefined };
+      out = { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: own ? restoreDrawings(l.drawings, symbol) : [], style: isTerminalStyle(l.style) ? l.style : "candles", typeSettings: l.typeSettings && typeof l.typeSettings === "object" ? l.typeSettings : undefined, signals: sanitizeConfigs(l.signals) };
     }
+    // A chart opened for the first time gets the signals saved with "Use for new charts", re-linked to its indicators.
+    if (!own) {
+      const defs = sanitizeConfigs(JSON.parse(localStorage.getItem(SIGNALS_DEFAULT_KEY) ?? "[]"));
+      if (defs.length) out = { ...out, ...applyToLayout(out, defs, [], signalIndicator, `d${Date.now()}`) };
+    }
+    return out;
   } catch {}
   return DEFAULT_LAYOUT;
 }
@@ -244,6 +265,9 @@ export function ChartTerminal() {
   const [xfOn, setXfOn] = useState(false);
   const [xfSet, setXfSet] = useState<XFrameSettings>(DEFAULT_XFRAME);
   const [xeOn, setXeOn] = useState(false);
+  const [signalsOn, setSignalsOn] = useState(false);
+  const [signalNote, setSignalNote] = useState<string | null>(null);
+  const [signalAlerts, setSignalAlerts] = useState<SignalAlert[]>([]);
   const [pbOpen, setPbOpen] = useState<false | "build" | "backtest">(false);
   const [xgcOpen, setXgcOpen] = useState(false);
   const [xgpOpen, setXgpOpen] = useState(false);
@@ -389,7 +413,41 @@ export function ChartTerminal() {
     return { results, status };
   }, [applied, data.bars]);
 
-  const setIndicators = (indicators: ActiveIndicator[]) => setLayout((l) => ({ ...l, indicators }));
+  const setIndicators = (indicators: ActiveIndicator[]) => setLayout((l) => ({ ...l, indicators, ...(l.signals?.length ? { signals: syncParams(l.signals, indicators) } : {}) }));
+  // Signals (S.02): configs live in the layout; display modes drive the linked indicators' visibility.
+  const setSignals = (configs: SignalConfig[]) => setLayout((l) => {
+    const indicators = applyModes(l.indicators, configs);
+    return { ...l, indicators, signals: syncParams(configs, indicators) };
+  });
+  const addSignalRule = (ruleId: string) => setLayout((l) => {
+    const stamp = Date.now().toString(36);
+    const r = addSignal(l.indicators, l.signals ?? [], ruleId, `sg${stamp}`, `s${stamp}`, (id, uid) => signalIndicator(id, uid));
+    return { ...l, indicators: r.indicators, signals: syncParams(r.configs, r.indicators) };
+  });
+  const flashSignal = (s: string) => {
+    setSignalNote(s);
+    setTimeout(() => setSignalNote(null), 3500);
+  };
+  const applySignalsEverywhere = () => {
+    const src = layout.signals ?? [];
+    let n = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("txp.layout.") || k === `txp.layout.${symbol}` || k === "txp.layout.default") continue;
+        const l = JSON.parse(localStorage.getItem(k) ?? "null") as Partial<Layout> | null;
+        if (!l || !Array.isArray(l.indicators)) continue;
+        const r = applyToLayout({ indicators: l.indicators, signals: sanitizeConfigs(l.signals) }, src, layout.indicators, signalIndicator, `a${Date.now().toString(36)}${i}`);
+        localStorage.setItem(k, JSON.stringify({ ...l, ...r }));
+        n++;
+      }
+    } catch {}
+    flashSignal(n ? `Applied ${src.length} signal${src.length === 1 ? "" : "s"} to ${n} other saved instrument${n === 1 ? "" : "s"} in this browser.` : "No other instruments have a saved chart in this browser yet. Use \"Use for new charts\" to apply these signals to charts you open later.");
+  };
+  const saveSignalsDefault = () => {
+    try { localStorage.setItem(SIGNALS_DEFAULT_KEY, JSON.stringify(portableConfigs(layout.signals ?? [], layout.indicators))); } catch {}
+    flashSignal("Saved: instruments you open for the first time in this browser will start with these signals.");
+  };
   const registered = RAIL_TOOLS;
   const [autoRun, setAutoRun] = useState<(AutoRun & { name: string }) | null>(null);
   const chartReady = data.status === "ready" && data.bars.length > 0;
@@ -521,6 +579,33 @@ export function ChartTerminal() {
   const strategyChoices = useMemo(() => [...STRATEGIES.map((x) => ({ id: x.id, name: x.name, group: x.category, spec: x })), ...userStrategies.list.map((x) => ({ id: x.id, name: x.name, group: "My strategies", spec: x }))], [userStrategies.list]);
   const activeStrategy: StrategySpec | undefined = STRATEGY_BY_ID[strategyId] ?? userStrategies.byId[strategyId];
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
+  const signalCfgs = layout.signals ?? EMPTY_SIGNALS;
+  const signals = useChartSignals({ configs: signalCfgs, indicators: layout.indicators, bars: data.bars, tf, intraday: intradayTf, colorBlind });
+  // In-chart signal alerts: a new confirmed signal on the latest completed bar, once per signal (keys kept in this
+  // browser so a reload does not repeat them). Never during replay, never for history or developing signals.
+  useEffect(() => {
+    if (replay || !signals.results.length) return;
+    let seen: Set<string>;
+    try { seen = new Set(JSON.parse(localStorage.getItem(SIGNAL_ALERTS_KEY) ?? "[]")); } catch { seen = new Set(); }
+    const scope = `${symbol}|${tf}`;
+    const maxAge = Math.max(120, tfSeconds(tf) ?? 86_400);
+    const fired: SignalAlert[] = [];
+    for (const r of signals.results) {
+      if (r.status !== "ok") continue;
+      for (const s of newAlerts(scope, r.config, r.signals, signals.lastCompletedIndex, seen, signals.now, maxAge)) {
+        const key = alertKey(scope, r.config, s);
+        seen.add(key);
+        fired.push({ key, configId: r.config.id, label: `${symbol} ${tf}: ${labelWord(r.config, s.direction)} · ${r.rule.name}`, time: s.time, availableAt: s.availableAt, firedAt: signals.now });
+      }
+    }
+    if (!fired.length) return;
+    try { localStorage.setItem(SIGNAL_ALERTS_KEY, JSON.stringify([...seen].slice(-500))); } catch {}
+    Promise.resolve().then(() => {
+      setSignalAlerts((a) => [...a, ...fired].slice(-50));
+      setSavedNote(`Signal alert: ${fired.map((f) => f.label).join("; ")}`);
+      setTimeout(() => setSavedNote(null), 6000);
+    });
+  }, [signals, replay, symbol, tf]);
   const strategy = useChartStrategy({ enabled: strategyOn && chartReady, spec: activeStrategy, params: strategyParams, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const patterns = useChartPatterns({ enabled: patternsOn && chartReady, kind: patternKind, symbol, tf, times: barTimes, filter: patternFilter, colorBlind, asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null });
   const tvMarkers = tvOn && tvAvail.ok ? tradeVision.markers : null;
@@ -547,7 +632,7 @@ export function ChartTerminal() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const extraMarkers = useMemo(() => (patterns.markers || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -759,6 +844,7 @@ export function ChartTerminal() {
     xsmartzones: () => setXszOn((v) => !v),
     xframe: () => setXfOn((v) => !v),
     xeffort: () => setXeOn((v) => !v),
+    signals: () => setSignalsOn((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
@@ -1321,6 +1407,10 @@ export function ChartTerminal() {
       )}
 
       {dataCapOn && <DataCapabilityPanel onClose={() => setDataCapOn(false)} />}
+      {signalsOn && (
+        <SignalsPanel configs={signalCfgs} results={signals.results} intraday={intradayTf} tf={tf} source={data.source || ""} lastBarTime={data.bars[data.bars.length - 1]?.t ?? null}
+          alerts={signalAlerts} onChange={setSignals} onAdd={addSignalRule} onApplyAll={applySignalsEverywhere} onSaveDefault={saveSignalsDefault} onClose={() => setSignalsOn(false)} note={signalNote} />
+      )}
       {radarOn && <RadarPanel symbol={symbol} tf={tf} onOpen={(s) => { setRadarOn(false); nav({ symbol: s }); }} onClose={() => setRadarOn(false)} />}
       {footView && <FootprintPanel initialView={footView} instrument={symbol} onClose={() => setFootView(null)} />}
       {domOn && <DomPanel key={symbol} initialView={domOn} symbol={symbol} onClose={() => setDomOn(false)} />}

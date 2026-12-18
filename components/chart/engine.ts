@@ -46,7 +46,12 @@ export type ScaleSpec = {
   /** Axis label formatter (precision / minimum move / custom). */
   format?: (v: number) => string;
 };
-export type Marker = { index: number; text: string; color: string; position: "above" | "below" };
+/**
+ * A bar marker. `shape` defaults to a triangle (the original marker); `hollow` draws an outline (developing signals).
+ * Markers on the same side of the same or nearby bars are stacked away from the candle so labels never overlap.
+ */
+export type Marker = { index: number; text: string; color: string; position: "above" | "below"; shape?: "arrow" | "triangle" | "circle" | "label"; size?: "s" | "m" | "l"; hollow?: boolean };
+const MARKER_SCALE = { s: 0.8, m: 1, l: 1.35 } as const;
 export type ChartType = "candles" | "bars" | "line" | "area" | "hollow" | "hilo" | "step" | "baseline" | "columns";
 /** Per-point data the renderer needs for derived chart types (structural subset of DerivedPoint). */
 export type DerivedRenderPoint = { status: string; direction: number; thickStart?: boolean; thickEnd?: boolean; switchPrice?: number; lowBox?: number; highBox?: number; complete?: boolean };
@@ -1977,27 +1982,72 @@ export class ChartEngine {
   private drawMarkers(L: PaneLayout, from: number, to: number) {
     const { ctx } = this;
     ctx.textAlign = "center";
-    ctx.font = "bold 10px ui-sans-serif, system-ui, sans-serif";
+    // Occupied rectangles, so stacked or neighbouring markers move away from the candle instead of overlapping.
+    const taken: [number, number, number, number][] = [];
+    const hit = (x0: number, y0: number, x1: number, y1: number) => taken.some(([a, b, c, d]) => x0 < c && x1 > a && y0 < d && y1 > b);
     for (const m of this.data.markers ?? []) {
       if (m.index < from || m.index > to) continue;
       const b = this.data.bars[m.index];
+      if (!b) continue;
+      const k = MARKER_SCALE[m.size ?? "m"];
+      const shape = m.shape ?? "triangle";
+      const fs = Math.round(10 * k);
+      ctx.font = `bold ${fs}px ui-sans-serif, system-ui, sans-serif`;
       const x = this.xOf(m.index);
       const above = m.position === "above";
-      const y = this.yOf(above ? b.h : b.l, L) + (above ? -10 : 10);
-      ctx.fillStyle = m.color;
-      ctx.beginPath();
-      if (above) {
-        ctx.moveTo(x, y + 6);
-        ctx.lineTo(x - 4, y);
-        ctx.lineTo(x + 4, y);
-      } else {
-        ctx.moveTo(x, y - 6);
-        ctx.lineTo(x - 4, y);
-        ctx.lineTo(x + 4, y);
+      const dir = above ? -1 : 1;
+      const g = (shape === "label" ? 0 : shape === "arrow" ? 10 : 6) * k;
+      const tw = m.text ? ctx.measureText(m.text).width : 0;
+      const w = Math.max(8 * k, tw + (shape === "label" ? 8 : 2));
+      const h = g + (m.text ? fs + 4 : 0) + (shape === "label" ? 4 : 0);
+      let y0 = this.yOf(above ? b.h : b.l, L) + dir * 4;
+      for (let step = 0; step < 8; step++) {
+        const top = above ? y0 - h : y0, bot = above ? y0 : y0 + h;
+        if (!hit(x - w / 2, top, x + w / 2, bot)) break;
+        y0 += dir * (h + 2);
       }
-      ctx.fill();
-      if (m.text) ctx.fillText(m.text, x, y + (above ? -7 : 8));
+      taken.push([x - w / 2, above ? y0 - h : y0, x + w / 2, above ? y0 : y0 + h]);
+      ctx.fillStyle = m.color;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1.4;
+      const paint = () => (m.hollow ? ctx.stroke() : ctx.fill());
+      const tip = y0, base = y0 + dir * g;
+      if (shape === "triangle") {
+        ctx.beginPath();
+        ctx.moveTo(x, tip);
+        ctx.lineTo(x - 4 * k, base);
+        ctx.lineTo(x + 4 * k, base);
+        ctx.closePath();
+        paint();
+      } else if (shape === "arrow") {
+        ctx.beginPath();
+        ctx.moveTo(x, tip);
+        ctx.lineTo(x - 4.5 * k, tip + dir * 5 * k);
+        ctx.lineTo(x - 1.6 * k, tip + dir * 5 * k);
+        ctx.lineTo(x - 1.6 * k, base);
+        ctx.lineTo(x + 1.6 * k, base);
+        ctx.lineTo(x + 1.6 * k, tip + dir * 5 * k);
+        ctx.lineTo(x + 4.5 * k, tip + dir * 5 * k);
+        ctx.closePath();
+        paint();
+      } else if (shape === "circle") {
+        ctx.beginPath();
+        ctx.arc(x, tip + dir * g / 2, g / 2, 0, Math.PI * 2);
+        paint();
+      }
+      if (!m.text) continue;
+      const ty = base + dir * (fs / 2 + (shape === "label" ? 4 : 2));
+      if (shape === "label") {
+        const bx = x - w / 2, by = ty - fs / 2 - 3;
+        ctx.beginPath();
+        ctx.rect(bx, by, w, fs + 6);
+        if (m.hollow) ctx.stroke();
+        else ctx.fill();
+        ctx.fillStyle = m.hollow ? m.color : "#ffffff";
+      }
+      ctx.fillText(m.text, x, ty);
     }
+    ctx.lineWidth = 1;
     ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
   }
 

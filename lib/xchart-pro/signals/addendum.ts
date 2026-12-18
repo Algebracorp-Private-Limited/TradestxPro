@@ -24,13 +24,13 @@ export type AddendumItem = { id: string; title: string; pkg: string; status: Add
 
 export const ADDENDUM_ITEMS: AddendumItem[] = [
   // B. XIndicator Signals
-  { id: "B.02", title: "Indicator signal registry (typed rules with every required field)", pkg: "S.01", status: "In progress", evidence: "lib/xchart-pro/signals/registry.ts; tests/xchart-pro-signal-registry.test.ts" },
-  { id: "B.03", title: "MACD signal modes (8) with configurable 12/26/9 defaults", pkg: "S.01", status: "In progress", evidence: "MACD_RULES; MACD test against the TA engine", note: "Histogram sign reversal is mathematically the signal-line crossover; recorded as an equivalent, not counted twice." },
-  { id: "B.04", title: "Signal rules for the listed indicators, expanded to all compatible indicators", pkg: "S.01", status: "In progress", evidence: "SIGNAL_RULES; every chart indicator has a rule or a documented non-directional reason", note: "SafeZone stays without a rule: its stops are set from the current bar, so price cannot cross them on that bar." },
-  { id: "B.07", title: "Confirmed bar-close signals, developing signals marked, no leakage, no repainting, availability time recorded", pkg: "S.01", status: "In progress", evidence: "lib/xchart-pro/signals/evaluate.ts; prefix-equality test over every rule" },
-  { id: "B.01", title: "Display modes (indicator only, signals only, both, alerts only, all) with hidden panes still signalling", pkg: "S.02", status: "Pending", evidence: "—" },
-  { id: "B.05", title: "Signal marker customisation", pkg: "S.02", status: "Pending", evidence: "—" },
-  { id: "B.06", title: "Signal information panel", pkg: "S.02", status: "Pending", evidence: "—" },
+  { id: "B.02", title: "Indicator signal registry (typed rules with every required field)", pkg: "S.01", status: "Implemented", evidence: "lib/xchart-pro/signals/registry.ts; tests/xchart-pro-signal-registry.test.ts" },
+  { id: "B.03", title: "MACD signal modes (8) with configurable 12/26/9 defaults", pkg: "S.01", status: "Implemented", evidence: "MACD_RULES; MACD test against the TA engine", note: "Histogram sign reversal is mathematically the signal-line crossover; recorded as an equivalent, not counted twice." },
+  { id: "B.04", title: "Signal rules for the listed indicators, expanded to all compatible indicators", pkg: "S.01", status: "Implemented", evidence: "SIGNAL_RULES; every chart indicator has a rule or a documented non-directional reason", note: "SafeZone stays without a rule: its stops are set from the current bar, so price cannot cross them on that bar." },
+  { id: "B.07", title: "Confirmed bar-close signals, developing signals marked, no leakage, no repainting, availability time recorded", pkg: "S.01", status: "Implemented", evidence: "lib/xchart-pro/signals/evaluate.ts; prefix-equality test over every rule" },
+  { id: "B.01", title: "Display modes (indicator only, signals only, both, alerts only, all) with hidden panes still signalling", pkg: "S.02", status: "In progress", evidence: "lib/xchart-pro/signals/settings.ts (modeShows, applyModes); tests/xchart-pro-signal-settings.test.ts" },
+  { id: "B.05", title: "Signal marker customisation", pkg: "S.02", status: "In progress", evidence: "MarkerStyle in settings.ts; engine.ts markers (shape, size, hollow developing, collision stacking); components/chart/pro/signals-panel.tsx" },
+  { id: "B.06", title: "Signal information panel", pkg: "S.02", status: "In progress", evidence: "SignalInfo in components/chart/pro/signals-panel.tsx", note: "In-chart alerts fire in the open tab; delivery while the chart is closed uses the durable monitor in S.06." },
   // A. XPattern AutoDraw
   { id: "A.01", title: "Pattern selection library (14 categories, multi-select, favourites, recent, search, templates)", pkg: "S.03", status: "Pending", evidence: "—", note: "Order-flow and liquidity pattern categories need a licensed trade/depth feed; they will be listed as unavailable." },
   { id: "A.02", title: "Automatic recognition and drawing on the price chart", pkg: "S.03", status: "Blocked", evidence: "Detectors exist in the Python quant engine (B.17, B.18)", note: "Candlestick and chart/harmonic detection runs only in the Python engine, which is not hosted (Phase 4.1A owner action). The menu will be built and will say why it is unavailable until the engine is hosted." },
@@ -47,7 +47,7 @@ export const ADDENDUM_ITEMS: AddendumItem[] = [
   // E. Integrations
   { id: "E", title: "Send signals, patterns and consensus rules to builder, backtest, optimiser, scan, replay, paper trading, alerts and archive", pkg: "S.06", status: "Pending", evidence: "Durable alert monitor and B.22 tester exist", note: "Backtests will use the signal's availability time. Live order execution stays disabled." },
   // F. Persistence and UX
-  { id: "F", title: "Saved signal, pattern, consensus and Auto Draw settings; apply to other instruments and timeframes; defaults", pkg: "S.02", status: "Pending", evidence: "—" },
+  { id: "F", title: "Saved signal, pattern, consensus and Auto Draw settings; apply to other instruments and timeframes; defaults", pkg: "S.02", status: "In progress", evidence: "Layout.signals (chart-terminal.tsx), sanitizeConfigs, applyToLayout, portableConfigs", note: "Signal settings are done in S.02; pattern, consensus and Auto Draw settings follow in S.03–S.05. Server-saved charts do not carry signals yet." },
   // G. Documentation
   { id: "G", title: "Four documents: auto-pattern spec, signal inventory, consensus spec, signal validation report", pkg: "S.07", status: "In progress", evidence: "XCHART_INDICATOR_SIGNAL_INVENTORY.md and XCHART_SIGNAL_VALIDATION_REPORT.md (S.01); the two specifications follow in S.03 and S.04" },
 ];

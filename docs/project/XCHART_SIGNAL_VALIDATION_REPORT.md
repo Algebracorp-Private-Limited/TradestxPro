@@ -41,3 +41,28 @@ Each rule is evaluated over a generated daily series; the figure is the median o
 - The higher-timeframe filter groups a fixed number of chart bars (5 by default), starting from the first loaded bar. Its alignment is not the exchange calendar's week or month.
 - Divergence uses 3-bar swings within 60 bars and compares the indicator at the two swing bars. It has been checked on constructed cases, not on market data.
 - SafeZone has no rule, because its stops are set from the current bar's own range.
+
+## S.02 — Signals menu, markers, information panel and persistence
+
+The Signals menu runs the S.01 evaluator in the browser on the chart's completed bars. It adds no indicator or signal
+engine: the signal reads the same parameters as the indicator drawn on the chart (or a saved copy when the indicator is
+removed).
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Five display modes; what each draws and whether it alerts | `display modes` | Pass |
+| Signals only hides the pane; the signal is identical to the visible indicator's | `a hidden oscillator keeps signalling` | Pass |
+| Saved settings sanitised (unknown rules, ids, shapes, colours, text, limits); layouts saved before S.02 load | `saved configs are sanitised` | Pass |
+| Label vocabularies; SELL and exits never imply opening a short; no label is an order | `label vocabulary` | Pass |
+| Marker text: name, reference price, time, developing flag, info icon | `marker label` | Pass |
+| Direction toggles, latest only, spacing (display only) | `which signals are drawn` | Pass |
+| Alerts only for a new confirmed signal on the latest completed bar, recently closed, once, never developing, never during replay | `alerts` | Pass |
+| Apply to other instruments re-links or adds the indicator; defaults for new charts; restore defaults | `apply to other instruments`, `parameters are snapshotted` | Pass |
+| Info panel: reference price is not an execution price; no win rate or probability | `info panel wording` | Pass |
+
+Screenshots (synthetic fixture, light and dark, desktop and mobile) are attached to the pull request.
+
+Limitations:
+- Alerts fire in the open chart tab only. Delivery while the chart is closed uses the durable alert monitor (S.06).
+- Signal settings are saved with the instrument's layout in this browser. Server-saved charts do not carry them yet.
+- No historical performance is shown for any signal: none has been validated. S.06 sends signals to the existing tester.
