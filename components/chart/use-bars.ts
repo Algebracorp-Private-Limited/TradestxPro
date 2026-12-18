@@ -13,6 +13,8 @@ export type BarsState = {
   tfs: string[];
   notice?: string;
   error?: string;
+  /** `symbol|tf` of the series in `bars` (bars of the previous request stay while the next one loads). */
+  key?: string;
 };
 
 /** Loads bars for a chart symbol; refreshes every 30 s for live (non end-of-day) sources. */
@@ -28,7 +30,7 @@ export function useBars(symbol: string, tf: string): BarsState {
         const d = await res.json();
         if (!alive) return;
         if (!res.ok) throw new Error(d.error ?? "Could not load chart data.");
-        setState({ status: "ready", bars: d.bars, name: d.name, source: d.source, delayed: d.delayed, tfs: d.tfs ?? [], notice: d.notice });
+        setState({ status: "ready", bars: d.bars, name: d.name, source: d.source, delayed: d.delayed, tfs: d.tfs ?? [], notice: d.notice, key: `${symbol}|${tf}` });
         if (!d.delayed) timer = setTimeout(() => whenVisible(() => load(false)), 30_000);
       } catch (e) {
         if (alive && first) setState((s) => ({ ...s, status: "error", error: (e as Error).message }));

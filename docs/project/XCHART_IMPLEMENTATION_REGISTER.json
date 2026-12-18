@@ -920,10 +920,27 @@
     "B.20"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 120,
+   "notes": "Authorised 2026-12-18 (owner: \"Lets do this for now\" with the addendum). B.01–B.70 are merged, so the addendum is delivered as corrective packages S.01–S.07 without renumbering. Signals reuse the chart indicator calculations; no new indicator, strategy or backtest engine.",
+   "evidence": "110 declarative signal rules on 88 of 195 chart indicators (106 distinct methods; equivalents and filtered variants not counted); every other indicator classified non-directional with a reason; 8 MACD modes (12/26/9 configurable); causal evaluator with confirmed bar-close default, developing signals labelled, stale-data withholding, warm-up and missing-data safety, duplicate suppression, cooldown and availability time; prefix-equality leakage test over every rule and over every indicator setting at its extremes (VWAP display offset ignored by signals). lib/xchart-pro/signals/{registry,evaluate,addendum,docs}.ts; tests/xchart-pro-signal-registry.test.ts; docs/project/XCHART_INDICATOR_SIGNAL_INVENTORY.md, XCHART_SIGNALS_ADDENDUM_STATUS.md, XCHART_SIGNAL_VALIDATION_REPORT.md",
+   "mergeCommit": "f6befa6"
+  },
+  {
+   "id": "S.02",
+   "name": "Signals menu, markers, information panel, display modes and persistence",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.02",
+    "B.15",
+    "B.16",
+    "B.19"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "Authorised 2026-12-18 (owner: \"Lets do this for now\" with the addendum). B.01–B.70 are merged, so the addendum is delivered as corrective packages S.01–S.07 without renumbering. Signals reuse the chart indicator calculations; no new indicator, strategy or backtest engine.",
-   "evidence": "110 declarative signal rules on 88 of 195 chart indicators (106 distinct methods; equivalents and filtered variants not counted); every other indicator classified non-directional with a reason; 8 MACD modes (12/26/9 configurable); causal evaluator with confirmed bar-close default, developing signals labelled, stale-data withholding, warm-up and missing-data safety, duplicate suppression, cooldown and availability time; prefix-equality leakage test over every rule and over every indicator setting at its extremes (VWAP display offset ignored by signals). lib/xchart-pro/signals/{registry,evaluate,addendum,docs}.ts; tests/xchart-pro-signal-registry.test.ts; docs/project/XCHART_INDICATOR_SIGNAL_INVENTORY.md, XCHART_SIGNALS_ADDENDUM_STATUS.md, XCHART_SIGNAL_VALIDATION_REPORT.md"
+   "notes": "Uses the S.01 registry and evaluator in the browser on completed bars; no new indicator or signal engine. Labels are vocabulary only; no order is placed and SELL never means opening a short. In-chart alerts only; durable delivery is S.06.",
+   "evidence": "Signals top menu (workspace.ts) and panel (components/chart/pro/signals-panel.tsx): rule library with search, five display modes (hidden indicator keeps signalling), BUY/SELL, Bullish/Bearish, long and short entry/exit vocabularies, marker shape/size/position/colour/text, optional name, reference price, time and info icon, latest-only or all, spacing, cooldown and duplicate suppression, developing signals hollow and labelled; information panel (rule, settings, values, candle time vs availability, reference price not an execution price, status, data source and freshness, methodology, no win rate); in-chart alerts once per new confirmed signal; settings saved in the layout (older layouts load), restore defaults, apply to saved instruments, default for new charts. Engine markers gained shapes, sizes and collision stacking. lib/xchart-pro/signals/settings.ts; components/chart/pro/use-chart-signals.ts; tests/xchart-pro-signal-settings.test.ts"
   }
  ]
 }

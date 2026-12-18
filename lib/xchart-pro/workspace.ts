@@ -13,7 +13,7 @@ import { STRATEGIES } from "./strategy/registry.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "signals", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -32,7 +32,7 @@ const DATA_N = "Requires individual executed trades with aggressor side — not 
 const DATA_DEPTH = "Requires a market-depth feed integration (Dhan depth WebSocket, owner-tested) and recording";
 const DATA_GEX = "Requires the XGamma exposure engine (modelled from option-chain OI and Greeks)";
 
-/** The 22 top-toolbar menus (B.02.2), in order. */
+/** The top-toolbar menus: the 22 of B.02.2 plus Signals (addendum S.02), in order. */
 export const TOP_MENUS: TopMenu[] = [
   { id: "symbol", label: "Symbol", module: "XChart PRO", ...act("symbol-search"), items: [] },
   { id: "exchange", label: "Exchange", module: "XChart PRO", ...act("instrument-info"), items: [] },
@@ -41,6 +41,8 @@ export const TOP_MENUS: TopMenu[] = [
   { id: "chart-type", label: "Chart type", module: "XChart PRO", ...act("chart-type"), items: [] },
   { id: "compare", label: "Compare", module: "XChart PRO", ...act("compare"), items: [] },
   { id: "indicators", label: "Indicators", module: "XIndicators", ...act("indicators"), items: [] },
+  // Addendum S.02: indicator signal rules (S.01 registry) as chart markers, with display modes, info and in-chart alerts.
+  { id: "signals", label: "Signals", module: "XIndicators", ...act("signals"), items: [] },
   {
     id: "strategies", label: "Strategies", module: "XStrategy", status: "active",
     items: [
