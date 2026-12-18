@@ -883,11 +883,12 @@
    "name": "Final advanced intelligence acceptance",
    "milestone": 9,
    "authorized": true,
-   "status": "TESTED",
-   "pr": null,
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/119",
    "crossReferences": [],
    "notes": "Authorised 2026-12-18 (\"Start B.70\"). Final acceptance of Milestone 9 and close of Phase 4.1B: acceptance matrix, end-to-end tests, synthetic benchmarks, XReversal performance fix (no output change), register reconciliation against GitHub and Vercel. No study is validated on real data; validatedAdvancedStudies stays 0.",
-   "evidence": "Milestone 9 acceptance: matrix of B.51–B.70 (lib/xchart-pro/advanced-acceptance.ts; 6 complete, 14 partial with the missing part named); 6 end-to-end acceptance tests (workspace reachability, operand vs engine agreement, tester and optimiser chain, missing-data safety, honest-language and no-code-execution scan, matrix vs registers); synthetic benchmark script; XReversal quadratic target search fixed (15,000 bars 1.04 s to 0.08 s, identical output in 54 cases); both registers reconciled with merged PRs #50–#118, CI runs and Vercel production deployments. tests/xchart-pro-advanced-acceptance.test.ts; docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md"
+   "evidence": "Milestone 9 acceptance: matrix of B.51–B.70 (lib/xchart-pro/advanced-acceptance.ts; 6 complete, 14 partial with the missing part named); 6 end-to-end acceptance tests (workspace reachability, operand vs engine agreement, tester and optimiser chain, missing-data safety, honest-language and no-code-execution scan, matrix vs registers); synthetic benchmark script; XReversal quadratic target search fixed (15,000 bars 1.04 s to 0.08 s, identical output in 54 cases); both registers reconciled with merged PRs #50–#118, CI runs and Vercel production deployments. tests/xchart-pro-advanced-acceptance.test.ts; docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md",
+   "mergeCommit": "8df2f12"
   }
  ],
  "futureCommercial": [
@@ -907,5 +908,22 @@
   "Help Centre",
   "Support ticket management",
   "XTrade Sync and authorized multi-account execution"
+ ],
+ "correctivePackages": [
+  {
+   "id": "S.01",
+   "name": "Universal indicator signal registry and evaluator",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.03",
+    "B.19",
+    "B.20"
+   ],
+   "authorized": true,
+   "status": "TESTED",
+   "pr": null,
+   "notes": "Authorised 2026-12-18 (owner: \"Lets do this for now\" with the addendum). B.01–B.70 are merged, so the addendum is delivered as corrective packages S.01–S.07 without renumbering. Signals reuse the chart indicator calculations; no new indicator, strategy or backtest engine.",
+   "evidence": "110 declarative signal rules on 88 of 195 chart indicators (106 distinct methods; equivalents and filtered variants not counted); every other indicator classified non-directional with a reason; 8 MACD modes (12/26/9 configurable); causal evaluator with confirmed bar-close default, developing signals labelled, stale-data withholding, warm-up and missing-data safety, duplicate suppression, cooldown and availability time; prefix-equality leakage test over every rule. lib/xchart-pro/signals/{registry,evaluate,addendum,docs}.ts; tests/xchart-pro-signal-registry.test.ts; docs/project/XCHART_INDICATOR_SIGNAL_INVENTORY.md, XCHART_SIGNALS_ADDENDUM_STATUS.md, XCHART_SIGNAL_VALIDATION_REPORT.md"
+  }
  ]
 }
