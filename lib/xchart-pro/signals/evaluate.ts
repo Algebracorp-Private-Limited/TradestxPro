@@ -58,7 +58,15 @@ export type SignalOptions = {
   staleAfterBars?: number;
 };
 
-export type SignalRun = { signals: Signal[]; stale: boolean; firstValidIndex: number | null; completed: number };
+export type SignalRun = {
+  signals: Signal[]; stale: boolean; firstValidIndex: number | null; completed: number;
+  /**
+   * Bars from `firstValidIndex` on where no decision could be made: a candle or template value is missing, or the
+   * template fired but a filter's evidence (trend EMA, volume average, gate, higher timeframe) was not available yet.
+   * No signal is reported on them; they are unknown, not "no signal".
+   */
+  undecided?: number[];
+};
 
 type Outs = Record<string, number[]>;
 const fin = Number.isFinite;
@@ -258,7 +266,7 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
     htfState = (i) => {
       let j = -1;
       for (let lo = 0, hi = ends.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (ends[m] <= i) { j = m; lo = m + 1; } else hi = m - 1; }
-      return j < 0 ? 0 : state(rule.template, hs, hc, j);
+      return j < 0 ? NaN : state(rule.template, hs, hc, j);
     };
   }
   const div = rule.template.kind === "divergence" ? divergences(rule.template, s, bars) : null;
@@ -270,6 +278,8 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
 
   const out: Signal[] = [];
   let firstValid: number | null = null, lastDir = 0, lastIdx = -Infinity;
+  const undecided: number[] = [];
+  const pending = (i: number) => { if (firstValid !== null && i < completed) undecided.push(i); };
   const cooldown = Math.max(0, o.cooldownBars ?? 0), dedupe = o.suppressDuplicates ?? true;
   // A candle with a missing price never carries a signal, even when an indicator carried its last value across it.
   // Volume rules also need the volume of those candles: a VWAP or OBV can stay finite across a missing volume.
@@ -278,16 +288,17 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
   for (let i = 1; i < end; i++) {
     let valid = true;
     for (let k = 0; k <= depth && valid; k++) valid = validBar(i - k);
-    if (!valid) continue;
+    if (!valid) { pending(i); continue; }
     const v = div ? (div.get(i) ?? (inputs.every((k) => fin(s[k][i])) ? 0 : NaN)) : fire(rule.template, s, close, i, o.levels);
-    if (!fin(v)) continue;
+    if (!fin(v)) { pending(i); continue; }
     if (firstValid === null) firstValid = i;
     if (v === 0) continue;
     const passed: string[] = [];
-    if (trend) { if (!fin(trend[i]) || (v > 0 ? close[i] <= trend[i] : close[i] >= trend[i])) continue; passed.push(`trend EMA(${f.trendEma})`); }
-    if (volMa && f.volume) { if (!fin(volMa[i]) || !fin(bars[i].v) || bars[i].v < f.volume.mult * volMa[i]) continue; passed.push(`volume ≥ ${f.volume.mult}× SMA(${f.volume.length})`); }
-    if (gate && f.gate) { if (!fin(gate[i]) || gate[i] < f.gate.min) continue; passed.push(`${f.gate.output} ≥ ${f.gate.min}`); }
-    if (htfState && f.mtf) { if (htfState(i) !== v) continue; passed.push(`higher timeframe (${f.mtf.factor}× bars) agrees`); }
+    // A filter that fails rejects the signal; a filter without evidence yet leaves the bar undecided.
+    if (trend) { if (!fin(trend[i])) { pending(i); continue; } if (v > 0 ? close[i] <= trend[i] : close[i] >= trend[i]) continue; passed.push(`trend EMA(${f.trendEma})`); }
+    if (volMa && f.volume) { if (!fin(volMa[i]) || !fin(bars[i].v)) { pending(i); continue; } if (bars[i].v < f.volume.mult * volMa[i]) continue; passed.push(`volume ≥ ${f.volume.mult}× SMA(${f.volume.length})`); }
+    if (gate && f.gate) { if (!fin(gate[i])) { pending(i); continue; } if (gate[i] < f.gate.min) continue; passed.push(`${f.gate.output} ≥ ${f.gate.min}`); }
+    if (htfState && f.mtf) { const h = htfState(i); if (!fin(h)) { pending(i); continue; } if (h !== v) continue; passed.push(`higher timeframe (${f.mtf.factor}× bars) agrees`); }
     const developing = i >= completed;
     // Developing candidates are checked against confirmed history too, so a bar's signal does not depend on whether
     // the bar is still forming; only confirmed signals update that history.
@@ -302,5 +313,5 @@ export function evaluateSignals(rule: SignalRule, bars: readonly Bar[], o: Signa
     });
     if (!developing) { lastDir = v; lastIdx = i; }
   }
-  return ok({ signals: out, stale, firstValidIndex: firstValid, completed });
+  return ok({ signals: out, stale, firstValidIndex: firstValid, completed, undecided });
 }

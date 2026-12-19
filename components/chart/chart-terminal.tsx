@@ -38,6 +38,10 @@ import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } 
 import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-builder";
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { useAutoPatterns } from "./pro/use-auto-patterns";
+import { XSignalConsensusPanel } from "./pro/xsignal-consensus-panel";
+import { consensusPatternTypes, useXSignalConsensus } from "./pro/use-xsignal-consensus";
+import { loadConsensus, persistConsensus } from "@/lib/xchart-pro/consensus/builder";
+import type { ConsensusSpec } from "@/lib/xchart-pro/consensus/spec";
 import { DEFAULT_AUTO_SETTINGS, EMPTY_SELECTION, effectiveSettings, servedDetectTf, sanitizeSelection, sanitizeSettings, settingAvailability, type AutoDetection, type AutoSelection, type AutoSettings } from "@/lib/xchart-pro/patterns/autodraw-run";
 import type { PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
@@ -109,6 +113,7 @@ const MAX_COMPARE = 3;
 type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[] };
 const EMPTY_SIGNALS: SignalConfig[] = [];
 const EMPTY_MARKERS: Marker[] = [];
+const EMPTY_TYPES: string[] = [];
 const SIGNALS_DEFAULT_KEY = "txp.xpro.signals.default";
 const AUTO_PATTERNS_KEY = "txp.xpro.autopatterns.v1";
 const SIGNAL_ALERTS_KEY = "txp.xpro.signal-alerts.v1";
@@ -378,7 +383,16 @@ export function ChartTerminal() {
   const note = (s: string) => {
     setSavedNote(s);
     setTimeout(() => setSavedNote(null), 2500);
-  };  // XReplay PRO: stepping back before an order was placed removes it (and undoes later cancels); the user is now
+  };
+  // XSignal Consensus (S.04): saved rules (no instrument or timeframe), kept in this browser; enabled rules run on every chart.
+  const [csOpen, setCsOpen] = useState(false);
+  const [csSpecs, setCsSpecsRaw] = useState<ConsensusSpec[]>([]);
+  useEffect(() => { Promise.resolve().then(() => setCsSpecsRaw(loadConsensus(typeof localStorage === "undefined" ? null : localStorage))); }, []);
+  const setCsSpecs = (list: ConsensusSpec[]) => { setCsSpecsRaw(list); if (!persistConsensus(typeof localStorage === "undefined" ? null : localStorage, list)) note("Consensus rules could not be saved in this browser"); };
+  // The rule being edited also asks for detections, so a pattern condition added to it shows up before it is saved.
+  const [csDraft, setCsDraft] = useState<ConsensusSpec | null>(null);
+  const csPatternTypes = useMemo(() => consensusPatternTypes(csOpen && csDraft ? [...csSpecs, { ...csDraft, enabled: true }] : csSpecs), [csSpecs, csOpen, csDraft]);
+  // XReplay PRO: stepping back before an order was placed removes it (and undoes later cancels); the user is now
   // before it happened. Play only moves forward, so every backward move goes through here or the replay toggle.
   const simRewind = (cursor: number) => {
     if (!simMatches) return;
@@ -583,9 +597,11 @@ export function ChartTerminal() {
   const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs, chartTf: tf }), [data.bars, xrevOi, autoTf, tfs, tf]);
   const autoEffective = useMemo(() => ({ ...effectiveSettings(autoSet, autoAvail), detectTf: autoDetectTf }), [autoSet, autoAvail, autoDetectTf]);
   const auto = useAutoPatterns({
-    enabled: autoOn && chartReady, selected: autoSel.selected, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
+    enabled: (autoOn || csPatternTypes.length > 0) && chartReady, selected: autoOn ? autoSel.selected : EMPTY_TYPES, extraRun: csPatternTypes, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
   });
+  const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom, customUnknown: auto.customUnknown } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom, auto.customUnknown]);
+  const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
     if (!spec) return;
@@ -681,7 +697,7 @@ export function ChartTerminal() {
   };
 
   const autoMarkers = autoOn ? auto.markers : EMPTY_MARKERS;
-  const extraMarkers = useMemo(() => (patterns.markers || autoMarkers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, autoMarkers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => (patterns.markers || autoMarkers.length || consensus.markers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...consensus.markers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, autoMarkers, consensus.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -895,6 +911,7 @@ export function ChartTerminal() {
     xeffort: () => setXeOn((v) => !v),
     signals: () => setSignalsOn((v) => !v),
     "auto-patterns": () => setAutoOn((v) => !v),
+    "xsignal-consensus": () => setCsOpen((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
@@ -1471,7 +1488,7 @@ export function ChartTerminal() {
           live={{
             symbol, timeframe: tf, style: layout.style, typeSettings: priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
             replay: replayCursor !== null, indicators: layout.indicators, drawings: layout.drawings, ready: chartReady,
-            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [autoOn, "Auto Patterns"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
+            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [autoOn, "Auto Patterns"], [consensus.runs.length > 0, "XSignal Consensus"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
           }}
           onClose={() => setXfzOpen(false)}
         />
@@ -1482,6 +1499,10 @@ export function ChartTerminal() {
       {autoOn && (
         <AutoPatternsPanel selection={autoSel} settings={autoSet} run={auto} availability={autoAvail} bars={data.bars} signals={signals.results} source={data.source || ""} tf={tf} intraday={intradayTf} servedTfs={tfs}
           onSelection={setAutoSel} onSettings={setAutoSet} onTemplate={applyAutoTemplate} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
+      )}
+      {csOpen && (
+        <XSignalConsensusPanel specs={csSpecs} runs={consensus.runs} data={consensus.pickData} customTypes={auto.customTypes} intraday={intradayTf} tf={tf} source={data.source || ""}
+          onSave={setCsSpecs} onDraft={setCsDraft} onClose={() => { setCsOpen(false); setCsDraft(null); }} />
       )}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (

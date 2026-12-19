@@ -5,7 +5,7 @@ import type { EngineLayer, Marker } from "../engine";
 import { completedCount, tfSeconds, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 import { AUTO_PATTERN_BY_ID, customType, type AutoPatternType } from "@/lib/xchart-pro/patterns/autodraw";
 import {
-  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, shapesFor,
+  EMPTY_HISTORY, HIGHER_TF, applySettings, eligibility, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, shapesFor,
   zoomVisibility, type AutoDetection, type AutoSettings, type DetectionHistory, type FilterResult,
 } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { volumeEvents } from "@/lib/xchart-pro/analytics/xvolume";
@@ -19,6 +19,15 @@ export type AutoPatternsRun = FilterResult & {
   engines: Partial<Record<"candles" | "chart" | "mtf", EngineState>>;
   firstSeen: Record<string, number>;
   all: (AutoDetection & { retained?: boolean })[];
+  /**
+   * Every detection of the run (displayed and background detectors) that passes the analytical settings, for XSignal
+   * Consensus; display-only filters (lookback, direction, status, history, maximum shown) are not applied.
+   */
+  detections: (AutoDetection & { retained?: boolean; undecided?: boolean })[];
+  /** Earliest bar the engine detections cover. */
+  sourceFrom?: number;
+  /** Per custom pattern type: chart-bar indices it could not evaluate (missing volume or OI), for XSignal Consensus. */
+  customUnknown: Record<string, number[]>;
   layer: EngineLayer | null;
   markers: Marker[];
   customTypes: AutoPatternType[];
@@ -52,10 +61,16 @@ async function fetchKind(symbol: string, tf: string, kind: "candles" | "chart", 
  * separate from manual drawings; a detection becomes a drawing only when the user copies it.
  */
 export function useAutoPatterns(o: {
-  enabled: boolean; selected: readonly string[]; settings: AutoSettings; symbol: string; tf: string; bars: readonly Bar[]; barsKey: string | undefined;
+  enabled: boolean; selected: readonly string[];
+  /** Further detectors to run without drawing them (the pattern conditions of enabled XSignal Consensus rules, S.04). */
+  extraRun?: readonly string[];
+  settings: AutoSettings; symbol: string; tf: string; bars: readonly Bar[]; barsKey: string | undefined;
   oi: readonly number[] | null; colorBlind: boolean; asOf: number | null; userPatterns: readonly PatternSpec[];
 }): AutoPatternsRun {
-  const { enabled, selected, settings, symbol, tf, bars, barsKey, oi, colorBlind, asOf, userPatterns } = o;
+  const { enabled, selected: shownSel, extraRun, settings, symbol, tf, bars, barsKey, oi, colorBlind, asOf, userPatterns } = o;
+  // Detectors that run: the displayed selection plus the background ones. Only the displayed selection is drawn.
+  const runKey = JSON.stringify([...new Set([...shownSel, ...(extraRun ?? [])])].sort());
+  const selected = useMemo(() => JSON.parse(runKey) as string[], [runKey]);
   const need = useMemo(() => enginesNeeded(selected), [selected]);
   const wantCandles = enabled && need.has("candles"), wantChart = enabled && need.has("chart");
   const detectTf = settings.detectTf === "chart" ? tf : settings.detectTf;
@@ -119,17 +134,18 @@ export function useAutoPatterns(o: {
     if ([...sel].some((id) => id.startsWith("volume:")) && hasVolume) dets.push(...fromVolume(volumeEvents(done), done).filter((d) => sel.has(d.typeId)));
     if ([...sel].some((id) => id.startsWith("oi:")) && oi && oi.length === bars.length) dets.push(...fromOi(oiEvents(done, oi.slice(0, n)), done).filter((d) => sel.has(d.typeId)));
     if ([...sel].some((id) => id.startsWith("liquidity:")) && done.length > 30) dets.push(...fromSweeps(stopRunSweeps(done).sweeps, done).filter((d) => sel.has(d.typeId)));
+    const customUnknown: Record<string, number[]> = {};
     for (const spec of userPatterns) {
       const t = customTypes.find((c) => c.key === spec.id);
       if (!t || !sel.has(t.id)) continue;
       const r = runPattern(spec, done, { oi: oi && oi.length === bars.length ? oi.slice(0, n) : null });
-      if (r.status === "ok") dets.push(...fromCustom(t, r.matches, done, spec.bars));
+      if (r.status === "ok") { dets.push(...fromCustom(t, r.matches, done, spec.bars)); customUnknown[t.id] = r.unknown ?? []; }
     }
     // Each detection carries the bar length of the series it came from: engine patterns use the detection timeframe,
     // browser detectors the chart's bars. Higher-timeframe confirmation times each one from its own bar close.
     const engSec = tfSeconds(detectTf) ?? undefined, chartSec = tfSeconds(tf) ?? undefined;
     const tagged = dets.map((d) => ({ ...d, tfSec: d.engine === "candles" || d.engine === "chart" ? engSec : chartSec }));
-    return { dets: tagged, done, n };
+    return { dets: tagged, done, n, customUnknown };
   }, [enabled, bars, barsKey, symbol, tf, detectTf, now, selected, remote, fetchKey, oi, userPatterns, customTypes]);
 
   // Detection history (first-seen times, confirmed detections kept): computed purely, then stored for later runs.
@@ -145,19 +161,22 @@ export function useAutoPatterns(o: {
     return { ...m, changed: m.changed || base !== stored };
   }, [raw, history, hk, now, asOf, customDefs]);
   // History is kept for every pattern, but only the current selection is shown.
-  const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
+  const visible = useMemo(() => { const sel = new Set(shownSel); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, shownSel]);
   useEffect(() => {
     if (!merged?.changed) return;
     Promise.resolve().then(() => setHistory((h) => ({ ...h, [hk]: merged.history })));
   }, [merged, history, hk]);
 
   return useMemo(() => {
-    const empty: AutoPatternsRun = { shown: [], hidden: {}, confirmations: {}, engines: {}, firstSeen: {}, all: [], layer: null, markers: [], customTypes };
+    const empty: AutoPatternsRun = { shown: [], hidden: {}, confirmations: {}, engines: {}, firstSeen: {}, all: [], detections: [], customUnknown: {}, layer: null, markers: [], customTypes };
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
-    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec,
-      sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined });
+    const fctx = { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec,
+      sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined };
+    const f = applySettings(visible, settings, fctx);
+    const doneTimes = done.map((b) => b.t);
+    const eligible = merged.detections.flatMap((d) => { const e = eligibility(d, settings, fctx, doneTimes); return e.ok === false ? [] : e.ok === null ? [{ ...d, undecided: true }] : [d]; });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
     // Detections before the loaded chart history stay in the list but are not drawn (never clamped onto the first bar).
@@ -241,7 +260,7 @@ export function useAutoPatterns(o: {
     } : null;
     const engines: AutoPatternsRun["engines"] = remote.key === fetchKey ? { ...remote.engines } : {};
     if (settings.mtfConfirm && htf && !wantCandles && !wantChart) engines.mtf = { status: "unavailable", reason: "Higher-timeframe confirmation compares engine pattern detections on the higher timeframe; select a candlestick or chart pattern as well. Until then no detection counts as confirmed." };
-    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, layer, markers, customTypes };
+    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, detections: eligible, customUnknown: raw.customUnknown, sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined, layer, markers, customTypes };
   }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, tf, detectTf, htf, settings, colorBlind]);
 }
 
