@@ -25,7 +25,7 @@
       "id": "OSC-01",
       "title": "Instrument identity and duplicate correction",
       "status": "TESTED",
-      "pr": "WP1 PR 1",
+      "pr": "WP1 PR 1 (#128, merged)",
       "evidence": [
         "lib/options/screener-core.ts",
         "lib/intelligence/instruments/master.ts optionContractId",
@@ -42,7 +42,7 @@
       "id": "OSC-03",
       "title": "Actual expiry management",
       "status": "TESTED",
-      "pr": "WP1 PR 1",
+      "pr": "WP1 PR 1 (#128, merged)",
       "evidence": [
         "docs/project/OPTION_EXPIRY_VALIDATION.md",
         "components/options/option-screener.tsx expiry picker and column"
@@ -51,8 +51,17 @@
     {
       "id": "OSC-02",
       "title": "Stock and index option finder",
-      "status": "NOT STARTED",
-      "pr": "WP1 PR 2"
+      "status": "TESTED",
+      "pr": "WP1 PR 2",
+      "evidence": [
+        "lib/options/finder.ts (ranking, recent list)",
+        "lib/options/underlying-list.ts (contract-master universe, live expiries, nearest expiry, lot size)",
+        "app/api/options/underlyings/route.ts",
+        "components/options/underlying-finder.tsx (shared by the Options page and the screener)",
+        "tests/option-finder.test.ts",
+        "docs/project/OPTION_FINDER.md"
+      ],
+      "notes": "No hardcoded F&O universe. Screener finder limited to NFO (the screener's session is the NSE F&O bhavcopy). Chart deep links are OSC-16 (WP1 PR 3)."
     },
     {
       "id": "OSC-04",
