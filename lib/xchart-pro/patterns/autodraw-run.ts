@@ -301,8 +301,12 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
   const drop = (why: string) => { hidden[why] = (hidden[why] ?? 0) + 1; return false; };
   const times = ctx.bars.map((b) => b.t);
   const from = times[Math.max(0, times.length - s.lookback)] ?? -Infinity;
+  // Upper bound: the last visible completed bar. Kept history can hold detections from later bars (for example after
+  // rewinding in replay); they are never shown before their bar.
+  const until = times.length ? times[times.length - 1] : -Infinity;
   const confirmations: FilterResult["confirmations"] = {};
   let out = dets.filter((d) => {
+    if (d.time > until) return drop("After the last visible bar");
     if (d.time < from) return drop("Outside the lookback");
     if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
@@ -320,12 +324,12 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
     const c = {
       volume: s.volumeConfirm ? volumeConfirmed(d, ctx.bars, s.volumeMult) : null,
       oi: s.oiConfirm ? oiConfirmed(d, times, ctx.oi) : null,
-      mtf: s.mtfConfirm && ctx.htf ? mtfConfirmed(d, ctx.htf, ctx.tfSec, ctx.htfSec) : null,
+      mtf: s.mtfConfirm ? (ctx.htf ? mtfConfirmed(d, ctx.htf, ctx.tfSec, ctx.htfSec) : null) : null,
     };
     confirmations[d.key] = c;
     if (s.volumeConfirm && c.volume !== true) return drop("No volume confirmation");
     if (s.oiConfirm && c.oi !== true) return drop("No OI confirmation");
-    if (s.mtfConfirm && ctx.htf && c.mtf !== true) return drop("No higher-timeframe confirmation");
+    if (s.mtfConfirm && c.mtf !== true) return drop(ctx.htf ? "No higher-timeframe confirmation" : "No higher-timeframe evidence loaded");
     return true;
   }).sort((a, b) => a.time - b.time || a.key.localeCompare(b.key));
   if (s.history === "latest") {

@@ -287,3 +287,27 @@ test("Auto Patterns is its own toolbar menu, separate from manual drawing; overl
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
   assert.doesNotMatch(hook, /addAll|setDrawings|drAdd/, "detections become drawings only when the user copies one");
 });
+
+// ------------------------------------------------------------------ review regressions (PR 122)
+
+test("kept detections after the last visible bar are never shown (replay rewind)", () => {
+  const b = bars(100);
+  const kept = mergeHistory(EMPTY_HISTORY, [det({ key: "late", time: b[90].t, startTime: b[80].t })], 1).history;
+  const rewound = b.slice(0, 50);
+  const r = applySettings(mergeHistory(kept, [], 2).detections, S(), ctx(rewound));
+  assert.equal(r.shown.length, 0);
+  assert.equal(r.hidden["After the last visible bar"], 1);
+});
+
+test("enabled higher-timeframe confirmation never passes without higher-timeframe evidence", () => {
+  const r = applySettings([det({ key: "x", time: T0 + 50 * DAY, startTime: T0 + 40 * DAY })], S({ mtfConfirm: true }), ctx());
+  assert.equal(r.shown.length, 0);
+  assert.equal(r.hidden["No higher-timeframe evidence loaded"], 1);
+});
+
+test("the hook clears earlier detections on a new request and shows history only for selected patterns", () => {
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(hook, /setRemote\(\{ key: fetchKey, candles: \[\], chart: \[\], htf: \[\]/);
+  assert.match(hook, /merged\.detections\.filter\(\(d\) => sel\.has\(d\.typeId\)\)/);
+  assert.match(hook, /applySettings\(visible,/);
+});

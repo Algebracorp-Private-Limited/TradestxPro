@@ -61,7 +61,7 @@ export function useAutoPatterns(o: {
   useEffect(() => {
     if (!wantCandles && !wantChart) return;
     const ctl = new AbortController();
-    Promise.resolve().then(() => setRemote((r) => ({ ...r, key: fetchKey, engines: { ...(wantCandles ? { candles: { status: "loading" } } : {}), ...(wantChart ? { chart: { status: "loading" } } : {}) } })));
+    Promise.resolve().then(() => setRemote({ key: fetchKey, candles: [], chart: [], htf: [], engines: { ...(wantCandles ? { candles: { status: "loading" } } : {}), ...(wantChart ? { chart: { status: "loading" } } : {}) } }));
     (async () => {
       const kinds = [...(wantCandles ? ["candles" as const] : []), ...(wantChart ? ["chart" as const] : [])];
       const res = await Promise.all(kinds.map((k) => fetchKind(symbol, detectTf, k, settings, asOf, ctl.signal)));
@@ -77,7 +77,7 @@ export function useAutoPatterns(o: {
       if (mtf) engines.mtf = mtf;
       setRemote({ key: fetchKey, engines, candles: wantCandles ? res[kinds.indexOf("candles")].dets : [], chart: wantChart ? res[kinds.indexOf("chart")].dets : [], htf: htfDets });
     })().catch((e: unknown) => {
-      if ((e as { name?: string }).name !== "AbortError") setRemote((r) => ({ ...r, key: fetchKey, engines: { ...(wantCandles ? { candles: { status: "unavailable", reason: "Pattern detection is unavailable right now." } } : {}), ...(wantChart ? { chart: { status: "unavailable", reason: "Pattern detection is unavailable right now." } } : {}) } }));
+      if ((e as { name?: string }).name !== "AbortError") setRemote((r) => ({ ...r, key: fetchKey, candles: [], chart: [], htf: [], engines: { ...(wantCandles ? { candles: { status: "unavailable", reason: "Pattern detection is unavailable right now." } } : {}), ...(wantChart ? { chart: { status: "unavailable", reason: "Pattern detection is unavailable right now." } } : {}) } }));
     });
     return () => ctl.abort();
   }, [fetchKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,6 +114,8 @@ export function useAutoPatterns(o: {
 
   // Detection history (first-seen times, confirmed detections kept): computed purely, then stored for later runs.
   const merged = useMemo(() => (raw ? mergeHistory(history[hk] ?? EMPTY_HISTORY, raw.dets, now) : null), [raw, history, hk, now]);
+  // History is kept for every pattern, but only the current selection is shown.
+  const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
   useEffect(() => {
     if (!merged) return;
     const prev = history[hk] ?? EMPTY_HISTORY;
@@ -126,7 +128,7 @@ export function useAutoPatterns(o: {
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
-    const f = applySettings(merged.detections, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec });
+    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
     const markers: Marker[] = settings.labels ? f.shown.map((d) => ({
@@ -205,8 +207,10 @@ export function useAutoPatterns(o: {
         ctx.restore();
       },
     } : null;
-    return { ...f, engines: remote.key === fetchKey ? remote.engines : {}, firstSeen: merged.history.firstSeen, all: merged.detections, layer, markers, customTypes };
-  }, [raw, merged, bars, remote, fetchKey, oi, customTypes, detectTf, htf, settings, colorBlind]);
+    const engines: AutoPatternsRun["engines"] = remote.key === fetchKey ? { ...remote.engines } : {};
+    if (settings.mtfConfirm && htf && !wantCandles && !wantChart) engines.mtf = { status: "unavailable", reason: "Higher-timeframe confirmation compares engine pattern detections on the higher timeframe; select a candlestick or chart pattern as well. Until then no detection counts as confirmed." };
+    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, layer, markers, customTypes };
+  }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, detectTf, htf, settings, colorBlind]);
 }
 
 export { AUTO_PATTERN_BY_ID };
