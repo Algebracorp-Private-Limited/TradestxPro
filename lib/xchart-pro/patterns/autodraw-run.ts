@@ -394,7 +394,8 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
  * was ever confirmed. A confirmed detection missing from a later run is kept (marked `retained`) with its original
  * timestamps, so confirmed history never disappears when new data arrives.
  */
-export type DetectionHistory = { firstSeen: Record<string, number>; confirmed: Record<string, AutoDetection> };
+// `defs` holds the definition fingerprint of each custom pattern whose detections the history may contain.
+export type DetectionHistory = { firstSeen: Record<string, number>; confirmed: Record<string, AutoDetection>; defs?: Record<string, string> };
 export const EMPTY_HISTORY: DetectionHistory = { firstSeen: {}, confirmed: {} };
 export const MAX_HISTORY = 2000;
 export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[], now: number): { history: DetectionHistory; detections: (AutoDetection & { retained?: boolean })[]; changed: boolean } {
@@ -417,10 +418,33 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
     const mine = entries.filter(([k]) => runKeys.has(k)), others = entries.filter(([k]) => !runKeys.has(k));
     return Object.fromEntries([...others.slice(Math.max(0, others.length - (MAX_HISTORY - mine.length))), ...mine]);
   };
-  const history = { firstSeen: trim(firstSeen), confirmed: trim(confirmed) };
+  const history: DetectionHistory = { firstSeen: trim(firstSeen), confirmed: trim(confirmed), ...(h.defs ? { defs: h.defs } : {}) };
   const keys = new Set(run.map((d) => d.key));
   const retained = Object.values(history.confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
   return { history, detections: [...run, ...retained], changed };
+}
+
+/** A stable fingerprint of a custom pattern's definition: any edit to it changes the fingerprint. */
+export function customFingerprint(spec: { name: string; bars: number; bias: string; conditions: unknown }): string {
+  return JSON.stringify([spec.name, spec.bars, spec.bias, spec.conditions]);
+}
+
+/**
+ * Limits kept history to the current custom-pattern definitions (`defs`: custom type id → fingerprint). Detections of a
+ * custom pattern that was edited or deleted since they were recorded are dropped, so an edited pattern never shows
+ * matches of its old conditions and a deleted one leaves nothing behind. Returns the same object when nothing changes.
+ */
+export function scopeCustomHistory(h: DetectionHistory, defs: Record<string, string>): DetectionHistory {
+  const old = h.defs ?? {};
+  const typeOf = (k: string) => h.confirmed[k]?.typeId ?? k.slice(0, k.indexOf("|") < 0 ? k.length : k.indexOf("|"));
+  const stale = (k: string) => { const t = typeOf(k); return t.startsWith("custom:") && (defs[t] === undefined || old[t] !== defs[t]); };
+  const sameDefs = Object.keys(old).length === Object.keys(defs).length && Object.entries(defs).every(([t, f]) => old[t] === f);
+  const dropF = Object.keys(h.firstSeen).filter(stale), dropC = Object.keys(h.confirmed).filter(stale);
+  if (sameDefs && !dropF.length && !dropC.length) return h;
+  const firstSeen = { ...h.firstSeen }, confirmed = { ...h.confirmed };
+  for (const k of dropF) delete firstSeen[k];
+  for (const k of dropC) delete confirmed[k];
+  return { firstSeen, confirmed, defs: { ...defs } };
 }
 
 /**

@@ -8,7 +8,7 @@ import {
 } from "../lib/xchart-pro/patterns/autodraw.ts";
 import {
   DEFAULT_AUTO_SETTINGS, EMPTY_HISTORY, EMPTY_SELECTION, MAX_RECENT, applySettings, clampSetting, compactLabel, confirmationTime, effectiveSettings, enginesNeeded,
-  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
+  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, customFingerprint, scopeCustomHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
   settingAvailability, shapesFor, toggleFavourite, toggleSelected, typesIn, volumeConfirmed, zoomVisibility, type AutoDetection, type AutoSettings,
 } from "../lib/xchart-pro/patterns/autodraw-run.ts";
 import type { PatternDetection } from "../lib/xchart-pro/pattern-markers.ts";
@@ -413,7 +413,7 @@ test("a completed detection on a shorter timeframe is visible within the last co
   assert.equal(applySettings([det({ key: "out", time: last + H, startTime: last, tfSec: 60 })], S(), c).hidden["After the last visible bar"], 1);
   assert.equal(applySettings([det({ key: "day", time: last - 5 * H, startTime: last - 20 * H, tfSec: DAY })], S(), c).hidden["After the last visible bar"], 1, "a daily bar still open is not shown");
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
-  assert.match(hook, /asOf !== null \? \{ history: history\[hk\] \?\? EMPTY_HISTORY, detections: raw\.dets, changed: false \}/, "replay uses no kept history");
+  assert.match(hook, /const stored = history\[hk\] \?\? EMPTY_HISTORY;\s*if \(asOf !== null\) return \{ history: stored, detections: raw\.dets, changed: false \};/, "replay uses no kept history");
 });
 
 test("the normaliser and route carry the engine's bar count and status time", async () => {
@@ -471,4 +471,32 @@ test("kept engine detections on another timeframe obey the engine's lookback bou
   assert.match(hook, /const hk = `\$\{symbol\}\|\$\{tf\}\|\$\{detectTf\}\|\$\{settings\.swingBars\}/);
   const route = readFileSync(join(import.meta.dirname, "../app/api/charts/patterns/route.ts"), "utf8");
   assert.match(route, /from: bars\[0\]\.t/);
+});
+
+test("kept custom-pattern detections are dropped when the pattern is edited or deleted", () => {
+  const bars = Array.from({ length: 5 }, (_, i) => ({ t: 1_700_000_000 + i * 60, o: 10, h: 11, l: 9, c: 10, v: 1 }));
+  const spec = { id: "p1", name: "Mine", version: 1 as const, bars: 1, bias: "bullish" as const, conditions: [] };
+  const t = customType(spec);
+  const dets = fromCustom(t, [{ index: 2, t: bars[2].t }], bars, 1);
+  const v1 = { [t.id]: customFingerprint(spec) };
+  const one = mergeHistory(scopeCustomHistory(EMPTY_HISTORY, v1), dets, 1000);
+  assert.equal(Object.keys(one.history.confirmed).length, 1);
+  // Unchanged definition: same history object, the match is kept when the run no longer produces it.
+  const same = scopeCustomHistory(one.history, v1);
+  assert.equal(same, one.history);
+  assert.equal(mergeHistory(same, [], 2000).detections.length, 1);
+  // Edited conditions: the old match is not restored.
+  const edited = { ...spec, conditions: [{ kind: "x" }] as unknown as typeof spec.conditions };
+  const afterEdit = scopeCustomHistory(one.history, { [t.id]: customFingerprint(edited) });
+  assert.notEqual(afterEdit, one.history);
+  assert.deepEqual(afterEdit.confirmed, {});
+  assert.deepEqual(afterEdit.firstSeen, {});
+  assert.equal(mergeHistory(afterEdit, [], 2000).detections.length, 0);
+  // Deleted pattern: nothing is left even while its id stays selected.
+  const afterDelete = scopeCustomHistory(one.history, {});
+  assert.equal(mergeHistory(afterDelete, [], 2000).detections.length, 0);
+  // Non-custom history is untouched.
+  const eng = { ...dets[0], key: "engine:x|1|2", typeId: "chart:x", engine: "chart" as const };
+  const mixed = mergeHistory(one.history, [eng], 3000).history;
+  assert.ok(scopeCustomHistory(mixed, {}).confirmed["engine:x|1|2"]);
 });

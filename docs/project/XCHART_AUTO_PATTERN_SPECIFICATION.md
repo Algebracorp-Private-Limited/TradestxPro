@@ -65,6 +65,8 @@ The selection, favourites, recent list (12), templates (20) and settings are kep
    they are dashed and marked `✕`.
 7. Confirmed detections are kept: if a later run no longer reports one, it stays in the list (marked "kept"), with its
    original formation and detection times and the time it was first seen in this browser.
+   Kept matches of a custom pattern belong to the definition that produced them: editing the pattern's conditions,
+   bars, bias or name, or deleting it, drops them.
 
 ## A.03 — Detection settings
 

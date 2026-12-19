@@ -5,7 +5,7 @@ import type { EngineLayer, Marker } from "../engine";
 import { completedCount, tfSeconds, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 import { AUTO_PATTERN_BY_ID, customType, type AutoPatternType } from "@/lib/xchart-pro/patterns/autodraw";
 import {
-  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, shapesFor,
+  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, customFingerprint, scopeCustomHistory, shapesFor,
   zoomVisibility, type AutoDetection, type AutoSettings, type DetectionHistory, type FilterResult,
 } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { volumeEvents } from "@/lib/xchart-pro/analytics/xvolume";
@@ -134,7 +134,16 @@ export function useAutoPatterns(o: {
 
   // Detection history (first-seen times, confirmed detections kept): computed purely, then stored for later runs.
   // Replay never uses kept history: later snapshots could otherwise supply a pattern's future status or direction.
-  const merged = useMemo(() => (!raw ? null : asOf !== null ? { history: history[hk] ?? EMPTY_HISTORY, detections: raw.dets, changed: false } : mergeHistory(history[hk] ?? EMPTY_HISTORY, raw.dets, now)), [raw, history, hk, now, asOf]);
+  // Kept custom-pattern detections are tied to the definition that produced them: editing or deleting the pattern drops them.
+  const customDefs = useMemo(() => Object.fromEntries(userPatterns.map((p) => [customType(p).id, customFingerprint(p)])), [userPatterns]);
+  const merged = useMemo(() => {
+    if (!raw) return null;
+    const stored = history[hk] ?? EMPTY_HISTORY;
+    if (asOf !== null) return { history: stored, detections: raw.dets, changed: false };
+    const base = scopeCustomHistory(stored, customDefs);
+    const m = mergeHistory(base, raw.dets, now);
+    return { ...m, changed: m.changed || base !== stored };
+  }, [raw, history, hk, now, asOf, customDefs]);
   // History is kept for every pattern, but only the current selection is shown.
   const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
   useEffect(() => {
