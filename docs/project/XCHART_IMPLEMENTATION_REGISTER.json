@@ -937,10 +937,28 @@
     "B.19"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 121,
+   "notes": "Uses the S.01 registry and evaluator in the browser on completed bars; no new indicator or signal engine. Labels are vocabulary only; no order is placed and SELL never means opening a short. In-chart alerts only; durable delivery is S.06.",
+   "evidence": "Signals top menu (workspace.ts) and panel (components/chart/pro/signals-panel.tsx): rule library with search, five display modes (hidden indicator keeps signalling), BUY/SELL, Bullish/Bearish, long and short entry/exit vocabularies, marker shape/size/position/colour/text, optional name, reference price, time and info icon, latest-only or all, spacing, cooldown and duplicate suppression, developing signals hollow and labelled; information panel (rule, settings, values, candle time vs availability, reference price not an execution price, status, data source and freshness, methodology, no win rate); in-chart alerts once per new confirmed signal; settings saved in the layout (older layouts load), restore defaults, apply to saved instruments, default for new charts. Engine markers gained shapes, sizes and collision stacking. lib/xchart-pro/signals/settings.ts; components/chart/pro/use-chart-signals.ts; tests/xchart-pro-signal-settings.test.ts",
+   "mergeCommit": "d4fb66f"
+  },
+  {
+   "id": "S.03",
+   "name": "XPattern AutoDraw: Auto Patterns menu, library, settings, overlays and information",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.02",
+    "B.08",
+    "B.17",
+    "B.18",
+    "B.60"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "Uses the S.01 registry and evaluator in the browser on completed bars; no new indicator or signal engine. Labels are vocabulary only; no order is placed and SELL never means opening a short. In-chart alerts only; durable delivery is S.06.",
-   "evidence": "Signals top menu (workspace.ts) and panel (components/chart/pro/signals-panel.tsx): rule library with search, five display modes (hidden indicator keeps signalling), BUY/SELL, Bullish/Bearish, long and short entry/exit vocabularies, marker shape/size/position/colour/text, optional name, reference price, time and info icon, latest-only or all, spacing, cooldown and duplicate suppression, developing signals hollow and labelled; information panel (rule, settings, values, candle time vs availability, reference price not an execution price, status, data source and freshness, methodology, no win rate); in-chart alerts once per new confirmed signal; settings saved in the layout (older layouts load), restore defaults, apply to saved instruments, default for new charts. Engine markers gained shapes, sizes and collision stacking. lib/xchart-pro/signals/settings.ts; components/chart/pro/use-chart-signals.ts; tests/xchart-pro-signal-settings.test.ts"
+   "notes": "Reuses the engine's candlestick and chart detectors (B.17, B.18), the XVolume, XInterest and stop-run sweep detectors and the XPattern Builder; no new pattern engine. Engine detection in production waits for the Python engine to be hosted (Phase 4.1A); the panel says so. Geometric fit is not a probability; no historical performance is shown without a validated backtest.",
+   "evidence": "Auto Patterns top menu and panel (components/chart/pro/auto-patterns-panel.tsx): 14 categories (order-flow unavailable with reason), search, select one/category/all, deselect, favourites, recent, info icon, templates; detection settings (lookback, detection timeframe, pivots, tolerance, depth, swing, size, duration, geometric fit, volume/OI/higher-timeframe confirmation disabled without data, maximum, latest/all, direction, status, labels, ratios, fill, levels); B.03 overlay layer with paths, points, ratio text, confirmation/invalidation/target levels, label collision avoidance and zoom-dependent visibility; confirmed history kept with original timestamps; copy a detection as an editable drawing. lib/xchart-pro/patterns/{autodraw,autodraw-run}.ts; components/chart/pro/use-auto-patterns.ts; scripts/pattern-catalog-check.py; tests/xchart-pro-autodraw.test.ts; docs/project/XCHART_AUTO_PATTERN_SPECIFICATION.md"
   }
  ]
 }

@@ -68,3 +68,32 @@ Limitations:
 - Alerts fire in the open chart tab only. Delivery while the chart is closed uses the durable alert monitor (S.06).
 - Signal settings are saved with the instrument's layout in this browser. Server-saved charts do not carry them yet.
 - No historical performance is shown for any signal: none has been validated. S.06 sends signals to the existing tester.
+
+## S.03 — XPattern AutoDraw
+
+The Auto Patterns menu reuses the existing detectors (engine candlestick and chart patterns, XVolume, XInterest,
+stop-run sweeps, XPattern Builder). The specification is in `XCHART_AUTO_PATTERN_SPECIFICATION.md`.
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Catalogue equals the Python engine's detectors (72 candlestick, 42 chart, harmonic windows) | `the catalogue matches the Python engine` | Pass |
+| Every type has full information; ids unique; no aliases; no probability wording | `every pattern type has an id` | Pass |
+| 14 categories; order-flow unavailable with a reason, no invented detectors | `all 14 categories are present` | Pass |
+| Selection, favourites, recent, templates; sanitising is safe and idempotent | `selection` | Pass |
+| Settings clamped; defaults equal the route's earlier values | `settings` | Pass |
+| Data-dependent confirmations disabled without data | `data-dependent confirmations` | Pass |
+| Adapters keep detection time and levels | `engine adapter`, `liquidity and custom adapters` | Pass |
+| Unclassified XABCD structures not shown as harmonics; fit is not a probability | `harmonic check` | Pass |
+| Filters, each with a reason | `applySettings` | Pass |
+| Volume, OI and higher-timeframe confirmation are causal | `confirmations are causal` | Pass |
+| Confirmed detections kept with original timestamps | `history keeps confirmed detections` | Pass |
+| Overlay shapes, zoom visibility, compact labels | `overlay shapes` | Pass |
+| Route clamps settings and caches by them | `the patterns route clamps` | Pass |
+| Separate menu; overlays never create drawings by themselves | `Auto Patterns is its own toolbar menu` | Pass |
+
+The screenshots use a synthetic fixture with mocked engine detections, in light and dark, on desktop and mobile. They
+are attached to the pull request.
+
+Limitations:
+- In production, engine detection waits for the Python engine to be hosted.
+- No built-in pattern shows historical statistics: none has a validated backtest.

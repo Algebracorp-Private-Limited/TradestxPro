@@ -50,7 +50,7 @@ export type ScaleSpec = {
  * A bar marker. `shape` defaults to a triangle (the original marker); `hollow` draws an outline (developing signals).
  * Markers on the same side of the same or nearby bars are stacked away from the candle so labels never overlap.
  */
-export type Marker = { index: number; text: string; color: string; position: "above" | "below"; shape?: "arrow" | "triangle" | "circle" | "label"; size?: "s" | "m" | "l"; hollow?: boolean };
+export type Marker = { index: number; text: string; color: string; position: "above" | "below"; shape?: "arrow" | "triangle" | "circle" | "label"; size?: "s" | "m" | "l"; hollow?: boolean; /** Text is hidden when bars are closer than this many px (zoomed out). */ minTextSpacing?: number };
 const MARKER_SCALE = { s: 0.8, m: 1, l: 1.35 } as const;
 export type ChartType = "candles" | "bars" | "line" | "area" | "hollow" | "hilo" | "step" | "baseline" | "columns";
 /** Per-point data the renderer needs for derived chart types (structural subset of DerivedPoint). */
@@ -1997,9 +1997,10 @@ export class ChartEngine {
       const above = m.position === "above";
       const dir = above ? -1 : 1;
       const g = (shape === "label" ? 0 : shape === "arrow" ? 10 : 6) * k;
-      const tw = m.text ? ctx.measureText(m.text).width : 0;
+      const text = m.minTextSpacing && this.spacing < m.minTextSpacing ? "" : m.text;
+      const tw = text ? ctx.measureText(text).width : 0;
       const w = Math.max(8 * k, tw + (shape === "label" ? 8 : 2));
-      const h = g + (m.text ? fs + 4 : 0) + (shape === "label" ? 4 : 0);
+      const h = g + (text ? fs + 4 : 0) + (shape === "label" ? 4 : 0);
       let y0 = this.yOf(above ? b.h : b.l, L) + dir * 4;
       for (let step = 0; step < 8; step++) {
         const top = above ? y0 - h : y0, bot = above ? y0 : y0 + h;
@@ -2035,7 +2036,7 @@ export class ChartEngine {
         ctx.arc(x, tip + dir * g / 2, g / 2, 0, Math.PI * 2);
         paint();
       }
-      if (!m.text) continue;
+      if (!text) continue;
       const ty = base + dir * (fs / 2 + (shape === "label" ? 4 : 2));
       if (shape === "label") {
         const bx = x - w / 2, by = ty - fs / 2 - 3;
@@ -2045,7 +2046,7 @@ export class ChartEngine {
         else ctx.fill();
         ctx.fillStyle = m.hollow ? m.color : "#ffffff";
       }
-      ctx.fillText(m.text, x, ty);
+      ctx.fillText(text, x, ty);
     }
     ctx.lineWidth = 1;
     ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";

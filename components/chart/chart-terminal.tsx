@@ -7,7 +7,7 @@ import { useBars } from "./use-bars";
 import { SymbolSearch } from "./symbol-search";
 import { IndicatorPicker } from "./indicator-picker";
 import { XScriptLab, type AppliedScript } from "./xscript-lab";
-import type { ChartEngine, CrosshairInfo } from "./engine";
+import type { ChartEngine, CrosshairInfo, Marker } from "./engine";
 import { fmtPrice } from "./engine";
 import { newIndicator } from "@/lib/ta/indicator-settings";
 import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
@@ -35,7 +35,10 @@ import { DEFAULT_XREVERSAL, XReversalStrip, useChartXReversal, type XReversalSet
 import { DEFAULT_XVTRACKER, XVTrackerStrip, useChartXVTracker, type XVTrackerSettings } from "./pro/use-chart-xvtracker";
 import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from "./pro/use-chart-xframe";
 import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } from "./pro/use-chart-xeffort";
-import { PatternBuilder, usePatternRun } from "./pro/pattern-builder";
+import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-builder";
+import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
+import { useAutoPatterns } from "./pro/use-auto-patterns";
+import { DEFAULT_AUTO_SETTINGS, EMPTY_SELECTION, effectiveSettings, servedDetectTf, sanitizeSelection, sanitizeSettings, settingAvailability, type AutoDetection, type AutoSelection, type AutoSettings } from "@/lib/xchart-pro/patterns/autodraw-run";
 import type { PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
 import type { SnapshotFactor } from "@/lib/xchart-pro/studies/xsmartzones";
@@ -105,7 +108,9 @@ const MAX_COMPARE = 3;
 /** `signals` (S.02) is optional so layouts saved before it load unchanged. */
 type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[] };
 const EMPTY_SIGNALS: SignalConfig[] = [];
+const EMPTY_MARKERS: Marker[] = [];
 const SIGNALS_DEFAULT_KEY = "txp.xpro.signals.default";
+const AUTO_PATTERNS_KEY = "txp.xpro.autopatterns.v1";
 const SIGNAL_ALERTS_KEY = "txp.xpro.signal-alerts.v1";
 /** An indicator added for a signal: the user's saved defaults for that indicator, then the signal's parameters. */
 const signalIndicator = (id: string, uid: string, params: Record<string, number> = {}): ActiveIndicator => {
@@ -269,6 +274,20 @@ export function ChartTerminal() {
   const [signalNote, setSignalNote] = useState<string | null>(null);
   const [signalAlerts, setSignalAlerts] = useState<SignalAlert[]>([]);
   const [pbOpen, setPbOpen] = useState<false | "build" | "backtest">(false);
+  // XPattern AutoDraw (S.03): selection, favourites, templates and settings, kept in this browser for every chart.
+  const [autoOn, setAutoOn] = useState(false);
+  const [autoSel, setAutoSelRaw] = useState<AutoSelection>(EMPTY_SELECTION);
+  const [autoSet, setAutoSetRaw] = useState<AutoSettings>(DEFAULT_AUTO_SETTINGS);
+  useEffect(() => {
+    let raw: { selection?: unknown; settings?: unknown } = {};
+    try { raw = JSON.parse(localStorage.getItem(AUTO_PATTERNS_KEY) ?? "{}") ?? {}; } catch {}
+    Promise.resolve().then(() => { setAutoSelRaw(sanitizeSelection(raw.selection)); setAutoSetRaw(sanitizeSettings(raw.settings)); });
+  }, []);
+  const persistAuto = (selection: AutoSelection, settings: AutoSettings) => { try { localStorage.setItem(AUTO_PATTERNS_KEY, JSON.stringify({ selection, settings })); } catch {} };
+  const setAutoSel = (x: AutoSelection) => { const v = sanitizeSelection(x); setAutoSelRaw(v); persistAuto(v, autoSet); };
+  const setAutoSet = (x: AutoSettings) => { const v = sanitizeSettings(x); setAutoSetRaw(v); persistAuto(autoSel, v); };
+  /** A template sets selection and settings together, saved as one record. */
+  const applyAutoTemplate = (sel: AutoSelection, set: AutoSettings) => { const a = sanitizeSelection(sel), b = sanitizeSettings(set); setAutoSelRaw(a); setAutoSetRaw(b); persistAuto(a, b); };
   const [xgcOpen, setXgcOpen] = useState(false);
   const [xgpOpen, setXgpOpen] = useState(false);
   const [xgiOpen, setXgiOpen] = useState(false);
@@ -556,10 +575,27 @@ export function ChartTerminal() {
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
+  const userPatterns = useUserPatterns();
+  // A saved detection timeframe this source does not serve falls back to the chart's (the panel says so), so daily
+  // bars returned for an unsupported intraday request are never treated as that timeframe.
+  const autoDetectTf = servedDetectTf(autoSet.detectTf, tf, tfs);
+  const autoTf = autoDetectTf === "chart" ? tf : autoDetectTf;
+  const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs, chartTf: tf }), [data.bars, xrevOi, autoTf, tfs, tf]);
+  const autoEffective = useMemo(() => ({ ...effectiveSettings(autoSet, autoAvail), detectTf: autoDetectTf }), [autoSet, autoAvail, autoDetectTf]);
+  const auto = useAutoPatterns({
+    enabled: autoOn && chartReady, selected: autoSel.selected, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
+    asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
+  });
+  const copyAutoDrawing = (d: AutoDetection) => {
+    const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
+    if (!spec) return;
+    if (priceAxis) { note("Drawings need a time-based chart type"); return; }
+    if (drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
+  };
   const xvLayers = useMemo(() => {
-    const list = [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [autoOn, auto.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -644,7 +680,8 @@ export function ChartTerminal() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const extraMarkers = useMemo(() => (patterns.markers || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
+  const autoMarkers = autoOn ? auto.markers : EMPTY_MARKERS;
+  const extraMarkers = useMemo(() => (patterns.markers || autoMarkers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, autoMarkers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -857,6 +894,7 @@ export function ChartTerminal() {
     xframe: () => setXfOn((v) => !v),
     xeffort: () => setXeOn((v) => !v),
     signals: () => setSignalsOn((v) => !v),
+    "auto-patterns": () => setAutoOn((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
@@ -1433,7 +1471,7 @@ export function ChartTerminal() {
           live={{
             symbol, timeframe: tf, style: layout.style, typeSettings: priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
             replay: replayCursor !== null, indicators: layout.indicators, drawings: layout.drawings, ready: chartReady,
-            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
+            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [autoOn, "Auto Patterns"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
           }}
           onClose={() => setXfzOpen(false)}
         />
@@ -1441,6 +1479,10 @@ export function ChartTerminal() {
       {xtState && <XTemplatesPanel state={xtState} tools={REGISTERED_TOOL_IDS} onApply={applyTemplate} onClose={() => setXtState(null)} />}
       {xprOpen && <XPortfolioRiskPanel key={xprOpen} symbol={symbol} initialTab={xprOpen} onClose={() => setXprOpen(false)} />}
       {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
+      {autoOn && (
+        <AutoPatternsPanel selection={autoSel} settings={autoSet} run={auto} availability={autoAvail} bars={data.bars} signals={signals.results} source={data.source || ""} tf={tf} intraday={intradayTf} servedTfs={tfs}
+          onSelection={setAutoSel} onSettings={setAutoSet} onTemplate={applyAutoTemplate} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
+      )}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (
         <div data-testid="pattern-strip" className="fixed bottom-14 left-1/2 z-30 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-1 text-[11px] shadow">
