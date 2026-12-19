@@ -1422,7 +1422,7 @@ export function ChartTerminal() {
 
       {/* Analysis and settings strips sit below the chart, so the chart keeps its own space (S.07 layout fix). */}
       <div aria-label="Chart analysis and settings" className="flex flex-col">
-        <ExplainPanel symbol={symbol} />
+        <ExplainPanel symbol={symbol} replayBeforeEnd={replayBeforeEnd} />
         {autoRun && (
           <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
             <div className="min-w-0 flex-1 space-y-0.5">

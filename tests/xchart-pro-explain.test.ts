@@ -141,3 +141,11 @@ test("completed daily bars: today's candle is cut and provenance follows the las
   assert.equal(k.bars.length, 5);
   assert.equal(k.provenance, raw.provenance);
 });
+
+test("the Explain panel is hidden during replay before the last bar", () => {
+  const term = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../components/chart/pro/explain-panel.tsx", import.meta.url), "utf8");
+  assert.match(term, /<ExplainPanel symbol=\{symbol\} replayBeforeEnd=\{replayBeforeEnd\} \/>/);
+  assert.match(panel, /const ok = explainable\(symbol\) && !replayBeforeEnd;/);
+  assert.match(panel, /const url = open && ok \?/);
+});

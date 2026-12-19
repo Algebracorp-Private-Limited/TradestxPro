@@ -34,7 +34,7 @@ const tone = (v: number | null) => (v === null ? "text-muted" : v > 0 ? "text-up
  * NSE stock or index, from deterministic engines. "Explain with AI" asks the AI to word the same facts (one request per
  * click). Replaces the generic AI analysis card that sat under the chart page.
  */
-export function ExplainPanel({ symbol }: { symbol: string }) {
+export function ExplainPanel({ symbol, replayBeforeEnd = false }: { symbol: string; replayBeforeEnd?: boolean }) {
   const [open, setOpen] = useState(true);
   const [horizon, setHorizon] = useState<string>("swing");
   const [aiKey, setAiKey] = useState<string | null>(null);
@@ -42,7 +42,8 @@ export function ExplainPanel({ symbol }: { symbol: string }) {
     Promise.resolve().then(() => { try { setOpen(localStorage.getItem(OPEN_KEY) !== "0"); } catch {} });
   }, []);
   const toggle = () => setOpen((o) => { try { localStorage.setItem(OPEN_KEY, o ? "0" : "1"); } catch {} return !o; });
-  const ok = explainable(symbol);
+  // During replay before the last bar the latest readings would reveal the future: nothing is fetched or shown.
+  const ok = explainable(symbol) && !replayBeforeEnd;
   const key = `${symbol}|${horizon}`;
   const ai = aiKey === key;
   const url = open && ok ? `/api/charts/explain?symbol=${encodeURIComponent(symbol)}&horizon=${horizon}${ai ? "&ai=1" : ""}` : null;
@@ -61,9 +62,10 @@ export function ExplainPanel({ symbol }: { symbol: string }) {
             <button onClick={() => setAiKey(key)} disabled={ai || data?.aiAllowed === false} className={btn} title="The AI words the computed facts below; it adds no numbers">{ai ? (loading ? "Asking the AI…" : "AI explanation") : "Explain with AI"}</button>
           </>
         )}
-        {data?.provenance?.exchangeTime && <span className="text-[10px] text-muted">End-of-day data as of {data.provenance.exchangeTime}</span>}
+        {ok && data?.provenance?.exchangeTime && <span className="text-[10px] text-muted">End-of-day data as of {data.provenance.exchangeTime}</span>}
       </div>
-      {open && !ok && <p className="mt-1 text-muted">The explanation covers NSE stocks and indices on end-of-day data.</p>}
+      {open && replayBeforeEnd && <p className="mt-1 text-muted">Hidden during replay: the explanation uses the latest data. Move replay to the last bar to see it.</p>}
+      {open && !ok && !replayBeforeEnd && <p className="mt-1 text-muted">The explanation covers NSE stocks and indices on end-of-day data.</p>}
       {open && ok && (
         <div className="mt-1.5 space-y-2">
           {loading && !data && <p className="text-muted">Building the explanation…</p>}
