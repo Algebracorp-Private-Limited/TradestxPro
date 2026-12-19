@@ -6,7 +6,8 @@ import { OUTCOME_LABEL, OUTCOME_MEANING, type ConsensusSpec } from "@/lib/xchart
 import { HANDOFF_TARGETS, TARGET_LABEL, sourceLabel, sourceSpec, type HandoffSource, type HandoffTarget } from "@/lib/xchart-pro/handoff/source";
 import { DEFAULT_COSTS, DEFAULT_EXITS, backtestSource, optimiseSource, type CostSettings, type ExitSettings, type SourceBacktest, type SourceOptimise } from "@/lib/xchart-pro/handoff/backtest";
 import { consensusToStrategy } from "@/lib/xchart-pro/handoff/strategy";
-import { offChartReason } from "@/lib/xchart-pro/handoff/series";
+import { offChartReason, offChartSettingsReason } from "@/lib/xchart-pro/handoff/series";
+import type { AutoSettings } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { paperTicket } from "@/lib/xchart-pro/handoff/paper";
 import type { StrategySpec } from "@/lib/xchart-pro/strategy/spec";
 import type { StrategyBars } from "@/lib/xchart-pro/strategy/indicators";
@@ -39,7 +40,7 @@ export type SourceChoices = {
  */
 export function HandoffPanel(p: {
   source: HandoffSource | null; choices: SourceChoices; customBias: (typeId: string) => "bullish" | "bearish" | "neutral" | undefined;
-  run: ConsensusRun | null; bars: StrategyBars; completed: number; symbol: string; tf: string; intraday: boolean; replaying: boolean; strategyIds: ReadonlySet<string>;
+  autoSettings: AutoSettings; run: ConsensusRun | null; bars: StrategyBars; completed: number; symbol: string; tf: string; intraday: boolean; replaying: boolean; strategyIds: ReadonlySet<string>;
   onSource(s: HandoffSource | null): void; onBuilder(spec: StrategySpec): void; onReplay(index: number): void; onClose(): void;
 }) {
   const { source, choices, run, bars, completed, symbol, tf, intraday, replaying, strategyIds, onSource, onBuilder, onReplay, onClose } = p;
@@ -48,7 +49,9 @@ export function HandoffPanel(p: {
   const spec = useMemo(() => (source ? sourceSpec(source, source.kind === "pattern" ? customBias(source.typeId) : undefined) : null), [source, customBias]);
   const events = run?.events ?? [];
   const unavailable = run ? [...run.unavailable.values()] : [];
-  const offChart = spec ? offChartReason(spec) : null;
+  // Off the chart (scan, alerts, archive snapshot): chart-only detectors, or analytical settings the server would not apply.
+  const settingsReason = spec ? offChartSettingsReason(spec, p.autoSettings) : null;
+  const offChart = spec ? offChartReason(spec) ?? settingsReason : null;
   const pick = (v: string) => {
     if (!v) return onSource(null);
     const [k, id] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
@@ -95,7 +98,7 @@ export function HandoffPanel(p: {
             {target === "replay" && <ReplayView events={events} intraday={intraday} replaying={replaying} onReplay={onReplay} />}
             {target === "paper" && <PaperView events={events} completed={completed} symbol={symbol} tf={tf} replaying={replaying} />}
             {target === "alerts" && <AlertView source={source} symbol={symbol} tf={tf} offChart={offChart} />}
-            {target === "archive" && <ArchiveView source={source} symbol={symbol} tf={tf} />}
+            {target === "archive" && <ArchiveView source={source} symbol={symbol} tf={tf} settingsReason={settingsReason} />}
           </div>
         )}
       </div>
@@ -321,11 +324,13 @@ function AlertView({ source, symbol, tf, offChart }: { source: HandoffSource; sy
 }
 
 type ArchiveItem = { id: number; instrument: string; timeframe: string; label: string; note: string; savedAt: string; snapshot: { evaluatedOn?: string; reason?: string; eventCount?: number; through?: string } };
-function ArchiveView({ source, symbol, tf }: { source: HandoffSource; symbol: string; tf: string }) {
+function ArchiveView({ source, symbol, tf, settingsReason }: { source: HandoffSource; symbol: string; tf: string; settingsReason: string | null }) {
   const [note, setNote] = useState("");
   const [items, setItems] = useState<ArchiveItem[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // A daily snapshot would be computed with the default settings; chart-only detectors save the definition only.
+  const blocked = settingsReason && tf === "1D" ? settingsReason : null;
   useEffect(() => {
     let live = true;
     api<{ items: ArchiveItem[] }>("/api/charts/handoff/archive").then((r) => { if (live) setItems(r.items); }, (e: Error) => { if (live) setErr(e.message); });
@@ -337,7 +342,7 @@ function ArchiveView({ source, symbol, tf }: { source: HandoffSource; symbol: st
     <div className="space-y-2">
       <p className="text-muted">Keeps the definition with the server&apos;s own end-of-day evaluation at save time (daily charts); otherwise the definition only. Nothing shown here is taken from your browser.</p>
       <label>Note<input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={field} /></label>
-      <button className={btn} onClick={save}>Save to Research Archive</button>
+      {blocked ? <p>{blocked}</p> : <button className={btn} onClick={save}>Save to Research Archive</button>}
       {err && <p className="text-amber-300">{err}</p>}
       {items && (items.length ? <ul>{items.map((i) => (
         <li key={i.id} className="flex items-start justify-between gap-2 border-t border-line py-1">

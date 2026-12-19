@@ -1609,7 +1609,7 @@ export function ChartTerminal() {
           onSettings={onAdSettings} onScope={onAdScope} onCopy={copyAutoDraw} onClose={() => setAdOpen(false)} />
       )}
       {hoOpen && (
-        <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} run={handoff.runs[0] ?? null} bars={hoBars} completed={handoff.completed} symbol={symbol} tf={tf} intraday={intradayTf}
+        <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} autoSettings={autoEffective} run={handoff.runs[0] ?? null} bars={hoBars} completed={handoff.completed} symbol={symbol} tf={tf} intraday={intradayTf}
           replaying={!!replay} strategyIds={strategyIds} onSource={setHoSource} onClose={() => setHoOpen(false)}
           onBuilder={(spec) => { setStrategyOn(true); setBuilderSpec(spec); }}
           onReplay={(i) => {

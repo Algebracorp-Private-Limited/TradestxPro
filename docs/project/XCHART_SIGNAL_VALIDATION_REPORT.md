@@ -171,8 +171,9 @@ durable alerts and the research archive. The specification is in `XCHART_SIGNAL_
 | No look-ahead: events and trades on a prefix are unchanged by later bars | `backtest: no look-ahead` | Pass |
 | Insufficient-data bars make no order; BUY+SELL conflicts are counted and skipped | `backtest: unknown bars…` | Pass |
 | Optimiser: exit grid with walk-forward folds and PBO on the B.22 analysis | `optimiser: ranges the exits…` | Pass |
-| Builder translation equals the consensus evaluation where exact; otherwise named reasons | `strategy builder` | Pass |
+| Builder translation equals the consensus evaluation where exact (root NOT, conflict and NO TRADE guards kept; impossible thresholds refused); otherwise named reasons | `strategy builder` | Pass |
 | Off-chart detectors (volume, sweeps) are prefix-invariant; engine, OI and custom patterns refused off the chart | `off the chart` | Pass |
+| Off-chart targets refuse pattern sources when the chart's analytical Auto Patterns settings differ from the server's defaults; display-only settings never block | `off the chart: analytical Auto Patterns settings…` | Pass |
 | Paper ticket: last completed session only, BUY or SELL-to-close, never short, no indices | `paper ticket` | Pass |
 | No broker, order-routing or eval code in the handoff modules | `no live execution path` | Pass |
 | Source alert parameters: strict source check, chart-only sources refused | `chart-source alert params` (database) | Pass |

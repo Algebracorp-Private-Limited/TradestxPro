@@ -68,6 +68,11 @@ sweeps) run there. Engine candlestick and chart patterns need the Python engine,
 and custom patterns are stored in the user's browser, so sources using them are refused off the chart with that
 reason; they remain available on the chart.
 
+Off the chart, detections use the default Auto Patterns analytical settings. When the chart's analytical settings
+differ (minimum size or duration, volume, OI or higher-timeframe confirmation, detection timeframe), the chart and
+the server would evaluate different conditions, so MarketScan, alerts and the daily archive snapshot refuse pattern
+sources and name the settings; display-only settings (lookback, maximum shown, direction, labels) never block.
+
 ## Alerts
 
 A source alert is a `price_alerts` row with condition `xchart_source` and the source in `params`. After each

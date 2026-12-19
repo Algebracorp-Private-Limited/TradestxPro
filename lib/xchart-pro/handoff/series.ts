@@ -10,7 +10,7 @@ import { evaluateConsensus, type ConsensusRun } from "../consensus/evaluate.ts";
 import type { ConsensusSpec, DataContext } from "../consensus/spec.ts";
 import { volumeEvents } from "../analytics/xvolume.ts";
 import { stopRunSweeps } from "../liquidity/sweeps.ts";
-import { browserGaps, browserWarmup, fromSweeps, fromVolume, type AutoDetection } from "../patterns/autodraw-run.ts";
+import { DEFAULT_AUTO_SETTINGS, browserGaps, browserWarmup, fromSweeps, fromVolume, type AutoDetection, type AutoSettings } from "../patterns/autodraw-run.ts";
 import { AUTO_PATTERN_BY_ID } from "../patterns/autodraw.ts";
 import { serverPatternReason, sourcePatternTypes } from "./source.ts";
 
@@ -34,6 +34,29 @@ export function offChartReason(spec: ConsensusSpec): string | null {
     if (why) return `${AUTO_PATTERN_BY_ID[t]?.name ?? t}: ${why}.`;
   }
   return null;
+}
+
+/**
+ * Auto Patterns analytical settings (the ones that decide whether a bar-only detection counts, not how it is shown)
+ * that differ from the defaults the off-chart path uses. With any of these changed on the chart, the chart and the
+ * server would evaluate different conditions, so off-chart targets refuse pattern sources instead (named reasons).
+ */
+export function offChartSettingsDiff(s: AutoSettings): string[] {
+  const d = DEFAULT_AUTO_SETTINGS, out: string[] = [];
+  if (s.minSizePct !== d.minSizePct) out.push(`minimum size ${s.minSizePct}%`);
+  if (s.minDurationBars !== d.minDurationBars) out.push(`minimum duration ${s.minDurationBars} bars`);
+  if (s.volumeConfirm !== d.volumeConfirm) out.push("volume confirmation");
+  if (s.oiConfirm !== d.oiConfirm) out.push("OI confirmation");
+  if (s.mtfConfirm !== d.mtfConfirm) out.push("higher-timeframe confirmation");
+  if (s.detectTf !== d.detectTf) out.push(`detection timeframe ${s.detectTf}`);
+  return out;
+}
+
+/** Why a source cannot run off the chart with the chart's current Auto Patterns settings, or null. */
+export function offChartSettingsReason(spec: ConsensusSpec, s: AutoSettings): string | null {
+  if (!sourcePatternTypes(spec).length) return null;
+  const diff = offChartSettingsDiff(s);
+  return diff.length ? `Off the chart, pattern detections use the default Auto Patterns analytical settings; this chart uses ${diff.join(", ")}, so the results would differ from the chart. Restore those settings to the defaults, or keep this source on the chart.` : null;
 }
 
 /**

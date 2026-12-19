@@ -227,6 +227,20 @@ test("strategy builder: exact translation of translatable rules, named reasons f
   assert.ok(!never.ok && never.reasons.some((x) => /never hold/.test(x)));
 });
 
+test("off the chart: analytical Auto Patterns settings the server does not apply refuse pattern sources", async () => {
+  const { DEFAULT_AUTO_SETTINGS } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  const { offChartSettingsDiff, offChartSettingsReason } = await import("../lib/xchart-pro/handoff/series.ts");
+  const pat = sourceSpec({ kind: "pattern", typeId: "volume:spike", confirmedOnly: false });
+  assert.deepEqual(offChartSettingsDiff(DEFAULT_AUTO_SETTINGS), []);
+  assert.equal(offChartSettingsReason(pat, DEFAULT_AUTO_SETTINGS), null);
+  // Display-only settings never block.
+  assert.equal(offChartSettingsReason(pat, { ...DEFAULT_AUTO_SETTINGS, lookback: 200, maxDisplayed: 5, direction: "bullish", labels: false }), null);
+  assert.match(offChartSettingsReason(pat, { ...DEFAULT_AUTO_SETTINGS, minDurationBars: 2 }) ?? "", /minimum duration 2 bars/);
+  assert.match(offChartSettingsReason(pat, { ...DEFAULT_AUTO_SETTINGS, volumeConfirm: true }) ?? "", /volume confirmation/);
+  // Sources without pattern conditions are unaffected.
+  assert.equal(offChartSettingsReason(sourceSpec({ kind: "signal", ruleId: SIGNAL_RULES[0].id }), { ...DEFAULT_AUTO_SETTINGS, minDurationBars: 2 }), null);
+});
+
 test("off the chart: bar-only pattern detectors run, engine/OI/custom patterns are refused with the reason", () => {
   assert.equal(serverPatternReason("volume:climax-up"), null);
   assert.equal(serverPatternReason("liquidity:low-sweep"), null);
