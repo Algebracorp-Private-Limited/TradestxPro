@@ -151,10 +151,13 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
 
   const barsKey = `${style}|${data.bars.length ? `${data.bars[0].t}-${data.bars.length}` : "0"}`;
   const lastKey = useRef("");
+  const lastData = useRef<ChartData | null>(null);
   useEffect(() => {
-    const keep = lastKey.current.split("-")[0] === barsKey.split("-")[0] && !data.derived;
+    // A pane-size-only update (same data object) keeps the viewport, including on derived (price-based) charts.
+    const keep = lastData.current === data || (lastKey.current.split("-")[0] === barsKey.split("-")[0] && !data.derived);
     engine.current?.setData(paneSizes ? { ...data, paneSizes } : data, keep);
     lastKey.current = barsKey;
+    lastData.current = data;
   }, [data, barsKey, paneSizes]);
 
   useEffect(() => engine.current?.setTool(tool), [tool]);

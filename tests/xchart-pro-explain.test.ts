@@ -160,3 +160,9 @@ test("saved pane sizes keep XScript pane ids with spaces", () => {
   const pc = readFileSync(new URL("../components/chart/price-chart.tsx", import.meta.url), "utf8");
   assert.match(pc, /"xs-" \+ s\.title/);
 });
+
+test("a pane resize keeps the viewport, also on derived charts", () => {
+  const pc = readFileSync(new URL("../components/chart/price-chart.tsx", import.meta.url), "utf8");
+  assert.match(pc, /const keep = lastData\.current === data \|\|/);
+  assert.match(pc, /lastData\.current = data;/);
+});
