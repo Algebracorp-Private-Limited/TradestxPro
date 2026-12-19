@@ -231,12 +231,16 @@ export function fromSweeps(sweeps: readonly Sweep[], bars: readonly Bar[]): Auto
     if (!at || !lv || !sw) return [];
     const t = AUTO_PATTERN_BY_ID[`liquidity:${s.kind}`];
     const high = s.kind === "high-sweep";
+    // Invalidation follows the catalogue rule: a later close back beyond the swept level. The study's own outcome
+    // (a wick beyond the sweep extreme) is kept as information only.
+    let inv = -1;
+    for (let i = s.confirmIndex + 1; i < bars.length; i++) if (high ? bars[i].c > s.level : bars[i].c < s.level) { inv = i; break; }
     return [{
       key: `${t.id}|${lv.t}|${at.t}`, typeId: t.id, name: t.name, engine: "liquidity" as const, direction: high ? "bearish" as const : "bullish" as const,
-      status: s.outcome === "re-broken" ? "invalidated" as const : "confirmed" as const, time: at.t, startTime: lv.t,
+      status: inv >= 0 ? "invalidated" as const : "confirmed" as const, ...(inv >= 0 ? { statusTime: bars[inv].t } : {}), time: at.t, startTime: lv.t,
       points: [{ time: lv.t, price: s.level, label: "level" }, { time: sw.t, price: s.extreme, label: "sweep" }],
       high: Math.max(s.level, s.extreme), low: Math.min(s.level, s.extreme), invalidation: s.level, durationBars: s.confirmIndex - s.levelIndex + 1,
-      values: { Level: s.level, Extreme: s.extreme, ...(s.penAtr !== null ? { "Penetration (ATR)": +s.penAtr.toFixed(2) } : {}), ...(s.volRatio !== null ? { "Volume ratio": +s.volRatio.toFixed(2) } : {}), Outcome: s.outcome ?? "pending" },
+      values: { Level: s.level, Extreme: s.extreme, ...(s.penAtr !== null ? { "Penetration (ATR)": +s.penAtr.toFixed(2) } : {}), ...(s.volRatio !== null ? { "Volume ratio": +s.volRatio.toFixed(2) } : {}), "Study outcome (wick beyond the extreme)": s.outcome ?? "pending" },
     }];
   });
 }
@@ -394,6 +398,8 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
   for (const d of recorded) {
     if (firstSeen[d.key] === undefined) { firstSeen[d.key] = now; changed = true; }
     if (d.status === "confirmed" && !confirmed[d.key]) { confirmed[d.key] = d; changed = true; }
+    // A kept detection follows its latest observed status, so retention never undoes a later invalidation.
+    else if (confirmed[d.key] && confirmed[d.key].status !== d.status) { confirmed[d.key] = d; changed = true; }
   }
   const trim = <T,>(o: Record<string, T>) => {
     const entries = Object.entries(o);

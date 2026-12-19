@@ -145,13 +145,22 @@ test("engine adapter keeps the detector's detection time, levels and ratios; unk
   assert.equal(both?.confirmation, 100);
 });
 
-test("liquidity and custom adapters: detection at the confirming bar, re-broken sweeps are invalidated", () => {
+test("liquidity and custom adapters: detection at the confirming bar; sweep invalidation is a later close beyond the swept level", () => {
+  const sweep = { kind: "high-sweep", levelIndex: 2, sweepIndex: 10, confirmIndex: 11, level: 105, extreme: 110, penAtr: 0.5, volRatio: 1.2 };
+  // A later wick above the extreme (study outcome "re-broken") with every close below the level: still confirmed.
+  const wick = bars(30, (i) => (i === 15 ? { h: 111, c: 95 } : { c: 95 }));
+  const a = fromSweeps([{ ...sweep, outcome: "re-broken" } as never], wick);
+  assert.equal(a.length, 1);
+  assert.equal(a[0].time, wick[11].t);
+  assert.equal(a[0].status, "confirmed");
+  assert.equal(a[0].direction, "bearish");
+  assert.equal(a[0].values["Study outcome (wick beyond the extreme)"], "re-broken");
+  // A later close above the level (no wick beyond the extreme): invalidated at that bar.
+  const close = bars(30, (i) => (i === 14 ? { h: 106, c: 106 } : { c: 95 }));
+  const b2 = fromSweeps([{ ...sweep, outcome: "held" } as never], close);
+  assert.equal(b2[0].status, "invalidated");
+  assert.equal(b2[0].statusTime, close[14].t);
   const b = bars(30);
-  const sw = fromSweeps([{ kind: "high-sweep", levelIndex: 2, sweepIndex: 10, confirmIndex: 11, level: 105, extreme: 107, penAtr: 0.5, volRatio: 1.2, outcome: "re-broken" } as never], b);
-  assert.equal(sw.length, 1);
-  assert.equal(sw[0].time, b[11].t);
-  assert.equal(sw[0].status, "invalidated");
-  assert.equal(sw[0].direction, "bearish");
   const cu = fromCustom(customType({ id: "p-x", name: "X", bias: "bearish" }), [{ index: 20, t: b[20].t }], b, 3);
   assert.equal(cu[0].startTime, b[18].t);
   assert.equal(cu[0].time, b[20].t);
@@ -425,4 +434,14 @@ test("a pattern path is culled only when all its anchors lie beyond the same edg
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
   assert.match(hook, /pts\.every\(\(\[x\]\) => x < 0\) \|\| pts\.every\(\(\[x\]\) => x > api\.pane\.width\)/);
   assert.doesNotMatch(hook, /pts\.every\(\(\[x\]\) => x < 0 \|\| x > api\.pane\.width\)/);
+});
+
+test("kept detections follow their latest status: a later invalidation is never undone by retention", () => {
+  const c = det({ key: "S", status: "confirmed" }), inv = det({ key: "S", status: "invalidated" });
+  const one = mergeHistory(EMPTY_HISTORY, [c], 1);
+  const two = mergeHistory(one.history, [inv], 2);
+  assert.equal(two.changed, true);
+  const three = mergeHistory(two.history, [], 3);
+  assert.equal(three.detections[0].status, "invalidated");
+  assert.equal(mergeHistory(two.history, [inv], 4).changed, false, "stable once recorded");
 });
