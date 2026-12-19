@@ -10,7 +10,7 @@ import { agreementText, breakdown, evaluateConsensus, eventEvidence, type Consen
 import {
   CONSENSUS_STORE_KEY, CONSENSUS_TEMPLATES, appendChild, blankConsensus, duplicateSpec, loadConsensus, persistConsensus, removeNode, restoreDefaults, saveSpec, updateNode,
 } from "../lib/xchart-pro/consensus/builder.ts";
-import type { AutoDetection } from "../lib/xchart-pro/patterns/autodraw-run.ts";
+import { EMPTY_HISTORY, mergeHistory, type AutoDetection } from "../lib/xchart-pro/patterns/autodraw-run.ts";
 
 const T0 = 1_700_000_000, M5 = 300;
 function walk(n: number, seed = 7) {
@@ -298,4 +298,42 @@ test("the first pattern condition can be added: picking does not wait for detect
   assert.ok(pick.length > 0);
   assert.doesNotMatch(pick, /not loaded|loading/, "a pattern is pickable before any rule has run detections");
   assert.match(pick, /status === "unavailable"/, "a pattern whose engine is known to be down stays disabled, with the reason");
+});
+
+test("a confirmation stays in history after a later invalidation (browser sweeps and engine patterns)", () => {
+  const bars = walk(40);
+  const leaf: Leaf = { kind: "pattern", typeId: "liquidity:low-sweep", direction: "bullish", confirmedOnly: true };
+  const v = (dets: AutoDetection[], n = bars.length) => evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(leaf, "p", "mandatory")]) }), input(bars.slice(0, n), { patterns: { detections: dets } })).values.buy!.get("p")!;
+  const sweep = (o: Partial<AutoDetection>): AutoDetection => ({ key: "s", typeId: "liquidity:low-sweep", name: "Sweep", engine: "liquidity", direction: "bullish", status: "confirmed", time: bars[10].t, startTime: bars[8].t, points: [], high: 1, low: 0, tfSec: M5, ...o } as AutoDetection);
+  // Before the invalidation bar the sweep is confirmed; once a later close crosses the level it is invalidated.
+  const early = v([sweep({})], 15), late = v([sweep({ status: "invalidated", statusTime: bars[25].t })]);
+  assert.equal(early[10], 1);
+  assert.equal(late[10], 1, "the earlier confirmation is not erased by what came after it");
+  assert.deepEqual(late.slice(0, 15), early, "causal: later bars never change earlier values");
+  // Engine pattern: confirmed in one run, invalidated in a later one; history keeps the confirmation time.
+  const eng = (o: Partial<AutoDetection>): AutoDetection => sweep({ key: "e", engine: "chart", statusTime: bars[17].t, ...o });
+  const h1 = mergeHistory(EMPTY_HISTORY, [eng({})], 1);
+  const h2 = mergeHistory(h1.history, [eng({ status: "invalidated", statusTime: bars[30].t })], 2);
+  assert.equal(h2.detections[0].status, "invalidated");
+  assert.equal(h2.detections[0].confirmedTime, bars[17].t);
+  assert.equal(v(h2.detections)[17], 1);
+  // An engine pattern invalidated without ever being seen confirmed has no confirmation to report.
+  assert.ok(v([eng({ status: "invalidated", statusTime: bars[30].t })]).every((x) => x !== 1));
+});
+
+test("an outcome blocked by the session, cooldown or NO TRADE is reported once, on its first eligible bar", () => {
+  const bars = walk(100);
+  const yes = () => leafNode(above(0), Math.random().toString(36).slice(2, 8), "mandatory");
+  // Session: T0 opens 03:43 IST (5-minute bars); the rule holds from bar 0, so it is reported on the first bar in the
+  // session, which opens at 04:03 IST.
+  const ses = evaluateConsensus(spec({ buy: groupNode("b", "all", [yes()]) }, { session: { from: "04:00", to: "05:00" } }), input(bars));
+  assert.equal(ses.events.length, 1, "an uninterrupted run is reported once");
+  assert.equal(Math.floor(((ses.events[0].time + 19800) % 86400) / 60), 243);
+  assert.equal(ses.events[0].index, 4);
+  // NO TRADE for bars 0–19 (a detection on bar 0, within 20 bars): BUY is reported on bar 20, not withheld for good.
+  const det = { key: "n", typeId: "volume:spike", name: "Spike", engine: "volume", direction: "bullish", status: "confirmed", time: bars[0].t, startTime: bars[0].t, points: [], high: 1, low: 0, tfSec: M5, values: {} } as AutoDetection;
+  const quiet = { ...leafNode({ kind: "pattern", typeId: "volume:spike", direction: "any", confirmedOnly: false }, "q", "mandatory"), within: 20 };
+  const nt = evaluateConsensus(spec({ buy: groupNode("b", "all", [yes()]), noTrade: groupNode("n", "all", [quiet]) }), input(bars, { patterns: { detections: [det] } }));
+  assert.deepEqual(nt.events.map((e) => [e.outcome, e.index]), [["buy", 20]]);
+  assert.equal(nt.suppressed, 0, "a delayed outcome is not counted as withheld");
 });

@@ -39,6 +39,8 @@ export type AutoDetection = {
   durationBars?: number;
   /** When the detector decided the status (engine detections). */
   statusTime?: number;
+  /** When an earlier observation confirmed it, kept after a later invalidation or expiry (set by `mergeHistory`). */
+  confirmedTime?: number;
   /** Seconds per bar of the series it was detected on (chart bars for browser detectors). */
   tfSec?: number;
   /** When the direction became known, if later than `time` (two-sided patterns); null when it is not known. */
@@ -414,8 +416,13 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
   for (const d of recorded) {
     if (firstSeen[d.key] === undefined) { firstSeen[d.key] = now; changed = true; }
     if (d.status === "confirmed" && !confirmed[d.key]) { confirmed[d.key] = d; changed = true; }
-    // A kept detection follows its latest observed status, so retention never undoes a later invalidation.
-    else if (confirmed[d.key] && confirmed[d.key].status !== d.status) { confirmed[d.key] = d; changed = true; }
+    // A kept detection follows its latest observed status, so retention never undoes a later invalidation; the time it
+    // was confirmed is kept, so a confirmation that happened is not erased from history by what came after it.
+    else if (confirmed[d.key] && confirmed[d.key].status !== d.status) {
+      const prev = confirmed[d.key], c = prev.confirmedTime ?? confirmationTime(prev);
+      confirmed[d.key] = c === null || c === undefined ? d : { ...d, confirmedTime: c };
+      changed = true;
+    }
   }
   const trim = <T,>(o: Record<string, T>) => {
     const entries = Object.entries(o);
@@ -426,7 +433,8 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
   const history: DetectionHistory = { firstSeen: trim(firstSeen), confirmed: trim(confirmed), ...(h.defs ? { defs: h.defs } : {}) };
   const keys = new Set(run.map((d) => d.key));
   const retained = Object.values(history.confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
-  return { history, detections: [...run, ...retained], changed };
+  const current = run.map((d) => { const c = history.confirmed[d.key]?.confirmedTime; return c !== undefined && d.confirmedTime === undefined ? { ...d, confirmedTime: c } : d; });
+  return { history, detections: [...current, ...retained], changed };
 }
 
 /**
@@ -466,6 +474,16 @@ export function scopeCustomHistory(h: DetectionHistory, defs: Record<string, str
  * When the detection was confirmed: the engine's own status bar for engine patterns (never reconstructed from later
  * prices, which could report a recovery after an invalidation), the detection bar for browser detectors, otherwise null.
  */
+/**
+ * When a detection was confirmed, even if it was invalidated or expired afterwards: the recorded confirmation, else
+ * the detection bar for browser detectors (they confirm when detected), else the engine's confirmation status bar.
+ */
+export function confirmedSince(d: AutoDetection): number | null {
+  if (typeof d.confirmedTime === "number") return d.confirmedTime;
+  if (d.engine !== "candles" && d.engine !== "chart") return d.status === "forming" ? null : d.time;
+  return confirmationTime(d);
+}
+
 export function confirmationTime(d: AutoDetection): number | null {
   if (d.status !== "confirmed") return null;
   return d.engine === "candles" || d.engine === "chart" ? d.statusTime ?? null : d.time;

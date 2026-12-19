@@ -16,7 +16,7 @@
 import type { Bar } from "../../ta/catalog.ts";
 import type { OBar } from "../analytics/core.ts";
 import { resample } from "../analytics/trend.ts";
-import { confirmationTime, type AutoDetection } from "../patterns/autodraw-run.ts";
+import { confirmedSince, type AutoDetection } from "../patterns/autodraw-run.ts";
 import { AUTO_PATTERN_BY_ID } from "../patterns/autodraw.ts";
 import { evaluateSignals } from "../signals/evaluate.ts";
 import { SIGNAL_RULE_BY_ID } from "../signals/registry.ts";
@@ -165,7 +165,7 @@ function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar
     if (d.typeId !== l.typeId || (l.direction !== "any" && d.direction !== l.direction)) continue;
     const tf = d.tfSec ?? barSec ?? 0;
     let at = Math.max(d.time, d.directionKnownAt ?? d.time) + tf;
-    if (l.confirmedOnly) { const c = confirmationTime(d); if (c === null) continue; at = Math.max(at, c + tf); }
+    if (l.confirmedOnly) { const c = confirmedSince(d); if (c === null) continue; at = Math.max(at, c + tf); }
     let invalidAt = Infinity;
     if (d.status === "invalidated" || d.status === "expired") { if (typeof d.statusTime !== "number") continue; invalidAt = d.statusTime + tf; }
     if (invalidAt <= at) continue;
@@ -319,7 +319,10 @@ export function evaluateConsensus(spec: ConsensusSpec, input: ConsensusInput): C
   const sess = spec.session && intraday ? spec.session : null;
   const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
   const inSession = (i: number) => !sess || (istMinutes(bars[i].t) >= toMin(sess.from) && istMinutes(bars[i].t) < toMin(sess.to));
+  // A run that reaches `confirmBars` while reporting is blocked (outside the session, in the cooldown, under NO TRADE)
+  // stays pending and is reported once, on its first eligible bar; an uninterrupted run is never reported twice.
   const run: Partial<Record<Outcome, number>> = {}, last: Partial<Record<Outcome, number>> = {};
+  const reported: Partial<Record<Outcome, boolean>> = {}, withheld: Partial<Record<Outcome, boolean>> = {};
   const events: ConsensusEvent[] = [];
   let suppressed = 0;
   const WITHHELD = new Set<Outcome>(["buy", "sell", "longEntry", "shortEntry"]);
@@ -328,8 +331,9 @@ export function evaluateConsensus(spec: ConsensusSpec, input: ConsensusInput): C
     for (const o of present) {
       if (o === "noTrade") continue;
       run[o] = on(o, i) ? (run[o] ?? 0) + 1 : 0;
-      if (run[o] !== spec.confirmBars || !inSession(i) || i - (last[o] ?? -Infinity) <= spec.cooldownBars) continue;
-      if (WITHHELD.has(o) && on("noTrade", i)) { suppressed++; continue; }
+      if (!run[o]) { if (withheld[o] && !reported[o]) suppressed++; reported[o] = false; withheld[o] = false; continue; }
+      if (reported[o] || run[o]! < spec.confirmBars || !inSession(i) || i - (last[o] ?? -Infinity) <= spec.cooldownBars) continue;
+      if (WITHHELD.has(o) && on("noTrade", i)) { withheld[o] = true; continue; }
       fired.push(o);
     }
     if (!fired.length) continue;
@@ -341,14 +345,16 @@ export function evaluateConsensus(spec: ConsensusSpec, input: ConsensusInput): C
       const opp = o === "buy" || o === "sell" || o === "longEntry" || o === "shortEntry" ? OPPOSITE[o]! : null;
       // Opposing rules holding on the same bar are reported as one conflict, never as two directional outcomes.
       if (opp && on(opp, i)) {
-        used.add(o); used.add(opp); last[o] = i; if (fired.includes(opp)) last[opp] = i;
+        used.add(o); used.add(opp); last[o] = i; reported[o] = true; if (fired.includes(opp)) { last[opp] = i; reported[opp] = true; }
         events.push({ outcome: "conflict", rules: [o, opp], ...base });
         continue;
       }
-      used.add(o); last[o] = i;
+      used.add(o); last[o] = i; reported[o] = true;
       events.push({ outcome: o, rules: [o], ...base });
     }
   }
+  // Runs withheld by NO TRADE that ended (or reach the last bar) without being reported.
+  for (const o of present) if (withheld[o] && !reported[o]) suppressed++;
   return { spec, version: `${spec.id} rev ${spec.revision} · consensus engine v${CONSENSUS_ENGINE_VERSION}`, completed: n, states, events, values, unavailable, suppressed };
 }
 

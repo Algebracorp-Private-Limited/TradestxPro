@@ -57,7 +57,9 @@ engine exist on the chart; otherwise it is shown with the reason and cannot be a
 - Per condition: on N consecutive bars; within the last N bars; on N × the chart timeframe (complete groups of N
   chart bars, an event condition holds on the chart bar that completes the group).
 - Per rule: report after the rule holds on N consecutive bars; cooldown in bars before the same outcome again; an IST
-  session window for intraday bars.
+  session window for intraday bars. A run that reaches N bars while reporting is blocked (outside the session, in the
+  cooldown, under NO TRADE) stays pending and is reported once, on its first eligible bar; an uninterrupted run is
+  never reported twice.
 
 Group value: fails when a mandatory node fails or the operator cannot be met even if every unknown node held; holds
 when every mandatory node holds and the operator is met; otherwise unknown.
@@ -67,7 +69,8 @@ when every mandatory node holds and the operator is met; otherwise unknown.
 Rules: BUY, SELL, Long entry, Long exit, Short entry, Short exit, NO TRADE; each optional, at least one directional
 or exit rule required. Each bar gets one state:
 
-1. NO TRADE when its rule holds (BUY, SELL and entries are withheld and counted; exits still show).
+1. NO TRADE when its rule holds (BUY, SELL and entries are withheld; exits still show). A withheld run is counted
+   only if it ends, or reaches the last bar, without being reported.
 2. Conflicting signals when BUY and SELL, or long and short entry, hold together. A single conflict outcome is
    reported instead of two directional ones.
 3. The outcome whose rule holds.
@@ -95,4 +98,7 @@ templates are provided: trend and momentum, Supertrend with volume, and signal a
 
 - No historical performance is shown; sending rules to the backtester, scanner, alerts and paper trading is S.06.
 - Multi-timeframe groups are counted from the first loaded bar, not aligned to calendar sessions.
-- Pattern conditions use the Auto Patterns detection settings and timeframe.
+- Pattern conditions use the Auto Patterns detection settings and timeframe. "Confirmed only" holds on the bar the
+  detection was confirmed, even if it was invalidated later. Browser detectors confirm when detected; for engine
+  patterns the confirmation is known only if this session saw it before the invalidation (the engine reports the
+  latest status only).
