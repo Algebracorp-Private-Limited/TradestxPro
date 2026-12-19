@@ -123,13 +123,19 @@ const MAX_COMPARE = 3;
 /** Drawings are v2 instances rendered by the single SDK drawing engine (B.03); legacy saves are migrated on load. */
 /** `signals` (S.02) is optional so layouts saved before it load unchanged. */
 type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[]; paneSizes?: Record<string, number> };
-/** Saved pane heights: positive finite numbers by pane id ("main" or an indicator uid), at most 40 entries. */
+/**
+ * Saved pane heights: positive finite numbers by pane id, at most 40 entries. Ids are whatever PriceChart emits
+ * ("main", an indicator uid, or `xs-<script title>`, which can contain spaces), so any printable id up to 160
+ * characters is kept; control characters and prototype keys are not.
+ */
 function sanitizePaneSizes(raw: unknown): Record<string, number> | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 40)) if (/^[\w.:-]{1,64}$/.test(k) && typeof v === "number" && Number.isFinite(v) && v > 0 && v < 100_000) out[k] = Math.round(v);
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 40)) if (PANE_ID.test(k) && !PROTO_KEYS.has(k) && typeof v === "number" && Number.isFinite(v) && v > 0 && v < 100_000) out[k] = Math.round(v);
   return Object.keys(out).length ? out : undefined;
 }
+const PANE_ID = /^[^\u0000-\u001f\u007f]{1,160}$/;
+const PROTO_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const CHART_HEIGHT_KEY = "txp.chart.height.v1";
 /** Chart heights from 320 px to 2400 px; anything else falls back to the default. */
 const clampChartHeight = (h: number) => Math.round(Math.min(2400, Math.max(320, h)));

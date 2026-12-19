@@ -149,3 +149,14 @@ test("the Explain panel is hidden during replay before the last bar", () => {
   assert.match(panel, /const ok = explainable\(symbol\) && !replayBeforeEnd;/);
   assert.match(panel, /const url = open && ok \?/);
 });
+
+test("saved pane sizes keep XScript pane ids with spaces", () => {
+  const term = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  const src = term.match(/const PANE_ID = (\/.*\/);/)![1];
+  const re = new RegExp(src.slice(1, -1));
+  assert.ok(re.test("xs-RSI Smoothed") && re.test("xs-Momentum Score") && re.test("main") && re.test("ind:ema-1"));
+  assert.ok(!re.test("") && !re.test("bad\u0000id") && !re.test("x".repeat(161)));
+  assert.match(term, /PROTO_KEYS = new Set\(\["__proto__", "constructor", "prototype"\]\)/);
+  const pc = readFileSync(new URL("../components/chart/price-chart.tsx", import.meta.url), "utf8");
+  assert.match(pc, /"xs-" \+ s\.title/);
+});
