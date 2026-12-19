@@ -632,12 +632,15 @@ export function ChartTerminal() {
   const csPatterns = useMemo(() => (runTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom, customUnknown: auto.customUnknown } : null), [runTypes.length, auto.detections, auto.engines, auto.sourceFrom, auto.customUnknown]);
   const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
   // The Send to source is evaluated by the same consensus evaluator (its markers are not drawn).
-  const hoSpecs = useMemo(() => (hoSpec ? [hoSpec] : []), [hoSpec]);
+  // Only on the series the panel names: while a new instrument or timeframe loads (or fails), useBars keeps the
+  // previous bars, which must never be described, backtested or sent to paper trading as the new selection.
+  const hoReady = chartReady && loaded.key === `${symbol}|${tf}`;
+  const hoSpecs = useMemo(() => (hoSpec && hoReady ? [hoSpec] : []), [hoSpec, hoReady]);
   const handoff = useXSignalConsensus({ specs: hoSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
   const hoBars = useMemo(() => {
-    const d = data.bars.slice(0, handoff.completed);
+    const d = hoReady ? data.bars.slice(0, handoff.completed) : [];
     return { time: d.map((b) => b.t), open: d.map((b) => b.o), high: d.map((b) => b.h), low: d.map((b) => b.l), close: d.map((b) => b.c), volume: d.map((b) => b.v) };
-  }, [data.bars, handoff.completed]);
+  }, [data.bars, handoff.completed, hoReady]);
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
     if (!spec) return;
@@ -1616,7 +1619,7 @@ export function ChartTerminal() {
           onSettings={onAdSettings} onScope={onAdScope} onCopy={copyAutoDraw} onClose={() => setAdOpen(false)} />
       )}
       {hoOpen && (
-        <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} autoSettings={autoEffective} run={handoff.runs[0] ?? null} bars={hoBars} completed={handoff.completed} symbol={symbol} tf={tf} intraday={intradayTf}
+        <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} autoSettings={autoEffective} run={hoReady ? handoff.runs[0] ?? null : null} bars={hoBars} completed={hoReady ? handoff.completed : 0} symbol={symbol} tf={tf} intraday={intradayTf}
           replaying={!!replay} strategyIds={strategyIds} onSource={setHoSource} onClose={() => setHoOpen(false)}
           onBuilder={(spec) => { setStrategyOn(true); setBuilderSpec(spec); }}
           onReplay={(i) => {

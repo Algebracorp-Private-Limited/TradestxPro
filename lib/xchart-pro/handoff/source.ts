@@ -77,7 +77,8 @@ export function patternBias(typeId: string, customBias?: "bullish" | "bearish" |
  * Signals and patterns get BUY and SELL rules only: SELL is a bearish reading, never a short entry.
  */
 export function sourceSpec(s: HandoffSource, customBias?: "bullish" | "bearish" | "neutral"): ConsensusSpec {
-  if (s.kind === "consensus") return s.spec;
+  // An explicitly selected rule is evaluated whatever its on-chart toggle (`enabled` only controls chart markers).
+  if (s.kind === "consensus") return { ...s.spec, enabled: true };
   const base = { version: 1 as const, revision: 1, enabled: true, confirmBars: 1, cooldownBars: 0, session: null };
   if (s.kind === "signal") {
     const r = SIGNAL_RULE_BY_ID[s.ruleId];

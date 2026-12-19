@@ -81,6 +81,18 @@ test("directionless patterns: neutral custom patterns, like indecision types, ma
   assert.match(term, /userPatterns\.list\.filter\(\(x\) => x\.bias !== "neutral"\)\.map\(customType\)/, "neutral custom patterns are not offered");
 });
 
+test("explicit selection: a disabled consensus rule is still evaluated; the chart run waits for the selected series", () => {
+  const off = { ...emaCross, enabled: false };
+  const sp = sourceSpec({ kind: "consensus", spec: off });
+  assert.equal(sp.enabled, true, "enabled only controls chart markers");
+  const bars = walk(300);
+  assert.deepEqual(run(sp, bars).events.map((e) => e.index), run(emaCross, bars).events.map((e) => e.index));
+  const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
+  assert.match(term, /const hoReady = chartReady && loaded\.key === `\$\{symbol\}\|\$\{tf\}`;/);
+  assert.match(term, /hoSpec && hoReady \? \[hoSpec\] : \[\]/);
+  assert.match(term, /run=\{hoReady \? handoff\.runs\[0\] \?\? null : null\}/);
+});
+
 test("a signal source produces exactly the signal evaluator's confirmed signals, at their bar close", () => {
   const bars = walk(400);
   for (const id of ["macd.signal_cross", "rsi.level_exit", "supertrend.flip"]) {
