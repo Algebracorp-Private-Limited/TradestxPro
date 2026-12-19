@@ -227,7 +227,7 @@ function History({ t, onBacktest }: { t: AutoPatternType; onBacktest(): void }) 
 function DetectionInfo({ d, t, run, bars, signals, source, tf, intraday, settings, onCopy, onBacktest }: { d: AutoDetection & { retained?: boolean }; t: AutoPatternType | undefined; run: AutoPatternsRun; bars: readonly Bar[]; signals: readonly SignalResult[]; source: string; tf: string; intraday: boolean; settings: AutoSettings; onCopy(d: AutoDetection): void; onBacktest(): void }) {
   const harm = t?.categories.includes("harmonic") ? harmonicCheck(t.key, d.ratios, settings.tolerancePct) : null;
   const conf = run.confirmations[d.key];
-  const confirmedAt = confirmationTime(d, bars);
+  const confirmedAt = confirmationTime(d);
   const times = bars.map((b) => b.t);
   const di = indexAtOrBefore(times, d.time);
   // Indicator signals known by the detection (up to 5 bars before it), from the Signals menu.
@@ -244,7 +244,7 @@ function DetectionInfo({ d, t, run, bars, signals, source, tf, intraday, setting
         <dt className="text-muted">Interpretation</dt><dd>{t?.interpretation}</dd>
         <dt className="text-muted">Formation start</dt><dd>{fmtDT(d.startTime, intraday)}</dd>
         <dt className="text-muted">Detected at</dt><dd>{fmtDT(d.time, intraday)} (bar on which it is known)</dd>
-        <dt className="text-muted">Confirmed at</dt><dd>{confirmedAt ? fmtDT(confirmedAt, intraday) : d.status === "confirmed" ? "Confirmed by the engine's rule" : "Not yet"}</dd>
+        <dt className="text-muted">Confirmed at</dt><dd>{confirmedAt ? fmtDT(confirmedAt, intraday) : d.status === "confirmed" ? "Confirmed (time not reported)" : d.status === "invalidated" ? "Not confirmed (invalidated)" : d.status === "expired" ? "Not confirmed (expired)" : "Not yet"}</dd>
         <dt className="text-muted">First shown here</dt><dd>{fmtDT(run.firstSeen[d.key], true)}</dd>
         {d.points.length > 0 && <><dt className="text-muted">Points</dt><dd>{d.points.map((p) => `${p.label} ${num(p.price)}`).join(" · ")}</dd></>}
         {harm && harm.checks.length > 0 && <>

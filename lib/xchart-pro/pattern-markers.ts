@@ -35,6 +35,10 @@ export type PatternDetection = {
    * direction, or null while it is unresolved or unknown. Absent for patterns whose direction is known at detection.
    */
   directionKnownAt?: number | null;
+  /** Bars from formation start to detection, on the series the engine analysed. */
+  durationBars?: number;
+  /** Opening time of the bar on which the engine decided the status (confirmed, invalidated or expired). */
+  statusTime?: number;
   /** Chart patterns: the engine's numeric levels at detection (S.03 draws them). */
   levels?: { confirmation?: number | { bullish: number; bearish: number }; invalidation?: number };
 };
@@ -103,6 +107,8 @@ export function normalizeChartDetection(d: Record<string, unknown>, times: reado
     target: typeof tgt === "number" ? tgt : null,
     ...(d.ratios ? { ratios: d.ratios as Record<string, number> } : {}),
     ...(d.bidirectional === true ? { directionKnownAt: direction === "neutral" ? null : at(d.statusBar) } : {}),
+    ...(typeof f?.startBar === "number" && typeof d.detectedAt === "number" ? { durationBars: d.detectedAt - f.startBar + 1 } : {}),
+    ...(at(d.statusBar) !== null ? { statusTime: at(d.statusBar) as number } : {}),
     ...(typeof conf === "number" || (conf && typeof conf === "object") || typeof inv === "number"
       ? { levels: { ...(typeof conf === "number" || (conf && typeof conf === "object") ? { confirmation: conf as number | { bullish: number; bearish: number } } : {}), ...(typeof inv === "number" ? { invalidation: inv } : {}) } }
       : {}),

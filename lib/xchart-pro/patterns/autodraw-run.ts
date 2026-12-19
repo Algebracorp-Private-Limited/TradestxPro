@@ -35,6 +35,10 @@ export type AutoDetection = {
   invalidation?: number;
   target?: number | null;
   ratios?: Record<string, number>;
+  /** Bars from formation start to detection on the series it was detected on. */
+  durationBars?: number;
+  /** When the detector decided the status (engine detections). */
+  statusTime?: number;
   /** Seconds per bar of the series it was detected on (chart bars for browser detectors). */
   tfSec?: number;
   /** When the direction became known, if later than `time` (two-sided patterns); null when it is not known. */
@@ -197,6 +201,7 @@ export function fromEngine(d: PatternDetection, kind: "candles" | "chart"): Auto
     ...(confirmation !== undefined ? { confirmation } : {}), ...(d.levels?.invalidation !== undefined ? { invalidation: d.levels.invalidation } : {}),
     ...(d.target !== undefined ? { target: d.target } : {}), ...(d.ratios ? { ratios: d.ratios } : {}),
     ...(d.directionKnownAt !== undefined ? { directionKnownAt: d.directionKnownAt } : {}),
+    ...(d.durationBars !== undefined ? { durationBars: d.durationBars } : {}), ...(d.statusTime !== undefined ? { statusTime: d.statusTime } : {}),
     values: { "Confirmation rule": d.confirmation, "Invalidation rule": d.invalidation, ...(d.breakout ? { Breakout: d.breakout } : {}) },
   };
 }
@@ -207,7 +212,7 @@ export function fromVolume(events: readonly VolumeEvent[], bars: readonly Bar[])
     if (!b) return [];
     const t = AUTO_PATTERN_BY_ID[`volume:${e.kind}`];
     const direction = e.kind === "climax-up" ? "bearish" : e.kind === "climax-down" ? "bullish" : e.kind === "dry-up" ? "neutral" : e.barDirection === "up" ? "bullish" : e.barDirection === "down" ? "bearish" : "neutral";
-    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "volume" as const, direction, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, values: { "Volume z-score": +e.z.toFixed(2), Volume: b.v ?? NaN, "Bar direction": e.barDirection } }];
+    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "volume" as const, direction, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, durationBars: 1, values: { "Volume z-score": +e.z.toFixed(2), Volume: b.v ?? NaN, "Bar direction": e.barDirection } }];
   });
 }
 
@@ -216,7 +221,7 @@ export function fromOi(events: readonly OiEvent[], bars: readonly Bar[]): AutoDe
     const b = bars[e.index];
     if (!b) return [];
     const t = AUTO_PATTERN_BY_ID[`oi:${e.kind}`];
-    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "oi" as const, direction: "neutral" as const, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, values: { "OI change %": +e.oiChangePct.toFixed(2), "OI-change z-score": +e.z.toFixed(2), ...(e.conventional ? { "Conventional reading": e.conventional } : {}) } }];
+    return [{ key: `${t.id}|${b.t}|${b.t}`, typeId: t.id, name: t.name, engine: "oi" as const, direction: "neutral" as const, status: "confirmed" as const, time: b.t, startTime: b.t, points: [], high: b.h, low: b.l, durationBars: 1, values: { "OI change %": +e.oiChangePct.toFixed(2), "OI-change z-score": +e.z.toFixed(2), ...(e.conventional ? { "Conventional reading": e.conventional } : {}) } }];
   });
 }
 
@@ -230,7 +235,7 @@ export function fromSweeps(sweeps: readonly Sweep[], bars: readonly Bar[]): Auto
       key: `${t.id}|${lv.t}|${at.t}`, typeId: t.id, name: t.name, engine: "liquidity" as const, direction: high ? "bearish" as const : "bullish" as const,
       status: s.outcome === "re-broken" ? "invalidated" as const : "confirmed" as const, time: at.t, startTime: lv.t,
       points: [{ time: lv.t, price: s.level, label: "level" }, { time: sw.t, price: s.extreme, label: "sweep" }],
-      high: Math.max(s.level, s.extreme), low: Math.min(s.level, s.extreme), invalidation: s.level,
+      high: Math.max(s.level, s.extreme), low: Math.min(s.level, s.extreme), invalidation: s.level, durationBars: s.confirmIndex - s.levelIndex + 1,
       values: { Level: s.level, Extreme: s.extreme, ...(s.penAtr !== null ? { "Penetration (ATR)": +s.penAtr.toFixed(2) } : {}), ...(s.volRatio !== null ? { "Volume ratio": +s.volRatio.toFixed(2) } : {}), Outcome: s.outcome ?? "pending" },
     }];
   });
@@ -241,7 +246,7 @@ export function fromCustom(type: AutoPatternType, matches: readonly { index: num
     const b = bars[m.index], s = bars[Math.max(0, m.index - span + 1)];
     if (!b || !s) return [];
     const seg = bars.slice(Math.max(0, m.index - span + 1), m.index + 1);
-    return [{ key: `${type.id}|${s.t}|${b.t}`, typeId: type.id, name: type.name, engine: "custom" as const, direction: type.bias === "bullish" ? "bullish" as const : type.bias === "bearish" ? "bearish" as const : "neutral" as const, status: "confirmed" as const, time: b.t, startTime: s.t, points: [], high: Math.max(...seg.map((x) => x.h)), low: Math.min(...seg.map((x) => x.l)), values: { Bars: span } }];
+    return [{ key: `${type.id}|${s.t}|${b.t}`, typeId: type.id, name: type.name, engine: "custom" as const, direction: type.bias === "bullish" ? "bullish" as const : type.bias === "bearish" ? "bearish" as const : "neutral" as const, status: "confirmed" as const, time: b.t, startTime: s.t, points: [], high: Math.max(...seg.map((x) => x.h)), low: Math.min(...seg.map((x) => x.l)), durationBars: seg.length, values: { Bars: span } }];
   });
 }
 
@@ -334,8 +339,9 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
     if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return drop("Smaller than the minimum size");
     if (s.minDurationBars > 0) {
-      const a = indexAtOrBefore(times, d.startTime), b = indexAtOrBefore(times, d.time);
-      if (b - a + 1 < s.minDurationBars) return drop("Shorter than the minimum duration");
+      // Bars of the detection's own series (engine count when given; chart bars for browser detectors).
+      const n = d.durationBars ?? indexAtOrBefore(times, d.time) - indexAtOrBefore(times, d.startTime) + 1;
+      if (n < s.minDurationBars) return drop("Shorter than the minimum duration");
     }
     const t = AUTO_PATTERN_BY_ID[d.typeId];
     if (t?.categories.includes("harmonic")) {
@@ -401,15 +407,13 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
   return { history, detections: [...run, ...retained], changed };
 }
 
-/** The first close after detection beyond the confirmation level in the pattern's direction (null when none yet). */
-export function confirmationTime(d: AutoDetection, bars: readonly Bar[]): number | null {
-  if (d.confirmation === undefined || d.direction === "neutral") return d.status === "confirmed" && d.engine !== "candles" && d.engine !== "chart" ? d.time : null;
-  const i0 = indexAtOrBefore(bars.map((b) => b.t), d.time);
-  for (let i = Math.max(0, i0); i < bars.length; i++) {
-    const c = bars[i].c;
-    if (d.direction === "bullish" ? c > d.confirmation : c < d.confirmation) return bars[i].t;
-  }
-  return null;
+/**
+ * When the detection was confirmed: the engine's own status bar for engine patterns (never reconstructed from later
+ * prices, which could report a recovery after an invalidation), the detection bar for browser detectors, otherwise null.
+ */
+export function confirmationTime(d: AutoDetection): number | null {
+  if (d.status !== "confirmed") return null;
+  return d.engine === "candles" || d.engine === "chart" ? d.statusTime ?? null : d.time;
 }
 
 // ---------------------------------------------------------------- overlay geometry (A.05)

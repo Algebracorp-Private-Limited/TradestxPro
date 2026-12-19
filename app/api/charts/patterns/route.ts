@@ -89,6 +89,9 @@ export const GET = userHandler(async ({ req, user }) => {
     confirmation: String(d.confirmation),
     invalidation: String(d.invalidation),
     status: d.status as PatternDetection["status"],
+    // The engine's own bar count and the bar on which its status was decided (S.03 info panel and duration filter).
+    ...(Number.isInteger(d.bar) && Number.isInteger(d.startBar) ? { durationBars: Number(d.bar) - Number(d.startBar) + 1 } : {}),
+    ...(Number.isInteger(d.statusBar) && bars[Number(d.statusBar)] ? { statusTime: bars[Number(d.statusBar)].t } : {}),
   }));
   return json({
     ...common,

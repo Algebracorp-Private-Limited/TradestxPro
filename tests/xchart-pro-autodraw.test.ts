@@ -241,11 +241,19 @@ test("history keeps confirmed detections with their original timestamps when a l
   assert.equal(three.detections.length, 1, "not duplicated when it reappears");
 });
 
-test("confirmation time is the first close beyond the confirmation level at or after detection", () => {
-  const b = bars(30, (i) => ({ c: i === 25 ? 130 : 100 }));
-  assert.equal(confirmationTime(det({ time: b[10].t, confirmation: 120 }), b), b[25].t);
-  assert.equal(confirmationTime(det({ time: b[26].t, confirmation: 120 }), b), null);
-  assert.equal(confirmationTime(det({ time: b[10].t, confirmation: 90, direction: "bearish" }), b), null);
+test("confirmation time is the engine's own status bar, never a later recovery after invalidation", () => {
+  assert.equal(confirmationTime(det({ status: "confirmed", statusTime: T0 + 25 * DAY, confirmation: 120 })), T0 + 25 * DAY);
+  assert.equal(confirmationTime(det({ status: "invalidated", statusTime: T0 + 20 * DAY, confirmation: 120 })), null, "an invalidated pattern has no confirmation time, whatever price did later");
+  assert.equal(confirmationTime(det({ status: "forming", confirmation: 120 })), null);
+  assert.equal(confirmationTime(det({ status: "confirmed" })), null, "engine pattern without a reported status bar: unknown, not guessed");
+  assert.equal(confirmationTime(det({ engine: "volume", status: "confirmed", time: T0 + 3 * DAY })), T0 + 3 * DAY, "browser detectors are confirmed on their detection bar");
+});
+
+test("minimum duration counts bars of the detection's own series", () => {
+  const b = bars(200, () => ({}));
+  const hourlyOn5m = det({ key: "h3", time: b[100].t, startTime: b[75].t, durationBars: 3 }); // 25 chart bars, 3 engine bars
+  assert.equal(applySettings([hourlyOn5m], S({ minDurationBars: 20 }), ctx(b)).hidden["Shorter than the minimum duration"], 1);
+  assert.equal(applySettings([hourlyOn5m], S({ minDurationBars: 3 }), ctx(b)).shown.length, 1);
 });
 
 // ------------------------------------------------------------------ overlay
@@ -397,4 +405,18 @@ test("a completed detection on a shorter timeframe is visible within the last co
   assert.equal(applySettings([det({ key: "day", time: last - 5 * H, startTime: last - 20 * H, tfSec: DAY })], S(), c).hidden["After the last visible bar"], 1, "a daily bar still open is not shown");
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
   assert.match(hook, /asOf !== null \? \{ history: history\[hk\] \?\? EMPTY_HISTORY, detections: raw\.dets, changed: false \}/, "replay uses no kept history");
+});
+
+test("the normaliser and route carry the engine's bar count and status time", async () => {
+  const { normalizeChartDetection } = await import("../lib/xchart-pro/pattern-markers.ts");
+  const times = Array.from({ length: 30 }, (_, i) => T0 + i * DAY);
+  const n = normalizeChartDetection({ pattern: "double bottom", direction: "bullish", detectedAt: 12, formation: { startBar: 4 }, points: [], status: "invalidated", statusBar: 20, confirmationLevel: 10, invalidationLevel: 9 }, times);
+  assert.equal(n?.durationBars, 9);
+  assert.equal(n?.statusTime, times[20]);
+  const a = fromEngine(n as PatternDetection, "chart");
+  assert.equal(a?.durationBars, 9);
+  assert.equal(confirmationTime(a as AutoDetection), null);
+  const route = readFileSync(join(import.meta.dirname, "../app/api/charts/patterns/route.ts"), "utf8");
+  assert.match(route, /durationBars: Number\(d\.bar\) - Number\(d\.startBar\) \+ 1/);
+  assert.match(route, /statusTime: bars\[Number\(d\.statusBar\)\]\.t/);
 });

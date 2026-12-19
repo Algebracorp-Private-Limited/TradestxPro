@@ -77,7 +77,7 @@ The selection, favourites, recent list (12), templates (20) and settings are kep
 | Minimum chart-pattern depth | 1–30 % | Engine (chart kind) |
 | Ratio / level tolerance | 1–10 % | Engine and harmonic check |
 | Minimum size | 0–50 % of the pattern low | Filter |
-| Minimum duration | 0–500 bars | Filter |
+| Minimum duration | 0–500 bars of the detection's own series | Filter |
 | Minimum geometric fit (harmonics) | 0–100 | Filter |
 | Volume confirmation | Volume ≥ 1–5 × the mean of the previous 20 bars | Filter |
 | OI confirmation | OI rose on the detection bar | Filter |
@@ -111,7 +111,7 @@ invalidation conditions, data needed, and limitations.
 
 **Detection:**
 - direction and status
-- formation start, detection time, confirmation time (the first close beyond the confirmation level), and first seen
+- formation start, detection time, confirmation time (the bar on which the detector confirmed it; none for invalidated or expired patterns, never reconstructed from later prices), and first seen
 - points
 - for harmonics: each ratio as observed against expected, passed or failed; the geometric fit; and the potential
   reversal zone around D
