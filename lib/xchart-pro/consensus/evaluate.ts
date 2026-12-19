@@ -363,7 +363,9 @@ export function evaluateConsensus(spec: ConsensusSpec, input: ConsensusInput): C
       const opp = o === "buy" || o === "sell" || o === "longEntry" || o === "shortEntry" ? OPPOSITE[o]! : null;
       // Opposing rules holding on the same bar are reported as one conflict, never as two directional outcomes.
       if (opp && on(opp, i)) {
-        used.add(o); used.add(opp); last[o] = i; reported[o] = true; if (fired.includes(opp)) { last[opp] = i; reported[opp] = true; }
+        // The conflict consumes both runs (the opposite one holds on this bar too, even if not yet confirmed), so one
+        // continuous overlap is reported once.
+        used.add(o); used.add(opp); last[o] = i; reported[o] = true; last[opp] = i; reported[opp] = true;
         events.push({ outcome: "conflict", rules: [o, opp], ...base });
         continue;
       }

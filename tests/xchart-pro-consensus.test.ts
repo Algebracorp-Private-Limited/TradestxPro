@@ -465,3 +465,16 @@ test("a retained detection still holds after the engine's coverage moves past it
   assert.ok(Number.isNaN(v[11]) && Number.isNaN(v[19]), "absence before coverage stays unknown");
   assert.equal(v[20], 0);
 });
+
+test("one continuous conflict is reported once, even when the opposing rules start on different bars", () => {
+  const bars = walk(30);
+  const always: Leaf = above(0);
+  // BUY holds from bar 0; SELL from bar 1 (NOT a pattern known on bar 0, i.e. a one-bar delay), confirmBars 2.
+  const det = { key: "z", typeId: "volume:spike", name: "Spike", engine: "volume", direction: "bullish", status: "confirmed", time: bars[0].t, startTime: bars[0].t, points: [], high: 1, low: 0, tfSec: M5, values: {} } as AutoDetection;
+  const notFirst = { ...leafNode({ kind: "pattern", typeId: "volume:spike", direction: "any", confirmedOnly: false }, "q", "mandatory"), negate: true };
+  const run = evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(always, "a", "mandatory")]), sell: groupNode("s", "all", [leafNode(always, "c", "mandatory"), notFirst]) }, { confirmBars: 2 }), input(bars, { patterns: { detections: [det] } }));
+  assert.equal(run.states[0], "buy");
+  assert.ok(run.states.slice(1).every((x) => x === "conflict"), "fixture: overlap from bar 1");
+  // BUY reaches 2 bars on bar 1, where SELL also holds: one conflict; SELL's run is consumed, so bar 2 adds nothing.
+  assert.deepEqual(run.events.map((e) => [e.outcome, e.index]), [["conflict", 1]]);
+});
