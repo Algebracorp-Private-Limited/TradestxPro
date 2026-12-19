@@ -17,8 +17,8 @@ const pane = (title: string, plots: XResult["plots"], hlines: XResult["hlines"] 
  * and the latest-session strike OI profile drawn at strike prices. Data comes from /api/charts/oi (end-of-day NSE F&O
  * bhavcopy); nothing is estimated or interpolated.
  */
-export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: string; bars: readonly { t: number; c: number }[]; settings: XInterestSettings; colorBlind: boolean; /** Bar replay (B.27): only sessions and chains dated before this IST date (exclusive). */ until?: string | null }) {
-  const { enabled, symbol, tf, bars, settings, colorBlind, until = null } = o;
+export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: string; bars: readonly { t: number; c: number }[]; settings: XInterestSettings; colorBlind: boolean; /** Bar replay (B.27): only sessions and chains dated before this IST date (exclusive). */ until?: string | null; /** Draw the max-pain axis label (default true). */ labels?: boolean }) {
+  const { enabled, symbol, tf, bars, settings, colorBlind, until = null, labels = true } = o;
   const [data, setData] = useState<{ symbol: string; d: OiData } | null>(null);
   const [error, setError] = useState<{ symbol: string; msg: string } | null>(null);
   useEffect(() => {
@@ -97,12 +97,12 @@ export function useChartXInterest(o: { enabled: boolean; symbol: string; tf: str
         if (p.maxPain !== null && p.maxPain >= lo && p.maxPain <= hi) {
           const y = Math.round(api.yOfPrice(p.maxPain)) + 0.5;
           ctx.strokeStyle = COL.mp; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(right - span, y); ctx.lineTo(right, y); ctx.stroke();
-          api.axisLabel(y, "Max pain", COL.mp);
+          if (labels) api.axisLabel(y, "Max pain", COL.mp);
         }
         ctx.restore();
       },
     };
-  }, [summary, settings.profile, colorBlind]);
+  }, [summary, settings.profile, colorBlind, labels]);
 
   return { summary, panes, markers, layer, underlying: data?.d.status === "ok" ? data.d.underlying : null };
 }

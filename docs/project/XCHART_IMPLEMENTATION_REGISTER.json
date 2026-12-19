@@ -974,10 +974,34 @@
     "B.69"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 123,
+   "notes": "A consensus rule is typed JSON read by a fixed interpreter; its conditions read existing engines only (B.19 strategy indicator resolver with the TA engine, XChart studies and order-flow indicators; S.01 signal evaluator; S.03 Auto Patterns detections), so no new indicator, strategy, pattern or backtest engine. Agreement is a count of conditions and independent families, never a probability. Outcomes are analytical; SELL and short entries are not authorisation to short and nothing places orders. Futures basis, gamma exposure, IV and Greeks have no per-bar history on the chart and order flow needs a licensed trade feed, so those families are listed as unavailable with the reason.",
+   "evidence": "Consensus top menu and panel (components/chart/pro/xsignal-consensus-panel.tsx): 17-family condition library with availability, comparisons (above, below, crosses above/below), rising/falling, percentage change, indicator signals, patterns; AND/OR/NOT, nested groups (4 deep), mandatory and optional conditions, at least N, weighted score, count each family once, consecutive bars, within N bars, higher-timeframe multiple, confirmation bars, cooldown, IST session filter; separate BUY, SELL, long and short entry/exit and NO TRADE rules with WAIT, conflict and insufficient-data states; outcome information with totals, satisfied, failed, mandatory failed, missing data with reasons, supporting and conflicting evidence, families and correlation, confirmation time, reference price (not an execution price) and rule version; rules saved per browser with revisions, duplicate, restore defaults and three templates; markers on the price chart. lib/xchart-pro/consensus/{spec,evaluate,builder}.ts; components/chart/pro/use-xsignal-consensus.ts; tests/xchart-pro-consensus.test.ts; docs/project/XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md",
+   "mergeCommit": "6bfff74"
+  },
+  {
+   "id": "S.05",
+   "name": "Auto Draw: automatic analytical drawings over the existing engines, with information view and saved settings",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.04",
+    "B.05",
+    "B.06",
+    "B.07",
+    "B.11",
+    "B.23",
+    "B.24",
+    "B.41",
+    "B.44",
+    "B.52",
+    "B.57"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "A consensus rule is typed JSON read by a fixed interpreter; its conditions read existing engines only (B.19 strategy indicator resolver with the TA engine, XChart studies and order-flow indicators; S.01 signal evaluator; S.03 Auto Patterns detections), so no new indicator, strategy, pattern or backtest engine. Agreement is a count of conditions and independent families, never a probability. Outcomes are analytical; SELL and short entries are not authorisation to short and nothing places orders. Futures basis, gamma exposure, IV and Greeks have no per-bar history on the chart and order flow needs a licensed trade feed, so those families are listed as unavailable with the reason.",
-   "evidence": "Consensus top menu and panel (components/chart/pro/xsignal-consensus-panel.tsx): 17-family condition library with availability, comparisons (above, below, crosses above/below), rising/falling, percentage change, indicator signals, patterns; AND/OR/NOT, nested groups (4 deep), mandatory and optional conditions, at least N, weighted score, count each family once, consecutive bars, within N bars, higher-timeframe multiple, confirmation bars, cooldown, IST session filter; separate BUY, SELL, long and short entry/exit and NO TRADE rules with WAIT, conflict and insufficient-data states; outcome information with totals, satisfied, failed, mandatory failed, missing data with reasons, supporting and conflicting evidence, families and correlation, confirmation time, reference price (not an execution price) and rule version; rules saved per browser with revisions, duplicate, restore defaults and three templates; markers on the price chart. lib/xchart-pro/consensus/{spec,evaluate,builder}.ts; components/chart/pro/use-xsignal-consensus.ts; tests/xchart-pro-consensus.test.ts; docs/project/XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md"
+   "notes": "Every Auto Draw entry reuses an existing engine and the existing drawing primitives: thirteen entries run an existing causal generator at the last completed bar (B.04–B.07 automatic tools unchanged; parallel channel, regression channel, breakout levels, volume profile levels, anchored VWAP and liquidity zones are configurations of the B.04 swing trendline, B.05 channel fitter, swing-pivot engine, B.23 profile, B.11 anchored-VWAP tool, B.04 zone clustering and B.41 sweeps) and four switch on the chart module that owns the drawing (XInterest, XGamma, XSmart Zones, XFrame). No new detector or engine, so the automatic tool and overlay counts are unchanged. Drawings are view-only (not in the user's drawing list, not saved with layouts); 'Copy as drawings' adds editable copies. Gamma levels are modelled; OI shows contracts outstanding, not dealer positioning; liquidity zones are a price-structure reading.",
+   "evidence": "Auto Draw top menu and panel (components/chart/pro/auto-draw-panel.tsx): 17 entries in six groups with live status, information view (engine, data, methodology, limits, minimum bars, evaluation bar, latest run evidence and unavailable reasons), per-entry hide and hide all (still computed), labels, shared or per-instrument configuration, apply to all instruments, restore defaults, copy as editable drawings. lib/xchart-pro/autodraw/{catalog,settings}.ts; components/chart/pro/use-auto-draw.ts (view-only SDK DrawingManager layer, recomputed per completed bar, draw-time label de-overlap); tests/xchart-pro-auto-draw.test.ts (21 tests: catalogue, engine acceptance, no future-bar leakage at generation and render time, equality with the existing tools, fixed copies, module reconciliation, hiding and labels, per-kind liquidity clusters, settings scope, label plan); docs/project/XCHART_AUTO_DRAW_SPECIFICATION.md"
   }
  ]
 }

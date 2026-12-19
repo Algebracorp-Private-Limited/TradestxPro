@@ -13,7 +13,7 @@ import { STRATEGIES } from "./strategy/registry.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "signals", "auto-patterns", "xsignal-consensus", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "signals", "auto-patterns", "xsignal-consensus", "auto-draw", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -67,6 +67,9 @@ export const TOP_MENUS: TopMenu[] = [
   },
   // Addendum S.03: XPattern AutoDraw. Pick detectors from a categorised library; detected patterns are drawn automatically.
   { id: "auto-patterns", label: "Auto Patterns", module: "XPattern", ...act("auto-patterns"), items: [] },
+  // Addendum S.05: Auto Draw. Automatic analytical drawings (trendlines, zones, channels, Fibonacci, levels) from the
+  // existing B.04–B.07, B.23, B.41 engines and chart modules, each with an information view of data and methodology.
+  { id: "auto-draw", label: "Auto Draw", module: "XDraw", ...act("auto-draw"), items: [] },
 
   // Active since B.70: every Advanced Studies entry runs on the chart (sub-items are ADVANCED_STUDIES, rendered by the menu).
   { id: "advanced-studies", label: "Advanced Studies", module: "XFrame", status: "active", items: [] },
