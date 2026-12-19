@@ -262,6 +262,9 @@ export function fromCustom(type: AutoPatternType, matches: readonly { index: num
 
 export type RatioCheck = { ratio: string; observed: number; expected: string; pass: boolean };
 const RATIO_LABEL = (k: string) => k.replace("_", "/");
+/** Decimal places of the ratios the engine reports (services/quant-engine/app/patterns/harmonic.py). */
+export const RATIO_DECIMALS = 3;
+const RATIO_SLACK = 0.5 * 10 ** -RATIO_DECIMALS;
 
 /**
  * Observed leg ratios against the pattern's windows (each widened by the tolerance) and a geometric fit 0–100: 100 when
@@ -279,7 +282,9 @@ export function harmonicCheck(typeKey: string, ratios: Readonly<Record<string, n
     const x = ratios[k];
     if (typeof x !== "number" || !Number.isFinite(x)) { checks.push({ ratio: RATIO_LABEL(k), observed: NaN, expected: Array.isArray(win) ? `${win[0]}–${win[1]}` : String(win), pass: false }); scores.push(0); continue; }
     const [lo, hi] = Array.isArray(win) ? win : [win, win];
-    const pass = lo * (1 - tol) <= x && x <= hi * (1 + tol);
+    // The engine classifies on full-precision ratios but reports them rounded to RATIO_DECIMALS places, so each boundary
+    // allows half a rounding unit: an engine-accepted ratio is never rejected by its own rounding.
+    const pass = lo * (1 - tol) - RATIO_SLACK <= x && x <= hi * (1 + tol) + RATIO_SLACK;
     const mid = (lo + hi) / 2, half = (hi - lo) / 2 + hi * tol;
     scores.push(half > 0 ? Math.max(0, 1 - Math.abs(x - mid) / half) : x === mid ? 1 : 0);
     checks.push({ ratio: RATIO_LABEL(k), observed: x, expected: Array.isArray(win) ? `${win[0]}–${win[1]}` : String(win), pass });

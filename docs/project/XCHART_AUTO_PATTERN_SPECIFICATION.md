@@ -152,6 +152,8 @@ pattern says that no validated backtest exists. No win rate, success rate or pro
   Below those spacings, only the paths and the markers remain.
 - An XABCD structure whose ratios fall outside its pattern's windows (widened by the tolerance) is **not drawn as a
   harmonic**. It is counted under "Unclassified XABCD structure (not shown as a harmonic)".
+  The engine classifies on full-precision ratios and reports them rounded to 3 decimals, so the browser re-check allows
+  half a rounding unit (0.0005) at each boundary; an engine-accepted ratio is never rejected by its own rounding.
 
 ## Limitations
 

@@ -8,7 +8,7 @@ import {
 } from "../lib/xchart-pro/patterns/autodraw.ts";
 import {
   DEFAULT_AUTO_SETTINGS, EMPTY_HISTORY, EMPTY_SELECTION, MAX_RECENT, applySettings, clampSetting, compactLabel, confirmationTime, effectiveSettings, enginesNeeded,
-  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
+  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, chartPlacement, RATIO_DECIMALS, customFingerprint, scopeCustomHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
   settingAvailability, shapesFor, toggleFavourite, toggleSelected, typesIn, volumeConfirmed, zoomVisibility, type AutoDetection, type AutoSettings,
 } from "../lib/xchart-pro/patterns/autodraw-run.ts";
 import type { PatternDetection } from "../lib/xchart-pro/pattern-markers.ts";
@@ -509,4 +509,25 @@ test("detections before the loaded chart history are not drawn and never moved o
   assert.deepEqual(chartPlacement({ time: 1600, startTime: 1000 }, []), { marker: null, overlay: false });
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
   assert.doesNotMatch(hook, /Math\.max\(0, indexAtOrBefore/, "markers are never clamped to bar 0");
+});
+
+test("harmonic re-check accepts engine ratios at a tolerance boundary after the engine's rounding", () => {
+  const py = readFileSync(join(import.meta.dirname, "../services/quant-engine/app/patterns/harmonic.py"), "utf8");
+  const rounds = [...py.matchAll(/round\([^()]*(?:\([^()]*\))?[^()]*,\s*(\d+)\)/g)];
+  assert.ok(rounds.length >= 8, "the engine's ratio rounding is found");
+  for (const m of rounds) assert.equal(Number(m[1]), RATIO_DECIMALS, "engine ratio rounding matches");
+  const w = HARMONIC_WINDOWS["gartley"];
+  assert.ok(w, "Gartley windows");
+  const [lo, hi] = Array.isArray(w.BC_AB) ? w.BC_AB : [w.BC_AB, w.BC_AB];
+  const upper = hi * 1.03, lower = lo * 0.97;
+  const reported = (x: number) => Math.round(x * 1000) / 1000;
+  const base = Object.fromEntries(Object.entries(w).map(([k, v]) => [k, Array.isArray(v) ? (v[0] + v[1]) / 2 : v]));
+  // A full-precision ratio just inside the window, reported rounded outside it, still passes.
+  const inside = upper - 1e-6;
+  assert.ok(reported(inside) > upper);
+  assert.equal(harmonicCheck("gartley", { ...base, BC_AB: reported(inside) }, 3).classified, true);
+  assert.equal(harmonicCheck("gartley", { ...base, BC_AB: reported(lower + 1e-6) }, 3).classified, true);
+  // A ratio clearly beyond the tolerance is still rejected.
+  assert.equal(harmonicCheck("gartley", { ...base, BC_AB: reported(upper + 0.002) }, 3).classified, false);
+  assert.equal(harmonicCheck("gartley", { ...base, BC_AB: reported(lower - 0.002) }, 3).classified, false);
 });
