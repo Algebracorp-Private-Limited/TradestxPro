@@ -44,7 +44,7 @@ Tests: `tests/xchart-pro-auto-draw.test.ts`.
 | Automatic Pitchfork | drawing | B.07 #5 | OHLC | Andrews median from A through the midpoint of B–C; anchors as for Fibonacci |
 | Volume profile levels | drawing | B.23 volume profile | OHLC + volume (≥ 80% of bars) | POC, VAH and VAL (70%) of the last 250 completed bars in 50 rows; bar volume spread evenly over the bar's range |
 | Anchored VWAP | drawing | B.11 anchored-VWAP tool | OHLC + volume since the anchor | Anchored at the most recent confirmed swing pivot (5 bars each side); VWAP of typical price ± 1 volume-weighted σ |
-| Liquidity zones | drawing | B.04 zone clustering + B.41 stop-run sweeps | OHLC | Clusters of ≥ 2 equal swing highs (buy-side) / lows (sell-side) not closed through, and the last three confirmed sweeps |
+| Liquidity zones | drawing | Swing-pivot engine with the B.04 clustering tolerance + B.41 stop-run sweeps | OHLC | Clusters of ≥ 2 swing highs only (buy-side) or ≥ 2 swing lows only (sell-side), never mixed, not closed through by more than 0.25×ATR; and the last three confirmed sweeps |
 | OI concentration zones | module | B.24 XInterest strike profile | End-of-day F&O OI by strike (daily or longer charts) | Call and put OI by strike drawn at strike prices |
 | Gamma Exposure levels | module | B.44 XGamma levels | Option chain with model Greeks | Call wall, put wall and gamma flip with its uncertainty band, under a stated sign scenario |
 | XSmart Zones | module | B.57 XSmart Zones | OHLC (+ volume for its VWAP and profile factors) | Merged multi-factor zones with factors, formation, documented 0–100 rank (not a probability), lifecycle |
@@ -70,7 +70,9 @@ evidence, invalidation rule and any unavailable reason.
 - Labels of level drawings (horizontal levels and zones) are de-overlapped on every frame (`labelPlan`): a label
   closer than 13 px vertically to a higher-priority label in the same horizontal span is not drawn; the line stays.
   Fibonacci, channel and pitchfork tools keep their own level-label layout (as when drawn by hand). Labels can be
-  switched off altogether.
+  switched off altogether; this also removes the text labels and markers of module entries selected in Auto Draw
+  (XGamma strike, wall and flip labels, the XInterest max-pain label, XSmart Zones and XFrame markers) while their
+  lines, bars and zones stay.
 
 ## Settings (Addendum F)
 
