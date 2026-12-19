@@ -37,6 +37,10 @@ import { DEFAULT_XFRAME, XFrameStrip, useChartXFrame, type XFrameSettings } from
 import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } from "./pro/use-chart-xeffort";
 import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-builder";
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
+import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-draw-panel";
+import { useAutoDraw } from "./pro/use-auto-draw";
+import { AUTO_DRAW_BY_ID, AUTO_DRAW_ITEMS, type AutoDrawModule } from "@/lib/xchart-pro/autodraw/catalog";
+import { AUTO_DRAW_KEY, EMPTY_STORE, applyToAll, keepForSymbol, restoreDefaults, sanitizeStore, saveEdit, settingsFor, followShared, type AutoDrawSettings, type AutoDrawStore } from "@/lib/xchart-pro/autodraw/settings";
 import { useAutoPatterns } from "./pro/use-auto-patterns";
 import { XSignalConsensusPanel } from "./pro/xsignal-consensus-panel";
 import { consensusPatternTypes, useXSignalConsensus } from "./pro/use-xsignal-consensus";
@@ -293,6 +297,15 @@ export function ChartTerminal() {
   const setAutoSet = (x: AutoSettings) => { const v = sanitizeSettings(x); setAutoSetRaw(v); persistAuto(autoSel, v); };
   /** A template sets selection and settings together, saved as one record. */
   const applyAutoTemplate = (sel: AutoSelection, set: AutoSettings) => { const a = sanitizeSelection(sel), b = sanitizeSettings(set); setAutoSelRaw(a); setAutoSetRaw(b); persistAuto(a, b); };
+  // Auto Draw (S.05): automatic analytical drawings; one configuration for all instruments plus per-instrument overrides.
+  const [adOpen, setAdOpen] = useState(false);
+  const [adStore, setAdStoreRaw] = useState<AutoDrawStore>(EMPTY_STORE);
+  useEffect(() => {
+    let raw: unknown = null;
+    try { raw = JSON.parse(localStorage.getItem(AUTO_DRAW_KEY) ?? "null"); } catch {}
+    Promise.resolve().then(() => setAdStoreRaw(sanitizeStore(raw)));
+  }, []);
+  const setAdStore = (next: AutoDrawStore) => { const v = sanitizeStore(next); setAdStoreRaw(v); try { localStorage.setItem(AUTO_DRAW_KEY, JSON.stringify(v)); } catch {} };
   const [xgcOpen, setXgcOpen] = useState(false);
   const [xgpOpen, setXgpOpen] = useState(false);
   const [xgiOpen, setXgiOpen] = useState(false);
@@ -608,10 +621,64 @@ export function ChartTerminal() {
     if (priceAxis) { note("Drawings need a time-based chart type"); return; }
     if (drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
   };
+  const { settings: adSet, scope: adScope } = settingsFor(adStore, symbol);
+  const adCaps = useMemo(() => {
+    const c = new Set<string>(["ohlcv"]);
+    const recent = data.bars.slice(-250);
+    if (recent.length && recent.filter((b) => Number.isFinite(b.v) && b.v > 0).length >= 0.8 * recent.length) c.add("volume");
+    return c;
+  }, [data.bars]);
+  const autoDraw = useAutoDraw({ enabled: chartReady && !priceAxis, bars: data.bars, tf, settings: adSet, caps: adCaps });
+  /** Module entries hidden from Auto Draw keep their module running; only the layer is withheld. */
+  const adHidden = (m: AutoDrawModule) => { const it = AUTO_DRAW_ITEMS.find((i) => i.module === m)!; return adSet.selected.includes(it.id) && (adSet.hidden || adSet.hiddenItems.includes(it.id)); };
   const xvLayers = useMemo(() => {
-    const list = [autoOn ? auto.layer : null, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
-  }, [autoOn, auto.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed below
+  }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  // Module entries of Auto Draw switch on the chart module that owns the drawing (no second implementation).
+  const setAdModule = useCallback((m: AutoDrawModule, on: boolean) => {
+    if (m === "xinterest") { setXiOn(on); if (on) setXi((x) => (x.profile === "off" ? { ...x, profile: "oi" } : x)); }
+    else if (m === "gex") { if (on) setGexSet((g) => ({ ...g, view: "exposure", greek: "gamma" })); setGexOn(on); }
+    else if (m === "xsmartzones") setXszOn(on);
+    else setXfOn(on);
+  }, []);
+  /** Saves a new store and switches modules whose Auto Draw entry was added or removed in the configuration in force. */
+  const commitAd = (next: AutoDrawStore) => {
+    const before = new Set(adSet.selected), after = new Set(settingsFor(sanitizeStore(next), symbol).settings.selected);
+    for (const it of AUTO_DRAW_ITEMS) if (it.kind === "module" && before.has(it.id) !== after.has(it.id)) setAdModule(it.module!, after.has(it.id));
+    setAdStore(next);
+  };
+  const onAdSettings = (s: AutoDrawSettings) => commitAd(saveEdit(adStore, symbol, s));
+  const onAdScope = (a: ScopeAction) => commitAd(a === "keep-symbol" ? keepForSymbol(adStore, symbol) : a === "apply-all" ? applyToAll(adStore, symbol) : a === "use-shared" ? followShared(adStore, symbol) : restoreDefaults(adStore, symbol));
+  // Saved module entries are switched on when the configuration loads or another instrument opens.
+  const adModuleKey = adSet.selected.filter((id) => AUTO_DRAW_BY_ID[id].kind === "module").join(",");
+  useEffect(() => {
+    if (!adModuleKey) return;
+    Promise.resolve().then(() => { for (const id of adModuleKey.split(",")) setAdModule(AUTO_DRAW_BY_ID[id as keyof typeof AUTO_DRAW_BY_ID].module!, true); });
+  }, [adModuleKey, symbol, setAdModule]);
+  // A module closed from its own strip leaves the Auto Draw selection too, so the saved configuration matches the chart.
+  const adModOn: Record<AutoDrawModule, boolean> = { xinterest: xiOn, gex: gexOn, xsmartzones: xszOn, xframe: xfOn };
+  const adPrev = useRef(adModOn);
+  useEffect(() => {
+    const prev = adPrev.current;
+    adPrev.current = adModOn;
+    const off = AUTO_DRAW_ITEMS.filter((it) => it.kind === "module" && prev[it.module!] && !adModOn[it.module!] && adSet.selected.includes(it.id)).map((it) => it.id);
+    if (off.length) Promise.resolve().then(() => setAdStore(saveEdit(adStore, symbol, { ...adSet, selected: adSet.selected.filter((x) => !off.includes(x)), hiddenItems: adSet.hiddenItems.filter((x) => !off.includes(x)) })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to module on/off transitions only
+  }, [xiOn, gexOn, xszOn, xfOn]);
+  const adModules: Record<AutoDrawModule, ModuleState> = {
+    xinterest: { on: xiOn, note: xiOn && xinterest.summary?.status === "unavailable" ? xinterest.summary.reason : null },
+    gex: { on: gexOn, note: !ovAvail.ok ? ovAvail.reason.replace("OptionVision", "Gamma exposure") : gexOn && gex.error ? gex.error : null },
+    xsmartzones: { on: xszOn, note: null },
+    xframe: { on: xfOn, note: null },
+  };
+  const copyAutoDraw = () => {
+    if (priceAxis) { note("Drawings need a time-based chart type"); return; }
+    const specs = autoDraw.specs.map((d) => ({ type: d.type, points: d.points, style: d.style, text: d.text }));
+    const added = drAddAll(specs);
+    note(added < specs.length ? `${added} of ${specs.length} Auto Draw drawing(s) copied (500-drawing limit)` : `${added} Auto Draw drawing(s) copied as editable drawings; the copies no longer update`);
+  };
   const dr = useChartDrawings({
     extraLayers: priceAxis ? undefined : xvLayers,
     suspended: priceAxis,
@@ -912,6 +979,7 @@ export function ChartTerminal() {
     signals: () => setSignalsOn((v) => !v),
     "auto-patterns": () => setAutoOn((v) => !v),
     "xsignal-consensus": () => setCsOpen((v) => !v),
+    "auto-draw": () => setAdOpen((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
@@ -1488,7 +1556,7 @@ export function ChartTerminal() {
           live={{
             symbol, timeframe: tf, style: layout.style, typeSettings: priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined, bars: data.bars, source: data.source, name: data.name, delayed: data.delayed, intraday: intradayTf,
             replay: replayCursor !== null, indicators: layout.indicators, drawings: layout.drawings, ready: chartReady,
-            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [autoOn, "Auto Patterns"], [consensus.runs.length > 0, "XSignal Consensus"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
+            modules: ([[xvOn, "XVolume"], [xiOn, "XInterest"], [xszOn, "XSmart Zones"], [xfOn, "XFrame"], [xrevOn, "XReversal"], [xvtOn, "XVolume Tracker"], [xeOn, "XEffort"], [gexOn, "XGamma"], [ovOn, "OptionVision"], [tvOn, "TradeVision"], [patternsOn, "Pattern markers"], [autoOn, "Auto Patterns"], [autoDraw.specs.length > 0, "Auto Draw"], [consensus.runs.length > 0, "XSignal Consensus"], [strategyOn, "Strategy signals"], [compareOn, "Compare"], [applied.length > 0, "XScript"]] as [boolean, string][]).filter(([on]) => on).map(([, n]) => n),
           }}
           onClose={() => setXfzOpen(false)}
         />
@@ -1499,6 +1567,11 @@ export function ChartTerminal() {
       {autoOn && (
         <AutoPatternsPanel selection={autoSel} settings={autoSet} run={auto} availability={autoAvail} bars={data.bars} signals={signals.results} source={data.source || ""} tf={tf} intraday={intradayTf} servedTfs={tfs}
           onSelection={setAutoSel} onSettings={setAutoSet} onTemplate={applyAutoTemplate} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
+      )}
+      {adOpen && (
+        <AutoDrawPanel settings={adSet} scope={adScope} symbol={symbol} run={autoDraw} modules={adModules} intraday={intradayTf}
+          drawingDisabled={priceAxis ? "Auto Draw needs a time-based chart type (price-based types hide drawings)" : !chartReady ? "Waiting for chart data" : null}
+          onSettings={onAdSettings} onScope={onAdScope} onCopy={copyAutoDraw} onClose={() => setAdOpen(false)} />
       )}
       {csOpen && (
         <XSignalConsensusPanel specs={csSpecs} runs={consensus.runs} data={consensus.pickData} customTypes={auto.customTypes} intraday={intradayTf} tf={tf} source={data.source || ""}

@@ -25,7 +25,7 @@ function lifeOf(bars: readonly OBar[], ch: Channel, confirmIdx: number, asOf: nu
   return { life, events, state };
 }
 
-function regressionDrawing(bars: readonly OBar[], ch: Channel, k: number, color: string, text: string): DrawingSpec {
+export function regressionDrawing(bars: readonly OBar[], ch: Channel, k: number, color: string, text: string): DrawingSpec {
   return { type: "regression-channel", points: [{ time: bars[ch.from].t, price: ch.mid(ch.from) }, { time: bars[ch.to].t, price: ch.mid(ch.to) }], style: { color, multiplier: k, extendRight: true, fillOpacity: 0.06, lineStyle: "dashed" }, text };
 }
 

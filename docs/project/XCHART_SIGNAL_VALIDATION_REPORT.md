@@ -126,3 +126,33 @@ Limitations:
   signal filter does; they are not calendar-aligned sessions.
 - Pattern conditions from the candlestick and chart engine wait for the Python engine to be hosted in production.
 - Outcomes have no historical performance statistics; sending rules to the backtester is S.06.
+
+## S.05 — Auto Draw
+
+The Auto Draw menu draws the 17 Addendum D entries from existing engines and chart modules. The specification is in
+`XCHART_AUTO_DRAW_SPECIFICATION.md`.
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Exactly the 17 listed entries, each with engine, data, methodology and limits, one mechanism each | `catalogue` | Pass |
+| Derivative and liquidity entries state what they are not; no probability or performance wording | `honest wording` | Pass |
+| Every drawing entry's output is accepted by the shared drawing engine; no anchor after the evaluation bar | `every drawing entry produces specs` | Pass |
+| No future-bar leakage or repaint: output at bars 180, 260 and 340 identical with and without later bars | `no future-bar leakage` | Pass |
+| Reuse: trendlines, S/R, supply/demand, Fibonacci retracement/extension/confluence and pitchfork equal the existing tools; volume profile levels equal the B.23 profile | `reuse, not duplication` | Pass |
+| Parallel channel bounds every bar since its first anchor | `parallel channel` | Pass |
+| Regression channel minimum history; breakout levels and their first crossing close | `regression channel`, `breakout levels` | Pass |
+| Volume entries refuse a series without volume; availability by data and bar count | `data requirements` | Pass |
+| Liquidity zones: clusters not closed through and confirmed sweeps only | `liquidity zones` | Pass |
+| Settings sanitised; shared configuration, per-instrument override, apply to all, restore defaults; own storage key | `settings`, `scope` | Pass |
+| Label de-overlap keeps the higher-priority label and labels in separate columns | `label plan` | Pass |
+| Auto Draw is an active top-level menu action | `workspace` | Pass |
+
+The leakage test was checked against a deliberate mutation (breakout crossing scanned past the evaluation bar): it
+fails as expected. All 13 drawing entries together take about 16 ms on 3,000 synthetic 5-minute bars in Node
+(supply/demand and liquidity zones about 6 ms each, the others ≤ 1 ms); they run once per completed bar.
+
+Limitations:
+- Volume entries need traded volume; OI concentration needs end-of-day F&O data on daily or longer charts; Gamma
+  Exposure levels need an option chain and are modelled.
+- Liquidity zones are read from bars; order-book depth is not integrated.
+- Settings are per browser; server-saved charts do not carry them yet.
