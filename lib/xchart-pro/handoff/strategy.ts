@@ -8,6 +8,11 @@
  * are listed by name and nothing is translated approximately. Those sources go to XBacktest instead, which runs them
  * through the same strategy engine directly.
  *
+ * Unknown values: the consensus evaluator uses three-valued logic (an OR with a true member holds while another member
+ * is still warming up), whereas the builder treats any missing value as "unavailable" for the whole rule. The two agree
+ * exactly when every condition becomes available on the same bars, so a translation is made only when all conditions
+ * read the same series at the same look-backs, or read only constants and current price fields.
+ *
  * The builder evaluates conditions as states: after an exit, a strategy enters again while its entry condition still
  * holds, whereas a consensus rule reports BUY when the rule starts holding. With crossing conditions the two agree.
  */
@@ -68,6 +73,20 @@ function group(g: GroupNode, why: string[]): TCondition | null {
   return { op, args: args as TCondition[] };
 }
 
+/** Series a leaf reads, with how many bars back (its warm-up signature); "" for a leaf that is always known. */
+function availability(l: Leaf): string {
+  const ops: [COperand, number][] = l.kind === "compare" ? [[l.left, l.op.startsWith("crosses") ? 1 : 0], [l.right, l.op.startsWith("crosses") ? 1 : 0]]
+    : l.kind === "trend" ? [[l.operand, l.bars]] : [];
+  const keys = ops.filter(([o, back]) => o.kind === "indicator" || (o.kind === "field" && back > 0))
+    .map(([o, back]) => `${o.kind === "indicator" ? `${o.id}.${o.output}(${Object.entries(o.params).sort().map(([k, v]) => `${k}=${v}`).join(",")})` : (o as { field: string }).field}@${back}`);
+  return [...new Set(keys)].sort().join("|");
+}
+function leaves(n: CNode, out: Leaf[]): Leaf[] {
+  if (n.type === "leaf") out.push(n.leaf);
+  else n.children.forEach((c) => leaves(c, out));
+  return out;
+}
+
 const or = (a: TCondition | undefined, b: TCondition | undefined): TCondition | undefined => (a && b ? { op: "or", args: [a, b] } : a ?? b);
 
 /** Builder strategy equivalent to a consensus rule, or the parts that have no exact equivalent. */
@@ -82,6 +101,10 @@ export function consensusToStrategy(spec: ConsensusSpec, taken: ReadonlySet<stri
     // Through node(), so NOT on the root group is kept.
     const c = node(r, why);
     if (c) t[k] = c;
+  }
+  if (!why.length) {
+    const sigs = new Set(Object.values(spec.rules).flatMap((r) => (r ? leaves(r, []) : [])).map(availability));
+    if (sigs.size > 1) why.push("conditions that become available on different bars (different indicators or look-backs): the builder treats a missing value as unavailable for the whole rule, while the consensus decides OR/NOT groups from the members already known");
   }
   if (!t.buy && !t.longEntry && !t.shortEntry && !why.length) why.push("a BUY or entry rule (exit rules alone cannot open a position)");
   const reasons = [...new Set(why)];

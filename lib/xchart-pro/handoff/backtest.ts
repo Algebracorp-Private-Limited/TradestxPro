@@ -73,7 +73,8 @@ export function orderSeries(run: ConsensusRun, n: number, x: Pick<ExitSettings, 
     if (e.index >= n) continue;
     if (e.outcome === "conflict") { conflicts++; continue; }
     if (e.outcome === "buy" || e.outcome === "longEntry") s.entryLong[e.index] = 1;
-    else if ((e.outcome === "sell" || e.outcome === "longExit") && x.sellExits) s.exitLong[e.index] = 1;
+    // "SELL closes a long" governs SELL readings only; an explicit Long exit rule always closes.
+    else if ((e.outcome === "sell" && x.sellExits) || e.outcome === "longExit") s.exitLong[e.index] = 1;
     else if (e.outcome === "shortEntry" && x.simulateShorts) s.entryShort[e.index] = 1;
     else if (e.outcome === "shortExit" && x.simulateShorts) s.exitShort[e.index] = 1;
   }

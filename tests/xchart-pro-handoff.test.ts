@@ -139,6 +139,15 @@ test("backtest: no look-ahead — appending bars never changes trades closed bef
   }
 });
 
+test("backtest: \"SELL closes a long\" governs SELL only; an explicit Long exit always closes", () => {
+  const ev = (outcome: "buy" | "sell" | "longExit", index: number) => ({ outcome, rules: [outcome], index, time: index, confirmedAt: index + 1, referencePrice: 100 });
+  const fake = { spec: emaCross, version: "t", completed: 6, states: new Array(6).fill("wait"), events: [ev("buy", 0), ev("longExit", 2), ev("sell", 4)], values: {}, unavailable: new Map(), suppressed: 0 } as unknown as Parameters<typeof orderSeries>[0];
+  const off = orderSeries(fake, 6, { sellExits: false, simulateShorts: false }).series.exitLong;
+  assert.deepEqual(off, [0, 0, 1, 0, 0, 0]);
+  const on = orderSeries(fake, 6, { sellExits: true, simulateShorts: false }).series.exitLong;
+  assert.deepEqual(on, [0, 0, 1, 0, 1, 0]);
+});
+
 test("backtest: unknown bars produce no orders and conflicts are counted, not traded", () => {
   const bars = walk(300);
   const both = spec({ buy: groupNode("b0", "all", [leafNode({ kind: "compare", op: "above", left: close, right: { kind: "const", value: 0 } }, "b1")]), sell: groupNode("s0", "all", [leafNode({ kind: "compare", op: "above", left: close, right: { kind: "const", value: 0 } }, "s1")]) });
@@ -188,9 +197,19 @@ test("strategy builder: exact translation of translatable rules, named reasons f
   assert.ok(!tm.ok && tm.reasons.some((x) => /minimum-count groups/.test(x)));
   const cool = consensusToStrategy({ ...emaCross, cooldownBars: 3 });
   assert.ok(!cool.ok && cool.reasons.some((x) => /cooldown/.test(x)));
-  // NO TRADE blocks entries; rising/falling uses an offset operand.
-  const nt = consensusToStrategy(spec({ ...emaCross.rules, noTrade: groupNode("n0", "all", [leafNode({ kind: "trend", op: "falling", operand: ema(50), bars: 3 }, "n1")]) }));
-  assert.ok(nt.ok && JSON.stringify(nt.spec.entryLong).includes("\"not\"") && JSON.stringify(nt.spec.entryLong).includes("\"offset\":3"));
+  // NO TRADE blocks entries (same series and look-backs as the entry, so the translation is exact).
+  const nt = consensusToStrategy(spec({ ...emaCross.rules, noTrade: groupNode("n0", "all", [leafNode({ kind: "compare", op: "crossesBelow", left: ema(10), right: ema(30) }, "n1")]) }));
+  assert.ok(nt.ok && JSON.stringify(nt.spec.entryLong).includes("\"not\""));
+  // Rising/falling uses an offset operand.
+  const tr = consensusToStrategy(spec({ buy: groupNode("t0", "all", [leafNode({ kind: "trend", op: "rising", operand: ema(50), bars: 3 }, "t1")]) }));
+  assert.ok(tr.ok && JSON.stringify(tr.spec.entryLong).includes("\"offset\":3"));
+  // Conditions that become available on different bars are refused: BUY = SMA(200) > 90 OR close > 90 holds from bar 0
+  // in the consensus (OR with a known true member) but the builder would wait for SMA(200).
+  const sma = (length: number) => ({ kind: "indicator" as const, id: "sma", output: "value", params: { length } });
+  const warm = consensusToStrategy(spec({ buy: groupNode("w0", "any", [leafNode({ kind: "compare", op: "above", left: sma(200), right: { kind: "const", value: 90 } }, "w1"), leafNode({ kind: "compare", op: "above", left: close, right: { kind: "const", value: 90 } }, "w2")]) }));
+  assert.ok(!warm.ok && warm.reasons.some((x) => /available on different bars/.test(x)));
+  const mixed = consensusToStrategy(spec({ ...emaCross.rules, noTrade: groupNode("n0", "all", [leafNode({ kind: "trend", op: "falling", operand: ema(50), bars: 3 }, "n1")]) }));
+  assert.ok(!mixed.ok && mixed.reasons.some((x) => /available on different bars/.test(x)));
   // NOT on a root group is kept (BUY = NOT(close > EMA 50) is not translated as close > EMA 50).
   const neg = consensusToStrategy(spec({ buy: { ...groupNode("r0", "all", [leafNode({ kind: "compare", op: "above", left: { kind: "field", field: "close" }, right: ema(50) }, "r1")]), negate: true } }));
   assert.ok(neg.ok);

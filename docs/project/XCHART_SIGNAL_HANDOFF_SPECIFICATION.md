@@ -50,7 +50,8 @@ ids only); no code is executed.
   0.02 %), both editable; targets fill at their level without slippage; a gap through a stop fills at the open.
 - **No look-ahead.** Events on a prefix of the bars are identical whether or not later bars exist (tested); the
   engine never reads a bar after the decision bar.
-- **Direction.** BUY and long entry open a long; SELL and long exit close it (SELL closing a long can be switched off).
+- **Direction.** BUY and long entry open a long; SELL and long exit close it (SELL closing a long can be switched off;
+  an explicit Long exit rule always closes).
   A SELL reading never opens a short. Short trades are simulated only from a rule's explicit short-entry rule and only
   when the user asks; they are a historical simulation, not an instruction.
 - **Unknown and conflicting bars.** Bars with insufficient data produce no order; a bar where BUY and SELL both hold
@@ -98,7 +99,9 @@ figures the server did not compute. Items are private to the user (max 500). Nee
 ## Limits and owner actions
 
 - Migration 013 (alert condition and archive table) is not applied in production; it needs owner approval.
-- The builder accepts exact translations only; signal, pattern, change, consecutive/within, higher-timeframe,
+- The builder accepts exact translations only (root NOT, the evaluator's conflict and NO TRADE guards are kept; every
+  condition must become available on the same bars, because the builder treats a missing value as unavailable for the
+  whole rule while the consensus decides OR/NOT groups from the members already known); signal, pattern, change, consecutive/within, higher-timeframe,
   weighted, cooldown, confirmation and session conditions keep running through XBacktest directly.
 - Intraday backtests do not square off automatically; use a time exit.
 - No live order execution and no broker connection.
