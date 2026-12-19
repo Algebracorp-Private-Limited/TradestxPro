@@ -58,3 +58,9 @@ export function sanitizeFilters(input: unknown): Filters {
   if (b.supertrend === "up" || b.supertrend === "down") f.supertrend = b.supertrend;
   return f;
 }
+
+/** EMA trend label shared by the stock screener and the market watch: up = close > EMA20 > EMA50 > EMA200, down = close < EMA200. */
+export function trendLabel(close: number, ema20: number | null, ema50: number | null, ema200: number | null): "up" | "down" | "mixed" | null {
+  if (!ema20 || !ema50 || !ema200) return null;
+  return close > ema20 && ema20 > ema50 && ema50 > ema200 ? "up" : close < ema200 ? "down" : "mixed";
+}

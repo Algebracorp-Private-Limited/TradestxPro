@@ -5,6 +5,8 @@ import { istToday } from "./instrument-map.ts";
 import { betaCorr } from "./stats.ts";
 import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, dedupeFoContracts, parseFoBhavcopy, parseFoContracts, parseFoFutures, parseIndexFile, recentWeekdays, type EodBar } from "./eod-parse.ts";
 import * as ta from "./ta/indicators.ts";
+import { nsePrUrl, parsePrBundle, prMember } from "./market/nse-pr.ts";
+import { atrRatio, DAY_STATS_SESSIONS, hasDayStats, storeAtrRatios, storeDayStats } from "./market/day-stats.ts";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 export const BACKFILL_DAYS = 420;
@@ -118,6 +120,25 @@ async function storeFoFutures(sql: Sql, d: string, text: string) {
   });
 }
 
+/** Loads one day's NSE PR bundle (previous close, turnover, trades, 52-week range, market cap, band hits). */
+export async function ingestPrDay(sql: Sql, d: string): Promise<number | null> {
+  const buf = await download(nsePrUrl(d));
+  if (!buf) {
+    await mark(sql, "pr", d, "no_data", 0);
+    return null;
+  }
+  const files = unzipSync(new Uint8Array(buf));
+  const text = (b: Uint8Array | null) => (b ? new TextDecoder().decode(b) : null);
+  const pd = text(prMember(files, "pd", d));
+  if (!pd) {
+    await mark(sql, "pr", d, "no_data", 0);
+    return null;
+  }
+  const n = await storeDayStats(sql, d, parsePrBundle(d, pd, text(prMember(files, "mcap", d)), text(prMember(files, "bh", d)), text(prMember(files, "etf", d))));
+  await mark(sql, "pr", d, "ok", n);
+  return n;
+}
+
 /** Loads contract-level option data for the newest F&O session when the screener table is behind. */
 export async function ensureFoContracts(sql: Sql): Promise<void> {
   const [{ last }] = await sql<{ last: Date | null }[]>`SELECT max(d) AS last FROM eod_days WHERE exchange = 'NSE' AND kind = 'fo' AND status = 'ok'`;
@@ -184,6 +205,21 @@ export async function runEod(budgetMs = 150_000): Promise<EodRunResult> {
       }
     }
     if (Date.now() - t0 < budgetMs + 30_000) await ensureFoContracts(sql).catch((e) => console.error("fo contracts", e));
+    // PR bundle (migration 015): keep the last DAY_STATS_SESSIONS sessions loaded.
+    if (await hasDayStats(sql)) {
+      const prFrom = candidates[Math.min(DAY_STATS_SESSIONS - 1, candidates.length - 1)];
+      const prDone = await sql<{ d: Date }[]>`SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'pr' AND status IN ('ok', 'no_data') AND d >= ${prFrom}`;
+      const prSet = new Set(prDone.map((r) => r.d.toISOString().slice(0, 10)));
+      for (const d of candidates.slice(0, DAY_STATS_SESSIONS)) {
+        if (Date.now() - t0 > budgetMs + 30_000) break;
+        if (prSet.has(d)) continue;
+        try {
+          await ingestPrDay(sql, d);
+        } catch (e) {
+          await mark(sql, "pr", d, "error", 0, String(e).slice(0, 300));
+        }
+      }
+    }
     let snapshot: number | undefined;
     const [{ n, snapD }] = await sql<{ n: number; snapD: Date | null }[]>`
       SELECT count(*)::int AS n, max(d) AS "snapD" FROM screener_snapshot`;
@@ -213,6 +249,7 @@ export async function buildSnapshot(sql: Sql): Promise<number> {
   const benchBy = new Map(bench.map((b) => [b.d.toISOString().slice(0, 10), b.c]));
 
   const rows: Record<string, unknown>[] = [];
+  const atrRatios = new Map<string, number>();
   const list = symbols.map((s) => s.series);
   for (let i = 0; i < list.length; i += 400) {
     const chunk = list.slice(i, i + 400);
@@ -236,6 +273,9 @@ export async function buildSnapshot(sql: Sql): Promise<number> {
       const st = ta.supertrend(s.h, s.l, s.c, 10, 3);
       const symbol = series.slice(4);
       const info = metaBy.get(symbol);
+      const atr14 = ta.atr(s.h, s.l, s.c, 14);
+      const ar = atrRatio(atr14);
+      if (ar !== null) atrRatios.set(symbol, ar);
       const bc = betaCorr(s.c.map((c, k) => ({ d: s.d[k], c })), benchBy);
       rows.push({
         symbol, d: lastD, name: info?.name ?? symbol,
@@ -245,7 +285,7 @@ export async function buildSnapshot(sql: Sql): Promise<number> {
         rsi14: pick(ta.rsi(s.c, 14)), ema20: pick(ta.ema(s.c, 20)), ema50: pick(ta.ema(s.c, 50)), ema200: pick(ta.ema(s.c, 200)),
         macd_hist: pick(m.hist), macd_hist_prev: Number.isFinite(m.hist[last - 1]) ? m.hist[last - 1] : null,
         adx14: pick(ta.adx(s.h, s.l, s.c, 14).adx),
-        atr_pct: (() => { const a = ta.atr(s.h, s.l, s.c, 14)[last]; return Number.isFinite(a) ? (a / s.c[last]) * 100 : null; })(),
+        atr_pct: Number.isFinite(atr14[last]) ? (atr14[last] / s.c[last]) * 100 : null,
         supertrend_dir: Number.isFinite(st.dir[last]) ? st.dir[last] : null,
         ret5: ret(5), ret20: ret(20), ret60: ret(60), bars: n, has_derivatives: info?.has_derivatives ?? false,
         beta: bc.beta, corr: bc.corr,
@@ -260,6 +300,7 @@ export async function buildSnapshot(sql: Sql): Promise<number> {
       await tx`INSERT INTO screener_snapshot ${tx(part as never[])}`;
     }
   });
+  await storeAtrRatios(sql, lastD, atrRatios).catch((e) => console.error("atr ratios", e));
   return rows.length;
 }
 
