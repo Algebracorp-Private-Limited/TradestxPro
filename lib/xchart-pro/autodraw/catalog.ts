@@ -16,7 +16,7 @@ import { AUTO_TOOL_BY_ID, collect, type AutoRun } from "../auto-tools.ts";
 import { atrAt, checkAsOf, ev, lineAt, overlay, pivots, type AutoResult, type OBar } from "../analytics/core.ts";
 import { fitOn } from "../analytics/channel.ts";
 import { regressionDrawing } from "../analytics/channel-auto.ts";
-import { autoSwingTrendline, srZones } from "../analytics/trend.ts";
+import { autoSwingTrendline } from "../analytics/trend.ts";
 import { volumeProfile } from "../analytics/volume-profile.ts";
 import { stopRunSweeps } from "../liquidity/sweeps.ts";
 import { MODULE_COLORS, SEMANTIC_COLORS } from "../tokens.ts";
@@ -215,6 +215,34 @@ export function autoAnchoredVwap(bars: readonly OBar[], asOf: number, k = 5): Re
 
 // -------------------------------------------------------------------------------------------- liquidity zones
 /**
+ * Clusters of ≥ 2 confirmed swing pivots of ONE kind (highs, or lows) within 2 × 0.25×ATR, the B.04 zone-clustering
+ * tolerance, from the shared pivot engine. A high cluster is dropped once a completed close after its confirmation is
+ * above it by more than the tolerance (a low cluster: below it), so it describes resting liquidity not yet taken.
+ */
+export function equalExtremes(bars: readonly OBar[], asOf: number, kind: "high" | "low", k = 3, lookback = 300) {
+  const atr = atrAt(bars, asOf), tol = 0.25 * atr;
+  const ps = pivots(bars, asOf, k, Math.max(0, asOf - lookback)).filter((p) => p.kind === kind).sort((a, b) => a.price - b.price);
+  const groups: (typeof ps)[] = [];
+  for (const p of ps) {
+    const g = groups[groups.length - 1];
+    if (g && p.price - g[0].price <= 2 * tol) g.push(p);
+    else groups.push([p]);
+  }
+  const out: { kind: "high" | "low"; lo: number; hi: number; first: number; confirmed: number; count: number }[] = [];
+  for (const g of groups) {
+    if (g.length < 2) continue;
+    const byTime = [...g].sort((a, b) => a.i - b.i);
+    const lo = Math.min(...g.map((p) => p.price)), hi = Math.max(...g.map((p) => p.price)), confirmed = byTime[1].confirmedAt;
+    let taken = false;
+    for (let i = confirmed + 1; i <= asOf && !taken; i++) taken = kind === "high" ? bars[i].c > hi + tol : bars[i].c < lo - tol;
+    if (!taken) out.push({ kind, lo, hi, first: byTime[0].i, confirmed, count: g.length });
+  }
+  const close = bars[asOf].c;
+  return out.sort((a, b) => Math.abs((a.lo + a.hi) / 2 - close) - Math.abs((b.lo + b.hi) / 2 - close)).slice(0, 3);
+}
+
+
+/**
  * Liquidity zones from bars: clusters of equal swing highs/lows (the B.04 zone clustering) that price has not closed
  * through, where resting orders are conventionally assumed, plus the latest confirmed stop-run sweeps (B.41).
  * Bars cannot show resting orders: zones are a price-structure reading, not observed liquidity.
@@ -222,13 +250,13 @@ export function autoAnchoredVwap(bars: readonly OBar[], asOf: number, k = 5): Re
 export function autoLiquidityZones(bars: readonly OBar[], asOf: number): Result<AutoResult> {
   checkAsOf(bars, asOf);
   if (asOf < 30) return unavailable(["history"], "none", "Need at least 30 completed bars");
-  const zones = srZones(bars, asOf, { minTouches: 2, tolAtr: 0.25 }).filter((z) => z.state !== "invalidated" && z.role !== "contested");
+  const zones = [...equalExtremes(bars, asOf, "high"), ...equalExtremes(bars, asOf, "low")];
   const sw = stopRunSweeps(bars.slice(0, asOf + 1)).sweeps.filter((s) => s.confirmIndex <= asOf).slice(-3);
   if (!zones.length && !sw.length) return unavailable(["history"], "none", "No cluster of equal highs or lows and no confirmed sweep in the window");
   const drawings: DrawingSpec[] = [];
   for (const z of zones) {
-    const buy = z.role === "resistance", i0 = z.first, i1 = Math.min(asOf, i0 + 1);
-    drawings.push({ type: "price-zone", points: [{ time: bars[i0].t, price: z.hi }, { time: bars[i1].t, price: z.lo }], style: { color: MODULE_COLORS.XLiquidity, fillOpacity: 0.1, lineStyle: "dotted", extendRight: true }, text: `Auto · ${buy ? "buy-side" : "sell-side"} liquidity (${z.touches.length} equal ${buy ? "highs" : "lows"})` });
+    const buy = z.kind === "high", i0 = z.first, i1 = Math.min(asOf, i0 + 1);
+    drawings.push({ type: "price-zone", points: [{ time: bars[i0].t, price: z.hi }, { time: bars[i1].t, price: z.lo }], style: { color: MODULE_COLORS.XLiquidity, fillOpacity: 0.1, lineStyle: "dotted", extendRight: true }, text: `Auto · ${buy ? "buy-side" : "sell-side"} liquidity (${z.count} equal ${buy ? "highs" : "lows"})` });
   }
   for (const s of sw) drawings.push({ type: "horizontal-line", points: [{ time: bars[s.levelIndex].t, price: s.level }], style: { color: MODULE_COLORS.XLiquidity, lineStyle: "dotted", lineWidth: 1 }, text: `Auto · ${s.kind === "high-sweep" ? "high" : "low"} swept ${new Date(bars[s.confirmIndex].t * 1000).toISOString().slice(0, 10)}` });
   const first = Math.min(...zones.map((z) => z.first), ...sw.map((s) => s.levelIndex));
@@ -236,7 +264,7 @@ export function autoLiquidityZones(bars: readonly OBar[], asOf: number): Result<
     drawings,
     overlay: overlay({
       id: `autodraw-liquidity-${bars[asOf].t}`, module: "XLiquidity", bars, asOf, formation: first, confirmation: asOf, drawings,
-      methodology: "Clusters of ≥2 confirmed swing highs (buy-side) or lows (sell-side) within 0.5×ATR that no completed close has crossed (B.04 zone clustering), and the last three confirmed stop-run sweeps (B.41: trade beyond the prior 20-bar extreme and close back inside within 2 bars).",
+      methodology: "Clusters of ≥2 confirmed swing highs only (buy-side) or swing lows only (sell-side) within 0.5×ATR that no later completed close has crossed by more than 0.25×ATR (B.04 clustering tolerance, applied per pivot kind; up to three of each, nearest the close), and the last three confirmed stop-run sweeps (B.41: trade beyond the prior 20-bar extreme and close back inside within 2 bars).",
       evidence: [{ label: "unswept clusters", value: zones.length }, { label: "recent sweeps", value: sw.length }],
       invalidation: { rule: "a cluster stops being drawn once a completed close crosses it" },
       lifecycle: [ev(bars, "CONFIRMED", asOf, "computed on completed bars")],
@@ -275,7 +303,7 @@ export const AUTO_DRAW_ITEMS: readonly AutoDrawItem[] = [
   { id: "anchored-vwap", name: "Anchored VWAP", group: "Volume and liquidity", kind: "drawing", requires: ["ohlcv", "volume"], engine: "B.11 anchored-VWAP drawing tool, anchored by the swing-pivot engine", data: "Completed bars with traded volume since the anchor.", minBars: 12,
     methodology: "Anchored at the most recent confirmed swing pivot (5 bars on each side); volume-weighted average of typical price from the anchor ± 1 volume-weighted σ.", limits: "The average includes bars up to the latest loaded bar.", run: one((b, a) => autoAnchoredVwap(b, a)) },
   { id: "liquidity-zones", name: "Liquidity zones", group: "Volume and liquidity", kind: "drawing", requires: ["ohlcv"], engine: "B.04 zone clustering + B.41 stop-run sweep detector (liquidity/sweeps.ts)", data: ONLY_BARS + " Order-book depth is not used (not available).", minBars: 31,
-    methodology: "Unswept clusters of equal swing highs (buy-side) and lows (sell-side), and the last three confirmed stop-run sweeps.", limits: "Bars cannot show resting orders: these zones are where stops are conventionally assumed, not observed liquidity.", run: one(autoLiquidityZones) },
+    methodology: "Clusters of ≥ 2 swing highs (buy-side) or ≥ 2 swing lows (sell-side) at the same level, never mixing the two, that no later close has crossed; and the last three confirmed stop-run sweeps.", limits: "Bars cannot show resting orders: these zones are where stops are conventionally assumed, not observed liquidity.", run: one(autoLiquidityZones) },
   { id: "oi-concentration", name: "OI concentration zones", group: "Derivatives", kind: "module", module: "xinterest", requires: ["ohlcv", "oi"], engine: "B.24 XInterest latest-session strike profile (analytics/xinterest.ts strikeProfile)", data: "End-of-day NSE F&O open interest by strike for the latest stored session.", minBars: 1,
     methodology: "Call and put open interest by strike for the selected expiry, drawn at strike prices; the largest concentrations stand out as the longest bars.", limits: "Open interest shows contracts outstanding; it does not show who holds them or dealer positioning." },
   { id: "gamma-levels", name: "Gamma Exposure levels", group: "Derivatives", kind: "module", module: "gex", requires: ["ohlcv", "option-chain", "greeks"], engine: "B.44 XGamma levels (gamma/levels.ts) on the B.42 modelled gamma exposure", data: "Option chain with model Greeks for the underlying.", minBars: 1,

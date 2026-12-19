@@ -25,7 +25,7 @@ import { DEFAULT_XVOLUME, useChartXVolume, type XVolumeSettings } from "./pro/us
 import type { ProfilePeriod } from "@/lib/xchart-pro/analytics/xvolume";
 import { XVolumeDetails, XVolumeStrip } from "./pro/xvolume-panel";
 import { DEFAULT_SWEEPS, SweepStrip, useChartSweeps, type SweepSettings } from "./pro/use-chart-sweeps";
-import { DEFAULT_GEX, GexStrip, useChartGex, type GexSettings } from "./pro/use-chart-gex";
+import { DEFAULT_GEX, GexStrip, isGexLabelLayer, useChartGex, type GexSettings } from "./pro/use-chart-gex";
 import { XGammaChainPanel } from "./pro/xgamma-chain-panel";
 import { XGammaPrimePanel } from "./pro/xgamma-prime-panel";
 import { XGammaInstitutionalPanel } from "./pro/xgamma-institutional-panel";
@@ -565,7 +565,10 @@ export function ChartTerminal() {
   const intradayTf = !["1D", "1W", "1M"].includes(tf);
   const xvolume = useChartXVolume({ enabled: xvOn && chartReady, settings: xv, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   const sweeps = useChartSweeps({ enabled: sweepOn && chartReady, bars: data.bars, tf, settings: sweepSet, colorBlind });
-  const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind, until: replayCursor === null ? null : oiCutoff(loadedTimes, replayCursor) });
+  const { settings: adSet, scope: adScope } = settingsFor(adStore, symbol);
+  /** A module entry selected in Auto Draw with Auto Draw labels off: its lines stay, its text labels and markers go. */
+  const adNoLabels = (m: AutoDrawModule) => !adSet.labels && adSet.selected.includes(AUTO_DRAW_ITEMS.find((i) => i.module === m)!.id);
+  const xinterest = useChartXInterest({ enabled: xiOn && chartReady, symbol, tf, bars: data.bars, settings: xi, colorBlind, until: replayCursor === null ? null : oiCutoff(loadedTimes, replayCursor), labels: !adNoLabels("xinterest") });
   // OptionVision / TradeVision (B.28): latest data only, so both are withheld during replay before the last bar.
   const replayBeforeEnd = replayCursor !== null && replayCursor < loaded.bars.length - 1;
   const ovAvail = optionVisionAvailability(symbol, replayBeforeEnd);
@@ -622,7 +625,6 @@ export function ChartTerminal() {
     if (priceAxis) { note("Drawings need a time-based chart type"); return; }
     if (drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
   };
-  const { settings: adSet, scope: adScope } = settingsFor(adStore, symbol);
   const adCaps = useMemo(() => {
     const c = new Set<string>(["ohlcv"]);
     const recent = data.bars.slice(-250);
@@ -633,7 +635,7 @@ export function ChartTerminal() {
   /** Module entries hidden from Auto Draw keep their module running; only the layer is withheld. */
   const adHidden = (m: AutoDrawModule) => { const it = AUTO_DRAW_ITEMS.find((i) => i.module === m)!; return adSet.selected.includes(it.id) && (adSet.hidden || adSet.hiddenItems.includes(it.id)); };
   const xvLayers = useMemo(() => {
-    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? gex.layers : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed below
   }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
@@ -766,7 +768,7 @@ export function ChartTerminal() {
   const autoMarkers = autoOn ? auto.markers : EMPTY_MARKERS;
   const extraMarkers = useMemo(() => {
     // Module entries hidden in Auto Draw hide their markers too; the modules keep computing.
-    const xszM = adHidden("xsmartzones") ? [] : xsz.markers, xfM = adHidden("xframe") ? [] : xf.markers, xiM = adHidden("xinterest") ? [] : xinterest.markers;
+    const xszM = adHidden("xsmartzones") || adNoLabels("xsmartzones") ? [] : xsz.markers, xfM = adHidden("xframe") || adNoLabels("xframe") ? [] : xf.markers, xiM = adHidden("xinterest") || adNoLabels("xinterest") ? [] : xinterest.markers;
     return (patterns.markers || autoMarkers.length || consensus.markers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xiM.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xszM.length || xfM.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...consensus.markers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xiM, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xszM, ...xfM, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed
   }, [adSet, simMarkers, patterns.markers, autoMarkers, consensus.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);

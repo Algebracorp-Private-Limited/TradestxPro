@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUTO_DRAW_BY_ID, AUTO_DRAW_IDS, AUTO_DRAW_ITEMS, moduleDiff, autoBreakoutLevels, autoLiquidityZones, autoParallelChannel, autoRegressionChannel, autoVolumeProfileLevels, itemAvailability } from "../lib/xchart-pro/autodraw/catalog.ts";
+import { AUTO_DRAW_BY_ID, AUTO_DRAW_IDS, AUTO_DRAW_ITEMS, equalExtremes, moduleDiff, autoBreakoutLevels, autoLiquidityZones, autoParallelChannel, autoRegressionChannel, autoVolumeProfileLevels, itemAvailability } from "../lib/xchart-pro/autodraw/catalog.ts";
 import {
   AUTO_DRAW_KEY, DEFAULT_AUTO_DRAW, EMPTY_STORE, MAX_OVERRIDES, applyToAll, followShared, keepForSymbol, labelPlan, restoreDefaults, sanitizeAutoDraw, sanitizeStore, saveEdit, settingsFor,
 } from "../lib/xchart-pro/autodraw/settings.ts";
@@ -259,5 +259,39 @@ test("copies stay fixed: an anchored VWAP is copied as the same VWAP channel bou
 
 test("hidden module entries hide their markers as well as their layers", () => {
   const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
-  for (const m of ["xsmartzones", "xframe", "xinterest"]) assert.match(src, new RegExp(`adHidden\\("${m}"\\) \\? \\[\\] :`), m);
+  for (const m of ["xsmartzones", "xframe", "xinterest"]) assert.match(src, new RegExp(`adHidden\\("${m}"\\)( \\|\\| adNoLabels\\("${m}"\\))? \\? \\[\\] :`), m);
+});
+
+test("liquidity clusters never mix swing highs and swing lows", () => {
+  // Flat 100 ± 1 bars; a swing low at 90 (bar 10), a swing high at 90 (bar 20, price dipped there), closes below 90 after.
+  const flat = (n: number) => Array.from({ length: n }, (_, i) => ({ t: 1_700_000_000 + i * 60, o: 100, h: 101, l: 99, c: 100 })) as OBar[];
+  const a = flat(60);
+  a[10] = { ...a[10], l: 90 };
+  for (let i = 15; i < 60; i++) a[i] = { t: a[i].t, o: 85, h: 86, l: 84, c: 85 };
+  a[20] = { ...a[20], h: 90 };
+  assert.deepEqual(equalExtremes(a, 59, "high"), [], "one swing high is not a cluster of equal highs");
+  const r = autoLiquidityZones(a, 59);
+  if (r.status === "ok") for (const d of r.value.drawings) assert.doesNotMatch(d.text ?? "", /equal highs/);
+  // Two swing highs at 120 with no later close above: one buy-side cluster of 2 highs.
+  const b = flat(60);
+  b[15] = { ...b[15], h: 120 };
+  b[30] = { ...b[30], h: 120.1 };
+  const z = equalExtremes(b, 59, "high");
+  assert.equal(z.length, 1);
+  assert.equal(z[0].count, 2);
+  assert.equal(z[0].first, 15);
+  // A later close above the cluster takes it.
+  b[50] = { ...b[50], c: 125, h: 126 };
+  assert.deepEqual(equalExtremes(b, 59, "high"), []);
+});
+
+test("Auto Draw Labels off removes module annotations (GEX label layers, max-pain label, module markers), keeping lines", () => {
+  const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  assert.match(src, /adNoLabels\("gex"\) \? gex\.layers\.filter\(\(l\) => !isGexLabelLayer\(l\)\)/);
+  assert.match(src, /labels: !adNoLabels\("xinterest"\)/);
+  for (const m of ["xsmartzones", "xframe", "xinterest"]) assert.match(src, new RegExp(`adNoLabels\\("${m}"\\) \\? \\[\\]`), m);
+  const gex = readFileSync(new URL("../components/chart/pro/use-chart-gex.tsx", import.meta.url), "utf8");
+  assert.equal((gex.match(/GEX_LABEL_LAYERS\.add\(/g) ?? []).length, 4, "every text-label layer is registered");
+  const xi = readFileSync(new URL("../components/chart/pro/use-chart-xinterest.ts", import.meta.url), "utf8");
+  assert.match(xi, /if \(labels\) api\.axisLabel\(y, "Max pain"/);
 });

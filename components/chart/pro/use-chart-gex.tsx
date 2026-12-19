@@ -11,6 +11,10 @@ import { chainFromAnalyze, exposureProfile, fmtInr, greekExposure, GREEK_KINDS, 
 
 /** XGamma colours: purple for positive (or unsigned) exposure, slate for negative. No green/red: sign is not direction. */
 const POS = "#8B5CF6", NEG = "#94a3b8";
+/** Text-label layers of the exposure and flow views (strike values, wall and flip names), so a caller can hide labels and keep the bars and lines. */
+export const GEX_LABEL_LAYERS: WeakSet<EngineLayer> = new WeakSet();
+export const isGexLabelLayer = (l: EngineLayer) => GEX_LABEL_LAYERS.has(l);
+
 /** view: modelled Greek exposure (B.42–B.44) or observed options flow with estimated premium (B.45). */
 /** profile (B.46): the exposure profile shown under the totals: across spot (B.43), spot × IV, or cumulative by strike. */
 export type ExposureProfileKind = "spot" | "surface" | "cumulative";
@@ -104,6 +108,7 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
       },
     };
     const lv = calc?.levels?.status === "ok" ? calc.levels.value : null;
+    GEX_LABEL_LAYERS.add(labels);
     if (!lv) return [bars, labels];
     const marks: { price: number; text: string; dash: number[] }[] = [];
     if (lv.walls.call) marks.push({ price: lv.walls.call.strike, text: `Call wall ${lv.walls.call.strike} (modelled)`, dash: [6, 4] });
@@ -151,6 +156,7 @@ export function useChartGex(o: { enabled: boolean; underlying: string | null; se
         ctx.restore();
       },
     };
+    GEX_LABEL_LAYERS.add(labels); GEX_LABEL_LAYERS.add(levelLabels);
     return [bars, levelLines, labels, levelLabels];
   }, [calc]);
 
@@ -214,6 +220,7 @@ function flowLayers(f: PremiumFlow): EngineLayer[] {
       ctx.restore();
     },
   };
+  GEX_LABEL_LAYERS.add(labels);
   return [bars, labels];
 }
 
