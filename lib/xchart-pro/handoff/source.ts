@@ -13,6 +13,8 @@
 import { groupNode, leafNode, validateConsensus, type ConsensusSpec, type Leaf, type Outcome } from "../consensus/spec.ts";
 import { AUTO_PATTERN_BY_ID } from "../patterns/autodraw.ts";
 import { SIGNAL_RULE_BY_ID } from "../signals/registry.ts";
+import { PRESENTATION_ONLY } from "../signals/evaluate.ts";
+import { CHART_INDICATOR_BY_ID } from "../../ta/chart-catalog.ts";
 
 export type HandoffSource =
   | { kind: "signal"; ruleId: string }
@@ -123,3 +125,24 @@ export function serverPatternReason(typeId: string): string | null {
 
 /** Serialised size cap for a source stored in an alert or the archive. */
 export const MAX_SOURCE_BYTES = 42_000;
+
+/**
+ * How a chart's signal configuration differs from what a signal source evaluates: the registry rule with its default
+ * parameters, every confirmed signal (no cooldown, no duplicate suppression). Empty when they are the same, so the
+ * chart's markers and the source agree; otherwise the differences are shown and the source is not presented as the
+ * chart's signal.
+ */
+export function signalConfigDiff(ruleId: string, effective: Readonly<Record<string, number>>, cfg: { cooldownBars: number; suppressDuplicates: boolean }): string[] {
+  const rule = SIGNAL_RULE_BY_ID[ruleId], def = rule ? CHART_INDICATOR_BY_ID[rule.indicator] : undefined;
+  if (!rule || !def) return [];
+  const out: string[] = [];
+  const presentation = PRESENTATION_ONLY[rule.indicator] ?? {};
+  for (const [k, v] of Object.entries(effective)) {
+    if (k in presentation) continue;
+    const d = rule.params?.[k] ?? def.params.find((x) => x.key === k)?.default;
+    if (d !== undefined && v !== d) out.push(`${def.params.find((x) => x.key === k)?.label ?? k} ${v} (source: ${d})`);
+  }
+  if (cfg.cooldownBars > 0) out.push(`cooldown ${cfg.cooldownBars} bars`);
+  if (cfg.suppressDuplicates) out.push("repeated same-direction signals hidden");
+  return out;
+}

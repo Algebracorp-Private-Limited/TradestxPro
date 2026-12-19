@@ -27,7 +27,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export type SourceChoices = {
-  signals: { ruleId: string; name: string; onChart: boolean }[];
+  /** chartDiff: null when the signal is not on this chart; otherwise how the chart's configuration differs (empty: same). */
+  signals: { ruleId: string; name: string; chartDiff: string[] | null }[];
   patterns: { typeId: string; name: string; selected: boolean }[];
   consensus: ConsensusSpec[];
 };
@@ -59,6 +60,7 @@ export function HandoffPanel(p: {
     else if (k === "pat") onSource({ kind: "pattern", typeId: id, confirmedOnly: source?.kind === "pattern" ? source.confirmedOnly : true });
     else { const s = choices.consensus.find((c) => c.id === id); if (s) onSource({ kind: "consensus", spec: s }); }
   };
+  const sigDiff = source?.kind === "signal" ? choices.signals.find((s) => s.ruleId === source.ruleId)?.chartDiff : null;
   const value = !source ? "" : source.kind === "signal" ? `sig:${source.ruleId}` : source.kind === "pattern" ? `pat:${source.typeId}` : `cs:${source.spec.id}`;
 
   return (
@@ -76,11 +78,12 @@ export function HandoffPanel(p: {
           <select aria-label="Source" value={value} onChange={(e) => pick(e.target.value)} className={`${field} mt-0.5 bg-panel`}>
             <option value="">Choose a signal, pattern or consensus rule…</option>
             {choices.consensus.length > 0 && <optgroup label="XSignal Consensus rules">{choices.consensus.map((c) => <option key={c.id} value={`cs:${c.id}`}>{c.name} (rev {c.revision})</option>)}</optgroup>}
-            <optgroup label="Indicator signals">{choices.signals.map((s) => <option key={s.ruleId} value={`sig:${s.ruleId}`}>{s.onChart ? "● " : ""}{s.name}</option>)}</optgroup>
+            <optgroup label="Indicator signals">{choices.signals.map((s) => <option key={s.ruleId} value={`sig:${s.ruleId}`}>{s.chartDiff === null ? "" : s.chartDiff.length ? "◐ " : "● "}{s.name}{s.chartDiff?.length ? " (chart settings differ)" : ""}</option>)}</optgroup>
             <optgroup label="Auto Patterns">{choices.patterns.map((t) => <option key={t.typeId} value={`pat:${t.typeId}`}>{t.selected ? "● " : ""}{t.name}</option>)}</optgroup>
           </select>
         </label>
         {source?.kind === "pattern" && <label className="flex items-center gap-1.5"><input type="checkbox" checked={source.confirmedOnly} onChange={(e) => onSource({ ...source, confirmedOnly: e.target.checked })} />Confirmed detections only</label>}
+        {sigDiff?.length ? <p className="text-amber-300">On this chart the signal uses {sigDiff.join(", ")}. Send to evaluates the registry rule with its default parameters and every confirmed signal, so its events can differ from the chart&apos;s markers.</p> : null}
         {source && <p className="text-muted">{sourceLabel(source)} · {events.length} event{events.length === 1 ? "" : "s"} on {completed} completed bars{unavailable.length ? <span className="text-amber-300"> · {unavailable[0]}</span> : null}</p>}
         <div role="tablist" aria-label="Destination" className="flex flex-wrap gap-1 pt-0.5">
           {HANDOFF_TARGETS.map((t) => <button key={t} role="tab" aria-selected={target === t} onClick={() => setTarget(t)} className={`${btn} ${target === t ? "border-accent text-white" : "text-muted"}`}>{TARGET_LABEL[t]}</button>)}
@@ -88,7 +91,7 @@ export function HandoffPanel(p: {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs">
-        {!source || !spec ? <p className="text-muted">Choose a source above. Signals marked ● are on this chart; patterns marked ● are selected in Auto Patterns.</p> : (
+        {!source || !spec ? <p className="text-muted">Choose a source above. Signals marked ● are on this chart with the same settings (◐: on the chart with other settings); patterns marked ● are selected in Auto Patterns.</p> : (
           // Keyed on everything a result depends on, so a result never outlives its source, instrument, timeframe or bars.
           <div key={`${JSON.stringify(source)}|${symbol}|${tf}|${completed}|${bars.time[bars.time.length - 1] ?? 0}|${replaying}`}>
             {target === "builder" && <BuilderView spec={spec} taken={strategyIds} onBuilder={onBuilder} />}

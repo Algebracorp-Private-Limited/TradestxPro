@@ -85,6 +85,20 @@ test("a signal source produces exactly the signal evaluator's confirmed signals,
   }
 });
 
+test("a chart signal whose configuration differs from the source is named, never presented as the chart's signal", async () => {
+  const { signalConfigDiff } = await import("../lib/xchart-pro/handoff/source.ts");
+  const plain = { cooldownBars: 0, suppressDuplicates: false };
+  assert.deepEqual(signalConfigDiff("ema.price_cross", {}, plain), []);
+  assert.deepEqual(signalConfigDiff("ema.price_cross", { length: 20 }, plain), [], "default values are the same signal");
+  assert.deepEqual(signalConfigDiff("ema.price_cross", { length: 50 }, plain), ["Length 50 (source: 20)"]);
+  assert.deepEqual(signalConfigDiff("ema.price_cross", {}, { cooldownBars: 3, suppressDuplicates: true }), ["cooldown 3 bars", "repeated same-direction signals hidden"]);
+  // The chart evaluates the same rule with length 50: different events, which is why the difference is shown.
+  const bars = walk(400), r = SIGNAL_RULES.find((x) => x.id === "ema.price_cross")!;
+  const a = evaluateSignals(r, bars, { completed: bars.length, intraday: false, barSeconds: D, suppressDuplicates: false, cooldownBars: 0, params: { length: 50 } });
+  const b = evaluateSignals(r, bars, { completed: bars.length, intraday: false, barSeconds: D, suppressDuplicates: false, cooldownBars: 0 });
+  assert.ok(a.status === "ok" && b.status === "ok" && JSON.stringify(a.value.signals.map((x) => x.index)) !== JSON.stringify(b.value.signals.map((x) => x.index)));
+});
+
 test("backtest: entries fill at the open after the detection bar, on the existing engine with costs and slippage", () => {
   const bars = walk(500);
   const rc = run(emaCross, bars);

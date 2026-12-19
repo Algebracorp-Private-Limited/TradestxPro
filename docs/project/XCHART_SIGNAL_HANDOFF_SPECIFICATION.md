@@ -28,6 +28,11 @@ bars, the last confirming bar. Only completed bars are evaluated. Indecision pat
 because they would make no BUY or SELL reading. A source is plain data, validated on the server (size limit, known
 ids only); no code is executed.
 
+A signal source is the registry rule with its default parameters and every confirmed signal (no cooldown, no
+duplicate suppression). When the same rule is on the chart with other settings (indicator parameters, cooldown,
+hidden repeats), the picker marks it ◐ and the panel names the differences, so the source is never presented as the
+chart's own markers.
+
 ## Targets
 
 | Target | What happens | Engine reused |

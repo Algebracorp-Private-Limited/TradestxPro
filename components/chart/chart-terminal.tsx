@@ -39,7 +39,8 @@ import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-bu
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-draw-panel";
 import { HandoffPanel, type SourceChoices } from "./pro/handoff-panel";
-import { sourcePatternTypes, sourceSpec, type HandoffSource } from "@/lib/xchart-pro/handoff/source";
+import { signalConfigDiff, sourcePatternTypes, sourceSpec, type HandoffSource } from "@/lib/xchart-pro/handoff/source";
+import { effectiveParams as signalParams } from "@/lib/xchart-pro/signals/settings";
 import { SIGNAL_RULES } from "@/lib/xchart-pro/signals/registry";
 import { AUTO_PATTERN_TYPES, customType } from "@/lib/xchart-pro/patterns/autodraw";
 import { useAutoDraw } from "./pro/use-auto-draw";
@@ -720,14 +721,19 @@ export function ChartTerminal() {
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const signalCfgs = layout.signals ?? EMPTY_SIGNALS;
   const hoChoices = useMemo<SourceChoices>(() => {
-    const on = new Set(signalCfgs.map((c) => c.ruleId)), sel = new Set(autoSel.selected);
+    const sel = new Set(autoSel.selected);
+    // A signal on this chart counts as the chart's signal only when its configuration is what the source evaluates.
+    const chartDiff = (ruleId: string) => {
+      const c = signalCfgs.find((x) => x.ruleId === ruleId && x.enabled);
+      return c ? signalConfigDiff(ruleId, signalParams(c, layout.indicators), c) : null;
+    };
     const types = [...AUTO_PATTERN_TYPES, ...userPatterns.list.map(customType)].filter((t) => t.bias !== "indecision");
     return {
-      signals: SIGNAL_RULES.map((r) => ({ ruleId: r.id, name: r.name, onChart: on.has(r.id) })).sort((a, b) => Number(b.onChart) - Number(a.onChart)),
+      signals: SIGNAL_RULES.map((r) => ({ ruleId: r.id, name: r.name, chartDiff: chartDiff(r.id) })).sort((a, b) => Number(b.chartDiff !== null) - Number(a.chartDiff !== null)),
       patterns: types.map((t) => ({ typeId: t.id, name: t.name, selected: sel.has(t.id) })).sort((a, b) => Number(b.selected) - Number(a.selected)),
       consensus: csSpecs,
     };
-  }, [signalCfgs, autoSel.selected, userPatterns.list, csSpecs]);
+  }, [signalCfgs, layout.indicators, autoSel.selected, userPatterns.list, csSpecs]);
   const signals = useChartSignals({ configs: signalCfgs, indicators: layout.indicators, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   // In-chart signal alerts: a new confirmed signal on the latest completed bar, once per signal (keys kept in this
   // browser so a reload does not repeat them). Never during replay, never for history or developing signals. Only
