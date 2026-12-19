@@ -438,3 +438,30 @@ test("gaps after the warm-up are unknown: missing OI or volume sessions, and cus
   assert.equal(r2.status, "ok");
   if (r2.status === "ok") assert.equal(r2.unknown!.length, 0);
 });
+
+test("signal filters still warming up are unknown, not 'no signal'", async () => {
+  const { SIGNAL_RULE_BY_ID } = await import("../lib/xchart-pro/signals/registry.ts");
+  const { evaluateSignals } = await import("../lib/xchart-pro/signals/evaluate.ts");
+  // 100 oscillating bars: MACD crosses, but the EMA(200) trend filter never has a value.
+  const bars = Array.from({ length: 100 }, (_, i) => { const c = 100 + 5 * Math.sin(i / 4); return { t: T0 + i * M5, o: c - 0.2, h: c + 1, l: c - 1, c, v: 1000 }; });
+  const plain = SIGNAL_RULE_BY_ID["macd.signal_cross"], trend = SIGNAL_RULE_BY_ID["macd.signal_cross_trend"];
+  assert.ok(plain && trend && trend.filters?.trendEma === 200, "fixture: the trend-filtered rule uses EMA(200)");
+  const r = evaluateSignals(trend, bars, { completed: 100, intraday: true, barSeconds: M5, suppressDuplicates: false, cooldownBars: 0 });
+  assert.equal(r.status, "ok");
+  if (r.status === "ok") { assert.equal(r.value.signals.length, 0); assert.ok((r.value.undecided ?? []).length > 0); }
+  const sig = (ruleId: string, direction: "bullish" | "bearish"): Leaf => ({ kind: "signal", ruleId, direction });
+  const run = evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(sig("macd.signal_cross", "bullish"), "x", "mandatory"), { ...leafNode(sig("macd.signal_cross_trend", "bullish"), "y", "mandatory"), negate: true }]) }), input(bars));
+  assert.equal(run.events.filter((e) => e.outcome === "buy").length, 0, "NOT of an undecided filtered signal never produces BUY");
+  const plainRun = evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(sig("macd.signal_cross", "bullish"), "x", "mandatory")]) }), input(bars));
+  assert.ok(plainRun.events.length > 0, "fixture: the unfiltered crossover does fire");
+});
+
+test("a retained detection still holds after the engine's coverage moves past its bar", () => {
+  const bars = walk(40);
+  const leaf: Leaf = { kind: "pattern", typeId: "volume:spike", direction: "any", confirmedOnly: false };
+  const d = { key: "k", typeId: "volume:spike", name: "Spike", engine: "chart", direction: "bullish", status: "confirmed", time: bars[10].t, startTime: bars[10].t, points: [], high: 1, low: 0, tfSec: M5, values: {}, retained: true } as AutoDetection;
+  const v = evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(leaf, "p", "mandatory")]) }), input(bars, { patterns: { detections: [d], from: bars[20].t } })).values.buy!.get("p")!;
+  assert.equal(v[10], 1, "known evidence is kept");
+  assert.ok(Number.isNaN(v[11]) && Number.isNaN(v[19]), "absence before coverage stays unknown");
+  assert.equal(v[20], 0);
+});

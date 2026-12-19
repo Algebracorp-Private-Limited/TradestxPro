@@ -155,6 +155,8 @@ function baseSeries(l: Leaf, f: Frame): { v: number[]; reason?: string } {
       const first = r.value.firstValidIndex;
       if (first === null) return { v };
       for (let i = first; i < n; i++) v[i] = 0;
+      // Bars the signal could not decide (missing candle data, filters still warming up) stay unknown.
+      for (const i of r.value.undecided ?? []) if (i < n) v[i] = NaN;
       for (const s of r.value.signals) if (s.status === "confirmed" && s.direction === l.direction) v[s.index] = 1;
       return { v };
     }
@@ -181,11 +183,14 @@ function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar
   const gap = p.unknownAt?.(l.typeId);
   for (let i = 0; i < n; i++) {
     const c = closeAt(i);
-    if (c === null || (from !== undefined && bars[i].t < from)) continue;
+    if (c === null) continue;
     // The first window starts at the first bar's open, so a detection known before the loaded chart never lands on it.
     const prev = i > 0 ? closeAt(i - 1) ?? bars[i].t : bars[0].t;
     const here = known.filter((k) => k.at > prev && k.at <= c && k.invalidAt > c);
-    v[i] = here.some((k) => !k.undecided) ? 1 : here.length || gap?.(i) ? NaN : 0;
+    // A detection known on the bar holds even before the current coverage (for example a retained engine
+    // confirmation once the engine's lookback has moved on); coverage only keeps an absence of evidence unknown.
+    if (here.some((k) => !k.undecided)) { v[i] = 1; continue; }
+    v[i] = here.length || gap?.(i) || (from !== undefined && bars[i].t < from) ? NaN : 0;
   }
   return v;
 }
