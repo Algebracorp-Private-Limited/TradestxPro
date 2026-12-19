@@ -15,10 +15,10 @@ const range = (lo: number, hi: number) => (Math.abs(hi - lo) < 1e-9 ? fmtPrice(l
  * snapshot, side by side, with the agreement counted (never averaged) and each provider's grounded drawings
  * available to add as ordinary editable drawings.
  */
-export function ConsensusStrip({ code, horizon, unavailable, requested, onRun, data, allowed, error, loading, onDraw, drawDisabled, onClose }: {
+export function ConsensusStrip({ code, horizon, unavailable, requested, onRun, data, allowed, error, loading, onDraw, drawDisabled, signalsLine, onClose }: {
   code: string | null; horizon: string; unavailable: string | null; requested: boolean; onRun(): void;
   data: MultiAiConsensus | null; allowed: boolean; error: string | null; loading: boolean;
-  onDraw(specs: DrawingSpec[]): number; drawDisabled: string | null; onClose(): void;
+  onDraw(specs: DrawingSpec[]): number; drawDisabled: string | null; signalsLine?: string | null; onClose(): void;
 }) {
   const roster = data ? rosterSummary(data.roster) : null;
   const add = (provider: string | null) => data && onDraw(drawingsToAdd(data, provider));
@@ -37,6 +37,7 @@ export function ConsensusStrip({ code, horizon, unavailable, requested, onRun, d
         {data && roster && (
           <>
             <p className="text-soft">{agreementText(data.reading)}</p>
+            {signalsLine && <p className="text-muted">{signalsLine}</p>}
             <ul className="space-y-1">
               {data.members.map((m) => (
                 <li key={m.provider} className="rounded border border-line px-2 py-1">

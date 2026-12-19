@@ -1,0 +1,73 @@
+/**
+ * XIndicator Signals as AI facts (S.07, addendum G: B.28–B.29 AI intelligence integration). TradeVision and the
+ * Multi-AI readings receive the chart's enabled signal rules, evaluated on the server on the same end-of-day bars the
+ * reading uses. The browser sends rule ids only; it never sends signal results, so the facts cannot be fabricated by
+ * the client. Rules the chart runs with settings other than the registry's are not sent (the chart decides that with
+ * `signalConfigDiff`), so the AI never reads signals that differ from the markers on the chart.
+ *
+ * The facts report rule events on completed bars. They are not probabilities, not trade instructions, and a SELL
+ * (bearish) event does not mean opening a short position.
+ */
+import { evaluateSignals } from "./evaluate.ts";
+import { SIGNAL_RULE_BY_ID } from "./registry.ts";
+
+export const MAX_AI_SIGNAL_RULES = 12;
+const ID_RE = /^[a-z0-9_.:-]{1,64}$/i;
+
+/** The `signals` query value: comma-separated rule ids, deduplicated, unknown ids dropped, at most 12. */
+export function parseSignalIds(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  const out: string[] = [];
+  for (const id of raw.split(",")) {
+    const s = id.trim();
+    if (ID_RE.test(s) && SIGNAL_RULE_BY_ID[s] && !out.includes(s)) out.push(s);
+    if (out.length >= MAX_AI_SIGNAL_RULES) break;
+  }
+  return out.sort();
+}
+
+type B = { t: number; o: number; h: number; l: number; c: number; v: number };
+export type AiSignalRule =
+  | { ruleId: string; name: string; indicator: string; latest: { direction: "bullish" | "bearish"; date: string; barsAgo: number; referenceClose: number } | null; bullishInWindow: number; bearishInWindow: number }
+  | { ruleId: string; name: string; indicator: string; unavailable: string };
+export type AiSignalFacts = { evaluatedOn: string; window: { from: string; to: string; bars: number }; note: string; rules: AiSignalRule[] };
+
+const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+
+/**
+ * Evaluates the rules on completed end-of-day bars (every bar passed is treated as complete) with the registry settings,
+ * no cooldown and no duplicate suppression: the configuration `signalConfigDiff` treats as unchanged. Counts cover
+ * the last `windowBars` bars, the window the chart reading shows. Returns null when no rules are requested.
+ */
+export function signalFacts(ruleIds: readonly string[], bars: readonly B[], windowBars = 300): AiSignalFacts | null {
+  if (!ruleIds.length || !bars.length) return null;
+  const n = bars.length, from = Math.max(0, n - windowBars);
+  const rules: AiSignalRule[] = [];
+  for (const id of ruleIds) {
+    const rule = SIGNAL_RULE_BY_ID[id];
+    if (!rule) continue;
+    const r = evaluateSignals(rule, bars, { completed: n, barSeconds: 86_400, includeDeveloping: false, cooldownBars: 0, suppressDuplicates: false });
+    if (r.status !== "ok") { rules.push({ ruleId: id, name: rule.name, indicator: rule.indicator, unavailable: r.reason }); continue; }
+    const shown = r.value.signals.filter((s) => s.index >= from && s.status === "confirmed");
+    const last = shown[shown.length - 1];
+    rules.push({
+      ruleId: id, name: rule.name, indicator: rule.indicator,
+      latest: last ? { direction: last.direction, date: day(last.time), barsAgo: n - 1 - last.index, referenceClose: Math.round(last.referencePrice * 100) / 100 } : null,
+      bullishInWindow: shown.filter((s) => s.direction === "bullish").length,
+      bearishInWindow: shown.filter((s) => s.direction === "bearish").length,
+    });
+  }
+  return {
+    evaluatedOn: "end-of-day bars, registry settings, confirmed at bar close",
+    window: { from: day(bars[from].t), to: day(bars[n - 1].t), bars: n - from },
+    note: "Rule events on completed bars: not probabilities, not trade instructions. A bearish event does not mean opening a short position. referenceClose is the signal bar's close, not an execution price.",
+    rules,
+  };
+}
+
+/** One line for the panels: which chart signals the AI facts carry, so the reading is never read as covering more. */
+export function aiSignalsLine(f: AiSignalFacts | null | undefined): string | null {
+  if (!f?.rules.length) return null;
+  const parts = f.rules.map((r) => ("unavailable" in r ? `${r.name}: unavailable (${r.unavailable})` : r.latest ? `${r.name}: last ${r.latest.direction} ${r.latest.date}` : `${r.name}: none in window`));
+  return `AI facts include ${f.rules.length} chart signal${f.rules.length === 1 ? "" : "s"} (end-of-day, registry settings): ${parts.join(" · ")}. Rule events, not probabilities.`;
+}

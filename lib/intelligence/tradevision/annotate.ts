@@ -25,9 +25,9 @@ const SCHEMA: JsonSchema = {
 
 export const TRADEVISION_ANNOTATE = registerPrompt({
   id: "tradevision.annotate",
-  version: "2",
+  version: "3",
   system: `${SHARED_RULES}
-Task: annotate a price chart whose levels and zones were computed by TradestXPro. Write a short summary of what the chart shows, and optional notes attached to existing element ids (use ids from the facts only). You may propose at most 4 extra horizontal levels, but only at prices that already appear in the facts, each with the evidence from the facts. Never output code, markup or instructions. Describe zones as areas of past activity, not predictions. Respect the limitations in the grounding section.`,
+Task: annotate a price chart whose levels and zones were computed by TradestXPro. Write a short summary of what the chart shows, and optional notes attached to existing element ids (use ids from the facts only). You may propose at most 4 extra horizontal levels, but only at prices that already appear in the facts, each with the evidence from the facts. Never output code, markup or instructions. Describe zones as areas of past activity, not predictions. Respect the limitations in the grounding section. When the facts include chartSignals, they are XIndicator Signal rule events on completed bars (the chart's enabled signals): you may cite them by ruleId and date as events; they are not probabilities or trade instructions, and a bearish event does not mean opening a short position.`,
   render: (v) => facts(v),
   schema: SCHEMA,
   maxTokens: 1200,

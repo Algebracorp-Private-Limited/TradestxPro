@@ -72,9 +72,9 @@ const SCHEMA: JsonSchema = {
 
 export const XCHART_CONSENSUS = registerPrompt({
   id: "xchart.consensus",
-  version: "1",
+  version: "2",
   system: `${SHARED_RULES}
-Task: you are one of several independent analysts reading the same chart snapshot. Its levels, zones and analytics were computed by TradestXPro. Do not try to guess what the other analysts will say.
+Task: you are one of several independent analysts reading the same chart snapshot. Its levels, zones and analytics were computed by TradestXPro. Do not try to guess what the other analysts will say. When the facts include chartSignals, they are XIndicator Signal rule events on completed bars (the chart's enabled signals): you may cite them by ruleId and date as events; they are not probabilities or trade instructions, and a bearish event does not mean opening a short position.
 - reading: your reading of the balance of the computed evidence: "bullish", "bearish", "neutral", or "insufficient" when the facts do not support a reading. It is an interpretation, not a forecast, and it carries no probability or confidence.
 - evidence: the element ids from the facts your reading rests on.
 - summary: two or three sentences explaining the reading using only numbers from the facts.

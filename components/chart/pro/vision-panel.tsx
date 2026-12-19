@@ -2,6 +2,7 @@
 
 import { MODULE_COLORS } from "@/lib/xchart-pro/tokens";
 import { tradeVisionGroups, type OptionVisionData, type OptionVisionLayers, type TradeVisionData } from "@/lib/xchart-pro/vision";
+import { aiSignalsLine } from "@/lib/xchart-pro/signals/ai-context";
 import { fmtPrice } from "../engine";
 
 const num = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? "–" : x.toFixed(d));
@@ -111,6 +112,7 @@ export function TradeVisionStrip({ code, unavailable, data, error, loading, hori
                 {ann.rejected.length > 0 && <span className="text-gold"> Rejected AI output: {ann.rejected.length} item(s) failed validation or grounding.</span>}
               </p>
             )}
+            {aiSignalsLine(data!.chartSignals) && <p className="text-muted">{aiSignalsLine(data!.chartSignals)}</p>}
             {data!.notices.map((n) => <p key={n} className="text-gold">{n}</p>)}
             {(skipped.length > 0 || (data!.specIssues?.length ?? 0) > 0) && (
               <p className="text-muted" title={[...skipped.map((s) => `${s.id}: ${s.reason}`), ...(data!.specIssues ?? []).map((s) => `${s.path}: ${s.message}`)].join("\n")}>

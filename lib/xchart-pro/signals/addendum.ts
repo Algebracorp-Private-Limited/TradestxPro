@@ -13,11 +13,11 @@ export type CorrectivePackage = { id: string; title: string; corrects: string[] 
 export const CORRECTIVE_PACKAGES: CorrectivePackage[] = [
   { id: "S.01", title: "Universal indicator signal registry and evaluator, MACD modes, signal inventory", corrects: ["B.03", "B.19", "B.20"] },
   { id: "S.02", title: "Signals menu: display modes, markers on the price chart, marker settings, information panel, persistence", corrects: ["B.02", "B.15", "B.16", "B.19"] },
-  { id: "S.03", title: "XPattern AutoDraw: Auto Patterns menu, selection library, detection settings, drawings, pattern information", corrects: ["B.02", "B.08", "B.17", "B.18", "B.60"] },
+  { id: "S.03", title: "XPattern AutoDraw: Auto Patterns menu, selection library, detection settings, drawings, pattern information", corrects: ["B.02", "B.08", "B.17", "B.18", "B.60", "B.61"] },
   { id: "S.04", title: "XSignal Consensus builder: declarative condition groups, consensus information, correlated-evidence handling", corrects: ["B.21", "B.23", "B.24", "B.25", "B.47", "B.69"] },
   { id: "S.05", title: "Auto Draw menu over the existing automatic drawing engines", corrects: ["B.04", "B.05", "B.06", "B.07", "B.11", "B.23", "B.24", "B.41", "B.44", "B.52", "B.57"] },
   { id: "S.06", title: "Send to XStrategy Builder, XBacktest, XOptimizer, MarketScan, XReplay, paper trading, alerts and research archive", corrects: ["B.22", "B.27", "B.28", "B.29"] },
-  { id: "S.07", title: "Signal validation report and addendum acceptance", corrects: ["B.70"] },
+  { id: "S.07", title: "Signal validation report, AI facts from chart signals, addendum acceptance", corrects: ["B.28", "B.29", "B.70"] },
 ];
 
 export type AddendumItem = { id: string; title: string; pkg: string; status: AddendumStatus; evidence: string; note?: string };
@@ -48,6 +48,39 @@ export const ADDENDUM_ITEMS: AddendumItem[] = [
   { id: "E", title: "Send signals, patterns and consensus rules to builder, backtest, optimiser, scan, replay, paper trading, alerts and archive", pkg: "S.06", status: "Implemented", evidence: "Send to menu and panel (components/chart/pro/handoff-panel.tsx): any signal rule, directional Auto Patterns detector or consensus rule becomes one consensus source (lib/xchart-pro/handoff/source.ts) read by every target: exact XStrategy Builder translation or named reasons (handoff/strategy.ts); XBacktest and XOptimizer on the B.19 engine and B.22 grid, walk-forward and PBO with orders at the detection bar close and fills at the next open, costs and slippage (handoff/backtest.ts); MarketScan over stored end-of-day history (app/api/charts/handoff/scan); XReplay from an event; paper ticket for the last completed session only (handoff/paper.ts); durable alerts through the existing price_alerts monitor (condition xchart_source); research archive with a server-computed snapshot (app/api/charts/handoff/archive, migration 013); tests/xchart-pro-handoff.test.ts, tests/xchart-pro-handoff-db.test.ts; docs/project/XCHART_SIGNAL_HANDOFF_SPECIFICATION.md", note: "Durable alerts and the archive need database migration 013, which is not applied in production (owner approval). MarketScan and durable alerts evaluate on stored daily bars and accept sources whose detectors run on the bar series alone; engine candlestick/chart patterns, OI events and custom patterns stay chart-only and say so. The builder takes exact translations only. SELL closes a long and never opens a short; live order execution stays disabled." },
   // F. Persistence and UX
   { id: "F", title: "Saved signal, pattern, consensus and Auto Draw settings; apply to other instruments and timeframes; defaults", pkg: "S.05", status: "Implemented", evidence: "Layout.signals (S.02); Auto Patterns selection, favourites, templates and settings in txp.xpro.autopatterns.v1 (S.03); consensus rules with revisions, duplicate and restore defaults in txp.xpro.consensus.v1 (S.04); Auto Draw selection, per-entry and global hide (still computed), labels, a shared configuration with per-instrument overrides, apply to all instruments and restore defaults in txp.xpro.autodraw.v1 (S.05, lib/xchart-pro/autodraw/settings.ts); all sanitised, kept apart from saved layouts and applied on every chart and timeframe; Auto Draw labels de-overlapped at draw time (labelPlan)", note: "Settings are kept per browser (each user's own storage); server-saved charts do not carry them yet." },
-  // G. Documentation
-  { id: "G", title: "Four documents: auto-pattern spec, signal inventory, consensus spec, signal validation report", pkg: "S.07", status: "In progress", evidence: "XCHART_INDICATOR_SIGNAL_INVENTORY.md and XCHART_SIGNAL_VALIDATION_REPORT.md (S.01), XCHART_AUTO_PATTERN_SPECIFICATION.md (S.03), XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md (S.04); the validation report is completed in S.07" },
+  // F. Persistence and UX (verified in S.07)
+  { id: "F.1", title: "Enable or disable individual signals; hide indicator panes without disabling signals; hide pattern drawings without removing detectors", pkg: "S.07", status: "Implemented", evidence: "SignalConfig.enabled and display modes (settings.ts, applyModes keeps a hidden pane's signals); Auto Patterns drawings toggle off while selected detectors keep running for consensus and Send to (extraRun in components/chart/chart-terminal.tsx); Auto Draw hide keeps entries computed (S.05)" },
+  // G. Master programme integration and documentation
+  { id: "G.1", title: "Integration into B.02, B.03, B.04–B.08, B.15–B.25, B.27–B.29, B.47, B.60–B.61 and B.69 without renumbering", pkg: "S.07", status: "Implemented", evidence: "PROGRAMME_INTEGRATION (this file): every listed package with the S packages that correct it and the evidence; tests/xchart-pro-addendum-acceptance.test.ts", note: "B.28–B.29 gap found in S.07 and closed: TradeVision and the Multi-AI readings now receive the chart's enabled signals, evaluated on the server (lib/xchart-pro/signals/ai-context.ts). Auto Patterns detections and consensus rules are not yet in the AI facts; they reach AI-adjacent workflows through Send to (S.06)." },
+  { id: "G", title: "Four documents: auto-pattern spec, signal inventory, consensus spec, signal validation report", pkg: "S.07", status: "Implemented", evidence: "XCHART_INDICATOR_SIGNAL_INVENTORY.md and XCHART_SIGNAL_VALIDATION_REPORT.md (S.01, completed with the S.07 acceptance section), XCHART_AUTO_PATTERN_SPECIFICATION.md (S.03), XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md (S.04); also XCHART_AUTO_DRAW_SPECIFICATION.md (S.05) and XCHART_SIGNAL_HANDOFF_SPECIFICATION.md (S.06)" },
+];
+
+/** Addendum section G: where each listed master-programme package received the addendum requirements. */
+export type ProgrammeIntegration = { pkg: string; area: string; by: string[]; evidence: string };
+export const PROGRAMME_INTEGRATION: ProgrammeIntegration[] = [
+  { pkg: "B.02", area: "Toolbar", by: ["S.02", "S.03"], evidence: "Signals, Auto Patterns, XSignal Consensus, Auto Draw and Send to entries in TOP_MENUS (lib/xchart-pro/workspace.ts)" },
+  { pkg: "B.03", area: "Shared signal and overlay contracts", by: ["S.01"], evidence: "SignalRule and Signal types with availability time and provenance (registry.ts, evaluate.ts); overlays through the B.03 layer API" },
+  { pkg: "B.04", area: "Automatic geometric drawings: trendlines", by: ["S.05"], evidence: "Auto Draw trendline entries on the B.04 automatic tools (lib/xchart-pro/autodraw/catalog.ts)" },
+  { pkg: "B.05", area: "Automatic geometric drawings: channels", by: ["S.05"], evidence: "Auto Draw channels on the B.05 channel fitter" },
+  { pkg: "B.06", area: "Automatic geometric drawings: Fibonacci", by: ["S.05"], evidence: "Auto Draw Fibonacci entries on the B.06 automatic tools" },
+  { pkg: "B.07", area: "Automatic geometric drawings: Pitchfork and Gann", by: ["S.05"], evidence: "Auto Draw pitchfork entries on the B.07 automatic tools" },
+  { pkg: "B.08", area: "Pattern drawing integration", by: ["S.03"], evidence: "Auto Patterns shapes drawn through the B.03 overlay layer with B.08 pattern geometry (shapesFor in autodraw-run.ts)" },
+  { pkg: "B.15", area: "Object management", by: ["S.02"], evidence: "Signal configurations listed, enabled, removed and restored per chart (signals-panel.tsx)" },
+  { pkg: "B.16", area: "Persistence", by: ["S.02"], evidence: "Layout.signals sanitised and saved with the chart layout (sanitizeConfigs)" },
+  { pkg: "B.17", area: "Candlestick recognition", by: ["S.03"], evidence: "72 candlestick detectors in the Auto Patterns library (autodraw.ts)" },
+  { pkg: "B.18", area: "Chart and harmonic recognition", by: ["S.03"], evidence: "42 chart, harmonic and structure detectors in the Auto Patterns library" },
+  { pkg: "B.19", area: "Universal signal registry", by: ["S.01", "S.02"], evidence: "SIGNAL_RULES on the B.19 indicator resolver; markers and alerts (S.02)" },
+  { pkg: "B.20", area: "Technical signal library", by: ["S.01"], evidence: "Signal rules for every compatible chart indicator, with documented non-directional reasons" },
+  { pkg: "B.21", area: "XSignal Consensus Builder", by: ["S.04"], evidence: "ConsensusSpec, validateConsensus and evaluateConsensus (lib/xchart-pro/consensus)" },
+  { pkg: "B.22", area: "Signal and pattern backtesting", by: ["S.06"], evidence: "backtestSource and optimiseSource on the B.19 engine and B.22 grid (handoff/backtest.ts)" },
+  { pkg: "B.23", area: "Volume confirmation", by: ["S.04", "S.05"], evidence: "Volume family conditions (S.04); volume profile and volume events in Auto Draw (S.05)" },
+  { pkg: "B.24", area: "Open-interest confirmation", by: ["S.04", "S.05"], evidence: "OI family conditions (S.04); OI concentration in Auto Draw (S.05)" },
+  { pkg: "B.25", area: "Risk confirmation", by: ["S.04"], evidence: "Risk family conditions in the consensus library (consensus/spec.ts)" },
+  { pkg: "B.27", area: "Signal replay", by: ["S.06"], evidence: "Send to XReplay from an event; replay-safe asOf for detections" },
+  { pkg: "B.28", area: "AI intelligence integration: TradeVision", by: ["S.06", "S.07"], evidence: "Chart signals in the TradeVision annotation facts (signalFacts, app/api/intelligence/tradevision/route.ts)" },
+  { pkg: "B.29", area: "AI intelligence integration: Multi-AI", by: ["S.06", "S.07"], evidence: "Chart signals in the Multi-AI consensus facts; the panel lists which signals the readings saw (aiSignalsLine)" },
+  { pkg: "B.47", area: "Order-flow signal rules", by: ["S.04"], evidence: "Order-flow family listed with its licensed-feed requirement; order-flow indicators through the B.19 resolver" },
+  { pkg: "B.60", area: "Custom pattern construction", by: ["S.03"], evidence: "XPattern Builder patterns selectable in Auto Patterns (customType)" },
+  { pkg: "B.61", area: "Custom pattern backtesting", by: ["S.03"], evidence: "Pattern information opens the B.61 backtester for user-defined patterns" },
+  { pkg: "B.69", area: "Advanced study signal integration", by: ["S.04"], evidence: "Advanced studies available as consensus conditions through the B.19 resolver" },
 ];
