@@ -187,3 +187,82 @@ Limitations:
 - MarketScan and durable alerts run on stored daily bars and accept bar-only detectors; engine patterns, OI events
   and custom patterns are chart-only.
 - MarketScan uses current index constituents (survivorship bias is stated with the results).
+
+## S.07 — Addendum acceptance
+
+S.07 accepts the addendum against its own section G. `PROGRAMME_INTEGRATION` in
+`lib/xchart-pro/signals/addendum.ts` maps every listed programme package to the S packages that correct it and the
+evidence; the generated `XCHART_SIGNALS_ADDENDUM_STATUS.md` prints it with the requirement register.
+
+### Corrective work found during acceptance
+
+TradeVision (B.28) and the Multi-AI readings (B.29) did not receive the chart's signals: their facts held the
+validated levels, zones, analytics and setup status only. S.07 closes the gap without a new engine or route:
+
+- The chart sends the ids of its enabled signals that it evaluates (markers or alerts on, not "Indicator only") and
+  whose settings are the registry's (`signalConfigDiff` is empty), at most 12, and only when the chart is served from the stored end-of-day files. A signal with other settings is not
+  sent; a chart on a broker's history sends none and the panels say why.
+- The TradeVision route evaluates those rules itself with the S.01 evaluator on the series such a chart shows
+  (`getBars` without a user: the stored candles, cleaned, up to 2,500), so indicator warm-up and multi-timeframe
+  grouping match the chart's markers (`signalFacts` in `lib/xchart-pro/signals/ai-context.ts`). Completion uses the
+  chart's cutoff (`completedCount` for 1D): a session's candle stored by the evening loader is not reported as
+  confirmed before the chart confirms it. The browser never sends signal results, so they cannot be fabricated by the
+  client.
+- The facts give each rule's latest confirmed event (direction, date, bars ago, reference close) and the bullish and
+  bearish counts in the reading's window, or the reason the rule is unavailable. The note says these are rule events,
+  not probabilities or trade instructions; a bearish event does not mean opening a short; the reference close is not an
+  execution price. The prompts (`xchart.consensus@2`, `tradevision.annotate@3`) say the same.
+- The TradeVision and Multi-AI panels list which signals the AI facts held. The signal list is part of both request
+  keys, so changing the chart's signals never sends an AI request without a click.
+- Still outside the AI facts: Auto Patterns detections and consensus rules. They reach the downstream workflows through
+  Send to (S.06).
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Every requirement is Implemented or Blocked; nothing Pending or In progress; Blocked items name the owner action | `every addendum requirement is accepted` | Pass |
+| Section G: each of the 25 listed packages is mapped once, to S packages that list it as corrected; S.01–S.07 only | `section G` | Pass |
+| Every repository path quoted as evidence (requirements, programme map, implementation register) exists | `every repository path quoted as evidence exists` | Pass |
+| The four required documents exist; this report covers S.01–S.07 | `the four required documents exist` | Pass |
+| Implementation register: S.01–S.06 merged with pull requests #120–#125; S.07 recorded | `implementation register` | Pass |
+| No panel presents agreement, fit or signals as a probability of profit (each mention is a negation) | `governance wording` | Pass |
+| AI signal ids sanitised: unknown, malformed and duplicate ids dropped, capped at 12 | `AI signal ids` | Pass |
+| AI signal facts equal the S.01 evaluator on the same bars | `AI signal facts equal the S.01 evaluator` | Pass |
+| AI signal facts are causal: a prefix's latest event is an event of the full series | `AI signal facts are causal` | Pass |
+| Completed-bar cutoff equals the chart's: today's stored candle is not confirmed before the next UTC day | `AI signal facts use the chart's completed-bar cutoff` | Pass |
+| Missing data is reported as unavailable, never as no signal | `missing data is reported as unavailable` | Pass |
+| Facts reach the grounded consensus snapshot; non-probability wording | `AI signal facts reach the grounded consensus snapshot` | Pass |
+| The route evaluates from ids on the end-of-day chart series; only end-of-day charts send; changing signals needs a new click | `the route evaluates signals itself` | Pass |
+
+### Addendum test inventory
+
+| Package | Test file | Tests |
+| --- | --- | --- |
+| S.01 | `tests/xchart-pro-signal-registry.test.ts` | 17 |
+| S.02 | `tests/xchart-pro-signal-settings.test.ts` | 14 |
+| S.03 | `tests/xchart-pro-autodraw.test.ts` | 36 |
+| S.04 | `tests/xchart-pro-consensus.test.ts` | 24 |
+| S.05 | `tests/xchart-pro-auto-draw.test.ts` | 21 |
+| S.06 | `tests/xchart-pro-handoff.test.ts`, `tests/xchart-pro-handoff-db.test.ts` (database) | 17 + 3 |
+| S.07 | `tests/xchart-pro-addendum-acceptance.test.ts` | 13 |
+
+The existing TradeVision and Multi-AI suites (`tests/intelligence-tradevision.test.ts`, 13 tests;
+`tests/xchart-pro-multi-ai.test.ts`, 11 tests) pass unchanged.
+
+### Governance
+
+- No new engine, market-data gateway, application route or database table in S.07.
+- No probability-of-profit wording: agreement is a count of conditions, geometric fit is not a probability, and
+  signals are rule events.
+- No fabricated history: built-in patterns show no historical statistics; the B.61 backtester serves user patterns.
+- SELL never opens a short anywhere in the addendum work; nothing places orders; live trading stays disabled.
+- No user-supplied or AI-generated code is executed: consensus rules and sources are strict declarative data, and AI
+  output passes the existing grounding and drawing validators.
+
+### Open owner actions
+
+- **A.02 engine patterns:** production detection of the 114 engine patterns needs the Python engine to be hosted
+  (Phase 4.1A).
+- **Migration 013:** durable source alerts and the research archive answer 503 in production until the owner approves
+  applying it.
+- **Settings scope:** signal, pattern, consensus and Auto Draw settings are kept per browser. Server-saved charts do
+  not carry them yet.

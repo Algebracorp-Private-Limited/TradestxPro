@@ -1,6 +1,6 @@
 /** Markdown for the generated signal documents (S.01). */
 import { CHART_INDICATOR_BY_ID } from "../../ta/chart-catalog.ts";
-import { ADDENDUM_ITEMS, ADDENDUM_STATUSES, CORRECTIVE_PACKAGES } from "./addendum.ts";
+import { ADDENDUM_ITEMS, ADDENDUM_STATUSES, CORRECTIVE_PACKAGES, PROGRAMME_INTEGRATION } from "./addendum.ts";
 import { NON_DIRECTIONAL_REASONS, SIGNAL_REGISTRY_VERSION, SIGNAL_RULES, distinctMethodCount, isFilteredVariant, signalInventory, type SignalFilters } from "./registry.ts";
 
 const esc = (s: string) => s.replace(/\|/g, "\\|");
@@ -40,5 +40,7 @@ export function renderAddendumStatusMarkdown(): string {
   for (const p of CORRECTIVE_PACKAGES) L.push(`| ${p.id} | ${esc(p.title)} | ${p.corrects.join(", ")} |`);
   L.push("", "## Requirements", "", "| Addendum item | Requirement | Package | Status | Evidence | Note |", "|---|---|---|---|---|---|");
   for (const i of ADDENDUM_ITEMS) L.push(`| ${i.id} | ${esc(i.title)} | ${i.pkg} | ${i.status} | ${esc(i.evidence)} | ${esc(i.note ?? "")} |`);
+  L.push("", "## Master programme integration (section G)", "", "| Package | Area | Corrected by | Evidence |", "|---|---|---|---|");
+  for (const g of PROGRAMME_INTEGRATION) L.push(`| ${g.pkg} | ${esc(g.area)} | ${g.by.join(", ")} | ${esc(g.evidence)} |`);
   return L.join("\n");
 }

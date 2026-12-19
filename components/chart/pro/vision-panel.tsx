@@ -66,10 +66,10 @@ export function OptionVisionStrip({ underlying, unavailable, data, error, loadin
 }
 
 /** TradeVision strip: the validated chart spec on the terminal, layer toggles, analytics and the AI annotation. */
-export function TradeVisionStrip({ code, unavailable, data, error, loading, horizon, onHorizon, visible, onVisible, annotate, onAnnotate, skipped, listed, onClose }: {
+export function TradeVisionStrip({ code, unavailable, data, error, loading, horizon, onHorizon, visible, onVisible, annotate, onAnnotate, skipped, listed, signalsLine, onClose }: {
   code: string | null; unavailable: string | null; data: TradeVisionData | null; error: string | null; loading: boolean;
   horizon: string; onHorizon(h: string): void; visible: Record<string, boolean>; onVisible(v: Record<string, boolean>): void;
-  annotate: boolean; onAnnotate(): void; skipped: { id: string; reason: string }[]; listed: { id: string; label: string }[]; onClose(): void;
+  annotate: boolean; onAnnotate(): void; skipped: { id: string; reason: string }[]; listed: { id: string; label: string }[]; signalsLine?: string | null; onClose(): void;
 }) {
   const spec = data?.spec ?? null;
   const groups = spec ? tradeVisionGroups([...spec.elements, ...(data?.annotation?.levels ?? [])]) : [];
@@ -111,6 +111,7 @@ export function TradeVisionStrip({ code, unavailable, data, error, loading, hori
                 {ann.rejected.length > 0 && <span className="text-gold"> Rejected AI output: {ann.rejected.length} item(s) failed validation or grounding.</span>}
               </p>
             )}
+            {signalsLine && <p className="text-muted">{signalsLine}</p>}
             {data!.notices.map((n) => <p key={n} className="text-gold">{n}</p>)}
             {(skipped.length > 0 || (data!.specIssues?.length ?? 0) > 0) && (
               <p className="text-muted" title={[...skipped.map((s) => `${s.id}: ${s.reason}`), ...(data!.specIssues ?? []).map((s) => `${s.path}: ${s.message}`)].join("\n")}>

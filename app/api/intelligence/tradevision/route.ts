@@ -17,6 +17,8 @@ import { listIndicators } from "@/lib/xchart-sdk/indicators/index";
 import { equityQuantEvidence } from "@/lib/intelligence/equity/quant-evidence";
 import { patternElements, quantAnalytics } from "@/lib/intelligence/tradevision/quant-elements";
 import { router } from "@/lib/quant/router";
+import { parseSignalIds, signalFacts } from "@/lib/xchart-pro/signals/ai-context";
+import { getBars } from "@/lib/chart-data";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -59,13 +61,19 @@ export const GET = userHandler(async ({ user, req }) => {
     spec.elements = spec.elements.filter((e) => !e.id.startsWith("plan-"));
     if (spec.elements.length < before) notices.push(RESTRICTED_NOTICE);
   }
+  // S.07 (B.28–B.29): the chart's enabled XIndicator Signals, evaluated here on the series an end-of-day chart shows
+  // (getBars without a user: the stored candles, cleaned, up to 2,500), so warm-up and multi-timeframe grouping match
+  // the chart's markers. The browser sends rule ids only, and only from an end-of-day chart.
+  const signalIds = g.research ? parseSignalIds(p.get("signals")) : [];
+  const chartSignals = signalIds.length ? signalFacts(signalIds, (await getBars(`NSE:${symbol}`, "1D"))?.bars ?? []) : null;
+  const extra = { setupStatus: setup?.status ?? null, ...(chartSignals ? { chartSignals } : {}) };
   let annotation = null;
   let promptUsed: { id: string; version: string } | undefined;
   if (p.get("annotate") === "1" && g.research) {
     const lim = await rateLimit("annotate", user.id);
     if (lim) return lim;
-    const r = await annotateChart(intelligenceAI(), spec, user.id, { setupStatus: setup?.status ?? null });
-    const acc = acceptAnnotation(r.value, spec, annotationFacts(spec, { setupStatus: setup?.status ?? null }), indicatorIds);
+    const r = await annotateChart(intelligenceAI(), spec, user.id, extra);
+    const acc = acceptAnnotation(r.value, spec, annotationFacts(spec, extra), indicatorIds);
     annotation = { ...acc, source: r.source, model: r.model, prompt: `${r.promptId}@${r.promptVersion}`, fallbackReason: r.fallbackReason ?? null };
     promptUsed = { id: r.promptId, version: r.promptVersion };
   }
@@ -74,10 +82,10 @@ export const GET = userHandler(async ({ user, req }) => {
     const lim = await rateLimit("consensus", user.id);
     if (lim) return lim;
     const roster = consensusRoster(providerStatus());
-    const c = await chartConsensus(intelligenceConsensus(), spec, user.id, { setupStatus: setup?.status ?? null }, p.get("fresh") === "1");
+    const c = await chartConsensus(intelligenceConsensus(), spec, user.id, extra, p.get("fresh") === "1");
     consensus = { ...c, roster };
     promptUsed ??= { id: c.promptId, version: c.promptVersion };
   }
-  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance }, output: { elements: spec.elements.length, issues, annotation, consensus: consensus ? { snapshotHash: consensus.snapshotHash, prompt: `${consensus.promptId}@${consensus.promptVersion}`, reading: consensus.reading, members: consensus.members.map((m) => ({ provider: m.provider, model: m.model, status: m.status, reading: m.reading, reason: m.reason, drawings: m.drawings.length, rejected: m.rejected.length })) } : null } }).catch(() => null);
-  return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, consensus, consensusAllowed: g.research, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
+  await recordAnalysis(sql, { userId: user.id, kind: "tradevision", target: `NSE:${symbol}`, versions: { engine: "tradevision.spec", engineVersion: "1", dataVersion: bars.provenance.exchangeTime ?? "none", promptId: promptUsed?.id, promptVersion: promptUsed?.version }, input: { horizon, provenance: bars.provenance, signals: chartSignals?.rules.map((r) => r.ruleId) ?? [] }, output: { elements: spec.elements.length, issues, annotation, consensus: consensus ? { snapshotHash: consensus.snapshotHash, prompt: `${consensus.promptId}@${consensus.promptVersion}`, reading: consensus.reading, members: consensus.members.map((m) => ({ provider: m.provider, model: m.model, status: m.status, reading: m.reading, reason: m.reason, drawings: m.drawings.length, rejected: m.rejected.length })) } : null } }).catch(() => null);
+  return json({ ok: true, symbol, name: inst.name, bars: b.slice(-300), spec, specIssues: issues, annotation, consensus, consensusAllowed: g.research, chartSignals, setupStatus: setup?.status ?? null, notices, provenance: bars.provenance });
 });

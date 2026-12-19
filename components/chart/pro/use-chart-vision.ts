@@ -76,11 +76,12 @@ export function useChartOptionVision(o: { enabled: boolean; underlying: string |
 }
 
 /**
- * TradeVision on the chart (B.28): the existing validated spec route. `annotate` requests the AI annotation once per
+ * TradeVision on the chart (B.28): the existing validated spec route. `signals` (S.07) lists the chart's enabled signal
+ * rule ids; the route evaluates them on its own bars and adds them to the AI facts. `annotate` requests the AI annotation once per
  * explicit click (the route caches and rate-limits it); accepted AI levels are drawn with the engine elements.
  */
-export function useChartTradeVision(o: { enabled: boolean; code: string | null; horizon: string; annotate: boolean; visible: Record<string, boolean>; times: readonly number[] }) {
-  const url = o.enabled && o.code ? `/api/intelligence/tradevision?symbol=${encodeURIComponent(o.code)}&horizon=${o.horizon}${o.annotate ? "&annotate=1" : ""}` : null;
+export function useChartTradeVision(o: { enabled: boolean; code: string | null; horizon: string; signals?: string; annotate: boolean; visible: Record<string, boolean>; times: readonly number[] }) {
+  const url = o.enabled && o.code ? `/api/intelligence/tradevision?symbol=${encodeURIComponent(o.code)}&horizon=${o.horizon}${o.signals ? `&signals=${encodeURIComponent(o.signals)}` : ""}${o.annotate ? "&annotate=1" : ""}` : null;
   const { data, error, loading } = useJson<TradeVisionData>(url);
   const overlay = useMemo(() => {
     if (!data?.spec) return null;
@@ -96,10 +97,11 @@ export function useChartTradeVision(o: { enabled: boolean; code: string | null; 
  * Multi-AI readings (B.29): requested only by an explicit click (`run` holds the symbol|horizon the user asked for),
  * through the same TradeVision route with consensus=1. The route rate-limits it and each provider client caches.
  */
-export function useChartConsensus(o: { enabled: boolean; code: string | null; horizon: string; run: string | null }) {
-  const key = o.code ? `${o.code}|${o.horizon}` : null;
+export function useChartConsensus(o: { enabled: boolean; code: string | null; horizon: string; signals?: string; run: string | null }) {
+  // The chart's signal list is part of the key: changing the signals asks for a new click, never a silent AI request.
+  const key = o.code ? `${o.code}|${o.horizon}|${o.signals ?? ""}` : null;
   const requested = o.enabled && !!key && o.run === key;
-  const url = requested ? `/api/intelligence/tradevision?symbol=${encodeURIComponent(o.code!)}&horizon=${o.horizon}&consensus=1` : null;
+  const url = requested ? `/api/intelligence/tradevision?symbol=${encodeURIComponent(o.code!)}&horizon=${o.horizon}${o.signals ? `&signals=${encodeURIComponent(o.signals)}` : ""}&consensus=1` : null;
   const { data, error, loading } = useJson<TradeVisionData>(url);
   return { requested, key, data, consensus: data?.consensus ?? null, allowed: data ? data.consensusAllowed !== false : true, error, loading };
 }

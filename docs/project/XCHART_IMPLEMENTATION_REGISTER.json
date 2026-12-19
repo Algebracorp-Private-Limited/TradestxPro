@@ -1015,10 +1015,26 @@
     "B.29"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 125,
+   "notes": "Every source (signal rule, directional Auto Patterns detector, consensus rule) is normalised into one consensus rule and evaluated by the S.04 evaluator, so every target reads the same causal events dated at the close of the bar where they became known. XBacktest and XOptimizer reuse the B.19 engine and B.22 grid, walk-forward and PBO (no new backtesting engine): the order is evaluated at that close and filled at the next open with costs and slippage. BUY opens and SELL closes a long; shorts are simulated only from a rule's explicit short entry and only on request. MarketScan and durable alerts evaluate on stored end-of-day bars with detectors that need the bar series alone; engine patterns, OI events and custom patterns stay chart-only with the reason. Durable alerts use the existing price_alerts monitor (new condition xchart_source); the research archive is a new table; both need migration 013, which is not applied in production. Paper tickets only for the last completed session and only through the existing paper account; nothing reaches a broker.",
+   "evidence": "Send to top menu and panel (components/chart/pro/handoff-panel.tsx, wired in chart-terminal.tsx); lib/xchart-pro/handoff/{source,backtest,strategy,series,paper,store}.ts; app/api/charts/handoff/{scan,archive}/route.ts; lib/intelligence/monitoring/{conditions,alerts}.ts (xchart_source); lib/migrations/013-xchart-handoff.ts; tests/xchart-pro-handoff.test.ts (17 tests) and tests/xchart-pro-handoff-db.test.ts (3 tests); docs/project/XCHART_SIGNAL_HANDOFF_SPECIFICATION.md",
+   "mergeCommit": "b53c517"
+  },
+  {
+   "id": "S.07",
+   "name": "Signal validation report and addendum acceptance; chart signals in the TradeVision and Multi-AI facts",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.28",
+    "B.29",
+    "B.70"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "Every source (signal rule, directional Auto Patterns detector, consensus rule) is normalised into one consensus rule and evaluated by the S.04 evaluator, so every target reads the same causal events dated at the close of the bar where they became known. XBacktest and XOptimizer reuse the B.19 engine and B.22 grid, walk-forward and PBO (no new backtesting engine): the order is evaluated at that close and filled at the next open with costs and slippage. BUY opens and SELL closes a long; shorts are simulated only from a rule's explicit short entry and only on request. MarketScan and durable alerts evaluate on stored end-of-day bars with detectors that need the bar series alone; engine patterns, OI events and custom patterns stay chart-only with the reason. Durable alerts use the existing price_alerts monitor (new condition xchart_source); the research archive is a new table; both need migration 013, which is not applied in production. Paper tickets only for the last completed session and only through the existing paper account; nothing reaches a broker.",
-   "evidence": "Send to top menu and panel (components/chart/pro/handoff-panel.tsx, wired in chart-terminal.tsx); lib/xchart-pro/handoff/{source,backtest,strategy,series,paper,store}.ts; app/api/charts/handoff/{scan,archive}/route.ts; lib/intelligence/monitoring/{conditions,alerts}.ts (xchart_source); lib/migrations/013-xchart-handoff.ts; tests/xchart-pro-handoff.test.ts (12 tests) and tests/xchart-pro-handoff-db.test.ts (3 tests); docs/project/XCHART_SIGNAL_HANDOFF_SPECIFICATION.md"
+   "notes": "Acceptance of the addendum against section G's master-programme map. Every listed package (B.02, B.03, B.04–B.08, B.15–B.25, B.27–B.29, B.47, B.60, B.61, B.69) is mapped to the S packages that correct it with evidence, and a test keeps the map, the requirement register, the evidence paths and the documents consistent. One gap was found and closed: TradeVision and the Multi-AI readings did not see the chart's signals. When the chart is served from the stored end-of-day files, the browser sends the ids of enabled signals whose settings are the registry's; the route evaluates them with the S.01 evaluator on that same series (the stored candles, cleaned, up to 2,500, so warm-up and multi-timeframe grouping match the chart) and adds them to the grounded facts. The client never sends signal results; a chart on a broker's history sends none and says why. Changing the chart's signals never triggers an AI request without a click. Auto Patterns detections and consensus rules are not in the AI facts yet; that is recorded in the register note. No new engine, route or table.",
+   "evidence": "lib/xchart-pro/signals/ai-context.ts; lib/chart-data.ts (EOD_FILES_SOURCE); app/api/intelligence/tradevision/route.ts (signals parameter, chartSignals in annotation and consensus facts); prompts xchart.consensus@2 and tradevision.annotate@3; components/chart/pro/{use-chart-vision.ts,vision-panel.tsx,consensus-panel.tsx}; PROGRAMME_INTEGRATION in lib/xchart-pro/signals/addendum.ts; tests/xchart-pro-addendum-acceptance.test.ts; docs/project/XCHART_SIGNAL_VALIDATION_REPORT.md (S.07 acceptance section); docs/project/XCHART_SIGNALS_ADDENDUM_STATUS.md"
   }
  ]
 }

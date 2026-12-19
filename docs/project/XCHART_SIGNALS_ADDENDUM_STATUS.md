@@ -12,11 +12,11 @@ Statuses: Implemented, In progress, Pending, Blocked.
 |---|---|---|
 | S.01 | Universal indicator signal registry and evaluator, MACD modes, signal inventory | B.03, B.19, B.20 |
 | S.02 | Signals menu: display modes, markers on the price chart, marker settings, information panel, persistence | B.02, B.15, B.16, B.19 |
-| S.03 | XPattern AutoDraw: Auto Patterns menu, selection library, detection settings, drawings, pattern information | B.02, B.08, B.17, B.18, B.60 |
+| S.03 | XPattern AutoDraw: Auto Patterns menu, selection library, detection settings, drawings, pattern information | B.02, B.08, B.17, B.18, B.60, B.61 |
 | S.04 | XSignal Consensus builder: declarative condition groups, consensus information, correlated-evidence handling | B.21, B.23, B.24, B.25, B.47, B.69 |
 | S.05 | Auto Draw menu over the existing automatic drawing engines | B.04, B.05, B.06, B.07, B.11, B.23, B.24, B.41, B.44, B.52, B.57 |
 | S.06 | Send to XStrategy Builder, XBacktest, XOptimizer, MarketScan, XReplay, paper trading, alerts and research archive | B.22, B.27, B.28, B.29 |
-| S.07 | Signal validation report and addendum acceptance | B.70 |
+| S.07 | Signal validation report, AI facts from chart signals, addendum acceptance | B.28, B.29, B.70 |
 
 ## Requirements
 
@@ -41,4 +41,36 @@ Statuses: Implemented, In progress, Pending, Blocked.
 | D | Auto Draw menu over existing automatic drawing engines | S.05 | Implemented | AUTO_DRAW_ITEMS (lib/xchart-pro/autodraw/catalog.ts): the 17 listed drawings mapped onto existing engines (B.04–B.07 automatic tools, B.05 channel fitter, B.23 volume profile, B.11 anchored VWAP, B.41 sweeps, swing-pivot engine) or onto the chart module that owns the drawing (XInterest strike profile, XGamma levels, XSmart Zones, XFrame); drawn at the last completed bar through a view-only SDK DrawingManager (components/chart/pro/use-auto-draw.ts); information view with engine, data, methodology and limits (auto-draw-panel.tsx); tests/xchart-pro-auto-draw.test.ts; docs/project/XCHART_AUTO_DRAW_SPECIFICATION.md | Volume entries need traded volume (indices have none) and say so. OI concentration uses end-of-day F&O OI on daily or longer charts. Gamma Exposure levels need the option chain for the underlying and are modelled, not dealer positioning. Liquidity zones are a price-structure reading; order-book depth is not available. |
 | E | Send signals, patterns and consensus rules to builder, backtest, optimiser, scan, replay, paper trading, alerts and archive | S.06 | Implemented | Send to menu and panel (components/chart/pro/handoff-panel.tsx): any signal rule, directional Auto Patterns detector or consensus rule becomes one consensus source (lib/xchart-pro/handoff/source.ts) read by every target: exact XStrategy Builder translation or named reasons (handoff/strategy.ts); XBacktest and XOptimizer on the B.19 engine and B.22 grid, walk-forward and PBO with orders at the detection bar close and fills at the next open, costs and slippage (handoff/backtest.ts); MarketScan over stored end-of-day history (app/api/charts/handoff/scan); XReplay from an event; paper ticket for the last completed session only (handoff/paper.ts); durable alerts through the existing price_alerts monitor (condition xchart_source); research archive with a server-computed snapshot (app/api/charts/handoff/archive, migration 013); tests/xchart-pro-handoff.test.ts, tests/xchart-pro-handoff-db.test.ts; docs/project/XCHART_SIGNAL_HANDOFF_SPECIFICATION.md | Durable alerts and the archive need database migration 013, which is not applied in production (owner approval). MarketScan and durable alerts evaluate on stored daily bars and accept sources whose detectors run on the bar series alone; engine candlestick/chart patterns, OI events and custom patterns stay chart-only and say so. The builder takes exact translations only. SELL closes a long and never opens a short; live order execution stays disabled. |
 | F | Saved signal, pattern, consensus and Auto Draw settings; apply to other instruments and timeframes; defaults | S.05 | Implemented | Layout.signals (S.02); Auto Patterns selection, favourites, templates and settings in txp.xpro.autopatterns.v1 (S.03); consensus rules with revisions, duplicate and restore defaults in txp.xpro.consensus.v1 (S.04); Auto Draw selection, per-entry and global hide (still computed), labels, a shared configuration with per-instrument overrides, apply to all instruments and restore defaults in txp.xpro.autodraw.v1 (S.05, lib/xchart-pro/autodraw/settings.ts); all sanitised, kept apart from saved layouts and applied on every chart and timeframe; Auto Draw labels de-overlapped at draw time (labelPlan) | Settings are kept per browser (each user's own storage); server-saved charts do not carry them yet. |
-| G | Four documents: auto-pattern spec, signal inventory, consensus spec, signal validation report | S.07 | In progress | XCHART_INDICATOR_SIGNAL_INVENTORY.md and XCHART_SIGNAL_VALIDATION_REPORT.md (S.01), XCHART_AUTO_PATTERN_SPECIFICATION.md (S.03), XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md (S.04); the validation report is completed in S.07 |  |
+| F.1 | Enable or disable individual signals; hide indicator panes without disabling signals; hide pattern drawings without removing detectors | S.07 | Implemented | SignalConfig.enabled and display modes (settings.ts, applyModes keeps a hidden pane's signals); Auto Patterns drawings toggle off while selected detectors keep running for consensus and Send to (extraRun in components/chart/chart-terminal.tsx); Auto Draw hide keeps entries computed (S.05) |  |
+| G.1 | Integration into B.02, B.03, B.04–B.08, B.15–B.25, B.27–B.29, B.47, B.60–B.61 and B.69 without renumbering | S.07 | Implemented | PROGRAMME_INTEGRATION (this file): every listed package with the S packages that correct it and the evidence; tests/xchart-pro-addendum-acceptance.test.ts | B.28–B.29 gap found in S.07 and closed: TradeVision and the Multi-AI readings now receive an end-of-day chart's enabled signals, evaluated on the server on the same series (lib/xchart-pro/signals/ai-context.ts); a chart on a broker's history sends none and says why. Auto Patterns detections and consensus rules are not yet in the AI facts; they reach AI-adjacent workflows through Send to (S.06). |
+| G | Four documents: auto-pattern spec, signal inventory, consensus spec, signal validation report | S.07 | Implemented | XCHART_INDICATOR_SIGNAL_INVENTORY.md and XCHART_SIGNAL_VALIDATION_REPORT.md (S.01, completed with the S.07 acceptance section), XCHART_AUTO_PATTERN_SPECIFICATION.md (S.03), XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md (S.04); also XCHART_AUTO_DRAW_SPECIFICATION.md (S.05) and XCHART_SIGNAL_HANDOFF_SPECIFICATION.md (S.06) |  |
+
+## Master programme integration (section G)
+
+| Package | Area | Corrected by | Evidence |
+|---|---|---|---|
+| B.02 | Toolbar | S.02, S.03 | Signals, Auto Patterns, XSignal Consensus, Auto Draw and Send to entries in TOP_MENUS (lib/xchart-pro/workspace.ts) |
+| B.03 | Shared signal and overlay contracts | S.01 | SignalRule and Signal types with availability time and provenance (registry.ts, evaluate.ts); overlays through the B.03 layer API |
+| B.04 | Automatic geometric drawings: trendlines | S.05 | Auto Draw trendline entries on the B.04 automatic tools (lib/xchart-pro/autodraw/catalog.ts) |
+| B.05 | Automatic geometric drawings: channels | S.05 | Auto Draw channels on the B.05 channel fitter |
+| B.06 | Automatic geometric drawings: Fibonacci | S.05 | Auto Draw Fibonacci entries on the B.06 automatic tools |
+| B.07 | Automatic geometric drawings: Pitchfork and Gann | S.05 | Auto Draw pitchfork entries on the B.07 automatic tools |
+| B.08 | Pattern drawing integration | S.03 | Auto Patterns shapes drawn through the B.03 overlay layer with B.08 pattern geometry (shapesFor in autodraw-run.ts) |
+| B.15 | Object management | S.02 | Signal configurations listed, enabled, removed and restored per chart (signals-panel.tsx) |
+| B.16 | Persistence | S.02 | Layout.signals sanitised and saved with the chart layout (sanitizeConfigs) |
+| B.17 | Candlestick recognition | S.03 | 72 candlestick detectors in the Auto Patterns library (autodraw.ts) |
+| B.18 | Chart and harmonic recognition | S.03 | 42 chart, harmonic and structure detectors in the Auto Patterns library |
+| B.19 | Universal signal registry | S.01, S.02 | SIGNAL_RULES on the B.19 indicator resolver; markers and alerts (S.02) |
+| B.20 | Technical signal library | S.01 | Signal rules for every compatible chart indicator, with documented non-directional reasons |
+| B.21 | XSignal Consensus Builder | S.04 | ConsensusSpec, validateConsensus and evaluateConsensus (lib/xchart-pro/consensus) |
+| B.22 | Signal and pattern backtesting | S.06 | backtestSource and optimiseSource on the B.19 engine and B.22 grid (handoff/backtest.ts) |
+| B.23 | Volume confirmation | S.04, S.05 | Volume family conditions (S.04); volume profile and volume events in Auto Draw (S.05) |
+| B.24 | Open-interest confirmation | S.04, S.05 | OI family conditions (S.04); OI concentration in Auto Draw (S.05) |
+| B.25 | Risk confirmation | S.04 | Risk family conditions in the consensus library (consensus/spec.ts) |
+| B.27 | Signal replay | S.06 | Send to XReplay from an event; replay-safe asOf for detections |
+| B.28 | AI intelligence integration: TradeVision | S.06, S.07 | Chart signals in the TradeVision annotation facts (signalFacts, app/api/intelligence/tradevision/route.ts) |
+| B.29 | AI intelligence integration: Multi-AI | S.06, S.07 | Chart signals in the Multi-AI consensus facts; the panel lists which signals the readings saw (aiSignalsLine) |
+| B.47 | Order-flow signal rules | S.04 | Order-flow family listed with its licensed-feed requirement; order-flow indicators through the B.19 resolver |
+| B.60 | Custom pattern construction | S.03 | XPattern Builder patterns selectable in Auto Patterns (customType) |
+| B.61 | Custom pattern backtesting | S.03 | Pattern information opens the B.61 backtester for user-defined patterns |
+| B.69 | Advanced study signal integration | S.04 | Advanced studies available as consensus conditions through the B.19 resolver |
