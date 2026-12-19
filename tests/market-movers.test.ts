@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { freshDb, makeUser, noDbReason, scratchDb } from "./helpers/test-db.ts";
 import { nsePrUrl, parsePrBundle, prMember, priceComparable } from "../lib/market/nse-pr.ts";
-import { DAY_STATS_KEEP_DAYS, atrRatio, storeAtrRatios, storeDayStats } from "../lib/market/day-stats.ts";
+import { DAY_STATS_CA_KEEP_DAYS, DAY_STATS_KEEP_DAYS, atrRatio, storeAtrRatios, storeDayStats } from "../lib/market/day-stats.ts";
 import {
   MAX_PAGE, MIN_BARS_52W, MOVER_CATEGORIES, UNUSUAL_MIN_VOLUME, UNUSUAL_REL_VOL, VOL_CONTRACTION, VOL_EXPANSION,
   availability, categoryUnavailable, queryEquities, sanitizeEquityFilters, type MoverCategoryId,
@@ -116,7 +116,7 @@ type Sym = {
   symbol: string; close: number; volume: number; rel_vol: number | null; macd_hist: number | null; macd_hist_prev: number | null; bars: number;
   high52s: number; low52s: number; fno: boolean; o: number; h: number; l: number; prev: { c: number; h: number; l: number } | null;
   st: { prev_close: number | null; turnover: number | null; high52: number | null; low52: number | null; mcap: number | null; band_hit: "U" | "L" | null; atr_ratio: number | null; is_etf: boolean; corp_ind: string | null } | null;
-  oldCa: boolean; sector: string | null; nifty50: boolean;
+  oldCa: boolean; yearCa: boolean; sector: string | null; nifty50: boolean; futStale: boolean;
   fut: { close: number; prev_close: number | null; oi_qty: number; oi_chg_qty: number } | null;
 };
 
@@ -143,7 +143,7 @@ function universe(): Sym[] {
         mcap: rnd() < 0.1 ? null : Math.round(rnd() * 5e12), band_hit: pick([null, null, null, null, "U", "L"]), atr_ratio: rnd() < 0.1 ? null : Math.round(rnd() * 200) / 100,
         is_etf: rnd() < 0.1, corp_ind: pick([null, null, null, null, null, null, "XD", "XB", "XR"]),
       } : null,
-      oldCa: hasSt && rnd() < 0.1,
+      oldCa: hasSt && rnd() < 0.1, yearCa: hasSt && rnd() < 0.15, futStale: rnd() < 0.2,
       sector: rnd() < 0.7 ? pick(["Synthetic Banks", "Synthetic IT", "Synthetic Metals"]) : null, nifty50: rnd() < 0.3,
       fut: fno && rnd() < 0.9 ? { close: close * (1 + (rnd() - 0.5) * 0.01), prev_close: rnd() < 0.1 ? null : pc * (1 + (rnd() - 0.5) * 0.01), oi_qty: 100_000 + Math.round(rnd() * 900_000), oi_chg_qty: pick([0, Math.round((rnd() - 0.5) * 80_000)]) } : null,
     });
@@ -164,18 +164,22 @@ async function load(sql: Awaited<ReturnType<typeof freshDb>>, u: Sym[], withStat
       await sql`INSERT INTO equity_day_stats (symbol, d, series, prev_close, turnover, trades, high52, low52, mcap, band_hit, atr_ratio, is_etf, corp_ind)
                 VALUES (${s.symbol}, ${D1}, 'EQ', ${s.st.prev_close}, ${s.st.turnover}, 1, ${s.st.high52}, ${s.st.low52}, ${s.st.mcap}, ${s.st.band_hit}, ${s.st.atr_ratio}, ${s.st.is_etf}, ${s.st.corp_ind})`;
       if (s.oldCa) await sql`INSERT INTO equity_day_stats (symbol, d, corp_ind) VALUES (${s.symbol}, ${D0}, 'XS')`;
+      // A bonus 200 days back: outside the indicator window, inside the 52-week window.
+      if (s.yearCa) await sql`INSERT INTO equity_day_stats (symbol, d, corp_ind) VALUES (${s.symbol}, ${D1}::date - 200, 'XB')`;
     }
     if (withFutures && s.fut) {
+      // A stale symbol has F&O data only for the previous session; it must not be attached to the D1 snapshot.
+      const fd = s.futStale ? D0 : D1;
       await sql`INSERT INTO fo_futures (d, underlying, inst, expiry, close, prev_close, settle, underlying_px, oi_qty, oi_chg_qty, contracts, lot)
-                VALUES (${D1}, ${s.symbol}, 'STF', '2026-12-29', ${s.fut.close}, ${s.fut.prev_close}, null, ${s.close}, ${s.fut.oi_qty}, ${s.fut.oi_chg_qty}, 10, 100),
-                       (${D1}, ${s.symbol}, 'STF', '2027-01-27', ${s.fut.close * 1.01}, ${s.fut.close}, null, ${s.close}, 5, 5, 1, 100),
-                       (${D1}, ${s.symbol}, 'STF', '2026-12-15', 1, 1, null, ${s.close}, 1, 1, 1, 100)`;
+                VALUES (${fd}, ${s.symbol}, 'STF', '2026-12-29', ${s.fut.close}, ${s.fut.prev_close}, null, ${s.close}, ${s.fut.oi_qty}, ${s.fut.oi_chg_qty}, 10, 100),
+                       (${fd}, ${s.symbol}, 'STF', '2027-01-27', ${s.fut.close * 1.01}, ${s.fut.close}, null, ${s.close}, 5, 5, 1, 100),
+                       (${fd}, ${s.symbol}, 'STF', '2026-12-15', 1, 1, null, ${s.close}, 1, 1, 1, 100)`;
     }
   }
 }
 
 type V = Sym & {
-  prev_close: number | null; change_pct: number | null; gap_pct: number | null; hi52: number | null; lo52: number | null; comparable: boolean; recent: boolean; etf: boolean;
+  prev_close: number | null; change_pct: number | null; gap_pct: number | null; hi52: number | null; lo52: number | null; comparable: boolean; recent: boolean; ca52: boolean; etf: boolean;
   buildup: string | null; futOiPct: number | null; turnover: number | null; mcap: number | null; band: string | null; atr: number | null;
 };
 
@@ -185,12 +189,13 @@ function evaluate(u: Sym[], withStats: boolean, withFutures: boolean): V[] {
     const prev_close = st?.prev_close ?? s.prev?.c ?? null;
     const comparable = !st?.corp_ind || ["XD", "XI"].includes(st.corp_ind);
     const recent = withStats && Boolean((st?.corp_ind && !["XD", "XI"].includes(st.corp_ind)) || (s.st && s.oldCa));
-    const f = withFutures ? s.fut : null;
+    const ca52 = recent || (withStats && Boolean(s.st && s.yearCa));
+    const f = withFutures && !s.futStale ? s.fut : null;
     const fchg = f?.prev_close ? (f.close / f.prev_close - 1) * 100 : null;
     const pat = f ? priceOiPattern(fchg, f.oi_chg_qty) : null;
     const buildup = pat ? (pat.note.match(/"(.*)"/)?.[1] ?? null) : null;
     return {
-      ...s, prev_close, comparable, recent, etf: st?.is_etf ?? false,
+      ...s, prev_close, comparable, recent, ca52, etf: st?.is_etf ?? false,
       change_pct: comparable && prev_close && prev_close > 0 ? (s.close / prev_close - 1) * 100 : null,
       gap_pct: comparable && prev_close && prev_close > 0 ? (s.o / prev_close - 1) * 100 : null,
       hi52: st?.high52 ?? (s.bars >= MIN_BARS_52W ? s.high52s : null), lo52: st?.low52 ?? (s.bars >= MIN_BARS_52W ? s.low52s : null),
@@ -208,8 +213,8 @@ const RULES: Partial<Record<MoverCategoryId, { keep: (v: V) => boolean; key: (v:
   turnover: { keep: (v) => (v.turnover ?? 0) > 0, key: (v) => v.turnover, dir: -1 },
   unusual_volume: { keep: (v) => v.rel_vol !== null && v.rel_vol >= UNUSUAL_REL_VOL && v.volume >= UNUSUAL_MIN_VOLUME, key: (v) => v.rel_vol, dir: -1 },
   relative_volume: { keep: (v) => v.rel_vol !== null, key: (v) => v.rel_vol, dir: -1 },
-  high52: { keep: (v) => v.comparable && v.hi52 !== null && v.h >= v.hi52, key: (v) => v.change_pct, dir: -1 },
-  low52: { keep: (v) => v.comparable && v.lo52 !== null && v.l <= v.lo52, key: (v) => v.change_pct, dir: 1 },
+  high52: { keep: (v) => !v.ca52 && v.hi52 !== null && v.h >= v.hi52, key: (v) => v.change_pct, dir: -1 },
+  low52: { keep: (v) => !v.ca52 && v.lo52 !== null && v.l <= v.lo52, key: (v) => v.change_pct, dir: 1 },
   gap_up: { keep: (v) => v.comparable && v.prev !== null && v.o > v.prev.h, key: (v) => v.gap_pct, dir: -1 },
   gap_down: { keep: (v) => v.comparable && v.prev !== null && v.o < v.prev.l, key: (v) => v.gap_pct, dir: 1 },
   upper_circuit: { keep: (v) => v.band === "U", key: (v) => v.change_pct, dir: -1 },
@@ -260,6 +265,14 @@ test("movers and market watch match a direct evaluation of the rules (synthetic 
       assert.deepEqual(paged, want, `${c.id} paged`);
     }
     assert.ok(checked >= 18, `non-empty categories checked: ${checked}`);
+    // The guards are exercised: some year-old-action symbol would otherwise be a 52-week high/low, and some symbol
+    // with only previous-session futures data would otherwise carry a build-up.
+    const rawHiLo = vs.filter((v) => !v.etf && !v.recent && v.ca52 && ((v.hi52 !== null && v.h >= v.hi52) || (v.lo52 !== null && v.l <= v.lo52)));
+    assert.ok(rawHiLo.length > 0, "fixture has a 52-week match suppressed by a year-old corporate action");
+    const stale = vs.filter((v) => !v.etf && v.futStale && v.fut);
+    assert.ok(stale.length > 0, "fixture has stale-session futures");
+    const bu = await queryEquities(sql, { filters: {}, limit: MAX_PAGE }, a);
+    for (const v of stale) assert.equal(bu.rows.find((x) => x.symbol === v.symbol)?.futures ?? null, null, `${v.symbol}: no futures from another session`);
 
     // filters: index, sector, F&O, ETF, price, market cap, volume, turnover, search
     const f = (x: V) => !x.etf && x.nifty50 && x.sector === "Synthetic Banks" && x.fno;
@@ -347,6 +360,13 @@ test("day stats storage keeps derived ATR ratios on reload and prunes old sessio
     await storeDayStats(sql, D1, rows);
     const left = (await sql<{ symbol: string }[]>`SELECT symbol FROM equity_day_stats WHERE symbol IN ('OLD', 'KEEP')`).map((r) => r.symbol);
     assert.deepEqual(left, ["KEEP"]);
+    // Corporate-action rows outlive the 90-day window so 52-week screens can still see them, up to a year and more.
+    await sql`INSERT INTO equity_day_stats (symbol, d, corp_ind) VALUES
+      ('CAKEEP', ${D1}::date - ${DAY_STATS_KEEP_DAYS + 200}::int, 'XB'), ('CAOLD', ${D1}::date - ${DAY_STATS_CA_KEEP_DAYS + 1}::int, 'XS')`;
+    await storeDayStats(sql, D1, rows);
+    const ca = (await sql<{ symbol: string }[]>`SELECT symbol FROM equity_day_stats WHERE symbol LIKE 'CA%'`).map((r) => r.symbol);
+    assert.deepEqual(ca, ["CAKEEP"]);
+    assert.ok(DAY_STATS_CA_KEEP_DAYS > 366);
   } finally {
     await sql.end();
   }

@@ -5,8 +5,13 @@ import type { EquityDayStat } from "./nse-pr.ts";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Sql = any;
 
-/** Sessions of PR data kept: enough for 20-session averages with holidays and missed days. */
+/** Calendar days of PR data kept: enough for 20-session averages with holidays and missed days. */
 export const DAY_STATS_KEEP_DAYS = 90;
+/**
+ * Calendar days a row carrying a corporate-action indicator is kept: longer than the 52-week window, so a split or
+ * bonus that distorts NSE's (unadjusted) 52-week range or the candle range is still known when screening 52-week moves.
+ */
+export const DAY_STATS_CA_KEEP_DAYS = 400;
 /** Sessions of PR data the end-of-day job keeps loaded. */
 export const DAY_STATS_SESSIONS = 25;
 
@@ -26,7 +31,9 @@ export async function storeDayStats(sql: Sql, d: string, rows: EquityDayStat[]):
     for (let i = 0; i < full.length; i += 1000) {
       await tx`INSERT INTO equity_day_stats ${tx(full.slice(i, i + 1000), "symbol", "d", "series", "prev_close", "turnover", "trades", "high52", "low52", "mcap", "band_hit", "atr_ratio", "is_etf", "corp_ind")}`;
     }
-    await tx`DELETE FROM equity_day_stats WHERE d < ${d}::date - ${DAY_STATS_KEEP_DAYS}::int`;
+    await tx`DELETE FROM equity_day_stats
+             WHERE d < ${d}::date - ${DAY_STATS_KEEP_DAYS}::int
+               AND (corp_ind IS NULL OR d < ${d}::date - ${DAY_STATS_CA_KEEP_DAYS}::int)`;
   });
   return rows.length;
 }

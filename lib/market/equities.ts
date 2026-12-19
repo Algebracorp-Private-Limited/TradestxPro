@@ -12,6 +12,7 @@
 // When a source is missing the dependent fields are null and the dependent categories report "unavailable".
 import type postgres from "postgres";
 import { PRESETS, trendLabel } from "../screener.ts";
+import { DAY_STATS_KEEP_DAYS } from "./day-stats.ts";
 import { PRICE_NEUTRAL_CORP_IND } from "./nse-pr.ts";
 
 type Sql = postgres.Sql;
@@ -40,8 +41,8 @@ export const MOVER_CATEGORIES: MoverCategory[] = [
   { id: "turnover", label: "Most traded by turnover", rule: "Traded value in rupees (NSE PR bundle), largest first.", needs: ["stats"] },
   { id: "unusual_volume", label: "Unusual volume", rule: `Volume at least ${UNUSUAL_REL_VOL}× its 20-session average and at least ${UNUSUAL_MIN_VOLUME.toLocaleString("en-IN")} shares.`, needs: [] },
   { id: "relative_volume", label: "Relative volume", rule: "Volume ÷ 20-session average volume, highest first.", needs: [] },
-  { id: "high52", label: "52-week high", rule: "Session high at or above the 52-week high.", needs: [] },
-  { id: "low52", label: "52-week low", rule: "Session low at or below the 52-week low.", needs: [] },
+  { id: "high52", label: "52-week high", rule: "Session high at or above the 52-week high; stocks with a split, bonus or rights in the last year are left out.", needs: [] },
+  { id: "low52", label: "52-week low", rule: "Session low at or below the 52-week low; stocks with a split, bonus or rights in the last year are left out.", needs: [] },
   { id: "ath", label: "All-time high", rule: "Needs adjusted price history from listing; we hold about 18 months of unadjusted candles.", needs: ["full_history"] },
   { id: "atl", label: "All-time low", rule: "Needs adjusted price history from listing; we hold about 18 months of unadjusted candles.", needs: ["full_history"] },
   { id: "gap_up", label: "Gap-up", rule: "Opened above the previous session's high. Gap % = open ÷ previous close − 1.", needs: [] },
@@ -176,8 +177,8 @@ const CATEGORY: Record<Exclude<MoverCategoryId, "ath" | "atl" | "intraday_breako
   turnover: { where: "turnover > 0", order: "turnover DESC" },
   unusual_volume: { where: `rel_vol >= ${UNUSUAL_REL_VOL} AND volume >= ${UNUSUAL_MIN_VOLUME}`, order: "rel_vol DESC" },
   relative_volume: { where: "rel_vol IS NOT NULL", order: "rel_vol DESC" },
-  high52: { where: "comparable AND high IS NOT NULL AND high52 IS NOT NULL AND high >= high52", order: "change_pct DESC" },
-  low52: { where: "comparable AND low IS NOT NULL AND low52 IS NOT NULL AND low <= low52", order: "change_pct ASC" },
+  high52: { where: "NOT ca_52w AND high IS NOT NULL AND high52 IS NOT NULL AND high >= high52", order: "change_pct DESC" },
+  low52: { where: "NOT ca_52w AND low IS NOT NULL AND low52 IS NOT NULL AND low <= low52", order: "change_pct ASC" },
   gap_up: { where: "comparable AND open > prev_high", order: "gap_pct DESC" },
   gap_down: { where: "comparable AND open < prev_low", order: "gap_pct ASC" },
   upper_circuit: { where: "band_hit = 'U'", order: "change_pct DESC" },
@@ -234,15 +235,19 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
                             false AS is_etf, NULL::text AS corp_ind) st ON false`;
   const fut = a.futures
     ? sql`LEFT JOIN LATERAL (SELECT expiry, close, prev_close, oi_qty, oi_chg_qty FROM fo_futures
-                              WHERE s.has_derivatives AND underlying = s.symbol AND inst = 'STF' AND expiry >= s.d
+                              WHERE s.has_derivatives AND d = s.d AND underlying = s.symbol AND inst = 'STF' AND expiry >= s.d
                               ORDER BY expiry LIMIT 1) fu ON true`
     : sql`LEFT JOIN (SELECT NULL::date AS expiry, NULL::float8 AS close, NULL::float8 AS prev_close, NULL::float8 AS oi_qty, NULL::float8 AS oi_chg_qty) fu ON false`;
 
   const neutral = [...PRICE_NEUTRAL_CORP_IND];
-  // A price-changing corporate action inside the stored PR window distorts indicators built from unadjusted candles.
-  const recentCa = a.stats
-    ? sql`EXISTS (SELECT 1 FROM equity_day_stats x WHERE x.symbol = s.symbol AND x.d <= s.d AND x.corp_ind IS NOT NULL AND x.corp_ind <> ALL(${neutral}::text[]))`
+  // A price-changing corporate action distorts anything built from unadjusted prices: indicators (MACD, ATR) over the
+  // last DAY_STATS_KEEP_DAYS, and the 52-week range (NSE's and the candle fallback are both unadjusted) over a year.
+  const caWithin = (days: number) => a.stats
+    ? sql`EXISTS (SELECT 1 FROM equity_day_stats x WHERE x.symbol = s.symbol AND x.d <= s.d AND x.d > s.d - ${days}::int
+                    AND x.corp_ind IS NOT NULL AND x.corp_ind <> ALL(${neutral}::text[]))`
     : sql`false`;
+  const recentCa = caWithin(DAY_STATS_KEEP_DAYS);
+  const ca52w = caWithin(366);
 
   const cte = sql`
     WITH base AS (
@@ -254,6 +259,7 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
              st.turnover, st.trades, st.mcap, st.band_hit, st.atr_ratio, COALESCE(st.is_etf, false) AS is_etf, st.corp_ind,
              (st.corp_ind IS NULL OR st.corp_ind = ANY(${neutral}::text[])) AS comparable,
              ${recentCa} AS recent_ca,
+             ${ca52w} AS ca_52w,
              COALESCE(st.high52, CASE WHEN s.bars >= ${MIN_BARS_52W} THEN s.high52 END) AS high52,
              COALESCE(st.low52, CASE WHEN s.bars >= ${MIN_BARS_52W} THEN s.low52 END) AS low52,
              CASE WHEN st.high52 IS NOT NULL THEN 'nse' WHEN s.bars >= ${MIN_BARS_52W} THEN 'candles' END AS range_src,
