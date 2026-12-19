@@ -5,7 +5,7 @@ import type { EngineLayer, Marker } from "../engine";
 import { completedCount, tfSeconds, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 import { AUTO_PATTERN_BY_ID, customType, type AutoPatternType } from "@/lib/xchart-pro/patterns/autodraw";
 import {
-  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, shapesFor,
+  EMPTY_HISTORY, HIGHER_TF, applySettings, eligibility, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, shapesFor,
   zoomVisibility, type AutoDetection, type AutoSettings, type DetectionHistory, type FilterResult,
 } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { volumeEvents } from "@/lib/xchart-pro/analytics/xvolume";
@@ -19,8 +19,11 @@ export type AutoPatternsRun = FilterResult & {
   engines: Partial<Record<"candles" | "chart" | "mtf", EngineState>>;
   firstSeen: Record<string, number>;
   all: (AutoDetection & { retained?: boolean })[];
-  /** Every detection of the run (displayed and background detectors), for XSignal Consensus. */
-  detections: (AutoDetection & { retained?: boolean })[];
+  /**
+   * Every detection of the run (displayed and background detectors) that passes the analytical settings, for XSignal
+   * Consensus; display-only filters (lookback, direction, status, history, maximum shown) are not applied.
+   */
+  detections: (AutoDetection & { retained?: boolean; undecided?: boolean })[];
   /** Earliest bar the engine detections cover. */
   sourceFrom?: number;
   layer: EngineLayer | null;
@@ -166,8 +169,11 @@ export function useAutoPatterns(o: {
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
-    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec,
-      sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined });
+    const fctx = { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec,
+      sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined };
+    const f = applySettings(visible, settings, fctx);
+    const doneTimes = done.map((b) => b.t);
+    const eligible = merged.detections.flatMap((d) => { const e = eligibility(d, settings, fctx, doneTimes); return e.ok === false ? [] : e.ok === null ? [{ ...d, undecided: true }] : [d]; });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
     // Detections before the loaded chart history stay in the list but are not drawn (never clamped onto the first bar).
@@ -251,7 +257,7 @@ export function useAutoPatterns(o: {
     } : null;
     const engines: AutoPatternsRun["engines"] = remote.key === fetchKey ? { ...remote.engines } : {};
     if (settings.mtfConfirm && htf && !wantCandles && !wantChart) engines.mtf = { status: "unavailable", reason: "Higher-timeframe confirmation compares engine pattern detections on the higher timeframe; select a candlestick or chart pattern as well. Until then no detection counts as confirmed." };
-    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, detections: merged.detections, sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined, layer, markers, customTypes };
+    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, detections: eligible, sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined, layer, markers, customTypes };
   }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, tf, detectTf, htf, settings, colorBlind]);
 }
 

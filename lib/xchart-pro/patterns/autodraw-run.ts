@@ -231,6 +231,28 @@ export function fromOi(events: readonly OiEvent[], bars: readonly Bar[]): AutoDe
   });
 }
 
+/**
+ * First chart-bar index on which a browser detector can report (its warm-up, with the options the chart uses), or
+ * null when it cannot report on these bars at all. Bars before it are unknown, not "no pattern".
+ * Volume and OI events need 50 and 25 prior values; sweeps need a 20-bar range and run once more than 30 bars exist.
+ */
+export function browserWarmup(engine: AutoEngine, n: number, oi?: readonly number[] | null): number | null {
+  if (engine === "volume") return n > 50 ? 50 : null;
+  if (engine === "liquidity") return n > 30 ? 20 : null;
+  if (engine === "oi") {
+    // oiEvents (lookback 50): a bar needs at least 25 finite % changes among the 50 before it.
+    if (!oi) return null;
+    const ok = (j: number) => j > 0 && Number.isFinite(oi[j]) && oi[j - 1] > 0;
+    for (let i = 1, k = 0; i < n; i++) {
+      if (k >= 25) return i;
+      if (ok(i)) k++;
+      if (i - 50 >= 0 && ok(i - 50)) k--;
+    }
+    return null;
+  }
+  return 0;
+}
+
 export function fromSweeps(sweeps: readonly Sweep[], bars: readonly Bar[]): AutoDetection[] {
   return sweeps.flatMap((s) => {
     const at = bars[s.confirmIndex], lv = bars[s.levelIndex], sw = bars[s.sweepIndex];
@@ -338,6 +360,38 @@ export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null
 export type FilterResult = { shown: AutoDetection[]; hidden: Record<string, number>; confirmations: Record<string, { volume: boolean | null; oi: boolean | null; mtf: boolean | null }> };
 
 /** Applies the detection settings. Every step is reported in `hidden` so the panel can say why detections are missing. */
+/**
+ * The analytical checks a detection must pass under the settings (size, duration, harmonic classification and fit,
+ * volume / OI / higher-timeframe confirmation), separate from display choices (lookback, direction, status, history,
+ * maximum shown). `ok` is null when it cannot be decided yet (confirmation evidence missing on that bar). All checks
+ * use the detection bar and earlier data only.
+ */
+export type Eligibility = { ok: boolean | null; why?: string; c?: { volume: boolean | null; oi: boolean | null; mtf: boolean | null } };
+export function eligibility(d: AutoDetection, s: AutoSettings, ctx: FilterContext, times: readonly number[] = ctx.bars.map((b) => b.t)): Eligibility {
+  if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return { ok: false, why: "Smaller than the minimum size" };
+  if (s.minDurationBars > 0) {
+    // Bars of the detection's own series (engine count when given; chart bars for browser detectors).
+    const n = d.durationBars ?? indexAtOrBefore(times, d.time) - indexAtOrBefore(times, d.startTime) + 1;
+    if (n < s.minDurationBars) return { ok: false, why: "Shorter than the minimum duration" };
+  }
+  const t = AUTO_PATTERN_BY_ID[d.typeId];
+  if (t?.categories.includes("harmonic")) {
+    const h = harmonicCheck(t.key, d.ratios, s.tolerancePct);
+    if (!h.classified) return { ok: false, why: "Unclassified XABCD structure (not shown as a harmonic)" };
+    if (h.fit !== null && h.fit < s.minFit) return { ok: false, why: "Below the minimum geometric fit" };
+  }
+  // Confirmations (recorded for the information panel once the shape checks pass).
+  const c = {
+    volume: s.volumeConfirm ? volumeConfirmed(d, ctx.bars, s.volumeMult) : null,
+    oi: s.oiConfirm ? oiConfirmed(d, times, ctx.oi) : null,
+    mtf: s.mtfConfirm ? (ctx.htf ? mtfConfirmed(d, ctx.htf, ctx.tfSec, ctx.htfSec) : null) : null,
+  };
+  if (s.volumeConfirm && c.volume !== true) return { ok: c.volume === false ? false : null, why: "No volume confirmation", c };
+  if (s.oiConfirm && c.oi !== true) return { ok: c.oi === false ? false : null, why: "No OI confirmation", c };
+  if (s.mtfConfirm && c.mtf !== true) return { ok: ctx.htf ? false : null, why: ctx.htf ? "No higher-timeframe confirmation" : "No higher-timeframe evidence loaded", c };
+  return { ok: true, c };
+}
+
 export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, ctx: FilterContext): FilterResult {
   const hidden: Record<string, number> = {};
   const drop = (why: string) => { hidden[why] = (hidden[why] ?? 0) + 1; return false; };
@@ -358,27 +412,9 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
     else if (d.time < ctx.sourceFrom) return drop("Outside the lookback");
     if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
-    if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return drop("Smaller than the minimum size");
-    if (s.minDurationBars > 0) {
-      // Bars of the detection's own series (engine count when given; chart bars for browser detectors).
-      const n = d.durationBars ?? indexAtOrBefore(times, d.time) - indexAtOrBefore(times, d.startTime) + 1;
-      if (n < s.minDurationBars) return drop("Shorter than the minimum duration");
-    }
-    const t = AUTO_PATTERN_BY_ID[d.typeId];
-    if (t?.categories.includes("harmonic")) {
-      const h = harmonicCheck(t.key, d.ratios, s.tolerancePct);
-      if (!h.classified) return drop("Unclassified XABCD structure (not shown as a harmonic)");
-      if (h.fit !== null && h.fit < s.minFit) return drop("Below the minimum geometric fit");
-    }
-    const c = {
-      volume: s.volumeConfirm ? volumeConfirmed(d, ctx.bars, s.volumeMult) : null,
-      oi: s.oiConfirm ? oiConfirmed(d, times, ctx.oi) : null,
-      mtf: s.mtfConfirm ? (ctx.htf ? mtfConfirmed(d, ctx.htf, ctx.tfSec, ctx.htfSec) : null) : null,
-    };
-    confirmations[d.key] = c;
-    if (s.volumeConfirm && c.volume !== true) return drop("No volume confirmation");
-    if (s.oiConfirm && c.oi !== true) return drop("No OI confirmation");
-    if (s.mtfConfirm && c.mtf !== true) return drop(ctx.htf ? "No higher-timeframe confirmation" : "No higher-timeframe evidence loaded");
+    const e = eligibility(d, s, ctx, times);
+    if (e.c) confirmations[d.key] = e.c;
+    if (e.ok !== true) return drop(e.why!);
     return true;
   }).sort((a, b) => a.time - b.time || a.key.localeCompare(b.key));
   if (s.history === "latest") {

@@ -98,7 +98,12 @@ templates are provided: trend and momentum, Supertrend with volume, and signal a
 
 - No historical performance is shown; sending rules to the backtester, scanner, alerts and paper trading is S.06.
 - Multi-timeframe groups are counted from the first loaded bar, not aligned to calendar sessions.
-- Pattern conditions use the Auto Patterns detection settings and timeframe. "Confirmed only" holds on the bar the
+- Pattern conditions use the Auto Patterns detection timeframe and its analytical settings (minimum size and
+  duration, harmonic classification and fit, volume / OI / higher-timeframe confirmation); display choices (lookback,
+  direction, status, history, maximum shown) do not apply. A required confirmation that cannot be decided on its bar
+  makes the condition unknown there. Browser detectors are unknown during their warm-up (volume 50 bars, OI 25 prior
+  changes, sweeps 20 bars and only with more than 30 loaded, custom patterns their own lookback); a detection known
+  before the first loaded bar never counts on it. "Confirmed only" holds on the bar the
   detection was confirmed, even if it was invalidated later. Browser detectors confirm when detected; for engine
   patterns the confirmation is known only if this session saw it before the invalidation (the engine reports the
   latest status only).

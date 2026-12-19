@@ -30,10 +30,14 @@ import {
 const fin = Number.isFinite;
 
 export type PatternInput = {
-  detections: readonly AutoDetection[];
+  /**
+   * Detections that passed the Auto Patterns analytical settings. `undecided`: a confirmation the settings require
+   * cannot be decided on its bar (evidence missing), so the condition is unknown there rather than holding.
+   */
+  detections: readonly (AutoDetection & { undecided?: boolean })[];
   /**
    * Earliest bar time the detections cover (or a function giving it by pattern type); bars before it are unknown for
-   * pattern conditions. Engine detections cover the engine's lookback; browser detectors cover every loaded bar.
+   * pattern conditions. Engine detections cover the engine's lookback; browser detectors start after their warm-up.
    */
   from?: number | ((typeId: string) => number | undefined);
 };
@@ -160,7 +164,7 @@ function baseSeries(l: Leaf, f: Frame): { v: number[]; reason?: string } {
 function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar[], barSec: number | null, p: PatternInput): number[] {
   const n = bars.length, v = new Array<number>(n).fill(NaN);
   const closeAt = (i: number) => (barSec ? bars[i].t + barSec : i + 1 < n ? bars[i + 1].t : null);
-  const known: { at: number; invalidAt: number }[] = [];
+  const known: { at: number; invalidAt: number; undecided: boolean }[] = [];
   for (const d of p.detections) {
     if (d.typeId !== l.typeId || (l.direction !== "any" && d.direction !== l.direction)) continue;
     const tf = d.tfSec ?? barSec ?? 0;
@@ -169,14 +173,16 @@ function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar
     let invalidAt = Infinity;
     if (d.status === "invalidated" || d.status === "expired") { if (typeof d.statusTime !== "number") continue; invalidAt = d.statusTime + tf; }
     if (invalidAt <= at) continue;
-    known.push({ at, invalidAt });
+    known.push({ at, invalidAt, undecided: !!d.undecided });
   }
   const from = typeof p.from === "function" ? p.from(l.typeId) : p.from;
   for (let i = 0; i < n; i++) {
     const c = closeAt(i);
     if (c === null || (from !== undefined && bars[i].t < from)) continue;
-    const prev = i > 0 ? closeAt(i - 1) ?? -Infinity : -Infinity;
-    v[i] = known.some((k) => k.at > prev && k.at <= c && k.invalidAt > c) ? 1 : 0;
+    // The first window starts at the first bar's open, so a detection known before the loaded chart never lands on it.
+    const prev = i > 0 ? closeAt(i - 1) ?? bars[i].t : bars[0].t;
+    const here = known.filter((k) => k.at > prev && k.at <= c && k.invalidAt > c);
+    v[i] = here.some((k) => !k.undecided) ? 1 : here.length ? NaN : 0;
   }
   return v;
 }

@@ -363,3 +363,44 @@ test("custom patterns: deleted, invalid or data-missing patterns are unavailable
   const pick = hook.slice(hook.indexOf("const pickData"), hook.indexOf("const barSec"));
   assert.match(pick, /seriesReason\(typeId\)/, "the picker applies the same custom-pattern checks");
 });
+
+test("pattern coverage: nothing before the chart lands on bar 0, warm-up is unknown, undecided confirmations are unknown", async () => {
+  const { browserWarmup } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  const bars = walk(60);
+  const leaf: Leaf = { kind: "pattern", typeId: "volume:spike", direction: "any", confirmedOnly: false };
+  const det = (o: Partial<AutoDetection & { undecided: boolean }>) => ({ key: "k", typeId: "volume:spike", name: "Spike", engine: "volume", direction: "bullish", status: "confirmed", time: bars[10].t, startTime: bars[10].t, points: [], high: 1, low: 0, tfSec: M5, values: {}, ...o } as AutoDetection & { undecided?: boolean });
+  const v = (dets: (AutoDetection & { undecided?: boolean })[], from?: number) => evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode(leaf, "p", "mandatory")]) }), input(bars, { patterns: { detections: dets, from } })).values.buy!.get("p")!;
+  assert.equal(v([det({ time: bars[0].t - M5 })])[0], 0, "a detection known before the first loaded bar is not relocated onto it");
+  assert.equal(v([det({ time: bars[0].t })])[0], 1);
+  assert.ok(Number.isNaN(v([det({ undecided: true })])[10]), "a confirmation that cannot be decided is unknown, not holding");
+  assert.ok(Number.isNaN(v([], bars[50].t)[49]) && v([], bars[50].t)[50] === 0, "before coverage unknown, after it known");
+  // Warm-ups match the detectors' defaults.
+  assert.equal(browserWarmup("volume", 60), 50);
+  assert.equal(browserWarmup("volume", 50), null, "volumeEvents never reports on 50 bars");
+  assert.equal(browserWarmup("liquidity", 31), 20);
+  assert.equal(browserWarmup("liquidity", 30), null, "sweeps run only with more than 30 bars");
+  assert.equal(browserWarmup("oi", 60, bars.map(() => 1000)), 26);
+  assert.equal(browserWarmup("oi", 60, null), null);
+  const xv = readFileSync(join(import.meta.dirname, "../lib/xchart-pro/analytics/xvolume.ts"), "utf8");
+  assert.match(xv, /export function volumeEvents\(bars: readonly XVBar\[\], lookback = 50,/);
+  const xi = readFileSync(join(import.meta.dirname, "../lib/xchart-pro/analytics/xinterest.ts"), "utf8");
+  assert.match(xi, /export function oiEvents\(bars: readonly XIBar\[\], oi: readonly number\[\], lookback = 50,[\s\S]{0,400}if \(w\.length < lookback \/ 2\) continue;/);
+  const sw = readFileSync(join(import.meta.dirname, "../lib/xchart-pro/liquidity/sweeps.ts"), "utf8");
+  assert.match(sw, /const DEFAULTS: Required<SweepOptions> = \{ lookback: 20,/);
+  const ap = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(ap, /id\.startsWith\("liquidity:"\)\) && done\.length > 30\)/);
+  assert.match(ap, /detections: eligible,/, "consensus receives detections filtered by the analytical settings");
+});
+
+test("eligibility applies analytical settings and leaves undecidable confirmations undecided", async () => {
+  const { eligibility, DEFAULT_AUTO_SETTINGS } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  const bars = walk(60).map((b, i) => ({ ...b, v: i === 40 ? 50_000 : 1000 }));
+  const d = (i: number) => ({ key: "k", typeId: "volume:spike", name: "Spike", engine: "volume", direction: "bullish", status: "confirmed", time: bars[i].t, startTime: bars[i].t, points: [], high: 1, low: 0, tfSec: M5, values: {} } as AutoDetection);
+  const ctx = { bars, oi: null, htf: null, tfSec: M5, htfSec: M5 };
+  const s = { ...DEFAULT_AUTO_SETTINGS, volumeConfirm: true, volumeMult: 1.5 };
+  assert.equal(eligibility(d(40), s, ctx).ok, true);
+  assert.equal(eligibility(d(41), s, ctx).ok, false);
+  assert.equal(eligibility(d(10), s, ctx).ok, null, "fewer than 20 prior bars: not decidable");
+  assert.equal(eligibility(d(41), DEFAULT_AUTO_SETTINGS, ctx).ok, true, "without confirmation settings every detection is eligible");
+  assert.equal(eligibility(d(41), { ...DEFAULT_AUTO_SETTINGS, mtfConfirm: true }, ctx).ok, null, "higher-timeframe evidence not loaded: undecided");
+});

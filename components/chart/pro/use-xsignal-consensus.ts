@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { Marker } from "../engine";
 import type { DataCapability } from "@/lib/xchart-pro/contracts/market-data";
 import { completedCount, tfSeconds } from "@/lib/xchart-pro/pattern-markers";
-import type { AutoDetection } from "@/lib/xchart-pro/patterns/autodraw-run";
+import { browserWarmup, type AutoDetection } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { AUTO_PATTERN_BY_ID, customType } from "@/lib/xchart-pro/patterns/autodraw";
-import { patternUnavailable, type PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
+import { needs, patternUnavailable, type PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { evaluateConsensus, type ConsensusRun } from "@/lib/xchart-pro/consensus/evaluate";
 import { OUTCOME_TAG, type ConsensusSpec, type DataContext, type Outcome } from "@/lib/xchart-pro/consensus/spec";
 import type { EngineState } from "./use-auto-patterns";
@@ -91,7 +91,14 @@ export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: 
     const pal = colorBlind ? COLORBLIND : COLORS;
     for (const s of specs) {
       if (!s.enabled || !n) continue;
-      const from = (typeId: string) => { const e = AUTO_PATTERN_BY_ID[typeId]?.engine; return e === "candles" || e === "chart" ? patterns?.from : undefined; };
+      // Coverage: engine patterns from the engine's lookback; browser detectors after their warm-up (unknown before).
+      const from = (typeId: string) => {
+        const e = AUTO_PATTERN_BY_ID[typeId]?.engine ?? (typeId.startsWith("custom:") ? "custom" : undefined);
+        if (e === "candles" || e === "chart") return patterns?.from;
+        const p = e === "custom" ? custom.get(typeId) : undefined;
+        const w = e === "custom" ? (p ? needs(p).lookback : null) : e ? browserWarmup(e, n, doneOi) : 0;
+        return w === null || w >= n ? Infinity : bars[w].t;
+      };
       const run = evaluateConsensus(s, { bars, completed: n, barSec, oi: oiOk ? oi : null, data, patterns: patterns ? { detections: patterns.detections, from } : null });
       runs.push(run);
       for (const e of run.events.slice(-300)) {
