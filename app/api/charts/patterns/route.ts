@@ -55,7 +55,7 @@ export const GET = userHandler(async ({ req, user }) => {
   if (bars.length < MIN_BARS) return fail(`Pattern detection needs at least ${MIN_BARS} completed bars.`, 422);
   const series = { time: bars.map((b) => b.t), open: bars.map((b) => b.o), high: bars.map((b) => b.h), low: bars.map((b) => b.l), close: bars.map((b) => b.c) };
   const cacheAs = { instrument: symbol, dataVersion: contentVersion(series), timeframe: tf, source: data.source.toLowerCase(), scope: `user:${user.id}` as const, freshness: tf.endsWith("m") || tf.endsWith("h") ? ("intraday" as const) : ("eod" as const) };
-  const common = { ok: true, kind, symbol, tf, source: data.source, bars: bars.length, asOf: bars[bars.length - 1].t, excludedFormingBars: all.length - bars.length };
+  const common = { ok: true, kind, symbol, tf, source: data.source, bars: bars.length, from: bars[0].t, asOf: bars[bars.length - 1].t, excludedFormingBars: all.length - bars.length };
   const chartParams = { swingBars: q("swingBars"), tolerancePct: q("tolerancePct"), minDepthPct: q("minDepthPct"), minSwingPct: q("minSwingPct") };
   if (kind === "chart") {
     const volume = bars.every((b) => Number.isFinite(b.v)) ? bars.map((b) => b.v) : undefined;

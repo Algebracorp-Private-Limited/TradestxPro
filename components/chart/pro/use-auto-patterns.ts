@@ -14,7 +14,7 @@ import { stopRunSweeps } from "@/lib/xchart-pro/liquidity/sweeps";
 import { runPattern, type PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 
 type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
-export type EngineState = { status: "off" | "loading" | "ok" | "unavailable"; reason?: string; bars?: number; source?: string; asOf?: number };
+export type EngineState = { status: "off" | "loading" | "ok" | "unavailable"; reason?: string; bars?: number; source?: string; asOf?: number; from?: number };
 export type AutoPatternsRun = FilterResult & {
   engines: Partial<Record<"candles" | "chart" | "mtf", EngineState>>;
   firstSeen: Record<string, number>;
@@ -24,6 +24,11 @@ export type AutoPatternsRun = FilterResult & {
   customTypes: AutoPatternType[];
 };
 
+/** Earliest first-bar time of the engine requests that answered (their lookback boundary). */
+const earliest = (e: AutoPatternsRun["engines"]) => {
+  const xs = [e.candles?.from, e.chart?.from].filter((x): x is number => typeof x === "number");
+  return xs.length ? Math.min(...xs) : undefined;
+};
 const COLORS = { bullish: "#22c55e", bearish: "#ef4444", neutral: "#94a3b8" };
 const COLORBLIND = { bullish: "#3b82f6", bearish: "#f59e0b", neutral: "#94a3b8" };
 /** How many of the latest shown detections get level lines and point labels. */
@@ -37,7 +42,7 @@ async function fetchKind(symbol: string, tf: string, kind: "candles" | "chart", 
   const r = await fetch(`/api/charts/patterns?${q}`, { signal, credentials: "same-origin" });
   const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   if (!r.ok) return { state: { status: "unavailable", reason: r.status === 401 ? "Sign in to detect patterns." : typeof j.error === "string" ? j.error : `Pattern detection failed (${r.status}).` }, dets: [] };
-  return { state: { status: "ok", bars: Number(j.bars), source: String(j.source ?? ""), asOf: Number(j.asOf) }, dets: (j.detections as PatternDetection[]) ?? [] };
+  return { state: { status: "ok", bars: Number(j.bars), source: String(j.source ?? ""), asOf: Number(j.asOf), ...(Number.isFinite(Number(j.from)) ? { from: Number(j.from) } : {}) }, dets: (j.detections as PatternDetection[]) ?? [] };
 }
 
 /**
@@ -97,7 +102,9 @@ export function useAutoPatterns(o: {
   const [history, setHistory] = useState<Record<string, DetectionHistory>>({});
   const customTypes = useMemo(() => userPatterns.map(customType), [userPatterns]);
 
-  const hk = `${symbol}|${tf}|${detectTf}`;
+  // History is kept per detector configuration: changing engine-side settings starts a fresh bucket, so a detection the
+  // new settings exclude is never restored from the old one. Ordinary bar updates keep the same bucket.
+  const hk = `${symbol}|${tf}|${detectTf}|${settings.swingBars}|${settings.tolerancePct}|${settings.minDepthPct}|${settings.minSwingPct}`;
   const raw = useMemo(() => {
     if (!enabled || !bars.length || barsKey !== `${symbol}|${tf}`) return null;
     const n = completedCount(bars.map((b) => b.t), tf, now);
@@ -140,7 +147,8 @@ export function useAutoPatterns(o: {
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
-    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec });
+    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec,
+      sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
     const markers: Marker[] = settings.labels ? f.shown.map((d) => ({

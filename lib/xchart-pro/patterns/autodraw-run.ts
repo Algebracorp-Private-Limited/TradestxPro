@@ -326,7 +326,8 @@ export function mtfConfirmed(d: AutoDetection, htf: readonly AutoDetection[], tf
 }
 
 /** `chartSec`: bar length of `bars` (the chart); detections are visible once their own bar has closed by the last bar's close. */
-export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number; chartSec?: number };
+/** `sourceFrom`: the first bar the engine analysed (its lookback boundary on the detection timeframe), when known. */
+export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number; chartSec?: number; sourceFrom?: number };
 export type FilterResult = { shown: AutoDetection[]; hidden: Record<string, number>; confirmations: Record<string, { volume: boolean | null; oi: boolean | null; mtf: boolean | null }> };
 
 /** Applies the detection settings. Every step is reported in `hidden` so the panel can say why detections are missing. */
@@ -344,7 +345,10 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
     if (d.time + (d.tfSec ?? ctx.tfSec) > until) return drop("After the last visible bar");
     // The chart-bar lookback applies to detections on chart bars; the engine applies it to its own series (the request
     // sends the lookback in detection-timeframe bars).
-    if ((d.tfSec ?? chartSec) === chartSec && d.time < from) return drop("Outside the lookback");
+    if ((d.tfSec ?? chartSec) === chartSec) { if (d.time < from) return drop("Outside the lookback"); }
+    // Detections on another timeframe (including kept ones) use the engine's own boundary; unknown until it answers.
+    else if (ctx.sourceFrom === undefined) return drop("Lookback not known yet");
+    else if (d.time < ctx.sourceFrom) return drop("Outside the lookback");
     if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
     if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return drop("Smaller than the minimum size");

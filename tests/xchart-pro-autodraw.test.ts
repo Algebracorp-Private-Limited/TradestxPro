@@ -408,7 +408,7 @@ test("a completed detection on a shorter timeframe is visible within the last co
   const H = 3600;
   const hourly = Array.from({ length: 30 }, (_, i) => ({ t: T0 + i * H, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
   const last = hourly[29].t; // closes at last + 1h
-  const c = { bars: hourly, oi: null, htf: null, tfSec: 60, htfSec: 300, chartSec: H };
+  const c = { bars: hourly, oi: null, htf: null, tfSec: 60, htfSec: 300, chartSec: H, sourceFrom: T0 };
   assert.equal(applySettings([det({ key: "in", time: last + 30 * 60, startTime: last, tfSec: 60 })], S(), c).shown.length, 1);
   assert.equal(applySettings([det({ key: "out", time: last + H, startTime: last, tfSec: 60 })], S(), c).hidden["After the last visible bar"], 1);
   assert.equal(applySettings([det({ key: "day", time: last - 5 * H, startTime: last - 20 * H, tfSec: DAY })], S(), c).hidden["After the last visible bar"], 1, "a daily bar still open is not shown");
@@ -452,10 +452,23 @@ test("detection timeframe: an unserved saved choice falls back to the chart; loo
   assert.equal(servedDetectTf("1W", "1D", ["1D", "1W", "1M"]), "1W");
   assert.equal(servedDetectTf("1D", "1D", ["1D"]), "chart");
   const H = 3600, five = Array.from({ length: 200 }, (_, i) => ({ t: T0 + i * 300, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
-  const c = { bars: five, oi: null, htf: null, tfSec: H, htfSec: DAY, chartSec: 300 };
+  const c = { bars: five, oi: null, htf: null, tfSec: H, htfSec: DAY, chartSec: 300, sourceFrom: T0 };
   const old = T0 + 10 * 300; // well before the last 50 five-minute bars
   assert.equal(applySettings([det({ key: "eng", time: old, startTime: old - H, tfSec: H })], S({ lookback: 50 }), c).shown.length, 1, "engine detection: lookback already applied in hourly bars");
   assert.equal(applySettings([det({ key: "brw", time: old, startTime: old, tfSec: 300 })], S({ lookback: 50 }), c).hidden["Outside the lookback"], 1, "browser detection on chart bars");
   const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
   assert.match(term, /servedDetectTf\(autoSet\.detectTf, tf, tfs\)/);
+});
+
+test("kept engine detections on another timeframe obey the engine's lookback boundary; history is per detector configuration", () => {
+  const H = 3600, five = Array.from({ length: 200 }, (_, i) => ({ t: T0 + 100 * H + i * 300, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
+  const old = det({ key: "old", time: T0 + 10 * H, startTime: T0 + 5 * H, tfSec: H });
+  const base = { bars: five, oi: null, htf: null, tfSec: H, htfSec: DAY, chartSec: 300 };
+  assert.equal(applySettings([old], S(), { ...base, sourceFrom: T0 + 50 * H }).hidden["Outside the lookback"], 1);
+  assert.equal(applySettings([old], S(), { ...base, sourceFrom: T0 }).shown.length, 1);
+  assert.equal(applySettings([old], S(), base).hidden["Lookback not known yet"], 1);
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(hook, /const hk = `\$\{symbol\}\|\$\{tf\}\|\$\{detectTf\}\|\$\{settings\.swingBars\}/);
+  const route = readFileSync(join(import.meta.dirname, "../app/api/charts/patterns/route.ts"), "utf8");
+  assert.match(route, /from: bars\[0\]\.t/);
 });
