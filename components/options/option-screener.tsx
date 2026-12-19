@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Info } from "./info";
 import { UnderlyingFinder } from "./underlying-finder";
+import { chartHref, contractChartHref, underlyingChartSymbol } from "@/lib/options/chart-links";
+
+/** Contracts per page; totals are exact (server-side screening, OSC-05). */
+const PAGE = 100;
 
 type Filters = {
   kind?: "all" | "index" | "stock"; opt?: "all" | "CE" | "PE"; expiry?: string; moneyness?: "all" | "itm" | "atm" | "otm";
@@ -13,7 +17,7 @@ type Filters = {
 type Sort = "contracts" | "oi" | "oiChg" | "oiChgPct" | "chgPct" | "iv" | "turnover" | "expiry";
 type Row = {
   /** Canonical contract id, e.g. NFO:OPT:NIFTY:2026-12-22:25800:CE. */
-  id: string; dte: number; expiryRank: number; monthLast: boolean;
+  id: string; dte: number; expiryRank: number; monthLast: boolean; token?: string | null;
   underlying: string; kind: "index" | "stock"; expiry: string; strike: number; opt: "CE" | "PE"; close: number; chgPct: number | null; spot: number | null;
   moneyness: string | null; oiLots: number; oiChgLots: number; oiChgPct: number | null; contracts: number; turnover: number; iv: number | null; buildup: string | null; lot: number;
 };
@@ -71,35 +75,38 @@ export function OptionScreener() {
   const [sort, setSort] = useState<Sort>(PRESETS[0].sort);
   const [dir, setDir] = useState<"asc" | "desc">("desc");
   const [showForm, setShowForm] = useState(false);
-  const [st, setSt] = useState<{ status: "loading" | "ready" | "error"; rows: Row[]; total: number; asOf: string | null; expiries: ExpiryOpt[]; expiredExcluded: number; error?: string }>({ status: "loading", rows: [], total: 0, asOf: null, expiries: [], expiredExcluded: 0 });
+  const [offset, setOffset] = useState(0);
+  const [st, setSt] = useState<{ status: "loading" | "ready" | "error"; rows: Row[]; total: number; offset: number; asOf: string | null; expiries: ExpiryOpt[]; expiredExcluded: number; error?: string }>({ status: "loading", rows: [], total: 0, offset: 0, asOf: null, expiries: [], expiredExcluded: 0 });
 
-  const run = useCallback(async (f: Filters, s: Sort, d: "asc" | "desc") => {
+  const run = useCallback(async (f: Filters, s: Sort, d: "asc" | "desc", off: number) => {
     setSt((x) => ({ ...x, status: "loading" }));
     try {
-      const r = await fetch("/api/options/screener", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters: f, sort: s, dir: d, limit: 300 }) });
+      const r = await fetch("/api/options/screener", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters: f, sort: s, dir: d, limit: PAGE, offset: off }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      setSt({ status: "ready", rows: j.rows, total: j.total, asOf: j.asOf, expiries: j.expiries ?? [], expiredExcluded: j.expiredExcluded ?? 0 });
+      setSt({ status: "ready", rows: j.rows, total: j.total, offset: j.offset ?? off, asOf: j.asOf, expiries: j.expiries ?? [], expiredExcluded: j.expiredExcluded ?? 0 });
     } catch (e) {
       setSt((x) => ({ ...x, status: "error", error: (e as Error).message || "Option screener failed." }));
     }
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => run(filters, sort, dir), 200);
+    const t = setTimeout(() => run(filters, sort, dir, offset), 200);
     return () => clearTimeout(t);
-  }, [filters, sort, dir, run]);
+  }, [filters, sort, dir, offset, run]);
 
   const applyPreset = (id: string) => {
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     setPreset(id);
+    setOffset(0);
     setFilters(p.filters);
     setSort(p.sort);
     setDir(p.dir ?? "desc");
   };
   const set = (patch: Partial<Filters>) => {
     setPreset("");
+    setOffset(0);
     setFilters((f) => ({ ...f, ...patch }));
   };
   const numIn = (k: keyof Filters, label: string, placeholder = "") => (
@@ -196,7 +203,7 @@ export function OptionScreener() {
           <h2 className="font-semibold">{p?.name ?? "Custom option screen"}</h2>
           <p className="text-xs text-muted">
             {st.status === "loading" ? "Scanning…" : `${st.total.toLocaleString("en-IN")} contracts`}
-            {st.total > st.rows.length && ` · showing top ${st.rows.length}`}
+            {st.total > st.rows.length && st.rows.length > 0 && ` · showing ${(st.offset + 1).toLocaleString("en-IN")}–${(st.offset + st.rows.length).toLocaleString("en-IN")}`}
             {st.asOf ? ` · NSE F&O end of day, session ${fd(st.asOf)}` : ""}
             {st.expiredExcluded > 0 && ` · ${st.expiredExcluded.toLocaleString("en-IN")} expired contracts excluded`}
           </p>
@@ -215,7 +222,7 @@ export function OptionScreener() {
                   {COLS.map((c) => (
                     <th key={c.label} className={`px-3 py-2 font-medium ${c.label === "Contract" ? "text-left" : "text-right"}`}>
                       {c.k ? (
-                        <button onClick={() => { setPreset(""); if (sort === c.k) setDir((d) => (d === "desc" ? "asc" : "desc")); else { setSort(c.k!); setDir("desc"); } }} className="hover:text-white">
+                        <button onClick={() => { setPreset(""); setOffset(0); if (sort === c.k) setDir((d) => (d === "desc" ? "asc" : "desc")); else { setSort(c.k!); setDir("desc"); } }} className="hover:text-white">
                           {c.label}{sort === c.k ? (dir === "desc" ? " ↓" : " ↑") : ""}
                         </button>
                       ) : c.label}
@@ -232,7 +239,11 @@ export function OptionScreener() {
                         {r.underlying} <span className="text-soft">{fd(r.expiry, false)}</span> {r.strike} <span className={r.opt === "CE" ? "text-up" : "text-down"}>{r.opt}</span>
                       </Link>
                       <Link href={`/ai-intelligence/option-chain?u=${encodeURIComponent(r.underlying)}`} className="ml-2 text-[10px] text-accent hover:underline" aria-label={`Chain Intelligence for ${r.underlying}`}>AI</Link>
-                      <span className="block text-[11px] text-muted">{r.moneyness ?? "—"}{r.spot ? ` · spot ${f2(r.spot)}` : ""} · lot {r.lot}</span>
+                      <span className="block text-[11px] text-muted">
+                        {r.moneyness ?? "—"}{r.spot ? ` · spot ${f2(r.spot)}` : ""} · lot {r.lot}
+                        {" · "}<Link href={chartHref(underlyingChartSymbol(r.underlying))} className="text-accent hover:underline" aria-label={`Chart of ${r.underlying}`}>📈 {r.kind === "index" ? "index" : "stock"}</Link>
+                        {contractChartHref("NFO", r.token) && <>{" · "}<Link href={contractChartHref("NFO", r.token)!} className="text-accent hover:underline" title="Contract candles come from your connected broker" aria-label={`Chart of ${r.underlying} ${r.expiry} ${r.strike} ${r.opt}`}>contract</Link></>}
+                      </span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       <span className="font-medium">{fd(r.expiry)}</span>
@@ -252,6 +263,15 @@ export function OptionScreener() {
               </tbody>
             </table>
           </div>
+        )}
+        {st.total > PAGE && st.rows.length > 0 && (
+          <nav aria-label="Pages" className="flex items-center justify-end gap-2 border-t border-line px-4 py-2 text-xs text-muted">
+            <span>Page {Math.floor(st.offset / PAGE) + 1} of {Math.ceil(st.total / PAGE).toLocaleString("en-IN")}</span>
+            <button type="button" disabled={st.offset === 0 || st.status === "loading"} onClick={() => setOffset(Math.max(0, st.offset - PAGE))}
+              className="rounded-md border border-line px-2 py-1 hover:bg-white/5 disabled:opacity-40">← Previous</button>
+            <button type="button" disabled={st.offset + PAGE >= st.total || st.status === "loading"} onClick={() => setOffset(st.offset + PAGE)}
+              className="rounded-md border border-line px-2 py-1 hover:bg-white/5 disabled:opacity-40">Next →</button>
+          </nav>
         )}
       </section>
       <p className="text-[11px] text-muted">Research tool only — not investment advice. Live chain and greeks are on the Options page.</p>

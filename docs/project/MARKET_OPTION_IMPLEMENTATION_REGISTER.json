@@ -52,7 +52,7 @@
       "id": "OSC-02",
       "title": "Stock and index option finder",
       "status": "TESTED",
-      "pr": "WP1 PR 2",
+      "pr": "WP1 PR 2 (#129, merged)",
       "evidence": [
         "lib/options/finder.ts (ranking, recent list)",
         "lib/options/underlying-list.ts (contract-master universe, live expiries, nearest expiry, lot size)",
@@ -66,21 +66,47 @@
     {
       "id": "OSC-04",
       "title": "Basic paired option chain",
-      "status": "NOT STARTED",
-      "pr": "WP1 PR 3"
+      "status": "TESTED",
+      "pr": "WP1 PR 3",
+      "evidence": [
+        "lib/options/eod-chain.ts",
+        "lib/options/chain.ts (eodFallback, dataSource, eodSession)",
+        "app/api/options/chain/route.ts",
+        "components/options/options-terminal.tsx (end-of-day labelling)",
+        "tests/option-chain-eod.test.ts",
+        "docs/project/OPTION_CHAIN_EOD.md"
+      ],
+      "notes": "Without a broker, the Options page pairs listed strikes with the newest NSE end-of-day session (closes, OI, quantity), labelled as such. Bid/ask/depth need a broker. BFO is unchanged. The agent and intelligence layers never receive the fill."
     },
     {
       "id": "OSC-05",
       "title": "Basic server-side screening (remove 20,000-row truncation, accurate totals, pagination)",
-      "status": "NOT STARTED",
+      "status": "TESTED",
       "pr": "WP1 PR 3",
-      "confirmed_defect": "SQL truncates to 20,000 rows before in-memory filters and sorts; real session has 26,057 contracts"
+      "confirmed_defect": "SQL truncates to 20,000 rows before in-memory filters and sorts; real session has 26,057 contracts",
+      "evidence": [
+        "lib/options/screener-core.ts (all filters and non-IV sorts in SQL, exact total, offset/limit)",
+        "app/api/options/screener/route.ts (offset)",
+        "components/options/option-screener.tsx (paging)",
+        "tests/option-screener-server.test.ts (differential vs direct evaluation, 15 cases, paging)",
+        "docs/project/OPTION_SCREENER_FILTER_INVENTORY.md",
+        "docs/project/OPTION_SCREENER_PERFORMANCE_REPORT.md"
+      ],
+      "notes": "The 20,000-row truncation was removed. IV is bounded: the shown page, or the SQL-filtered set when an IV filter or the IV sort is used (≈300 ms worst case on 26,057 contracts)."
     },
     {
       "id": "OSC-16",
       "title": "Chart deep links from chain and screener to XChart",
-      "status": "NOT STARTED",
-      "pr": "WP1 PR 3"
+      "status": "TESTED",
+      "pr": "WP1 PR 3",
+      "evidence": [
+        "lib/options/chart-links.ts",
+        "components/options/options-terminal.tsx",
+        "components/options/option-screener.tsx (row chart links, tokens)",
+        "lib/options/screener-core.ts withTokens",
+        "tests/option-chain-eod.test.ts"
+      ],
+      "notes": "Underlying charts always; contract charts when the master lists the token. Contract candles need the user's broker, as stated on the chart page."
     },
     {
       "id": "MKT-01..MKT-25",

@@ -75,14 +75,14 @@ None open.
   % change, OI-change and IV filters and sorting in memory. The real session has 26,057 contracts, so
   totals and OI sorts are incomplete.
 - There is no pagination; the response is capped at 500 rows.
-- To be fixed in WP1 PR 3 (OSC-05).
+- To be fixed in WP1 PR 3 (OSC-05). **Resolved in WP1 PR 3:** every filter and non-IV sort now runs in SQL with an exact total and offset/limit paging (see `OPTION_SCREENER_PERFORMANCE_REPORT.md`).
 
 ## 10. Option-chain APIs
 - `/api/options/chain`: broker-first (Dhan, Angel, ICICI), with an EOD OI fallback from `fo_contracts` and a
   10-second per-user cache.
 - Strikes come from listed contracts (`derivative_contracts`); none are generated.
 - **Proposed:** a paired, server-side, broker-independent EOD chain for users without a broker (OSC-04,
-  PR 3).
+  PR 3). **Resolved in WP1 PR 3** (`OPTION_CHAIN_EOD.md`).
 
 ## 11. Caching and live updates
 - The chain has an in-process cache (10 s, 300 entries).
