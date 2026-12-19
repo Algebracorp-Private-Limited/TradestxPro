@@ -38,7 +38,7 @@ import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } 
 import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-builder";
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { useAutoPatterns } from "./pro/use-auto-patterns";
-import { DEFAULT_AUTO_SETTINGS, EMPTY_SELECTION, effectiveSettings, sanitizeSelection, sanitizeSettings, settingAvailability, type AutoDetection, type AutoSelection, type AutoSettings } from "@/lib/xchart-pro/patterns/autodraw-run";
+import { DEFAULT_AUTO_SETTINGS, EMPTY_SELECTION, effectiveSettings, servedDetectTf, sanitizeSelection, sanitizeSettings, settingAvailability, type AutoDetection, type AutoSelection, type AutoSettings } from "@/lib/xchart-pro/patterns/autodraw-run";
 import type { PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { DEFAULT_XSMARTZONES, XSmartZonesStrip, useChartXSmartZones, type XSmartZonesSettings } from "./pro/use-chart-xsmartzones";
 import type { SnapshotFactor } from "@/lib/xchart-pro/studies/xsmartzones";
@@ -576,9 +576,12 @@ export function ChartTerminal() {
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, annotate: tvAnnotate === `${tvCode}|${tvHorizon}`, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const userPatterns = useUserPatterns();
-  const autoTf = autoSet.detectTf === "chart" ? tf : autoSet.detectTf;
+  // A saved detection timeframe this source does not serve falls back to the chart's (the panel says so), so daily
+  // bars returned for an unsupported intraday request are never treated as that timeframe.
+  const autoDetectTf = servedDetectTf(autoSet.detectTf, tf, tfs);
+  const autoTf = autoDetectTf === "chart" ? tf : autoDetectTf;
   const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs, chartTf: tf }), [data.bars, xrevOi, autoTf, tfs, tf]);
-  const autoEffective = useMemo(() => effectiveSettings(autoSet, autoAvail), [autoSet, autoAvail]);
+  const autoEffective = useMemo(() => ({ ...effectiveSettings(autoSet, autoAvail), detectTf: autoDetectTf }), [autoSet, autoAvail, autoDetectTf]);
   const auto = useAutoPatterns({
     enabled: autoOn && chartReady, selected: autoSel.selected, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,

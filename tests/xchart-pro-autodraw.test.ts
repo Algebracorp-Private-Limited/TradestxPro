@@ -445,3 +445,17 @@ test("kept detections follow their latest status: a later invalidation is never 
   assert.equal(three.detections[0].status, "invalidated");
   assert.equal(mergeHistory(two.history, [inv], 4).changed, false, "stable once recorded");
 });
+
+test("detection timeframe: an unserved saved choice falls back to the chart; lookback counts each series' own bars", async () => {
+  const { servedDetectTf } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  assert.equal(servedDetectTf("1h", "1D", ["1D", "1W", "1M"]), "chart");
+  assert.equal(servedDetectTf("1W", "1D", ["1D", "1W", "1M"]), "1W");
+  assert.equal(servedDetectTf("1D", "1D", ["1D"]), "chart");
+  const H = 3600, five = Array.from({ length: 200 }, (_, i) => ({ t: T0 + i * 300, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
+  const c = { bars: five, oi: null, htf: null, tfSec: H, htfSec: DAY, chartSec: 300 };
+  const old = T0 + 10 * 300; // well before the last 50 five-minute bars
+  assert.equal(applySettings([det({ key: "eng", time: old, startTime: old - H, tfSec: H })], S({ lookback: 50 }), c).shown.length, 1, "engine detection: lookback already applied in hourly bars");
+  assert.equal(applySettings([det({ key: "brw", time: old, startTime: old, tfSec: 300 })], S({ lookback: 50 }), c).hidden["Outside the lookback"], 1, "browser detection on chart bars");
+  const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
+  assert.match(term, /servedDetectTf\(autoSet\.detectTf, tf, tfs\)/);
+});

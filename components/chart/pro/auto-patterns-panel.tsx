@@ -115,8 +115,10 @@ export function AutoPatternsPanel(p: {
               <select value={settings.detectTf} onChange={(e) => set("detectTf", e.target.value)} className="h-7 rounded border border-line bg-ink px-1.5">
                 <option value="chart">Chart ({tf})</option>
                 {servedTfs.filter((x) => x !== tf).map((x) => <option key={x} value={x}>{x}</option>)}
+                {settings.detectTf !== "chart" && !servedTfs.includes(settings.detectTf) && <option value={settings.detectTf} disabled>{settings.detectTf} (not served here)</option>}
               </select>
             </label>
+            {settings.detectTf !== "chart" && !servedTfs.includes(settings.detectTf) && <p role="status" className="text-[11px] text-amber-300">This source does not serve {settings.detectTf} bars; patterns are detected on the chart timeframe ({tf}).</p>}
             {numIn("swingBars", "Pivot sensitivity (bars each side)")}
             {numIn("minSwingPct", "Minimum swing (%)", 0.5)}
             {numIn("minDepthPct", "Minimum chart-pattern depth (%)", 0.5)}

@@ -140,6 +140,10 @@ export function replayCutoff(cursorOpen: number, chartSec: number | null, otherS
   if (!chartSec || !otherSec) return null;
   return cursorOpen + chartSec - otherSec;
 }
+/** The detection timeframe actually used: the saved one when this source serves it, otherwise the chart's. */
+export function servedDetectTf(saved: string, chartTf: string, servedTfs: readonly string[]): string {
+  return saved === "chart" || saved === chartTf || !servedTfs.includes(saved) ? "chart" : saved;
+}
 /** Settings with unavailable data-dependent confirmations switched off. */
 export function effectiveSettings(s: AutoSettings, avail: ReturnType<typeof settingAvailability>): AutoSettings {
   return { ...s, volumeConfirm: s.volumeConfirm && !avail.volumeConfirm, oiConfirm: s.oiConfirm && !avail.oiConfirm, mtfConfirm: s.mtfConfirm && !avail.mtfConfirm };
@@ -338,7 +342,9 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
   const confirmations: FilterResult["confirmations"] = {};
   let out = dets.filter((d) => {
     if (d.time + (d.tfSec ?? ctx.tfSec) > until) return drop("After the last visible bar");
-    if (d.time < from) return drop("Outside the lookback");
+    // The chart-bar lookback applies to detections on chart bars; the engine applies it to its own series (the request
+    // sends the lookback in detection-timeframe bars).
+    if ((d.tfSec ?? chartSec) === chartSec && d.time < from) return drop("Outside the lookback");
     if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
     if (s.minSizePct > 0 && Number.isFinite(d.high) && Number.isFinite(d.low) && d.low > 0 && ((d.high - d.low) / d.low) * 100 < s.minSizePct) return drop("Smaller than the minimum size");
