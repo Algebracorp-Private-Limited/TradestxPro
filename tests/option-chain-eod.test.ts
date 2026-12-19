@@ -74,7 +74,13 @@ test("end-of-day fill is opt-in for the Options page only and labelled in the UI
   assert.match(chain, /opts\.eodFallback && !broker && expiryIso && meta\.exchange === "NFO"/);
   assert.match(chain, /dataSource: broker \? "broker" : eodSession \? "eod" : null/);
   const route = readFileSync(new URL("../app/api/options/chain/route.ts", import.meta.url), "utf8");
-  assert.match(route, /\{ eodFallback: true \}/);
+  assert.match(route, /\{ eodFallback: u\.get\("eod"\) === "1" \}/);
+  // Only the labelling terminal asks for it; the strategy builder does not.
+  assert.match(readFileSync(new URL("../components/options/options-terminal.tsx", import.meta.url), "utf8"), /q\.set\("eod", "1"\)/);
+  assert.doesNotMatch(readFileSync(new URL("../components/options/strategy-builder.tsx", import.meta.url), "utf8"), /eod/);
+  // No spot from another moment is mixed with session closes.
+  assert.match(chain, /spot = eod\.spot;/);
+  assert.match(chain, /if \(spot === null && !eodSession\)/);
   // The agent and the intelligence layer never receive closing prices as live ones.
   for (const f of ["../lib/agent/service.ts", "../lib/agent/bot.ts", "../lib/intelligence/market-data/live.ts"]) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /eodFallback/, f);

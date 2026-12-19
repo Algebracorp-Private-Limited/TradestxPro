@@ -12,7 +12,7 @@
   - the change against the previous close;
   - OI and its change;
   - traded quantity (contracts × lot).
-- The session's own underlying close becomes the spot.
+- The session's own underlying close becomes the spot. If the session has no underlying close, the spot stays empty and so do the model IV and Greeks; a live quote or another day's close is never used.
 - IV and Greeks are modelled at that session's close, so prices, spot and time come from the same moment.
 - Bid, ask and depth are not in an end-of-day file and stay empty.
 - A strike that the session does not list stays empty.
@@ -20,7 +20,8 @@
 - The response adds `dataSource` (`"broker" | "eod" | null`) and `eodSession`.
 
 **Scope.**
-- Only the Options page route asks for this fill (`getOptionChain(…, { eodFallback: true })`).
+- Only the Options terminal asks for this fill: it calls `/api/options/chain?…&eod=1`, which sets `getOptionChain(…, { eodFallback: true })`.
+- The strategy builder uses the same route without `eod=1`, so it never receives end-of-day premiums.
 - The options agent, the Telegram bot and the intelligence layer (`liveChain`) still receive an unpriced chain without a broker, so closing prices are never treated as live prices for trade ideas.
 
 **UI.**

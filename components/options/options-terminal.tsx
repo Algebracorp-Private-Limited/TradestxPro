@@ -204,6 +204,8 @@ export function OptionsTerminal() {
       const q = new URLSearchParams({ u });
       if (expiry) q.set("expiry", expiry);
       if (exchange) q.set("exchange", exchange);
+      // This terminal labels end-of-day prices; other callers of the route (strategy builder) do not ask for them.
+      q.set("eod", "1");
       const r = await fetch(`/api/options/chain?${q}`);
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);

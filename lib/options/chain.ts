@@ -289,13 +289,13 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
     if (eod?.legs.size) {
       legs = eod.legs as Map<string, Partial<Leg>>;
       eodSession = eod.session;
-      if (eod.spot) {
-        spot = eod.spot;
-        spotSource = `NSE end of day ${eod.session}`;
-      }
+      // Spot must come from the same session as the option closes; without it, no spot (and no model
+      // IV/Greeks) rather than a live quote or a close of another day.
+      spot = eod.spot;
+      spotSource = eod.spot ? `NSE end of day ${eod.session}` : `No underlying close in the ${eod.session} session`;
     }
   }
-  if (spot === null) {
+  if (spot === null && !eodSession) {
     spot = await eodSpot(kind, kind === "index" ? idxKey : u);
     if (spot !== null) spotSource = "End of day";
   }
