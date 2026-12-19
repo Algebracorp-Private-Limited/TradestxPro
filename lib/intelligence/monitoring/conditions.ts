@@ -7,11 +7,15 @@
  *   oi         FO:UNDERLYING              — day-over-day % change in total open interest (all F&O contracts)
  *   iv         FO:UNDERLYING              — ATM implied volatility of the nearest expiry (model IV from the bhavcopy)
  *   setup      NSE:SYMBOL                 — equity setup engine signal (status in a set, score ≥ threshold)
+ *   source     NSE:SYMBOL / NSEIDX:INDEX  — an XChart signal rule, pattern detector or consensus rule sent from the chart
+ *                                           (S.06; migration 013): its BUY / SELL / entry / exit outcomes on daily bars
  * All are evaluated on end-of-day data after each daily load; nothing here is real-time.
  */
 import * as ta from "../../ta/indicators.ts";
+import { MAX_SOURCE_BYTES, sourceLabel, sourceSpec, validateSource, type HandoffSource } from "../../xchart-pro/handoff/source.ts";
+import { offChartReason } from "../../xchart-pro/handoff/series.ts";
 
-export type Category = "price" | "technical" | "oi" | "iv" | "setup";
+export type Category = "price" | "technical" | "oi" | "iv" | "setup" | "source";
 export type ConditionDef = { id: string; category: Category; label: string; thresholdLabel: string; min: number; max: number; params?: { key: string; label: string; min: number; max: number; default: number }[] };
 
 export const CONDITIONS: ConditionDef[] = [
@@ -33,6 +37,7 @@ export const CONDITIONS: ConditionDef[] = [
   { id: "atm_iv_above", category: "iv", label: "ATM IV above (%)", thresholdLabel: "IV %", min: 1, max: 300 },
   { id: "atm_iv_below", category: "iv", label: "ATM IV below (%)", thresholdLabel: "IV %", min: 1, max: 300 },
   { id: "setup_signal", category: "setup", label: "Engine setup signal (score ≥)", thresholdLabel: "Minimum score", min: 0, max: 100 },
+  { id: "xchart_source", category: "source", label: "XChart signal, pattern or consensus rule (sent from the chart)", thresholdLabel: "Not used", min: 0, max: 0 },
 ];
 export const CONDITION_IDS = CONDITIONS.map((c) => c.id);
 export const conditionDef = (id: string) => CONDITIONS.find((c) => c.id === id);
@@ -43,6 +48,7 @@ const INSTRUMENT: Record<Category, RegExp> = {
   oi: /^FO:[A-Z0-9&_.-]{1,30}$/,
   iv: /^FO:[A-Z0-9&_.-]{1,30}$/,
   setup: /^NSE:[A-Z0-9&_.-]{1,30}$/,
+  source: /^(NSE|NSEIDX):[A-Z0-9 &_.-]{1,40}$/,
 };
 
 export const SETUP_STATUSES = ["ENTER IF CONFIRMED", "WAIT FOR CONFIRMATION", "WATCHLIST"] as const;
@@ -55,6 +61,7 @@ export function validateCondition(instrument: string, condition: string, thresho
     const hint = def.category === "oi" || def.category === "iv" ? "FO:UNDERLYING (e.g. FO:NIFTY)" : def.category === "setup" ? "NSE:SYMBOL" : "NSE:SYMBOL or NSEIDX:INDEX";
     return { ok: false, error: `this condition needs an instrument like ${hint}` };
   }
+  if (def.category === "source") return validateSourceParams(params);
   if (!Number.isFinite(threshold) || threshold < def.min || threshold > def.max) return { ok: false, error: `${def.thresholdLabel} must be between ${def.min} and ${def.max}` };
   if (/cross_|volume/.test(condition) && condition !== "volume_spike" && !Number.isInteger(threshold)) return { ok: false, error: "length must be a whole number" };
   const p = (params && typeof params === "object" ? params : {}) as Record<string, unknown>;
@@ -70,6 +77,24 @@ export function validateCondition(instrument: string, condition: string, thresho
     out.statuses = st;
   }
   return { ok: true, params: out };
+}
+
+/**
+ * Chart source alert params: `{ source, label }`. The source is declarative data checked by the strict source check;
+ * sources that only run on the chart (engine, OI or custom patterns) are refused with the reason.
+ */
+function validateSourceParams(params: unknown): { ok: true; params: Record<string, unknown> } | { ok: false; error: string } {
+  const p = (params && typeof params === "object" ? params : {}) as Record<string, unknown>;
+  let size = 0;
+  try { size = JSON.stringify(p.source ?? null).length; } catch { return { ok: false, error: "source must be plain data" }; }
+  if (size > MAX_SOURCE_BYTES) return { ok: false, error: `source larger than ${MAX_SOURCE_BYTES} bytes` };
+  const errs = validateSource(p.source);
+  if (errs.length) return { ok: false, error: errs.join("; ") };
+  const source = structuredClone(p.source) as HandoffSource;
+  const why = offChartReason(sourceSpec(source));
+  if (why) return { ok: false, error: `This source runs on the chart only: ${why}` };
+  const label = (typeof p.label === "string" && p.label.trim() ? p.label : sourceLabel(source)).replace(/[<>]/g, "").slice(0, 120);
+  return { ok: true, params: { source, label } };
 }
 
 export type Bar = { d: string; o: number; h: number; l: number; c: number; v: number };
@@ -134,6 +159,7 @@ export function evaluateOi(condition: string, threshold: number, days: { d: stri
 export function describe(condition: string, threshold: number, params: Record<string, unknown>): string {
   const def = conditionDef(condition);
   if (!def) return condition;
+  if (condition === "xchart_source") return `Chart source: ${typeof params.label === "string" ? params.label : "signal, pattern or consensus rule"}`;
   if (condition === "setup_signal") return `Engine signal (${(params.statuses as string[] | undefined)?.join(" / ") ?? "entry statuses"}) with score ≥ ${threshold}`;
   if (condition.startsWith("rsi")) return `RSI(${params.length ?? 14}) ${condition.endsWith("above") ? "above" : "below"} ${threshold}`;
   if (condition.startsWith("cross")) return `${def.label} ${threshold}`;

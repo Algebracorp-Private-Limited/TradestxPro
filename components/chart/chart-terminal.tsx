@@ -38,6 +38,10 @@ import { DEFAULT_XEFFORT, XEffortStrip, useChartXEffort, type XEffortSettings } 
 import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-builder";
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-draw-panel";
+import { HandoffPanel, type SourceChoices } from "./pro/handoff-panel";
+import { sourcePatternTypes, sourceSpec, type HandoffSource } from "@/lib/xchart-pro/handoff/source";
+import { SIGNAL_RULES } from "@/lib/xchart-pro/signals/registry";
+import { AUTO_PATTERN_TYPES, customType } from "@/lib/xchart-pro/patterns/autodraw";
 import { useAutoDraw } from "./pro/use-auto-draw";
 import { editableCopies } from "@/lib/xchart-pro/autodraw/host";
 import { AUTO_DRAW_BY_ID, AUTO_DRAW_ITEMS, moduleDiff, type AutoDrawModule } from "@/lib/xchart-pro/autodraw/catalog";
@@ -300,6 +304,9 @@ export function ChartTerminal() {
   const applyAutoTemplate = (sel: AutoSelection, set: AutoSettings) => { const a = sanitizeSelection(sel), b = sanitizeSettings(set); setAutoSelRaw(a); setAutoSetRaw(b); persistAuto(a, b); };
   // Auto Draw (S.05): automatic analytical drawings; one configuration for all instruments plus per-instrument overrides.
   const [adOpen, setAdOpen] = useState(false);
+  // Send to (S.06): one source (signal rule, pattern detector or consensus rule) handed to the other XChart tools.
+  const [hoOpen, setHoOpen] = useState(false);
+  const [hoSource, setHoSource] = useState<HandoffSource | null>(null);
   const [adStore, setAdStoreRaw] = useState<AutoDrawStore>(EMPTY_STORE);
   useEffect(() => {
     let raw: unknown = null;
@@ -613,12 +620,23 @@ export function ChartTerminal() {
   const autoTf = autoDetectTf === "chart" ? tf : autoDetectTf;
   const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs, chartTf: tf }), [data.bars, xrevOi, autoTf, tfs, tf]);
   const autoEffective = useMemo(() => ({ ...effectiveSettings(autoSet, autoAvail), detectTf: autoDetectTf }), [autoSet, autoAvail, autoDetectTf]);
+  const customBias = (typeId: string) => userPatterns.list.find((x) => `custom:${x.id}` === typeId)?.bias;
+  const hoSpec = useMemo(() => (hoOpen && hoSource ? sourceSpec(hoSource, hoSource.kind === "pattern" ? userPatterns.list.find((x) => `custom:${x.id}` === hoSource.typeId)?.bias : undefined) : null), [hoOpen, hoSource, userPatterns.list]);
+  // Detections the consensus rules and the Send to source read (loaded even when the Auto Patterns menu is closed).
+  const runTypes = useMemo(() => (hoSpec ? [...new Set([...csPatternTypes, ...sourcePatternTypes(hoSpec)])] : csPatternTypes), [csPatternTypes, hoSpec]);
   const auto = useAutoPatterns({
-    enabled: (autoOn || csPatternTypes.length > 0) && chartReady, selected: autoOn ? autoSel.selected : EMPTY_TYPES, extraRun: csPatternTypes, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
+    enabled: (autoOn || runTypes.length > 0) && chartReady, selected: autoOn ? autoSel.selected : EMPTY_TYPES, extraRun: runTypes, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
   });
-  const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom, customUnknown: auto.customUnknown } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom, auto.customUnknown]);
+  const csPatterns = useMemo(() => (runTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom, customUnknown: auto.customUnknown } : null), [runTypes.length, auto.detections, auto.engines, auto.sourceFrom, auto.customUnknown]);
   const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
+  // The Send to source is evaluated by the same consensus evaluator (its markers are not drawn).
+  const hoSpecs = useMemo(() => (hoSpec ? [hoSpec] : []), [hoSpec]);
+  const handoff = useXSignalConsensus({ specs: hoSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
+  const hoBars = useMemo(() => {
+    const d = data.bars.slice(0, handoff.completed);
+    return { time: d.map((b) => b.t), open: d.map((b) => b.o), high: d.map((b) => b.h), low: d.map((b) => b.l), close: d.map((b) => b.c), volume: d.map((b) => b.v) };
+  }, [data.bars, handoff.completed]);
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
     if (!spec) return;
@@ -701,6 +719,15 @@ export function ChartTerminal() {
   const activeStrategy: StrategySpec | undefined = STRATEGY_BY_ID[strategyId] ?? userStrategies.byId[strategyId];
   const strategyIds = useMemo(() => new Set([...STRATEGIES.map((x) => x.id), ...userStrategies.list.map((x) => x.id)]), [userStrategies.list]);
   const signalCfgs = layout.signals ?? EMPTY_SIGNALS;
+  const hoChoices = useMemo<SourceChoices>(() => {
+    const on = new Set(signalCfgs.map((c) => c.ruleId)), sel = new Set(autoSel.selected);
+    const types = [...AUTO_PATTERN_TYPES, ...userPatterns.list.map(customType)].filter((t) => t.bias !== "indecision");
+    return {
+      signals: SIGNAL_RULES.map((r) => ({ ruleId: r.id, name: r.name, onChart: on.has(r.id) })).sort((a, b) => Number(b.onChart) - Number(a.onChart)),
+      patterns: types.map((t) => ({ typeId: t.id, name: t.name, selected: sel.has(t.id) })).sort((a, b) => Number(b.selected) - Number(a.selected)),
+      consensus: csSpecs,
+    };
+  }, [signalCfgs, autoSel.selected, userPatterns.list, csSpecs]);
   const signals = useChartSignals({ configs: signalCfgs, indicators: layout.indicators, bars: data.bars, tf, intraday: intradayTf, colorBlind });
   // In-chart signal alerts: a new confirmed signal on the latest completed bar, once per signal (keys kept in this
   // browser so a reload does not repeat them). Never during replay, never for history or developing signals. Only
@@ -987,6 +1014,7 @@ export function ChartTerminal() {
     "auto-patterns": () => setAutoOn((v) => !v),
     "xsignal-consensus": () => setCsOpen((v) => !v),
     "auto-draw": () => setAdOpen((v) => !v),
+    "send-to": () => setHoOpen((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
     "xgamma-chain": () => setXgcOpen(true),
@@ -1579,6 +1607,16 @@ export function ChartTerminal() {
         <AutoDrawPanel settings={adSet} scope={adScope} symbol={symbol} run={autoDraw} modules={adModules} intraday={intradayTf}
           drawingDisabled={priceAxis ? "Auto Draw needs a time-based chart type (price-based types hide drawings)" : !chartReady ? "Waiting for chart data" : null}
           onSettings={onAdSettings} onScope={onAdScope} onCopy={copyAutoDraw} onClose={() => setAdOpen(false)} />
+      )}
+      {hoOpen && (
+        <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} run={handoff.runs[0] ?? null} bars={hoBars} completed={handoff.completed} symbol={symbol} tf={tf} intraday={intradayTf}
+          replaying={!!replay} strategyIds={strategyIds} onSource={setHoSource} onClose={() => setHoOpen(false)}
+          onBuilder={(spec) => { setStrategyOn(true); setBuilderSpec(spec); }}
+          onReplay={(i) => {
+            const c = clampCursor(i - 5, loaded.bars.length);
+            simRewind(c);
+            setReplay({ key: `${symbol}|${tf}`, cursor: c, playing: false, speed: REPLAY_SPEEDS[0], anchor: c, pre: layout.drawings.map((d) => d.id) });
+          }} />
       )}
       {csOpen && (
         <XSignalConsensusPanel specs={csSpecs} runs={consensus.runs} data={consensus.pickData} customTypes={auto.customTypes} intraday={intradayTf} tf={tf} source={data.source || ""}

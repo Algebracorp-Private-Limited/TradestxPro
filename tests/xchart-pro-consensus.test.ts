@@ -279,7 +279,9 @@ test("Consensus is its own toolbar menu; enabled rules run pattern detectors in 
   const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
   assert.match(term, /"xsignal-consensus": \(\) => setCsOpen/);
   assert.match(term, /\.\.\.consensus\.markers/);
-  assert.match(term, /selected: autoOn \? autoSel\.selected : EMPTY_TYPES, extraRun: csPatternTypes/, "background detectors never become the displayed selection");
+  assert.match(term, /selected: autoOn \? autoSel\.selected : EMPTY_TYPES, extraRun: runTypes/, "background detectors never become the displayed selection");
+  // S.06: the background list is the consensus rules' types plus the Send to source's types.
+  assert.match(term, /const runTypes = useMemo\(\(\) => \(hoSpec \? \[\.\.\.new Set\(\[\.\.\.csPatternTypes, \.\.\.sourcePatternTypes\(hoSpec\)\]\)\] : csPatternTypes\)/);
   const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
   assert.match(hook, /const visible = useMemo\(\(\) => \{ const sel = new Set\(shownSel\)/, "only the displayed selection is drawn");
   const { consensusPatternTypes } = await import("../lib/xchart-pro/consensus/builder.ts");

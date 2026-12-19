@@ -998,10 +998,27 @@
     "B.57"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 124,
+   "notes": "Every Auto Draw entry reuses an existing engine and the existing drawing primitives: thirteen entries run an existing causal generator at the last completed bar (B.04–B.07 automatic tools unchanged; parallel channel, regression channel, breakout levels, volume profile levels, anchored VWAP and liquidity zones are configurations of the B.04 swing trendline, B.05 channel fitter, swing-pivot engine, B.23 profile, B.11 anchored-VWAP tool, B.04 zone clustering and B.41 sweeps) and four switch on the chart module that owns the drawing (XInterest, XGamma, XSmart Zones, XFrame). No new detector or engine, so the automatic tool and overlay counts are unchanged. Drawings are view-only (not in the user's drawing list, not saved with layouts); 'Copy as drawings' adds editable copies. Gamma levels are modelled; OI shows contracts outstanding, not dealer positioning; liquidity zones are a price-structure reading.",
+   "evidence": "Auto Draw top menu and panel (components/chart/pro/auto-draw-panel.tsx): 17 entries in six groups with live status, information view (engine, data, methodology, limits, minimum bars, evaluation bar, latest run evidence and unavailable reasons), per-entry hide and hide all (still computed), labels, shared or per-instrument configuration, apply to all instruments, restore defaults, copy as editable drawings. lib/xchart-pro/autodraw/{catalog,settings}.ts; components/chart/pro/use-auto-draw.ts (view-only SDK DrawingManager layer, recomputed per completed bar, draw-time label de-overlap); tests/xchart-pro-auto-draw.test.ts (21 tests: catalogue, engine acceptance, no future-bar leakage at generation and render time, equality with the existing tools, fixed copies, module reconciliation, hiding and labels, per-kind liquidity clusters, settings scope, label plan); docs/project/XCHART_AUTO_DRAW_SPECIFICATION.md",
+   "mergeCommit": "e79a285"
+  },
+  {
+   "id": "S.06",
+   "name": "Send to: signals, patterns and consensus rules in the builder, backtest, optimiser, scan, replay, paper trading, durable alerts and research archive",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.22",
+    "B.27",
+    "B.28",
+    "B.29"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "Every Auto Draw entry reuses an existing engine and the existing drawing primitives: thirteen entries run an existing causal generator at the last completed bar (B.04–B.07 automatic tools unchanged; parallel channel, regression channel, breakout levels, volume profile levels, anchored VWAP and liquidity zones are configurations of the B.04 swing trendline, B.05 channel fitter, swing-pivot engine, B.23 profile, B.11 anchored-VWAP tool, B.04 zone clustering and B.41 sweeps) and four switch on the chart module that owns the drawing (XInterest, XGamma, XSmart Zones, XFrame). No new detector or engine, so the automatic tool and overlay counts are unchanged. Drawings are view-only (not in the user's drawing list, not saved with layouts); 'Copy as drawings' adds editable copies. Gamma levels are modelled; OI shows contracts outstanding, not dealer positioning; liquidity zones are a price-structure reading.",
-   "evidence": "Auto Draw top menu and panel (components/chart/pro/auto-draw-panel.tsx): 17 entries in six groups with live status, information view (engine, data, methodology, limits, minimum bars, evaluation bar, latest run evidence and unavailable reasons), per-entry hide and hide all (still computed), labels, shared or per-instrument configuration, apply to all instruments, restore defaults, copy as editable drawings. lib/xchart-pro/autodraw/{catalog,settings}.ts; components/chart/pro/use-auto-draw.ts (view-only SDK DrawingManager layer, recomputed per completed bar, draw-time label de-overlap); tests/xchart-pro-auto-draw.test.ts (21 tests: catalogue, engine acceptance, no future-bar leakage at generation and render time, equality with the existing tools, fixed copies, module reconciliation, hiding and labels, per-kind liquidity clusters, settings scope, label plan); docs/project/XCHART_AUTO_DRAW_SPECIFICATION.md"
+   "notes": "Every source (signal rule, directional Auto Patterns detector, consensus rule) is normalised into one consensus rule and evaluated by the S.04 evaluator, so every target reads the same causal events dated at the close of the bar where they became known. XBacktest and XOptimizer reuse the B.19 engine and B.22 grid, walk-forward and PBO (no new backtesting engine): the order is evaluated at that close and filled at the next open with costs and slippage. BUY opens and SELL closes a long; shorts are simulated only from a rule's explicit short entry and only on request. MarketScan and durable alerts evaluate on stored end-of-day bars with detectors that need the bar series alone; engine patterns, OI events and custom patterns stay chart-only with the reason. Durable alerts use the existing price_alerts monitor (new condition xchart_source); the research archive is a new table; both need migration 013, which is not applied in production. Paper tickets only for the last completed session and only through the existing paper account; nothing reaches a broker.",
+   "evidence": "Send to top menu and panel (components/chart/pro/handoff-panel.tsx, wired in chart-terminal.tsx); lib/xchart-pro/handoff/{source,backtest,strategy,series,paper,store}.ts; app/api/charts/handoff/{scan,archive}/route.ts; lib/intelligence/monitoring/{conditions,alerts}.ts (xchart_source); lib/migrations/013-xchart-handoff.ts; tests/xchart-pro-handoff.test.ts (12 tests) and tests/xchart-pro-handoff-db.test.ts (3 tests); docs/project/XCHART_SIGNAL_HANDOFF_SPECIFICATION.md"
   }
  ]
 }
