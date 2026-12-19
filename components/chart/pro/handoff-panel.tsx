@@ -44,7 +44,8 @@ export function HandoffPanel(p: {
 }) {
   const { source, choices, run, bars, completed, symbol, tf, intraday, replaying, strategyIds, onSource, onBuilder, onReplay, onClose } = p;
   const [target, setTarget] = useState<HandoffTarget>("backtest");
-  const spec = useMemo(() => (source ? sourceSpec(source, source.kind === "pattern" ? p.customBias(source.typeId) : undefined) : null), [source, p]);
+  const { customBias } = p;
+  const spec = useMemo(() => (source ? sourceSpec(source, source.kind === "pattern" ? customBias(source.typeId) : undefined) : null), [source, customBias]);
   const events = run?.events ?? [];
   const unavailable = run ? [...run.unavailable.values()] : [];
   const offChart = spec ? offChartReason(spec) : null;
@@ -85,16 +86,17 @@ export function HandoffPanel(p: {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs">
         {!source || !spec ? <p className="text-muted">Choose a source above. Signals marked ● are on this chart; patterns marked ● are selected in Auto Patterns.</p> : (
-          <>
+          // Keyed on everything a result depends on, so a result never outlives its source, instrument, timeframe or bars.
+          <div key={`${JSON.stringify(source)}|${symbol}|${tf}|${completed}|${bars.time[bars.time.length - 1] ?? 0}|${replaying}`}>
             {target === "builder" && <BuilderView spec={spec} taken={strategyIds} onBuilder={onBuilder} />}
             {target === "backtest" && <BacktestView name={sourceLabel(source)} run={run} bars={bars} intraday={intraday} hasShort={!!spec.rules.shortEntry} />}
             {target === "optimizer" && <OptimizerView run={run} bars={bars} intraday={intraday} />}
             {target === "scan" && <ScanView source={source} offChart={offChart} />}
             {target === "replay" && <ReplayView events={events} intraday={intraday} replaying={replaying} onReplay={onReplay} />}
-            {target === "paper" && <PaperView events={events} completed={completed} symbol={symbol} tf={tf} />}
+            {target === "paper" && <PaperView events={events} completed={completed} symbol={symbol} tf={tf} replaying={replaying} />}
             {target === "alerts" && <AlertView source={source} symbol={symbol} tf={tf} offChart={offChart} />}
             {target === "archive" && <ArchiveView source={source} symbol={symbol} tf={tf} />}
-          </>
+          </div>
         )}
       </div>
     </aside>
@@ -257,7 +259,7 @@ function ReplayView({ events, intraday, replaying, onReplay }: { events: readonl
 }
 
 type Account = { positions: { instrument: string; qty: number }[] };
-function PaperView({ events, completed, symbol, tf }: { events: readonly ConsensusEvent[]; completed: number; symbol: string; tf: string }) {
+function PaperView({ events, completed, symbol, tf, replaying }: { events: readonly ConsensusEvent[]; completed: number; symbol: string; tf: string; replaying: boolean }) {
   const equity = symbol.startsWith("NSE:") ? symbol.slice(4) : symbol;
   const isIndex = !symbol.startsWith("NSE:");
   const [held, setHeld] = useState<number | null>(null);
@@ -272,6 +274,9 @@ function PaperView({ events, completed, symbol, tf }: { events: readonly Consens
   }, [symbol, isIndex]);
   const last = events.length && events[events.length - 1].index === completed - 1 ? events[events.length - 1] : null;
   const t = paperTicket(last, { symbol: equity, isIndex, lastCompleted: completed - 1, heldQty: held, suggestedQty: qty });
+  // In replay the last completed bar is the replay cursor, not the latest session: a paper order now would fill after
+  // the latest session, so a historical reading is never offered as a current ticket.
+  if (replaying) return <p>XReplay is running: the bars shown end at a past session, so no paper order can be prepared from them. Exit replay to send the latest session&apos;s reading.</p>;
   if (tf !== "1D") return <p>The paper account runs on end-of-day data, so only daily charts can send an order (this chart is {tf}).</p>;
   const place = () => {
     if (!t.ok) return;

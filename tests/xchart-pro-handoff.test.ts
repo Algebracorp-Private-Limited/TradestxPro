@@ -191,6 +191,18 @@ test("strategy builder: exact translation of translatable rules, named reasons f
   // NO TRADE blocks entries; rising/falling uses an offset operand.
   const nt = consensusToStrategy(spec({ ...emaCross.rules, noTrade: groupNode("n0", "all", [leafNode({ kind: "trend", op: "falling", operand: ema(50), bars: 3 }, "n1")]) }));
   assert.ok(nt.ok && JSON.stringify(nt.spec.entryLong).includes("\"not\"") && JSON.stringify(nt.spec.entryLong).includes("\"offset\":3"));
+  // NOT on a root group is kept (BUY = NOT(close > EMA 50) is not translated as close > EMA 50).
+  const neg = consensusToStrategy(spec({ buy: { ...groupNode("r0", "all", [leafNode({ kind: "compare", op: "above", left: { kind: "field", field: "close" }, right: ema(50) }, "r1")]), negate: true } }));
+  assert.ok(neg.ok);
+  if (neg.ok) {
+    assert.equal(neg.spec.entryLong?.op, "not");
+    const bars = walk(400), r = resolveStrategy(neg.spec);
+    assert.ok(r.ok);
+    const a = r.ok ? runStrategy(r.value, sb(bars), { intraday: false }) : null;
+    const direct = run(spec({ buy: { ...groupNode("r0", "all", [leafNode({ kind: "compare", op: "above", left: { kind: "field", field: "close" }, right: ema(50) }, "r1")]), negate: true } }), bars);
+    // The builder enters on the state, so its first entry is on or after the first BUY event's bar.
+    assert.ok(a?.status === "ok" && direct.events.length > 0 && a.trades.length > 0 && a.trades[0].entryIndex >= direct.events[0].index + 1);
+  }
 });
 
 test("off the chart: bar-only pattern detectors run, engine/OI/custom patterns are refused with the reason", () => {

@@ -79,7 +79,8 @@ export function consensusToStrategy(spec: ConsensusSpec, taken: ReadonlySet<stri
   const t: Partial<Record<keyof ConsensusSpec["rules"], TCondition>> = {};
   for (const [k, r] of Object.entries(spec.rules) as [keyof ConsensusSpec["rules"], GroupNode][]) {
     if (!r) continue;
-    const c = group(r, why);
+    // Through node(), so NOT on the root group is kept.
+    const c = node(r, why);
     if (c) t[k] = c;
   }
   let entryLong = or(t.buy, t.longEntry), entryShort = t.shortEntry;
