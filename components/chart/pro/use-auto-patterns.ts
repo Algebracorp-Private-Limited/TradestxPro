@@ -19,6 +19,10 @@ export type AutoPatternsRun = FilterResult & {
   engines: Partial<Record<"candles" | "chart" | "mtf", EngineState>>;
   firstSeen: Record<string, number>;
   all: (AutoDetection & { retained?: boolean })[];
+  /** Every detection of the run (displayed and background detectors), for XSignal Consensus. */
+  detections: (AutoDetection & { retained?: boolean })[];
+  /** Earliest bar the engine detections cover. */
+  sourceFrom?: number;
   layer: EngineLayer | null;
   markers: Marker[];
   customTypes: AutoPatternType[];
@@ -52,10 +56,16 @@ async function fetchKind(symbol: string, tf: string, kind: "candles" | "chart", 
  * separate from manual drawings; a detection becomes a drawing only when the user copies it.
  */
 export function useAutoPatterns(o: {
-  enabled: boolean; selected: readonly string[]; settings: AutoSettings; symbol: string; tf: string; bars: readonly Bar[]; barsKey: string | undefined;
+  enabled: boolean; selected: readonly string[];
+  /** Further detectors to run without drawing them (the pattern conditions of enabled XSignal Consensus rules, S.04). */
+  extraRun?: readonly string[];
+  settings: AutoSettings; symbol: string; tf: string; bars: readonly Bar[]; barsKey: string | undefined;
   oi: readonly number[] | null; colorBlind: boolean; asOf: number | null; userPatterns: readonly PatternSpec[];
 }): AutoPatternsRun {
-  const { enabled, selected, settings, symbol, tf, bars, barsKey, oi, colorBlind, asOf, userPatterns } = o;
+  const { enabled, selected: shownSel, extraRun, settings, symbol, tf, bars, barsKey, oi, colorBlind, asOf, userPatterns } = o;
+  // Detectors that run: the displayed selection plus the background ones. Only the displayed selection is drawn.
+  const runKey = JSON.stringify([...new Set([...shownSel, ...(extraRun ?? [])])].sort());
+  const selected = useMemo(() => JSON.parse(runKey) as string[], [runKey]);
   const need = useMemo(() => enginesNeeded(selected), [selected]);
   const wantCandles = enabled && need.has("candles"), wantChart = enabled && need.has("chart");
   const detectTf = settings.detectTf === "chart" ? tf : settings.detectTf;
@@ -145,14 +155,14 @@ export function useAutoPatterns(o: {
     return { ...m, changed: m.changed || base !== stored };
   }, [raw, history, hk, now, asOf, customDefs]);
   // History is kept for every pattern, but only the current selection is shown.
-  const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
+  const visible = useMemo(() => { const sel = new Set(shownSel); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, shownSel]);
   useEffect(() => {
     if (!merged?.changed) return;
     Promise.resolve().then(() => setHistory((h) => ({ ...h, [hk]: merged.history })));
   }, [merged, history, hk]);
 
   return useMemo(() => {
-    const empty: AutoPatternsRun = { shown: [], hidden: {}, confirmations: {}, engines: {}, firstSeen: {}, all: [], layer: null, markers: [], customTypes };
+    const empty: AutoPatternsRun = { shown: [], hidden: {}, confirmations: {}, engines: {}, firstSeen: {}, all: [], detections: [], layer: null, markers: [], customTypes };
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
@@ -241,7 +251,7 @@ export function useAutoPatterns(o: {
     } : null;
     const engines: AutoPatternsRun["engines"] = remote.key === fetchKey ? { ...remote.engines } : {};
     if (settings.mtfConfirm && htf && !wantCandles && !wantChart) engines.mtf = { status: "unavailable", reason: "Higher-timeframe confirmation compares engine pattern detections on the higher timeframe; select a candlestick or chart pattern as well. Until then no detection counts as confirmed." };
-    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, layer, markers, customTypes };
+    return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, detections: merged.detections, sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined, layer, markers, customTypes };
   }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, tf, detectTf, htf, settings, colorBlind]);
 }
 

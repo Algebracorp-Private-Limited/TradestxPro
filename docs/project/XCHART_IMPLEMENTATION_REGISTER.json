@@ -955,10 +955,29 @@
     "B.60"
    ],
    "authorized": true,
+   "status": "MERGED",
+   "pr": 122,
+   "notes": "Reuses the engine's candlestick and chart detectors (B.17, B.18), the XVolume, XInterest and stop-run sweep detectors and the XPattern Builder; no new pattern engine. Engine detection in production waits for the Python engine to be hosted (Phase 4.1A); the panel says so. Geometric fit is not a probability; no historical performance is shown without a validated backtest.",
+   "evidence": "Auto Patterns top menu and panel (components/chart/pro/auto-patterns-panel.tsx): 14 categories (order-flow unavailable with reason), search, select one/category/all, deselect, favourites, recent, info icon, templates; detection settings (lookback, detection timeframe, pivots, tolerance, depth, swing, size, duration, geometric fit, volume/OI/higher-timeframe confirmation disabled without data, maximum, latest/all, direction, status, labels, ratios, fill, levels); B.03 overlay layer with paths, points, ratio text, confirmation/invalidation/target levels, label collision avoidance and zoom-dependent visibility; confirmed history kept with original timestamps; copy a detection as an editable drawing. lib/xchart-pro/patterns/{autodraw,autodraw-run}.ts; components/chart/pro/use-auto-patterns.ts; scripts/pattern-catalog-check.py; tests/xchart-pro-autodraw.test.ts; docs/project/XCHART_AUTO_PATTERN_SPECIFICATION.md",
+   "mergeCommit": "80a2ac9"
+  },
+  {
+   "id": "S.04",
+   "name": "XSignal Consensus: declarative condition groups, outcomes and consensus information",
+   "addendum": "XPattern AutoDraw, XIndicator Signals and XSignal Consensus",
+   "corrects": [
+    "B.21",
+    "B.23",
+    "B.24",
+    "B.25",
+    "B.47",
+    "B.69"
+   ],
+   "authorized": true,
    "status": "TESTED",
    "pr": null,
-   "notes": "Reuses the engine's candlestick and chart detectors (B.17, B.18), the XVolume, XInterest and stop-run sweep detectors and the XPattern Builder; no new pattern engine. Engine detection in production waits for the Python engine to be hosted (Phase 4.1A); the panel says so. Geometric fit is not a probability; no historical performance is shown without a validated backtest.",
-   "evidence": "Auto Patterns top menu and panel (components/chart/pro/auto-patterns-panel.tsx): 14 categories (order-flow unavailable with reason), search, select one/category/all, deselect, favourites, recent, info icon, templates; detection settings (lookback, detection timeframe, pivots, tolerance, depth, swing, size, duration, geometric fit, volume/OI/higher-timeframe confirmation disabled without data, maximum, latest/all, direction, status, labels, ratios, fill, levels); B.03 overlay layer with paths, points, ratio text, confirmation/invalidation/target levels, label collision avoidance and zoom-dependent visibility; confirmed history kept with original timestamps; copy a detection as an editable drawing. lib/xchart-pro/patterns/{autodraw,autodraw-run}.ts; components/chart/pro/use-auto-patterns.ts; scripts/pattern-catalog-check.py; tests/xchart-pro-autodraw.test.ts; docs/project/XCHART_AUTO_PATTERN_SPECIFICATION.md"
+   "notes": "A consensus rule is typed JSON read by a fixed interpreter; its conditions read existing engines only (B.19 strategy indicator resolver with the TA engine, XChart studies and order-flow indicators; S.01 signal evaluator; S.03 Auto Patterns detections), so no new indicator, strategy, pattern or backtest engine. Agreement is a count of conditions and independent families, never a probability. Outcomes are analytical; SELL and short entries are not authorisation to short and nothing places orders. Futures basis, gamma exposure, IV and Greeks have no per-bar history on the chart and order flow needs a licensed trade feed, so those families are listed as unavailable with the reason.",
+   "evidence": "Consensus top menu and panel (components/chart/pro/xsignal-consensus-panel.tsx): 17-family condition library with availability, comparisons (above, below, crosses above/below), rising/falling, percentage change, indicator signals, patterns; AND/OR/NOT, nested groups (4 deep), mandatory and optional conditions, at least N, weighted score, count each family once, consecutive bars, within N bars, higher-timeframe multiple, confirmation bars, cooldown, IST session filter; separate BUY, SELL, long and short entry/exit and NO TRADE rules with WAIT, conflict and insufficient-data states; outcome information with totals, satisfied, failed, mandatory failed, missing data with reasons, supporting and conflicting evidence, families and correlation, confirmation time, reference price (not an execution price) and rule version; rules saved per browser with revisions, duplicate, restore defaults and three templates; markers on the price chart. lib/xchart-pro/consensus/{spec,evaluate,builder}.ts; components/chart/pro/use-xsignal-consensus.ts; tests/xchart-pro-consensus.test.ts; docs/project/XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md"
   }
  ]
 }

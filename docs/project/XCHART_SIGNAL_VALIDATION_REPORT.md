@@ -97,3 +97,32 @@ are attached to the pull request.
 Limitations:
 - In production, engine detection waits for the Python engine to be hosted.
 - No built-in pattern shows historical statistics: none has a validated backtest.
+
+## S.04 — XSignal Consensus
+
+Consensus rules combine conditions read from existing engines (B.19 indicator resolver, S.01 signal evaluator, S.03
+Auto Patterns detections). The specification is in `XCHART_SIGNAL_CONSENSUS_SPECIFICATION.md`.
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Templates, blank rule and every library preset validate; the 17 addendum families are listed; families without data say why | `templates, the blank rule and every library preset` | Pass |
+| No code: unknown keys rejected at every depth, unknown indicators and rules rejected, size and nesting limits, no `eval` or `Function` | `validation rejects code` | Pass |
+| Missing data is unknown, never true or false; NOT of unknown stays unknown; insufficient-data state | `missing data is unknown` | Pass |
+| AND, OR, NOT, mandatory, at least N, weighted score, nesting, unknown handling | `group logic` | Pass |
+| Correlated conditions identified; "count each family once"; wording is a count, never a probability | `correlated conditions` | Pass |
+| Causal: states and outcomes on a prefix never change when later bars arrive (templates, higher timeframe, consecutive, within, signals, cooldown) | `causal` | Pass |
+| Forming bar never evaluated; confirmation time is the bar close; reference price is the close | `the forming bar is never evaluated` | Pass |
+| Conflict, NO TRADE (exits still shown), confirmation bars, cooldown, session filter, WAIT; SELL and short wording | `C.03 outcomes` | Pass |
+| Pattern conditions at the bar the detection became known; confirmation, invalidation, coverage and engine availability | `pattern conditions` | Pass |
+| Totals, failed mandatory, missing data, supporting and conflicting evidence | `C.04 information` | Pass |
+| Builder edits, revisions (enable/disable is not a revision), duplicate, defaults, persistence | `builder edits` | Pass |
+
+Three templates on 3,000 synthetic 5-minute bars evaluate in about 10–40 ms each in Node.
+
+Limitations:
+- Futures basis, gamma exposure, implied volatility and Greeks have no per-bar history on the chart, and order flow
+  needs a licensed trade feed: those families are listed as unavailable.
+- Multi-timeframe conditions use complete groups of N chart bars counted from the first loaded bar, as the S.01
+  signal filter does; they are not calendar-aligned sessions.
+- Pattern conditions from the candlestick and chart engine wait for the Python engine to be hosted in production.
+- Outcomes have no historical performance statistics; sending rules to the backtester is S.06.
