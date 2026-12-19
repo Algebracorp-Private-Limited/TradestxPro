@@ -92,7 +92,10 @@ Engine-side settings are clamped by `/api/charts/patterns` and are part of its c
 values the route used before S.03, so existing behaviour is unchanged.
 
 Volume, OI and multi-timeframe confirmation are disabled, with the reason shown, when the series has no volume, no OI
-series is loaded, or the source serves no higher timeframe. While disabled they are also switched off in effect.
+series is loaded, or the source serves no higher timeframe. Volume and OI confirmation read the chart's bars, so they
+are also disabled when the detection timeframe differs from the chart's. An enabled higher-timeframe confirmation never
+passes without higher-timeframe evidence; a two-sided pattern (rectangle, symmetrical triangle) counts only once the
+breakout bar that set its direction had closed. While disabled they are also switched off in effect.
 
 Every filter step counts what it removed, and the Detected tab says why patterns are missing, for example "Outside the
 lookback (3)".

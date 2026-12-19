@@ -354,3 +354,23 @@ test("the normaliser keeps when a two-sided pattern's direction was set, and 1m 
   assert.equal(normalizeChartDetection({ ...base, bidirectional: false, statusBar: 12 }, times)?.directionKnownAt, undefined);
   assert.equal(sanitizeSettings({ detectTf: "1m" }).detectTf, "1m");
 });
+
+test("volume and OI confirmation are unavailable when patterns are detected on another timeframe", () => {
+  const a = settingAvailability({ hasVolume: true, hasOi: true, tf: "1h", servedTfs: ["5m", "1h", "1D"], chartTf: "5m" });
+  assert.match(a.volumeConfirm ?? "", /chart's 5m bars/);
+  assert.match(a.oiConfirm ?? "", /chart's 5m bars/);
+  assert.equal(effectiveSettings(S({ volumeConfirm: true, oiConfirm: true }), a).volumeConfirm, false);
+  const same = settingAvailability({ hasVolume: true, hasOi: true, tf: "5m", servedTfs: ["5m"], chartTf: "5m" });
+  assert.equal(same.volumeConfirm, null);
+});
+
+test("history keeps updating after it reaches its size limit", () => {
+  let h = EMPTY_HISTORY;
+  for (let i = 0; i < 2100; i++) h = mergeHistory(h, [det({ key: `k${i}` })], i).history;
+  assert.equal(Object.keys(h.firstSeen).length, 2000);
+  const next = mergeHistory(h, [det({ key: "new" })], 9999);
+  assert.equal(next.changed, true, "a new detection at the limit is a change");
+  assert.equal(next.history.firstSeen.new, 9999);
+  assert.equal(Object.keys(next.history.firstSeen).length, 2000);
+  assert.equal(mergeHistory(next.history, [det({ key: "new" })], 10_000).changed, false);
+});

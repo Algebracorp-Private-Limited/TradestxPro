@@ -577,7 +577,7 @@ export function ChartTerminal() {
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, run: maRun });
   const userPatterns = useUserPatterns();
   const autoTf = autoSet.detectTf === "chart" ? tf : autoSet.detectTf;
-  const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs }), [data.bars, xrevOi, autoTf, tfs]);
+  const autoAvail = useMemo(() => settingAvailability({ hasVolume: data.bars.some((b) => b.v > 0), hasOi: !!xrevOi, tf: autoTf, servedTfs: tfs, chartTf: tf }), [data.bars, xrevOi, autoTf, tfs, tf]);
   const autoEffective = useMemo(() => effectiveSettings(autoSet, autoAvail), [autoSet, autoAvail]);
   const auto = useAutoPatterns({
     enabled: autoOn && chartReady, selected: autoSel.selected, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,

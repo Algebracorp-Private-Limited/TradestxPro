@@ -130,9 +130,7 @@ export function useAutoPatterns(o: {
   // History is kept for every pattern, but only the current selection is shown.
   const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
   useEffect(() => {
-    if (!merged) return;
-    const prev = history[hk] ?? EMPTY_HISTORY;
-    if (Object.keys(prev.firstSeen).length === Object.keys(merged.history.firstSeen).length && Object.keys(prev.confirmed).length === Object.keys(merged.history.confirmed).length) return;
+    if (!merged?.changed) return;
     Promise.resolve().then(() => setHistory((h) => ({ ...h, [hk]: merged.history })));
   }, [merged, history, hk]);
 

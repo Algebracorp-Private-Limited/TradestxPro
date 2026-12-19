@@ -118,11 +118,13 @@ export const HIGHER_TF: Readonly<Record<string, string>> = { "1m": "5m", "5m": "
  * Settings that depend on data are disabled, with the reason, when the data is missing: volume confirmation without
  * volume, OI confirmation without an OI series, multi-timeframe confirmation without a higher timeframe the source serves.
  */
-export function settingAvailability(ctx: { hasVolume: boolean; hasOi: boolean; tf: string; servedTfs: readonly string[] }): { volumeConfirm: string | null; oiConfirm: string | null; mtfConfirm: string | null } {
+export function settingAvailability(ctx: { hasVolume: boolean; hasOi: boolean; tf: string; servedTfs: readonly string[]; chartTf?: string }): { volumeConfirm: string | null; oiConfirm: string | null; mtfConfirm: string | null } {
   const htf = HIGHER_TF[ctx.tf];
+  // Volume and OI confirmation read the chart's bars, so they are valid only when patterns are detected on those bars.
+  const otherTf = ctx.chartTf !== undefined && ctx.chartTf !== ctx.tf ? `Volume and OI confirmation read the chart's ${ctx.chartTf} bars; set the detection timeframe to the chart's to use them.` : null;
   return {
-    volumeConfirm: ctx.hasVolume ? null : "This series has no volume.",
-    oiConfirm: ctx.hasOi ? null : "No open-interest series is loaded for this chart (futures OI, end of day; open XInterest).",
+    volumeConfirm: otherTf ?? (ctx.hasVolume ? null : "This series has no volume."),
+    oiConfirm: otherTf ?? (ctx.hasOi ? null : "No open-interest series is loaded for this chart (futures OI, end of day; open XInterest)."),
     mtfConfirm: htf && ctx.servedTfs.includes(htf) ? null : `No higher timeframe is served for ${ctx.tf} on this source.`,
   };
 }
@@ -372,16 +374,18 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
  */
 export type DetectionHistory = { firstSeen: Record<string, number>; confirmed: Record<string, AutoDetection> };
 export const EMPTY_HISTORY: DetectionHistory = { firstSeen: {}, confirmed: {} };
-export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[], now: number): { history: DetectionHistory; detections: (AutoDetection & { retained?: boolean })[] } {
+export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[], now: number): { history: DetectionHistory; detections: (AutoDetection & { retained?: boolean })[]; changed: boolean } {
   const firstSeen = { ...h.firstSeen }, confirmed = { ...h.confirmed };
+  // Contents change only when a detection is seen or confirmed for the first time (counts alone miss evictions).
+  let changed = false;
   for (const d of run) {
-    if (firstSeen[d.key] === undefined) firstSeen[d.key] = now;
-    if (d.status === "confirmed" && !confirmed[d.key]) confirmed[d.key] = d;
+    if (firstSeen[d.key] === undefined) { firstSeen[d.key] = now; changed = true; }
+    if (d.status === "confirmed" && !confirmed[d.key]) { confirmed[d.key] = d; changed = true; }
   }
   const keys = new Set(run.map((d) => d.key));
   const retained = Object.values(confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
   const trim = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).slice(-2000));
-  return { history: { firstSeen: trim(firstSeen), confirmed: trim(confirmed) }, detections: [...run, ...retained] };
+  return { history: { firstSeen: trim(firstSeen), confirmed: trim(confirmed) }, detections: [...run, ...retained], changed };
 }
 
 /** The first close after detection beyond the confirmation level in the pattern's direction (null when none yet). */
