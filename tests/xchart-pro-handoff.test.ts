@@ -69,6 +69,18 @@ test("sources: strict validation, every signal rule and every directional patter
   assert.match(sourceLabel({ kind: "consensus", spec: emaCross }), /Consensus · T \(rev 1\)/);
 });
 
+test("directionless patterns: neutral custom patterns, like indecision types, make no BUY or SELL source", async () => {
+  const { patternBias } = await import("../lib/xchart-pro/handoff/source.ts");
+  assert.equal(patternBias("custom:abc", "neutral"), "indecision");
+  assert.equal(patternBias("custom:abc", "bullish"), "bullish");
+  assert.equal(patternBias("custom:abc", "bearish"), "bearish");
+  const spec = sourceSpec({ kind: "pattern", typeId: "custom:abc", confirmedOnly: false }, "neutral");
+  assert.equal(spec.rules.buy, undefined);
+  assert.equal(spec.rules.sell, undefined);
+  const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
+  assert.match(term, /userPatterns\.list\.filter\(\(x\) => x\.bias !== "neutral"\)\.map\(customType\)/, "neutral custom patterns are not offered");
+});
+
 test("a signal source produces exactly the signal evaluator's confirmed signals, at their bar close", () => {
   const bars = walk(400);
   for (const id of ["macd.signal_cross", "rsi.level_exit", "supertrend.flip"]) {

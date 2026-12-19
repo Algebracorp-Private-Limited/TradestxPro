@@ -727,7 +727,8 @@ export function ChartTerminal() {
       const c = signalCfgs.find((x) => x.ruleId === ruleId && x.enabled);
       return c ? signalConfigDiff(ruleId, signalParams(c, layout.indicators), c) : null;
     };
-    const types = [...AUTO_PATTERN_TYPES, ...userPatterns.list.map(customType)].filter((t) => t.bias !== "indecision");
+    // Directional detectors only: indecision types and neutral custom patterns have no BUY or SELL reading.
+    const types = [...AUTO_PATTERN_TYPES, ...userPatterns.list.filter((x) => x.bias !== "neutral").map(customType)].filter((t) => t.bias !== "indecision");
     return {
       signals: SIGNAL_RULES.map((r) => ({ ruleId: r.id, name: r.name, chartDiff: chartDiff(r.id) })).sort((a, b) => Number(b.chartDiff !== null) - Number(a.chartDiff !== null)),
       patterns: types.map((t) => ({ typeId: t.id, name: t.name, selected: sel.has(t.id) })).sort((a, b) => Number(b.selected) - Number(a.selected)),

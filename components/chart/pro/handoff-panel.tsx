@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ConsensusEvent, ConsensusRun } from "@/lib/xchart-pro/consensus/evaluate";
 import { OUTCOME_LABEL, OUTCOME_MEANING, type ConsensusSpec } from "@/lib/xchart-pro/consensus/spec";
-import { HANDOFF_TARGETS, TARGET_LABEL, sourceLabel, sourceSpec, type HandoffSource, type HandoffTarget } from "@/lib/xchart-pro/handoff/source";
+import { HANDOFF_TARGETS, TARGET_LABEL, patternBias, sourceLabel, sourceSpec, type HandoffSource, type HandoffTarget } from "@/lib/xchart-pro/handoff/source";
 import { DEFAULT_COSTS, DEFAULT_EXITS, backtestSource, optimiseSource, type CostSettings, type ExitSettings, type SourceBacktest, type SourceOptimise } from "@/lib/xchart-pro/handoff/backtest";
 import { consensusToStrategy } from "@/lib/xchart-pro/handoff/strategy";
 import { offChartReason, offChartSettingsReason } from "@/lib/xchart-pro/handoff/series";
@@ -91,7 +91,8 @@ export function HandoffPanel(p: {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs">
-        {!source || !spec ? <p className="text-muted">Choose a source above. Signals marked ● are on this chart with the same settings (◐: on the chart with other settings); patterns marked ● are selected in Auto Patterns.</p> : (
+        {source?.kind === "pattern" && patternBias(source.typeId, customBias(source.typeId)) === "indecision" ? <p>This pattern has no direction (a neutral or indecision pattern), so it makes no BUY or SELL reading on its own. Use it as a condition inside an XSignal Consensus rule and send that rule instead.</p>
+          : !source || !spec ? <p className="text-muted">Choose a source above. Signals marked ● are on this chart with the same settings (◐: on the chart with other settings); patterns marked ● are selected in Auto Patterns.</p> : (
           // Keyed on everything a result depends on, so a result never outlives its source, instrument, timeframe or bars.
           <div key={`${JSON.stringify(source)}|${symbol}|${tf}|${completed}|${bars.time[bars.time.length - 1] ?? 0}|${replaying}`}>
             {target === "builder" && <BuilderView spec={spec} taken={strategyIds} onBuilder={onBuilder} />}

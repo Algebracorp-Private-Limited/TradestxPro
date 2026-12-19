@@ -62,9 +62,13 @@ export function validateSource(x: unknown): string[] {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const one = (id: string, leaf: Leaf) => groupNode(`${id}0`, "all", [leafNode(leaf, `${id}1`, "mandatory")]);
 
-/** Bias of a pattern source: custom patterns carry it on the source label (`customBias`), built-in types in the catalogue. */
+/**
+ * Bias of a pattern source: custom patterns carry it on the source label (`customBias`), built-in types in the
+ * catalogue. A neutral custom pattern only makes neutral detections, so like a built-in indecision pattern it has no
+ * BUY or SELL reading (unknown bias, e.g. on the server, which never evaluates custom patterns: either).
+ */
 export function patternBias(typeId: string, customBias?: "bullish" | "bearish" | "neutral"): "bullish" | "bearish" | "either" | "indecision" {
-  if (typeId.startsWith("custom:")) return customBias === "neutral" || !customBias ? "either" : customBias;
+  if (typeId.startsWith("custom:")) return customBias === "neutral" ? "indecision" : customBias ?? "either";
   return AUTO_PATTERN_BY_ID[typeId]?.bias ?? "indecision";
 }
 
