@@ -41,7 +41,7 @@ import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-dr
 import { HandoffPanel, type SourceChoices } from "./pro/handoff-panel";
 import { signalConfigDiff, sourcePatternTypes, sourceSpec, type HandoffSource } from "@/lib/xchart-pro/handoff/source";
 import { effectiveParams as signalParams } from "@/lib/xchart-pro/signals/settings";
-import { aiSignalsLine, MAX_AI_SIGNAL_RULES } from "@/lib/xchart-pro/signals/ai-context";
+import { aiSignalsLine, BROKER_SIGNALS_NOTE, EOD_FILES_SOURCE, MAX_AI_SIGNAL_RULES } from "@/lib/xchart-pro/signals/ai-context";
 import { SIGNAL_RULES } from "@/lib/xchart-pro/signals/registry";
 import { AUTO_PATTERN_TYPES, customType } from "@/lib/xchart-pro/patterns/autodraw";
 import { useAutoDraw } from "./pro/use-auto-draw";
@@ -615,7 +615,10 @@ export function ChartTerminal() {
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   // S.07 (B.28–B.29): enabled signals whose settings are the registry's go to TradeVision and the Multi-AI readings,
   // which evaluate them on the server; a signal with other settings is not sent, so the AI never reads different signals.
-  const aiSignals = useMemo(() => [...new Set((layout.signals ?? EMPTY_SIGNALS).filter((c) => c.enabled && signalConfigDiff(c.ruleId, signalParams(c, layout.indicators), c).length === 0).map((c) => c.ruleId))].sort().slice(0, MAX_AI_SIGNAL_RULES).join(","), [layout.signals, layout.indicators]);
+  // Only a chart served from the end-of-day files sends them: the route evaluates on that same series.
+  const aiEligible = useMemo(() => [...new Set((layout.signals ?? EMPTY_SIGNALS).filter((c) => c.enabled && signalConfigDiff(c.ruleId, signalParams(c, layout.indicators), c).length === 0).map((c) => c.ruleId))].sort().slice(0, MAX_AI_SIGNAL_RULES).join(","), [layout.signals, layout.indicators]);
+  const aiFromEod = data.source === EOD_FILES_SOURCE;
+  const aiSignals = aiFromEod ? aiEligible : "";
   const tvKey = `${tvCode}|${tvHorizon}|${aiSignals}`;
   const tradeVision = useChartTradeVision({ enabled: tvOn && chartReady, code: tvCode, horizon: tvHorizon, signals: aiSignals, annotate: tvAnnotate === tvKey, visible: tvVisible, times: loadedTimes });
   const multiAi = useChartConsensus({ enabled: maOn && chartReady && tvAvail.ok, code: tvCode, horizon: tvHorizon, signals: aiSignals, run: maRun });
@@ -1375,11 +1378,12 @@ export function ChartTerminal() {
         <TradeVisionStrip code={tvCode} unavailable={tvAvail.ok ? null : tvAvail.reason} data={tradeVision.data} error={tradeVision.error} loading={tradeVision.loading}
           horizon={tvHorizon} onHorizon={setTvHorizon} visible={tvVisible} onVisible={setTvVisible}
           annotate={tvAnnotate === tvKey} onAnnotate={() => setTvAnnotate(tvKey)}
-          skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []} onClose={() => setTvOn(false)} />
+          skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []}
+          signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(tradeVision.data?.chartSignals)} onClose={() => setTvOn(false)} />
       )}
       {maOn && (
         <ConsensusStrip code={tvCode} horizon={tvHorizon} unavailable={tvAvail.ok ? null : tvAvail.reason} requested={multiAi.requested} onRun={() => multiAi.key && setMaRun(multiAi.key)}
-          data={multiAi.consensus} allowed={multiAi.allowed} error={multiAi.error} loading={multiAi.loading} onDraw={drAddAll} signalsLine={aiSignalsLine(multiAi.data?.chartSignals)} onClose={() => setMaOn(false)}
+          data={multiAi.consensus} allowed={multiAi.allowed} error={multiAi.error} loading={multiAi.loading} onDraw={drAddAll} signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(multiAi.data?.chartSignals)} onClose={() => setMaOn(false)}
           drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
       )}
       {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}

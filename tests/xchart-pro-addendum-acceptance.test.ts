@@ -186,7 +186,8 @@ test("AI signal facts reach the grounded consensus snapshot with non-probability
 
 test("the route evaluates signals itself from rule ids; the browser never sends signal results", () => {
   const route = readFileSync("app/api/intelligence/tradevision/route.ts", "utf8");
-  assert.match(route, /signalFacts\(parseSignalIds\(p\.get\("signals"\)\), b\)/);
+  // Evaluated on the series an end-of-day chart shows (getBars without a user), not the 400-bar TradeVision window.
+  assert.match(route, /signalFacts\(signalIds, \(await getBars\(`NSE:\$\{symbol\}`, "1D"\)\)\?\.bars \?\? \[\]\)/);
   assert.match(route, /annotateChart\(intelligenceAI\(\), spec, user\.id, extra\)/);
   assert.match(route, /chartConsensus\(intelligenceConsensus\(\), spec, user\.id, extra,/);
   const hook = readFileSync("components/chart/pro/use-chart-vision.ts", "utf8");
@@ -195,4 +196,7 @@ test("the route evaluates signals itself from rule ids; the browser never sends 
   const term = readFileSync("components/chart/chart-terminal.tsx", "utf8");
   assert.match(term, /c\.enabled && signalConfigDiff\(c\.ruleId, signalParams\(c, layout\.indicators\), c\)\.length === 0/);
   assert.match(term, /annotate: tvAnnotate === tvKey/);
+  // Only an end-of-day chart sends signals; a broker-served chart says why they are not in the facts.
+  assert.match(term, /const aiSignals = aiFromEod \? aiEligible : ""/);
+  assert.match(readFileSync("lib/chart-data.ts", "utf8"), /source: EOD_FILES_SOURCE, delayed: "End of day"/);
 });

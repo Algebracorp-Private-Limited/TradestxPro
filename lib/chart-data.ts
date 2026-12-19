@@ -10,6 +10,7 @@ import { isVaultConfigured } from "./brokers/vault";
 import { BSE_INDICES, indexCategory } from "./index-catalog";
 import { getQuotes } from "./brokers/quotes";
 import { mergeLiveCandle } from "./live-candle.ts";
+import { EOD_FILES_SOURCE } from "./xchart-pro/signals/ai-context.ts";
 import { cleanBars } from "./ta/clean.ts";
 
 export type ChartSymbol = { symbol: string; name: string; kind: "index" | "stock" | "crypto"; exchange: string };
@@ -105,7 +106,7 @@ async function getBarsRaw(symbol: string, tf: string, userId?: number): Promise<
   }
 
   const name = await displayName(sql, prefix, code);
-  return { symbol: `${prefix}:${code.toUpperCase()}`, name, source: "NSE end-of-day files", delayed: "End of day", tf, tfs: [...EOD_TFS], bars, notice };
+  return { symbol: `${prefix}:${code.toUpperCase()}`, name, source: EOD_FILES_SOURCE, delayed: "End of day", tf, tfs: [...EOD_TFS], bars, notice };
 }
 
 async function displayName(sql: Awaited<ReturnType<typeof db>>, prefix: string, code: string): Promise<string> {

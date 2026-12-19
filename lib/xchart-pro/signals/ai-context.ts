@@ -1,9 +1,9 @@
 /**
  * XIndicator Signals as AI facts (S.07, addendum G: B.28–B.29 AI intelligence integration). TradeVision and the
- * Multi-AI readings receive the chart's enabled signal rules, evaluated on the server on the same end-of-day bars the
- * reading uses. The browser sends rule ids only; it never sends signal results, so the facts cannot be fabricated by
- * the client. Rules the chart runs with settings other than the registry's are not sent (the chart decides that with
- * `signalConfigDiff`), so the AI never reads signals that differ from the markers on the chart.
+ * Multi-AI readings receive the chart's enabled signal rules, evaluated on the server on the series an end-of-day chart
+ * shows (the stored candles, cleaned, up to 2,500). The browser sends rule ids only, and only when its chart is served
+ * from those files; it never sends signal results, so the facts cannot be fabricated by the client. Rules the chart runs
+ * with settings other than the registry's are not sent (the chart decides that with `signalConfigDiff`).
  *
  * The facts report rule events on completed bars. They are not probabilities, not trade instructions, and a SELL
  * (bearish) event does not mean opening a short position.
@@ -12,6 +12,12 @@ import { evaluateSignals } from "./evaluate.ts";
 import { SIGNAL_RULE_BY_ID } from "./registry.ts";
 
 export const MAX_AI_SIGNAL_RULES = 12;
+/**
+ * `source` of a chart served from the stored end-of-day files (lib/chart-data.ts). Only such a chart sends its signals:
+ * the route evaluates them on that same series, while a broker's history can differ in length and values.
+ */
+export const EOD_FILES_SOURCE = "NSE end-of-day files";
+export const BROKER_SIGNALS_NOTE = "Chart signals are not in the AI facts: this chart uses your broker's history, and TradeVision reads the stored end-of-day bars, so the signals could differ.";
 const ID_RE = /^[a-z0-9_.:-]{1,64}$/i;
 
 /** The `signals` query value: comma-separated rule ids, deduplicated, unknown ids dropped, at most 12. */

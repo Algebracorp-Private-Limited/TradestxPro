@@ -200,10 +200,12 @@ TradeVision (B.28) and the Multi-AI readings (B.29) did not receive the chart's 
 validated levels, zones, analytics and setup status only. S.07 closes the gap without a new engine or route:
 
 - The chart sends the ids of its enabled signals whose settings are the registry's (`signalConfigDiff` is empty), at
-  most 12. A signal with other settings is not sent, so the AI never reads signals that differ from the markers.
-- The TradeVision route evaluates those rules itself with the S.01 evaluator on the same end-of-day bars the reading
-  uses (`signalFacts` in `lib/xchart-pro/signals/ai-context.ts`). The browser never sends signal results, so they cannot
-  be fabricated by the client.
+  most 12, and only when the chart is served from the stored end-of-day files. A signal with other settings is not
+  sent; a chart on a broker's history sends none and the panels say why.
+- The TradeVision route evaluates those rules itself with the S.01 evaluator on the series such a chart shows
+  (`getBars` without a user: the stored candles, cleaned, up to 2,500), so indicator warm-up and multi-timeframe
+  grouping match the chart's markers (`signalFacts` in `lib/xchart-pro/signals/ai-context.ts`). The browser never sends
+  signal results, so they cannot be fabricated by the client.
 - The facts give each rule's latest confirmed event (direction, date, bars ago, reference close) and the bullish and
   bearish counts in the reading's window, or the reason the rule is unavailable. The note says these are rule events,
   not probabilities or trade instructions; a bearish event does not mean opening a short; the reference close is not an
@@ -226,7 +228,7 @@ validated levels, zones, analytics and setup status only. S.07 closes the gap wi
 | AI signal facts are causal: a prefix's latest event is an event of the full series | `AI signal facts are causal` | Pass |
 | Missing data is reported as unavailable, never as no signal | `missing data is reported as unavailable` | Pass |
 | Facts reach the grounded consensus snapshot; non-probability wording | `AI signal facts reach the grounded consensus snapshot` | Pass |
-| The route evaluates from ids; changing signals needs a new click | `the route evaluates signals itself` | Pass |
+| The route evaluates from ids on the end-of-day chart series; only end-of-day charts send; changing signals needs a new click | `the route evaluates signals itself` | Pass |
 
 ### Addendum test inventory
 
