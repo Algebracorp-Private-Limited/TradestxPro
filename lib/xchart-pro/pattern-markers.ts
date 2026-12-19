@@ -30,6 +30,11 @@ export type PatternDetection = {
   points?: PatternPoint[];
   target?: number | null;
   ratios?: Record<string, number>;
+  /**
+   * Two-sided chart patterns (rectangles, symmetrical triangles): the opening time of the bar whose breakout set the
+   * direction, or null while it is unresolved or unknown. Absent for patterns whose direction is known at detection.
+   */
+  directionKnownAt?: number | null;
   /** Chart patterns: the engine's numeric levels at detection (S.03 draws them). */
   levels?: { confirmation?: number | { bullish: number; bearish: number }; invalidation?: number };
 };
@@ -97,6 +102,7 @@ export function normalizeChartDetection(d: Record<string, unknown>, times: reado
     points,
     target: typeof tgt === "number" ? tgt : null,
     ...(d.ratios ? { ratios: d.ratios as Record<string, number> } : {}),
+    ...(d.bidirectional === true ? { directionKnownAt: direction === "neutral" ? null : at(d.statusBar) } : {}),
     ...(typeof conf === "number" || (conf && typeof conf === "object") || typeof inv === "number"
       ? { levels: { ...(typeof conf === "number" || (conf && typeof conf === "object") ? { confirmation: conf as number | { bullish: number; bearish: number } } : {}), ...(typeof inv === "number" ? { invalidation: inv } : {}) } }
       : {}),

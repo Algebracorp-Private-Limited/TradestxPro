@@ -118,8 +118,12 @@ export function useAutoPatterns(o: {
       const r = runPattern(spec, done, { oi: oi && oi.length === bars.length ? oi.slice(0, n) : null });
       if (r.status === "ok") dets.push(...fromCustom(t, r.matches, done, spec.bars));
     }
-    return { dets, done, n };
-  }, [enabled, bars, barsKey, symbol, tf, now, selected, remote, fetchKey, oi, userPatterns, customTypes]);
+    // Each detection carries the bar length of the series it came from: engine patterns use the detection timeframe,
+    // browser detectors the chart's bars. Higher-timeframe confirmation times each one from its own bar close.
+    const engSec = tfSeconds(detectTf) ?? undefined, chartSec = tfSeconds(tf) ?? undefined;
+    const tagged = dets.map((d) => ({ ...d, tfSec: d.engine === "candles" || d.engine === "chart" ? engSec : chartSec }));
+    return { dets: tagged, done, n };
+  }, [enabled, bars, barsKey, symbol, tf, detectTf, now, selected, remote, fetchKey, oi, userPatterns, customTypes]);
 
   // Detection history (first-seen times, confirmed detections kept): computed purely, then stored for later runs.
   const merged = useMemo(() => (raw ? mergeHistory(history[hk] ?? EMPTY_HISTORY, raw.dets, now) : null), [raw, history, hk, now]);

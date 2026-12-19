@@ -331,3 +331,26 @@ test("saved custom patterns propagate to every consumer; templates are saved ato
   assert.match(term, /persistAuto\(a, b\)/);
   assert.match(term, /onTemplate=\{applyAutoTemplate\}/);
 });
+
+test("higher-timeframe evidence: two-sided patterns count only after their breakout bar closed; each detection uses its own bar length", () => {
+  const H = 3600;
+  const d = det({ time: T0 + 10 * H, direction: "bullish", tfSec: 300 }); // a 5m browser detection, known at +10h05m
+  const hourly = (time: number, extra: Partial<AutoDetection> = {}) => det({ key: `h${time}`, time, direction: "bullish", ...extra });
+  assert.equal(mtfConfirmed(d, [hourly(T0 + 9 * H)], 900, H), true, "the 09:00 hourly bar closed at 10:00");
+  assert.equal(mtfConfirmed(d, [hourly(T0 + 10 * H)], 900, H), false, "the 10:00 hourly bar closes at 11:00, after the 5m detection was known (10:05), even with a 15m detection timeframe");
+  assert.equal(mtfConfirmed(d, [hourly(T0 + 5 * H, { directionKnownAt: T0 + 12 * H })], 900, H), false, "breakout after the detection");
+  assert.equal(mtfConfirmed(d, [hourly(T0 + 5 * H, { directionKnownAt: T0 + 8 * H })], 900, H), true, "breakout bar closed before the detection");
+  assert.equal(mtfConfirmed(d, [hourly(T0 + 5 * H, { directionKnownAt: null })], 900, H), false, "unknown breakout time never confirms");
+  const p = fromEngine({ pattern: "rectangle", name: "Rectangle", direction: "bullish", status: "confirmed", time: T0, startTime: T0, patternHigh: 2, patternLow: 1, confirmation: "", invalidation: "", directionKnownAt: T0 + 5 * DAY } as unknown as PatternDetection, "chart");
+  assert.equal(p?.directionKnownAt, T0 + 5 * DAY);
+});
+
+test("the normaliser keeps when a two-sided pattern's direction was set, and 1m is an accepted detection timeframe", async () => {
+  const { normalizeChartDetection } = await import("../lib/xchart-pro/pattern-markers.ts");
+  const times = Array.from({ length: 20 }, (_, i) => T0 + i * DAY);
+  const base = { pattern: "rectangle", direction: "bullish", detectedAt: 5, formation: { startBar: 1 }, points: [], status: "confirmed", bidirectional: true, confirmationLevel: 10, invalidationLevel: 9 };
+  assert.equal(normalizeChartDetection({ ...base, statusBar: 12 }, times)?.directionKnownAt, times[12]);
+  assert.equal(normalizeChartDetection({ ...base, statusBar: null }, times)?.directionKnownAt, null);
+  assert.equal(normalizeChartDetection({ ...base, bidirectional: false, statusBar: 12 }, times)?.directionKnownAt, undefined);
+  assert.equal(sanitizeSettings({ detectTf: "1m" }).detectTf, "1m");
+});

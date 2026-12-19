@@ -35,6 +35,10 @@ export type AutoDetection = {
   invalidation?: number;
   target?: number | null;
   ratios?: Record<string, number>;
+  /** Seconds per bar of the series it was detected on (chart bars for browser detectors). */
+  tfSec?: number;
+  /** When the direction became known, if later than `time` (two-sided patterns); null when it is not known. */
+  directionKnownAt?: number | null;
   /** Observed values shown in the info panel. */
   values: Record<string, number | string>;
 };
@@ -88,7 +92,7 @@ export const clampSetting = (k: RangeKey, v: unknown, d: number) => {
   const [lo, hi] = SETTING_RANGES[k];
   return typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
 };
-const DETECT_TFS = ["chart", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"];
+const DETECT_TFS = ["chart", "1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"];
 
 export function sanitizeSettings(raw: unknown): AutoSettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -190,6 +194,7 @@ export function fromEngine(d: PatternDetection, kind: "candles" | "chart"): Auto
     time: d.time, startTime: d.startTime, points: d.points ?? [], high: d.patternHigh, low: d.patternLow,
     ...(confirmation !== undefined ? { confirmation } : {}), ...(d.levels?.invalidation !== undefined ? { invalidation: d.levels.invalidation } : {}),
     ...(d.target !== undefined ? { target: d.target } : {}), ...(d.ratios ? { ratios: d.ratios } : {}),
+    ...(d.directionKnownAt !== undefined ? { directionKnownAt: d.directionKnownAt } : {}),
     values: { "Confirmation rule": d.confirmation, "Invalidation rule": d.invalidation, ...(d.breakout ? { Breakout: d.breakout } : {}) },
   };
 }
@@ -296,8 +301,13 @@ export function oiConfirmed(d: AutoDetection, times: readonly number[], oi: read
  */
 export function mtfConfirmed(d: AutoDetection, htf: readonly AutoDetection[], tfSec: number, htfSec: number, window = 20): boolean {
   if (d.direction === "neutral") return false;
-  const known = d.time + tfSec;
-  return htf.some((h) => h.direction === d.direction && h.time + htfSec <= known && h.time >= d.time - window * htfSec);
+  const known = d.time + (d.tfSec ?? tfSec);
+  return htf.some((h) => {
+    // A two-sided pattern counts only once its breakout bar (which set the direction) had closed.
+    const dirAt = h.directionKnownAt === undefined ? h.time : h.directionKnownAt;
+    if (dirAt === null) return false;
+    return h.direction === d.direction && Math.max(h.time, dirAt) + htfSec <= known && h.time >= d.time - window * htfSec;
+  });
 }
 
 export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number };
