@@ -186,6 +186,7 @@ test("AI signal facts reach the grounded consensus snapshot with non-probability
 
 test("the route evaluates signals itself from rule ids; the browser never sends signal results", () => {
   const route = readFileSync("app/api/intelligence/tradevision/route.ts", "utf8");
+  assert.match(readFileSync("lib/xchart-pro/signals/ai-context.ts", "utf8"), /completedCount\(bars\.map\(\(b\) => b\.t\), "1D", now\)/);
   // Evaluated on the series an end-of-day chart shows (getBars without a user), not the 400-bar TradeVision window.
   assert.match(route, /signalFacts\(signalIds, \(await getBars\(`NSE:\$\{symbol\}`, "1D"\)\)\?\.bars \?\? \[\]\)/);
   assert.match(route, /annotateChart\(intelligenceAI\(\), spec, user\.id, extra\)/);
@@ -199,4 +200,24 @@ test("the route evaluates signals itself from rule ids; the browser never sends 
   // Only an end-of-day chart sends signals; a broker-served chart says why they are not in the facts.
   assert.match(term, /const aiSignals = aiFromEod \? aiEligible : ""/);
   assert.match(readFileSync("lib/chart-data.ts", "utf8"), /source: EOD_FILES_SOURCE, delayed: "End of day"/);
+});
+
+test("AI signal facts use the chart's completed-bar cutoff: today's stored candle is not confirmed before the next UTC day", () => {
+  const bars = walk(300, 9);
+  const last = bars[bars.length - 1].t;
+  const evening = last + 15 * 3600; // the session's candle, loaded in the evening, before the next UTC day
+  const f = signalFacts(["macd.signal_cross"], bars, 300, evening)!;
+  assert.equal(f.window.to, new Date(bars[bars.length - 2].t * 1000).toISOString().slice(0, 10));
+  const r = f.rules[0];
+  assert.ok(!("unavailable" in r));
+  if ("unavailable" in r) return;
+  const run = evaluateSignals(SIGNAL_RULE_BY_ID["macd.signal_cross"], bars, { completed: bars.length - 1, barSeconds: D, includeDeveloping: false, cooldownBars: 0, suppressDuplicates: false, now: evening });
+  assert.equal(run.status, "ok");
+  if (run.status !== "ok") return;
+  assert.equal(r.bullishInWindow + r.bearishInWindow, run.value.signals.length);
+  if (r.latest) assert.ok(r.latest.date < new Date(last * 1000).toISOString().slice(0, 10));
+  // From the next UTC day the candle counts.
+  assert.equal(signalFacts(["macd.signal_cross"], bars, 300, last + D)!.window.to, new Date(last * 1000).toISOString().slice(0, 10));
+  // Nothing complete yet: no facts.
+  assert.equal(signalFacts(["macd.signal_cross"], bars.slice(0, 1), 300, bars[0].t + 10), null);
 });

@@ -204,8 +204,10 @@ validated levels, zones, analytics and setup status only. S.07 closes the gap wi
   sent; a chart on a broker's history sends none and the panels say why.
 - The TradeVision route evaluates those rules itself with the S.01 evaluator on the series such a chart shows
   (`getBars` without a user: the stored candles, cleaned, up to 2,500), so indicator warm-up and multi-timeframe
-  grouping match the chart's markers (`signalFacts` in `lib/xchart-pro/signals/ai-context.ts`). The browser never sends
-  signal results, so they cannot be fabricated by the client.
+  grouping match the chart's markers (`signalFacts` in `lib/xchart-pro/signals/ai-context.ts`). Completion uses the
+  chart's cutoff (`completedCount` for 1D): a session's candle stored by the evening loader is not reported as
+  confirmed before the chart confirms it. The browser never sends signal results, so they cannot be fabricated by the
+  client.
 - The facts give each rule's latest confirmed event (direction, date, bars ago, reference close) and the bullish and
   bearish counts in the reading's window, or the reason the rule is unavailable. The note says these are rule events,
   not probabilities or trade instructions; a bearish event does not mean opening a short; the reference close is not an
@@ -226,6 +228,7 @@ validated levels, zones, analytics and setup status only. S.07 closes the gap wi
 | AI signal ids sanitised: unknown, malformed and duplicate ids dropped, capped at 12 | `AI signal ids` | Pass |
 | AI signal facts equal the S.01 evaluator on the same bars | `AI signal facts equal the S.01 evaluator` | Pass |
 | AI signal facts are causal: a prefix's latest event is an event of the full series | `AI signal facts are causal` | Pass |
+| Completed-bar cutoff equals the chart's: today's stored candle is not confirmed before the next UTC day | `AI signal facts use the chart's completed-bar cutoff` | Pass |
 | Missing data is reported as unavailable, never as no signal | `missing data is reported as unavailable` | Pass |
 | Facts reach the grounded consensus snapshot; non-probability wording | `AI signal facts reach the grounded consensus snapshot` | Pass |
 | The route evaluates from ids on the end-of-day chart series; only end-of-day charts send; changing signals needs a new click | `the route evaluates signals itself` | Pass |
@@ -240,7 +243,7 @@ validated levels, zones, analytics and setup status only. S.07 closes the gap wi
 | S.04 | `tests/xchart-pro-consensus.test.ts` | 24 |
 | S.05 | `tests/xchart-pro-auto-draw.test.ts` | 21 |
 | S.06 | `tests/xchart-pro-handoff.test.ts`, `tests/xchart-pro-handoff-db.test.ts` (database) | 17 + 3 |
-| S.07 | `tests/xchart-pro-addendum-acceptance.test.ts` | 12 |
+| S.07 | `tests/xchart-pro-addendum-acceptance.test.ts` | 13 |
 
 The existing TradeVision and Multi-AI suites (`tests/intelligence-tradevision.test.ts`, 13 tests;
 `tests/xchart-pro-multi-ai.test.ts`, 11 tests) pass unchanged.

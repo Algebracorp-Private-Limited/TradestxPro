@@ -10,6 +10,7 @@
  */
 import { evaluateSignals } from "./evaluate.ts";
 import { SIGNAL_RULE_BY_ID } from "./registry.ts";
+import { completedCount } from "../pattern-markers.ts";
 
 export const MAX_AI_SIGNAL_RULES = 12;
 /**
@@ -41,18 +42,21 @@ export type AiSignalFacts = { evaluatedOn: string; window: { from: string; to: s
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
 /**
- * Evaluates the rules on completed end-of-day bars (every bar passed is treated as complete) with the registry settings,
- * no cooldown and no duplicate suppression: the configuration `signalConfigDiff` treats as unchanged. Counts cover
- * the last `windowBars` bars, the window the chart reading shows. Returns null when no rules are requested.
+ * Evaluates the rules on daily bars with the registry settings, no cooldown and no duplicate suppression: the
+ * configuration `signalConfigDiff` treats as unchanged. Completion uses the chart's own cutoff (`completedCount` for
+ * "1D" at `now`, as `useChartSignals` does): a session's candle counts from the next UTC day, so an event on today's
+ * candle stored by the evening loader is not reported before the chart confirms it. Counts cover the last `windowBars`
+ * completed bars. Returns null when no rules are requested or no bar is complete.
  */
-export function signalFacts(ruleIds: readonly string[], bars: readonly B[], windowBars = 300): AiSignalFacts | null {
-  if (!ruleIds.length || !bars.length) return null;
-  const n = bars.length, from = Math.max(0, n - windowBars);
+export function signalFacts(ruleIds: readonly string[], bars: readonly B[], windowBars = 300, now = Math.floor(Date.now() / 1000)): AiSignalFacts | null {
+  const n = completedCount(bars.map((b) => b.t), "1D", now);
+  if (!ruleIds.length || !n) return null;
+  const from = Math.max(0, n - windowBars);
   const rules: AiSignalRule[] = [];
   for (const id of ruleIds) {
     const rule = SIGNAL_RULE_BY_ID[id];
     if (!rule) continue;
-    const r = evaluateSignals(rule, bars, { completed: n, barSeconds: 86_400, includeDeveloping: false, cooldownBars: 0, suppressDuplicates: false });
+    const r = evaluateSignals(rule, bars, { completed: n, barSeconds: 86_400, includeDeveloping: false, cooldownBars: 0, suppressDuplicates: false, now });
     if (r.status !== "ok") { rules.push({ ruleId: id, name: rule.name, indicator: rule.indicator, unavailable: r.reason }); continue; }
     const shown = r.value.signals.filter((s) => s.index >= from && s.status === "confirmed");
     const last = shown[shown.length - 1];
