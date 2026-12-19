@@ -41,6 +41,7 @@ import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-dr
 import { HandoffPanel, type SourceChoices } from "./pro/handoff-panel";
 import { signalConfigDiff, sourcePatternTypes, sourceSpec, type HandoffSource } from "@/lib/xchart-pro/handoff/source";
 import { effectiveParams as signalParams } from "@/lib/xchart-pro/signals/settings";
+import { ExplainPanel } from "./pro/explain-panel";
 import { aiSignalsLine, BROKER_SIGNALS_NOTE, EOD_FILES_SOURCE, MAX_AI_SIGNAL_RULES } from "@/lib/xchart-pro/signals/ai-context";
 import { SIGNAL_RULES } from "@/lib/xchart-pro/signals/registry";
 import { AUTO_PATTERN_TYPES, customType } from "@/lib/xchart-pro/patterns/autodraw";
@@ -121,7 +122,26 @@ const MAX_COMPARE = 3;
 
 /** Drawings are v2 instances rendered by the single SDK drawing engine (B.03); legacy saves are migrated on load. */
 /** `signals` (S.02) is optional so layouts saved before it load unchanged. */
-type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[] };
+type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[]; paneSizes?: Record<string, number> };
+/**
+ * Saved pane heights: positive finite numbers by pane id, at most 40 entries. Ids are whatever PriceChart emits
+ * ("main", an indicator uid, or `xs-<script title>`, which can contain spaces), so any printable id up to 160
+ * characters is kept; control characters and prototype keys are not.
+ */
+function sanitizePaneSizes(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 40)) if (PANE_ID.test(k) && !PROTO_KEYS.has(k) && typeof v === "number" && Number.isFinite(v) && v > 0 && v < 100_000) out[k] = Math.round(v);
+  return Object.keys(out).length ? out : undefined;
+}
+const PANE_ID = /^[^\u0000-\u001f\u007f]{1,160}$/;
+const PROTO_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const CHART_HEIGHT_KEY = "txp.chart.height.v1";
+/** Chart heights from 320 px to 2400 px; anything else falls back to the default. */
+const clampChartHeight = (h: number) => Math.round(Math.min(2400, Math.max(320, h)));
+function readChartHeight(): number | null {
+  try { const v = Number(localStorage.getItem(CHART_HEIGHT_KEY)); return Number.isFinite(v) && v > 0 ? clampChartHeight(v) : null; } catch { return null; }
+}
 const EMPTY_SIGNALS: SignalConfig[] = [];
 /** A signal configuration the chart evaluates (markers or alerts on), as useChartSignals decides. */
 const aiModeOn = (m: SignalConfig["mode"]) => { const v = modeShows(m); return v.markers || v.alerts; };
@@ -169,7 +189,7 @@ function loadLayout(symbol: string): Layout {
     let out: Layout = DEFAULT_LAYOUT;
     if (raw) {
       const l = JSON.parse(raw) as Partial<Layout>;
-      out = { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: own ? restoreDrawings(l.drawings, symbol) : [], style: isTerminalStyle(l.style) ? l.style : "candles", typeSettings: l.typeSettings && typeof l.typeSettings === "object" ? l.typeSettings : undefined, signals: sanitizeConfigs(l.signals) };
+      out = { indicators: l.indicators ?? DEFAULT_LAYOUT.indicators, drawings: own ? restoreDrawings(l.drawings, symbol) : [], style: isTerminalStyle(l.style) ? l.style : "candles", typeSettings: l.typeSettings && typeof l.typeSettings === "object" ? l.typeSettings : undefined, signals: sanitizeConfigs(l.signals), paneSizes: sanitizePaneSizes(l.paneSizes) };
     }
     // A chart opened for the first time gets the signals saved with "Use for new charts", re-linked to its indicators.
     if (!own) {
@@ -353,6 +373,27 @@ export function ChartTerminal() {
   const crossBus = useMemo(() => createCrossBus(), []);
   const engineRef = useRef<ChartEngine | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Chart height (px) chosen by dragging the handle under the chart; null keeps the default (fills the viewport).
+  const chartBoxRef = useRef<HTMLDivElement>(null);
+  const [chartHeight, setChartHeight] = useState<number | null>(null);
+  useEffect(() => {
+    Promise.resolve().then(() => { const v = readChartHeight(); if (v !== null) setChartHeight(v); });
+  }, []);
+  const saveChartHeight = useCallback((h: number | null) => {
+    const v = h === null ? null : clampChartHeight(h);
+    setChartHeight(v);
+    try { if (v === null) localStorage.removeItem(CHART_HEIGHT_KEY); else localStorage.setItem(CHART_HEIGHT_KEY, String(v)); } catch {}
+  }, []);
+  const startChartResize = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const box = chartBoxRef.current;
+    if (!box) return;
+    e.preventDefault();
+    const y0 = e.clientY, h0 = box.getBoundingClientRect().height;
+    const move = (ev: PointerEvent) => setChartHeight(clampChartHeight(h0 + ev.clientY - y0));
+    const up = (ev: PointerEvent) => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); saveChartHeight(h0 + ev.clientY - y0); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }, [saveChartHeight]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -1197,7 +1238,7 @@ export function ChartTerminal() {
   };
 
   return (
-    <div ref={rootRef} className="-m-4 flex h-[calc(100dvh-53px-64px)] flex-col bg-ink sm:-m-6 lg:h-[calc(100dvh-53px)]">
+    <div ref={rootRef} className="-m-4 flex flex-col bg-ink sm:-m-6">
       {/* Main toolbar (existing controls retained) */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-3 [&>*]:shrink-0">
         <SymbolSearch symbol={symbol} name={data.name} onPick={(s) => nav({ symbol: s })} />
@@ -1283,186 +1324,7 @@ export function ChartTerminal() {
           {sync.status === "synced" ? "Drawings synced" : sync.status === "syncing" ? "Syncing…" : sync.status === "offline" ? "Offline: saved in this browser" : sync.status === "error" ? "Sync error: saved in this browser" : "Saved in this browser"}
         </span>
       </div>
-      {autoRun && (
-        <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p><span className="font-medium" style={{ color: MODULE_COLORS.XDraw }}>{autoRun.name}</span> · {autoRun.drawings.length} drawing(s) added {autoRun.name.startsWith("Gamma exposure level") ? "from the current option chain" : "at the last completed bar"} · model output, not advice</p>
-            {autoRun.summary.filter(Boolean).map((s, i) => <p key={i} className="truncate font-mono text-muted" title={s}>{s}</p>)}
-            {autoRun.overlays.slice(0, 2).map((o) => <p key={o.id} className="truncate text-muted" title={o.methodology}>Method: {o.methodology}</p>)}
-            {autoRun.unavailable.map((u, i) => <p key={i} className="text-gold">Unavailable ({u.missing.join(", ")}{u.blocker !== "none" ? ` · ${u.blocker}` : ""}): {u.reason}</p>)}
-          </div>
-          <button onClick={() => setAutoRun(null)} aria-label="Dismiss automatic tool result" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
-        </div>
-      )}
-
-      {patternsOn && (
-        <div role="region" aria-label="Pattern markers" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="font-medium" style={{ color: MODULE_COLORS.XPattern }}>Patterns</span>
-              <label className="sr-only" htmlFor="pattern-kind">Pattern kind</label>
-              <select id="pattern-kind" value={patternKind} onChange={(e) => { setPatternKind(e.target.value as PatternKind); setPatternFilter("all"); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
-                <option value="candles">Candlestick (72)</option>
-                <option value="chart">Chart, harmonic, structure and Elliott (42)</option>
-              </select>
-              <label className="sr-only" htmlFor="pattern-filter">Pattern filter</label>
-              <select id="pattern-filter" value={patternFilter} onChange={(e) => setPatternFilter(e.target.value as PatternFilter)} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
-                {FILTERS_BY_KIND[patternKind].map((f) => <option key={f} value={f}>{FILTER_LABELS[f]}</option>)}
-              </select>
-              {patterns.state.status === "loading" && <span className="text-muted">Detecting…</span>}
-              {patterns.state.status === "ok" && (
-                <span className="text-muted">
-                  {patterns.stats.total} detection(s) of {patterns.stats.patterns} pattern(s) on {patterns.state.bars} completed bars · {patterns.stats.bullish} bullish · {patterns.stats.bearish} bearish · {patterns.stats.neutral} neutral · {patterns.stats.confirmed} confirmed · {patterns.stats.invalidated} invalidated
-                  {patterns.state.excludedFormingBars ? ` · ${patterns.state.excludedFormingBars} forming bar(s) excluded` : ""}
-                </span>
-              )}
-            </p>
-            {patterns.state.status === "error" && <p className="text-gold">Unavailable: {patterns.state.message}</p>}
-            {patterns.state.status === "ok" && patterns.shown.slice(-4).reverse().map((d, i) => (
-              <p key={`${d.pattern}-${d.time}-${i}`} className="flex items-center gap-2 font-mono text-muted" title={`${d.confirmation}. Invalidation: ${d.invalidation}${d.target != null ? `. Target: ${fmtPrice(d.target)}` : ""}${d.ratios ? `. Ratios: ${Object.entries(d.ratios).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}`}>
-                <span className="truncate">{new Date(d.time * 1000).toISOString().slice(0, 10)} · {d.name} · {d.direction}{d.breakout ? ` (broke ${d.breakout})` : ""} · {d.status} · {d.type}{d.source === "tradestxpro" && patternKind === "candles" ? " · TXP" : ""}</span>
-                {d.points && d.points.length >= 2 && (
-                  <button
-                    onClick={() => {
-                      const spec = toPolylineSpec(d, d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
-                      if (spec && drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
-                    }}
-                    className="shrink-0 rounded border border-line px-1 hover:bg-white/5"
-                    aria-label={`Draw ${d.name} on the chart`}
-                  >
-                    Draw
-                  </button>
-                )}
-              </p>
-            ))}
-            {patterns.state.status === "ok" && <p className="text-muted">{patterns.state.disclaimer} {patterns.state.evaluationNote}</p>}
-          </div>
-          <button onClick={() => setPatternsOn(false)} aria-label="Hide pattern markers" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
-        </div>
-      )}
-
-      {priceAxis && (
-        <ChartTypeStrip
-          kind={layout.style as DerivedKind}
-          settings={layout.typeSettings?.[layout.style as DerivedKind] ?? {}}
-          onSettings={(st) => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: st } }))}
-          onReset={() => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: {} } }))}
-          info={derivedInfo}
-        />
-      )}
-      {compareOn && <CompareStrip items={compareView.items} max={MAX_COMPARE} priceAxis={priceAxis} onClose={() => setCompareOn(false)}
-        onAdd={(sym) => setCompareSyms((c) => (c.length >= MAX_COMPARE || c.some((x) => x.symbol === sym) || sym === symbol ? c : [...c, { symbol: sym, color: COMPARE_COLORS.find((k) => !c.some((x) => x.color === k)) ?? COMPARE_COLORS[0] }]))}
-        onRemove={(sym) => setCompareSyms((c) => c.filter((x) => x.symbol !== sym))} />}
-      {replay && (
-        <ReplayStrip times={loadedTimes} cursor={replayCursor ?? 0} playing={replay.playing} speed={replay.speed} intraday={intradayTf}
-          onCursor={replayTo} onPlaying={(v) => setReplay((r) => (r ? { ...r, playing: v && r.cursor < loaded.bars.length - 1, anchor: r.cursor } : r))}
-          onSpeed={(v) => setReplay((r) => (r ? { ...r, speed: v } : r))} onExit={() => { setReplay(null); setSimOpen(false); }}
-          trading={simOpen} onTrading={() => setSimOpen((v) => !v)}
-          notes={[
-            "Everything on the chart, every study and panel is computed from bars up to the cursor; no later bar is loaded into them.",
-            hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
-            patternsOn ? (replay.playing ? "Pattern markers refresh when paused (detected on bars up to that point)." : "Pattern markers are detected on bars up to the cursor.") : "",
-            xiOn ? "Open interest uses sessions up to the cursor; the strike profile exists only for the latest stored session." : "",
-            ovOn || tvOn || maOn ? "OptionVision, TradeVision and Multi-AI use the latest data and are hidden until the last bar." : "",
-            "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
-          ].filter(Boolean)} />
-      )}
-      {replay && simOpen && simResult && replayCursor !== null && (
-        <XReplayTrade result={simResult} cursorClose={data.bars[data.bars.length - 1].c} cursorBar={replayCursor} intraday={intradayTf} settings={simEff.settings}
-          ordersCount={simEff.orders.length} onPlace={simPlace} onCancel={simCancel} onSettings={(st) => setSim({ ...simEff, settings: st })}
-          onReset={() => setSim({ key: simKey, firstT: simFirstT, orders: [], cancels: {}, settings: sim.settings })} onExport={simExport} onClose={() => setSimOpen(false)} />
-      )}
-      {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} drawDisabled={priceAxis ? "The plan uses time-based bars; drawing it needs a time-based chart type (price-based types hide drawings)." : null} />}
-      {ovOn && (
-        <OptionVisionStrip underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason} data={optionVision.data} error={optionVision.error} loading={optionVision.loading}
-          expiry={ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null} onExpiry={(e) => ovU && setOvExpiry({ u: ovU, e })} layers={ovLayers} onLayers={setOvLayers} onClose={() => setOvOn(false)} />
-      )}
-      {tvOn && (
-        <TradeVisionStrip code={tvCode} unavailable={tvAvail.ok ? null : tvAvail.reason} data={tradeVision.data} error={tradeVision.error} loading={tradeVision.loading}
-          horizon={tvHorizon} onHorizon={setTvHorizon} visible={tvVisible} onVisible={setTvVisible}
-          annotate={tvAnnotate === tvKey} onAnnotate={() => setTvAnnotate(tvKey)}
-          skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []}
-          signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(tradeVision.data?.chartSignals)} onClose={() => setTvOn(false)} />
-      )}
-      {maOn && (
-        <ConsensusStrip code={tvCode} horizon={tvHorizon} unavailable={tvAvail.ok ? null : tvAvail.reason} requested={multiAi.requested} onRun={() => multiAi.key && setMaRun(multiAi.key)}
-          data={multiAi.consensus} allowed={multiAi.allowed} error={multiAi.error} loading={multiAi.loading} onDraw={drAddAll} signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(multiAi.data?.chartSignals)} onClose={() => setMaOn(false)}
-          drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
-      )}
-      {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
-      {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
-      {xeOn && <XEffortStrip result={xe.result} settings={xeSet} onSettings={setXeSet} onClose={() => setXeOn(false)} />}
-      {xfOn && <XFrameStrip result={xf.result} settings={xfSet} onSettings={setXfSet} onClose={() => setXfOn(false)} />}
-      {xszOn && <XSmartZonesStrip result={xsz.result} settings={xszSet} onSettings={setXszSet} onClose={() => setXszOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
-      {xvtOn && <XVTrackerStrip result={xvt.result} settings={xvtSet} onSettings={setXvtSet} onClose={() => setXvtOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
-      {xrevOn && <XReversalStrip result={replayBeforeEnd ? null : xrev.result} settings={xrevSet} onSettings={setXrevSet} onClose={() => setXrevOn(false)} candleNote={xrev.candleState} />}
-      {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
-      {xvOn && <XVolumeStrip summary={xvolume.summary} composite={xvolume.composite} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
-
-      {strategyOn && (
-        <div role="region" aria-label="Strategy" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="font-medium" style={{ color: MODULE_COLORS.XStrategy }}>Strategy</span>
-              <label className="sr-only" htmlFor="strategy-id">Strategy</label>
-              <select id="strategy-id" title={activeStrategy?.description} value={activeStrategy ? strategyId : ""} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
-                {!activeStrategy && <option value="">Select a strategy</option>}
-                {userStrategies.list.length > 0 && (
-                  <optgroup label={`My strategies (${userStrategies.list.length})`}>
-                    {userStrategies.list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </optgroup>
-                )}
-                {STRATEGY_GROUPS.map(([cat, list]) => (
-                  <optgroup key={cat} label={`${cat} (${list.length})`}>
-                    {list.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <button onClick={() => setTesterOn(true)} disabled={!strategy.input} title="Full report, walk-forward optimisation and overfitting check" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5 disabled:opacity-40">Test</button>
-              <button onClick={() => setBuilderSpec(blankStrategy(strategyIds))} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">New</button>
-              {activeStrategy && userStrategies.byId[strategyId] ? (
-                <>
-                  <button onClick={() => setBuilderSpec(userStrategies.byId[strategyId])} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Edit</button>
-                  <button onClick={() => { if (window.confirm(`Delete "${activeStrategy.name}"?`)) { void userStrategies.remove(strategyId); setStrategyId(STRATEGIES[0].id); setStrategyParams({}); } }} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Delete</button>
-                </>
-              ) : activeStrategy ? (
-                <button onClick={() => setBuilderSpec(copyStrategy(activeStrategy, strategyIds))} title="Copy this library strategy into the builder to edit it" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Copy and edit</button>
-              ) : null}
-              {activeStrategy?.params.map((p) => (
-                <label key={p.key} className="flex items-center gap-1 text-muted">
-                  {p.label}
-                  <input
-                    type="number" min={p.min} max={p.max} step={p.integer ? 1 : 0.1}
-                    value={strategyParams[p.key] ?? p.default}
-                    onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setStrategyParams((x) => ({ ...x, [p.key]: v })); }}
-                    className="w-14 rounded border border-line bg-transparent px-1 py-0.5 text-[11px]"
-                  />
-                </label>
-              ))}
-            </p>
-            {userStrategies.note && <p className="text-muted">{userStrategies.note}</p>}
-            {strategy.result?.status === "invalid" && <p className="text-gold">Check the settings: {strategy.result.errors.join("; ")}</p>}
-            {strategy.result?.status === "unavailable" && <p className="text-gold">Unavailable: {strategy.result.reason}</p>}
-            {strategy.result?.status === "ok" && (() => {
-              const r = strategy.result, st = r.stats, pct = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
-              return (
-                <>
-                  <p className="font-mono text-muted">
-                    {st.trades} closed trade(s) on {r.bars} completed bars{strategy.excludedFormingBars ? ` (${strategy.excludedFormingBars} forming excluded)` : ""} · won {st.wins}
-                    {st.winRatePct !== null ? ` (${st.winRatePct}%, 95% interval ${st.winRateCi?.[0]}–${st.winRateCi?.[1]}%)` : ""} · net {pct(st.totalReturnPct)} · max drawdown {st.maxDrawdownPct ?? "–"}% · profit factor {st.profitFactor ?? "–"} · exposure {st.exposurePct ?? "–"}% · buy and hold {pct(st.buyHoldPct)}
-                  </p>
-                  {r.open && <p className="font-mono text-muted">Open {r.open.side} since {new Date(r.open.entryTime * 1000).toISOString().slice(0, 10)} at {fmtPrice(r.open.entryPrice)}{r.open.stop !== null ? `, stop ${fmtPrice(r.open.stop)}` : ""} · {pct(r.open.markPct)} (not counted)</p>}
-                  {r.next && <p className="font-mono text-muted">Latest signal: {r.next.action} {r.next.side}. {r.next.note}</p>}
-                  <p className="text-muted" title={r.assumptions.join(" ")}>Historical simulation on the loaded bars; costs {r.costPct}% and slippage {r.slippagePct}% per side. Observed results, not probabilities or forecasts. Hover for the fill rules.</p>
-                </>
-              );
-            })()}
-          </div>
-          <button onClick={() => setStrategyOn(false)} aria-label="Hide strategy" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
-        </div>
-      )}
-
-      <div className={`grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
+      <div ref={chartBoxRef} style={chartHeight ? { height: chartHeight } : undefined} className={`grid h-[max(420px,calc(100dvh-53px-64px-84px))] min-h-[320px] grid-cols-[minmax(0,1fr)] lg:h-[max(520px,calc(100dvh-53px-84px))] ${lab ? "grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1" : ""}`}>
         <div className="relative flex min-h-0 min-w-0">
           <DrawingRail s={drawingState} />
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1498,6 +1360,8 @@ export function ChartTerminal() {
                   intraday={intradayTf}
                   engineRef={engineRef}
                   onCrosshair={onMainCrosshair}
+                  paneSizes={layout.paneSizes}
+                  onPaneResize={(sz) => setLayout((l) => ({ ...l, paneSizes: sanitizePaneSizes(sz) }))}
                   className="h-full"
                 />
               ) : (
@@ -1552,9 +1416,199 @@ export function ChartTerminal() {
         )}
       </div>
 
+      <div role="separator" aria-orientation="horizontal" aria-label="Resize the chart height" tabIndex={0} title="Drag to resize the chart · double-click to reset"
+        onPointerDown={startChartResize} onDoubleClick={() => saveChartHeight(null)}
+        onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const h = chartBoxRef.current?.getBoundingClientRect().height ?? 600; saveChartHeight(h + (e.key === "ArrowDown" ? 40 : -40)); } }}
+        className="group flex h-2 cursor-row-resize touch-none items-center justify-center border-t border-line bg-panel hover:bg-accent/10 focus-visible:bg-accent/20 focus-visible:outline-none">
+        <span aria-hidden className="h-0.5 w-10 rounded bg-line group-hover:bg-accent" />
+      </div>
       <p className="border-t border-line bg-panel px-3 py-1 text-[10px] text-muted">
         Source: {data.source || "—"}. Scroll to zoom · drag to pan (up/down too) · drag or scroll any price axis (or the time axis) to stretch it · double-click an axis to reset it. Select a drawing to move it or drag its handles; Del removes it, Ctrl+Z / Ctrl+Y undo and redo, Shift+L locks it. Research tool only, not investment advice.
       </p>
+
+      {/* Analysis and settings strips sit below the chart, so the chart keeps its own space (S.07 layout fix). */}
+      <div aria-label="Chart analysis and settings" className="flex flex-col">
+        <ExplainPanel symbol={symbol} replayBeforeEnd={replayBeforeEnd} />
+        {autoRun && (
+          <div role="status" aria-label={`${autoRun.name} result`} className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p><span className="font-medium" style={{ color: MODULE_COLORS.XDraw }}>{autoRun.name}</span> · {autoRun.drawings.length} drawing(s) added {autoRun.name.startsWith("Gamma exposure level") ? "from the current option chain" : "at the last completed bar"} · model output, not advice</p>
+              {autoRun.summary.filter(Boolean).map((s, i) => <p key={i} className="truncate font-mono text-muted" title={s}>{s}</p>)}
+              {autoRun.overlays.slice(0, 2).map((o) => <p key={o.id} className="truncate text-muted" title={o.methodology}>Method: {o.methodology}</p>)}
+              {autoRun.unavailable.map((u, i) => <p key={i} className="text-gold">Unavailable ({u.missing.join(", ")}{u.blocker !== "none" ? ` · ${u.blocker}` : ""}): {u.reason}</p>)}
+            </div>
+            <button onClick={() => setAutoRun(null)} aria-label="Dismiss automatic tool result" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+          </div>
+        )}
+
+        {patternsOn && (
+          <div role="region" aria-label="Pattern markers" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-medium" style={{ color: MODULE_COLORS.XPattern }}>Patterns</span>
+                <label className="sr-only" htmlFor="pattern-kind">Pattern kind</label>
+                <select id="pattern-kind" value={patternKind} onChange={(e) => { setPatternKind(e.target.value as PatternKind); setPatternFilter("all"); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                  <option value="candles">Candlestick (72)</option>
+                  <option value="chart">Chart, harmonic, structure and Elliott (42)</option>
+                </select>
+                <label className="sr-only" htmlFor="pattern-filter">Pattern filter</label>
+                <select id="pattern-filter" value={patternFilter} onChange={(e) => setPatternFilter(e.target.value as PatternFilter)} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                  {FILTERS_BY_KIND[patternKind].map((f) => <option key={f} value={f}>{FILTER_LABELS[f]}</option>)}
+                </select>
+                {patterns.state.status === "loading" && <span className="text-muted">Detecting…</span>}
+                {patterns.state.status === "ok" && (
+                  <span className="text-muted">
+                    {patterns.stats.total} detection(s) of {patterns.stats.patterns} pattern(s) on {patterns.state.bars} completed bars · {patterns.stats.bullish} bullish · {patterns.stats.bearish} bearish · {patterns.stats.neutral} neutral · {patterns.stats.confirmed} confirmed · {patterns.stats.invalidated} invalidated
+                    {patterns.state.excludedFormingBars ? ` · ${patterns.state.excludedFormingBars} forming bar(s) excluded` : ""}
+                  </span>
+                )}
+              </p>
+              {patterns.state.status === "error" && <p className="text-gold">Unavailable: {patterns.state.message}</p>}
+              {patterns.state.status === "ok" && patterns.shown.slice(-4).reverse().map((d, i) => (
+                <p key={`${d.pattern}-${d.time}-${i}`} className="flex items-center gap-2 font-mono text-muted" title={`${d.confirmation}. Invalidation: ${d.invalidation}${d.target != null ? `. Target: ${fmtPrice(d.target)}` : ""}${d.ratios ? `. Ratios: ${Object.entries(d.ratios).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}`}>
+                  <span className="truncate">{new Date(d.time * 1000).toISOString().slice(0, 10)} · {d.name} · {d.direction}{d.breakout ? ` (broke ${d.breakout})` : ""} · {d.status} · {d.type}{d.source === "tradestxpro" && patternKind === "candles" ? " · TXP" : ""}</span>
+                  {d.points && d.points.length >= 2 && (
+                    <button
+                      onClick={() => {
+                        const spec = toPolylineSpec(d, d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
+                        if (spec && drAddAll([spec]) === 0) note("Drawing not added (500-drawing limit)");
+                      }}
+                      className="shrink-0 rounded border border-line px-1 hover:bg-white/5"
+                      aria-label={`Draw ${d.name} on the chart`}
+                    >
+                      Draw
+                    </button>
+                  )}
+                </p>
+              ))}
+              {patterns.state.status === "ok" && <p className="text-muted">{patterns.state.disclaimer} {patterns.state.evaluationNote}</p>}
+            </div>
+            <button onClick={() => setPatternsOn(false)} aria-label="Hide pattern markers" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+          </div>
+        )}
+
+        {priceAxis && (
+          <ChartTypeStrip
+            kind={layout.style as DerivedKind}
+            settings={layout.typeSettings?.[layout.style as DerivedKind] ?? {}}
+            onSettings={(st) => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: st } }))}
+            onReset={() => setLayout((l) => ({ ...l, typeSettings: { ...l.typeSettings, [l.style]: {} } }))}
+            info={derivedInfo}
+          />
+        )}
+        {compareOn && <CompareStrip items={compareView.items} max={MAX_COMPARE} priceAxis={priceAxis} onClose={() => setCompareOn(false)}
+          onAdd={(sym) => setCompareSyms((c) => (c.length >= MAX_COMPARE || c.some((x) => x.symbol === sym) || sym === symbol ? c : [...c, { symbol: sym, color: COMPARE_COLORS.find((k) => !c.some((x) => x.color === k)) ?? COMPARE_COLORS[0] }]))}
+          onRemove={(sym) => setCompareSyms((c) => c.filter((x) => x.symbol !== sym))} />}
+        {replay && (
+          <ReplayStrip times={loadedTimes} cursor={replayCursor ?? 0} playing={replay.playing} speed={replay.speed} intraday={intradayTf}
+            onCursor={replayTo} onPlaying={(v) => setReplay((r) => (r ? { ...r, playing: v && r.cursor < loaded.bars.length - 1, anchor: r.cursor } : r))}
+            onSpeed={(v) => setReplay((r) => (r ? { ...r, speed: v } : r))} onExit={() => { setReplay(null); setSimOpen(false); }}
+            trading={simOpen} onTrading={() => setSimOpen((v) => !v)}
+            notes={[
+              "Everything on the chart, every study and panel is computed from bars up to the cursor; no later bar is loaded into them.",
+              hiddenIds.length ? `${hiddenIds.length} drawing(s) made before replay and anchored after the cursor are hidden.` : "",
+              patternsOn ? (replay.playing ? "Pattern markers refresh when paused (detected on bars up to that point)." : "Pattern markers are detected on bars up to the cursor.") : "",
+              xiOn ? "Open interest uses sessions up to the cursor; the strike profile exists only for the latest stored session." : "",
+              ovOn || tvOn || maOn ? "OptionVision, TradeVision and Multi-AI use the latest data and are hidden until the last bar." : "",
+              "Drawing alerts are paused. Live updates continue to load but stay hidden until you step to them.",
+            ].filter(Boolean)} />
+        )}
+        {replay && simOpen && simResult && replayCursor !== null && (
+          <XReplayTrade result={simResult} cursorClose={data.bars[data.bars.length - 1].c} cursorBar={replayCursor} intraday={intradayTf} settings={simEff.settings}
+            ordersCount={simEff.orders.length} onPlace={simPlace} onCancel={simCancel} onSettings={(st) => setSim({ ...simEff, settings: st })}
+            onReset={() => setSim({ key: simKey, firstT: simFirstT, orders: [], cancels: {}, settings: sim.settings })} onExport={simExport} onClose={() => setSimOpen(false)} />
+        )}
+        {xrOn && chartReady && <XRiskStrip bars={data.bars} tf={tf} intraday={intradayTf} oiCombination={oiCombination} oiNote={oiNote} readPosition={readPosition} selectedId={dr.selected} version={dr.version} onDraw={drAddAll} onClose={() => setXrOn(false)} drawDisabled={priceAxis ? "The plan uses time-based bars; drawing it needs a time-based chart type (price-based types hide drawings)." : null} />}
+        {ovOn && (
+          <OptionVisionStrip underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason} data={optionVision.data} error={optionVision.error} loading={optionVision.loading}
+            expiry={ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null} onExpiry={(e) => ovU && setOvExpiry({ u: ovU, e })} layers={ovLayers} onLayers={setOvLayers} onClose={() => setOvOn(false)} />
+        )}
+        {tvOn && (
+          <TradeVisionStrip code={tvCode} unavailable={tvAvail.ok ? null : tvAvail.reason} data={tradeVision.data} error={tradeVision.error} loading={tradeVision.loading}
+            horizon={tvHorizon} onHorizon={setTvHorizon} visible={tvVisible} onVisible={setTvVisible}
+            annotate={tvAnnotate === tvKey} onAnnotate={() => setTvAnnotate(tvKey)}
+            skipped={tradeVision.overlay?.skipped ?? []} listed={tradeVision.overlay?.listed ?? []}
+            signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(tradeVision.data?.chartSignals)} onClose={() => setTvOn(false)} />
+        )}
+        {maOn && (
+          <ConsensusStrip code={tvCode} horizon={tvHorizon} unavailable={tvAvail.ok ? null : tvAvail.reason} requested={multiAi.requested} onRun={() => multiAi.key && setMaRun(multiAi.key)}
+            data={multiAi.consensus} allowed={multiAi.allowed} error={multiAi.error} loading={multiAi.loading} onDraw={drAddAll} signalsLine={aiEligible && !aiFromEod ? BROKER_SIGNALS_NOTE : aiSignalsLine(multiAi.data?.chartSignals)} onClose={() => setMaOn(false)}
+            drawDisabled={priceAxis ? "AI drawings use time-based bars; adding them needs a time-based chart type." : null} />
+        )}
+        {xiOn && <XInterestStrip summary={xinterest.summary} underlying={xinterest.underlying} settings={xi} onSettings={setXi} onClose={() => setXiOn(false)} />}
+        {gexOn && <GexStrip calc={gex.calc} error={gex.error} loading={gex.loading} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "Gamma exposure")} expiries={gex.data?.expiries ?? []} settings={gexSet} onSettings={setGexSet} onClose={() => setGexOn(false)} onPin={pinGammaLevels} />}
+        {xeOn && <XEffortStrip result={xe.result} settings={xeSet} onSettings={setXeSet} onClose={() => setXeOn(false)} />}
+        {xfOn && <XFrameStrip result={xf.result} settings={xfSet} onSettings={setXfSet} onClose={() => setXfOn(false)} />}
+        {xszOn && <XSmartZonesStrip result={xsz.result} settings={xszSet} onSettings={setXszSet} onClose={() => setXszOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
+        {xvtOn && <XVTrackerStrip result={xvt.result} settings={xvtSet} onSettings={setXvtSet} onClose={() => setXvtOn(false)} lastClose={data.bars.length ? data.bars[data.bars.length - 1].c : null} />}
+        {xrevOn && <XReversalStrip result={replayBeforeEnd ? null : xrev.result} settings={xrevSet} onSettings={setXrevSet} onClose={() => setXrevOn(false)} candleNote={xrev.candleState} />}
+        {sweepOn && <SweepStrip summary={sweeps.summary} settings={sweepSet} onSettings={setSweepSet} onClose={() => setSweepOn(false)} />}
+        {xvOn && <XVolumeStrip summary={xvolume.summary} composite={xvolume.composite} settings={xv} onSettings={setXv} onClose={() => setXvOn(false)} intraday={intradayTf} times={barTimes} />}
+
+        {strategyOn && (
+          <div role="region" aria-label="Strategy" className="flex items-start gap-3 border-b border-line bg-panel px-3 py-1.5 text-[11px]">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-medium" style={{ color: MODULE_COLORS.XStrategy }}>Strategy</span>
+                <label className="sr-only" htmlFor="strategy-id">Strategy</label>
+                <select id="strategy-id" title={activeStrategy?.description} value={activeStrategy ? strategyId : ""} onChange={(e) => { setStrategyId(e.target.value); setStrategyParams({}); }} className="rounded border border-line bg-transparent px-1 py-0.5 text-[11px]">
+                  {!activeStrategy && <option value="">Select a strategy</option>}
+                  {userStrategies.list.length > 0 && (
+                    <optgroup label={`My strategies (${userStrategies.list.length})`}>
+                      {userStrategies.list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </optgroup>
+                  )}
+                  {STRATEGY_GROUPS.map(([cat, list]) => (
+                    <optgroup key={cat} label={`${cat} (${list.length})`}>
+                      {list.map((s) => <option key={s.id} value={s.id}>{s.name}{s.intradayOnly ? " (intraday)" : ""}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+                <button onClick={() => setTesterOn(true)} disabled={!strategy.input} title="Full report, walk-forward optimisation and overfitting check" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5 disabled:opacity-40">Test</button>
+                <button onClick={() => setBuilderSpec(blankStrategy(strategyIds))} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">New</button>
+                {activeStrategy && userStrategies.byId[strategyId] ? (
+                  <>
+                    <button onClick={() => setBuilderSpec(userStrategies.byId[strategyId])} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Edit</button>
+                    <button onClick={() => { if (window.confirm(`Delete "${activeStrategy.name}"?`)) { void userStrategies.remove(strategyId); setStrategyId(STRATEGIES[0].id); setStrategyParams({}); } }} className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Delete</button>
+                  </>
+                ) : activeStrategy ? (
+                  <button onClick={() => setBuilderSpec(copyStrategy(activeStrategy, strategyIds))} title="Copy this library strategy into the builder to edit it" className="rounded border border-line px-1.5 py-0.5 hover:bg-white/5">Copy and edit</button>
+                ) : null}
+                {activeStrategy?.params.map((p) => (
+                  <label key={p.key} className="flex items-center gap-1 text-muted">
+                    {p.label}
+                    <input
+                      type="number" min={p.min} max={p.max} step={p.integer ? 1 : 0.1}
+                      value={strategyParams[p.key] ?? p.default}
+                      onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setStrategyParams((x) => ({ ...x, [p.key]: v })); }}
+                      className="w-14 rounded border border-line bg-transparent px-1 py-0.5 text-[11px]"
+                    />
+                  </label>
+                ))}
+              </p>
+              {userStrategies.note && <p className="text-muted">{userStrategies.note}</p>}
+              {strategy.result?.status === "invalid" && <p className="text-gold">Check the settings: {strategy.result.errors.join("; ")}</p>}
+              {strategy.result?.status === "unavailable" && <p className="text-gold">Unavailable: {strategy.result.reason}</p>}
+              {strategy.result?.status === "ok" && (() => {
+                const r = strategy.result, st = r.stats, pct = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+                return (
+                  <>
+                    <p className="font-mono text-muted">
+                      {st.trades} closed trade(s) on {r.bars} completed bars{strategy.excludedFormingBars ? ` (${strategy.excludedFormingBars} forming excluded)` : ""} · won {st.wins}
+                      {st.winRatePct !== null ? ` (${st.winRatePct}%, 95% interval ${st.winRateCi?.[0]}–${st.winRateCi?.[1]}%)` : ""} · net {pct(st.totalReturnPct)} · max drawdown {st.maxDrawdownPct ?? "–"}% · profit factor {st.profitFactor ?? "–"} · exposure {st.exposurePct ?? "–"}% · buy and hold {pct(st.buyHoldPct)}
+                    </p>
+                    {r.open && <p className="font-mono text-muted">Open {r.open.side} since {new Date(r.open.entryTime * 1000).toISOString().slice(0, 10)} at {fmtPrice(r.open.entryPrice)}{r.open.stop !== null ? `, stop ${fmtPrice(r.open.stop)}` : ""} · {pct(r.open.markPct)} (not counted)</p>}
+                    {r.next && <p className="font-mono text-muted">Latest signal: {r.next.action} {r.next.side}. {r.next.note}</p>}
+                    <p className="text-muted" title={r.assumptions.join(" ")}>Historical simulation on the loaded bars; costs {r.costPct}% and slippage {r.slippagePct}% per side. Observed results, not probabilities or forecasts. Hover for the fill rules.</p>
+                  </>
+                );
+              })()}
+            </div>
+            <button onClick={() => setStrategyOn(false)} aria-label="Hide strategy" className="rounded px-1.5 text-muted hover:bg-white/5">✕</button>
+          </div>
+        )}
+
+      </div>
 
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
 

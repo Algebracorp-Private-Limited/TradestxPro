@@ -38,6 +38,9 @@ type Props = {
   compare?: CompareSeries[];
   /** Reports the derived build (price-based types) or null. */
   onDerived?: (info: DerivedInfo) => void;
+  /** Saved pane heights (px, by pane id; "main" is the price pane). With `onPaneResize`, pane separators can be dragged. */
+  paneSizes?: Record<string, number>;
+  onPaneResize?: (sizes: Record<string, number>) => void;
 };
 
 const fmt = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? fmtPrice(v) : "—");
@@ -48,7 +51,7 @@ type Group = { uid: string; title: string; series: PlotSeries[]; pane: string; i
 /** Stable default: a fresh [] each render would recompute the chart data and re-fire onDerived in a loop. */
 const NO_SCRIPTS: NonNullable<Props["scripts"]> = [];
 
-export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = NO_SCRIPTS, extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair, typeSettings, compare, onDerived }: Props) {
+export function PriceChart({ bars, style, indicators, onIndicatorsChange, scripts = NO_SCRIPTS, extraMarkers, intraday, tf = "1D", tool = "none", onToolDone, drawings, onDrawingsChange, className = "", engineRef, onCrosshair, typeSettings, compare, onDerived, paneSizes, onPaneResize }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const [cross, setCross] = useState<CrosshairInfo>(null);
@@ -56,9 +59,10 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
   const [scale, setScale] = useState<ScaleState>({ auto: true, log: false });
   const [paneScales, setPaneScales] = useState<Record<string, PaneScaleState>>({});
   const [editing, setEditing] = useState<string | null>(null);
-  const cb = useRef({ onToolDone, onDrawingsChange, onCrosshair });
+  const cb = useRef({ onToolDone, onDrawingsChange, onCrosshair, onPaneResize });
+  const resizable = useRef(!!onPaneResize);
   useEffect(() => {
-    cb.current = { onToolDone, onDrawingsChange, onCrosshair };
+    cb.current = { onToolDone, onDrawingsChange, onCrosshair, onPaneResize };
   });
 
   useEffect(() => {
@@ -73,6 +77,8 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
       onLayout: setPanes,
       onScale: setScale,
       onPaneScale: setPaneScales,
+      // Separators are draggable only when the host persists the sizes.
+      ...(resizable.current ? { onPaneResize: (sz: Record<string, number>) => cb.current.onPaneResize?.(sz) } : {}),
     });
     engine.current = e;
     if (engineRef) engineRef.current = e;
@@ -145,11 +151,14 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
 
   const barsKey = `${style}|${data.bars.length ? `${data.bars[0].t}-${data.bars.length}` : "0"}`;
   const lastKey = useRef("");
+  const lastData = useRef<ChartData | null>(null);
   useEffect(() => {
-    const keep = lastKey.current.split("-")[0] === barsKey.split("-")[0] && !data.derived;
-    engine.current?.setData(data, keep);
+    // A pane-size-only update (same data object) keeps the viewport, including on derived (price-based) charts.
+    const keep = lastData.current === data || (lastKey.current.split("-")[0] === barsKey.split("-")[0] && !data.derived);
+    engine.current?.setData(paneSizes ? { ...data, paneSizes } : data, keep);
     lastKey.current = barsKey;
-  }, [data, barsKey]);
+    lastData.current = data;
+  }, [data, barsKey, paneSizes]);
 
   useEffect(() => engine.current?.setTool(tool), [tool]);
   useEffect(() => {
