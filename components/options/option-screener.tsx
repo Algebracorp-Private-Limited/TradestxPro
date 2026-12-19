@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Info } from "./info";
+import { UnderlyingFinder } from "./underlying-finder";
 
 type Filters = {
   kind?: "all" | "index" | "stock"; opt?: "all" | "CE" | "PE"; expiry?: string; moneyness?: "all" | "itm" | "atm" | "otm";
@@ -132,12 +133,22 @@ export function OptionScreener() {
             {PRESETS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
-        <input
-          value={filters.underlying ?? ""}
-          onChange={(e) => set({ underlying: e.target.value.toUpperCase() || undefined })}
-          placeholder="Underlying (e.g. NIFTY)" aria-label="Underlying"
-          className="w-44 rounded-lg border border-line bg-ink px-2 py-1.5 text-sm"
-        />
+        <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
+          Underlying
+          <div className="w-48 min-w-0 max-w-[60vw]">
+            <UnderlyingFinder compact allowAll exchanges={["NFO"]} current={filters.underlying ?? null}
+              onPick={(u) => set({
+                underlying: u?.symbol,
+                // A specific listed date may not exist for the newly chosen underlying.
+                ...(filters.expiry && /^\d{4}-/.test(filters.expiry) ? { expiry: "all" } : {}),
+                // An index/stock type filter must not hide the chosen underlying.
+                ...(u && filters.kind && filters.kind !== "all" && filters.kind !== u.kind ? { kind: "all" as const } : {}),
+              })} />
+          </div>
+          {filters.underlying && (
+            <Link href={`/options?u=${encodeURIComponent(filters.underlying)}`} className="shrink-0 text-accent hover:underline" aria-label={`Open the option chain for ${filters.underlying}`}>Open chain →</Link>
+          )}
+        </div>
         <label className="flex w-full min-w-0 items-center gap-2 text-xs text-muted sm:w-auto">
           Expiry
           <select value={filters.expiry ?? "all"} onChange={(e) => set({ expiry: e.target.value })} aria-label="Expiry"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Info } from "./info";
+import { UnderlyingFinder } from "./underlying-finder";
 import { AIViewCell, type QuickView } from "@/components/intelligence/ai-view-cell";
 import { ContractPanel } from "@/components/intelligence/contract-panel";
 
@@ -18,97 +19,12 @@ type Chain = {
   underlying: string; name: string; exchange: "NFO" | "BFO"; kind: "index" | "stock"; expiries: string[]; expiry: string | null; lotSize: number | null;
   spot: number | null; spotSource: string; broker: string | null; rows: Row[]; pcr: number | null; maxPain: number | null; atm: number | null; daysToExpiry: number | null; error?: string; asOf: string;
 };
-type U = { symbol: string; name: string; exchange: string; hasMembers?: boolean };
 type Sel = { strike: number; side: "CE" | "PE" };
 
 const f = (v: number | null | undefined, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const fi = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? "—" : Math.abs(v) >= 1e7 ? (v / 1e7).toFixed(2) + "Cr" : Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(2) + "L" : Math.round(v).toLocaleString("en-IN"));
 const fd = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
 const tone = (v: number | null | undefined) => (v === null || v === undefined ? "text-muted" : v >= 0 ? "text-up" : "text-down");
-
-// ---------------- Underlying picker (dropdown) ----------------
-function UnderlyingPicker({ current, onPick }: { current: string; onPick: (u: U) => void }) {
-  const [open, setOpen] = useState(false);
-  const [data, setData] = useState<{ indices: U[]; stocks: U[] } | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [members, setMembers] = useState<Record<string, { stocks: U[]; withoutOptions: number } | "loading">>({});
-  const [q, setQ] = useState("");
-
-  useEffect(() => {
-    if (open && !data) fetch("/api/options/underlyings").then((r) => r.json()).then((d) => d.ok && setData(d)).catch(() => {});
-  }, [open, data]);
-
-  const expand = (sym: string) => {
-    setExpanded((e) => (e === sym ? null : sym));
-    if (!members[sym]) {
-      setMembers((m) => ({ ...m, [sym]: "loading" }));
-      fetch(`/api/options/underlyings?index=${encodeURIComponent(sym)}`).then((r) => r.json()).then((d) => setMembers((m) => ({ ...m, [sym]: d.ok ? d : { stocks: [], withoutOptions: 0 } })));
-    }
-  };
-  const pick = (u: U) => {
-    onPick(u);
-    setOpen(false);
-    setQ("");
-  };
-  const t = q.trim().toUpperCase();
-  const stocks = (data?.stocks ?? []).filter((s) => !t || s.symbol.includes(t) || s.name.toUpperCase().includes(t));
-  const row = (u: U, indent = false) => (
-    <button key={u.symbol + (indent ? "-m" : "")} onClick={() => pick(u)} title={u.name}
-      className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs ${indent ? "pl-6" : ""} ${current === u.symbol ? "bg-accent/15 text-accent" : "hover:bg-white/5"}`}>
-      <span className="truncate"><span className="font-mono font-semibold">{u.symbol}</span> <span className="text-muted">{u.name}</span></span>
-      <span className="text-[9px] text-muted">{u.exchange}</span>
-    </button>
-  );
-
-  return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg border border-line bg-ink px-3 py-1.5 text-left hover:border-white/25">
-        <span className="font-mono text-base font-semibold">{current}</span>
-        <span className="text-xs text-muted">▾ Change</span>
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
-          <div role="dialog" aria-label="Choose underlying" className="absolute left-0 top-full z-50 mt-1 flex max-h-[70vh] w-[min(92vw,420px)] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-2xl">
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Search index or stock"
-              aria-label="Search underlying" className="border-b border-line bg-ink px-3 py-2.5 text-sm focus:outline-none" />
-            <div className="min-h-0 flex-1 overflow-auto p-1.5">
-              {!data && <p className="p-2 text-xs text-muted">Loading…</p>}
-              {data && !t && (
-                <>
-                  <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted">Index options</p>
-                  {data.indices.map((u) => {
-                    const m = members[u.symbol];
-                    return (
-                      <div key={u.symbol}>
-                        <div className="flex items-center">
-                          <div className="min-w-0 flex-1">{row(u)}</div>
-                          {u.hasMembers && (
-                            <button onClick={() => expand(u.symbol)} aria-expanded={expanded === u.symbol} className="shrink-0 rounded px-2 py-1 text-[10px] text-accent hover:bg-white/5">
-                              {expanded === u.symbol ? "Hide stocks" : "Stocks ▸"}
-                            </button>
-                          )}
-                        </div>
-                        {expanded === u.symbol && (m === "loading" || !m ? <p className="px-6 py-1 text-[11px] text-muted">Loading…</p> : m.stocks.map((x) => row(x, true)))}
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-              {data && (
-                <>
-                  <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted">Stock options ({stocks.length})</p>
-                  {stocks.slice(0, t ? 60 : 300).map((u) => row(u))}
-                </>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 // ---------------- Right: contract detail ----------------
 function Detail({ chain, sel, onSelect }: { chain: Chain; sel: Sel | null; onSelect: (s: Sel) => void }) {
@@ -405,7 +321,7 @@ export function OptionsTerminal() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-line bg-panel px-4 py-3">
-        <UnderlyingPicker current={chain?.underlying ?? u} onPick={(x) => nav({ u: x.symbol, exchange: x.exchange })} />
+        <UnderlyingFinder current={chain?.underlying ?? u} onPick={(x) => x && nav({ u: x.symbol, exchange: x.exchange })} />
         <div className="min-w-0">
           <p className="truncate text-xs text-muted">{chain?.name}</p>
           <p className="font-mono">
