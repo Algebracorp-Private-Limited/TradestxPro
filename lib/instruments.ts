@@ -2,7 +2,7 @@ import "server-only";
 import { unzipSync } from "fflate";
 import { db } from "./db";
 import { parseCsv } from "./csv.ts";
-import { istToday, mapBse, mapContract, mapNse, type CashInstrument, type Contract } from "./instrument-map.ts";
+import { dedupeContractIdentity, istToday, mapBse, mapContract, mapNse, type CashInstrument, type Contract } from "./instrument-map.ts";
 
 export const SECURITY_MASTER_URL = "https://directlink.icicidirect.com/NewSecurityMaster/SecurityMaster.zip";
 const CHUNK = 2000;
@@ -47,13 +47,14 @@ export async function syncInstruments(): Promise<SyncResult> {
     }
 
     const today = istToday();
-    const contracts: Contract[] = [];
+    const mapped: Contract[] = [];
     for (const [file, ex] of [["FONSEScripMaster.txt", "NFO"], ["FOBSEScripMaster.txt", "BFO"]] as const) {
       for (const r of parseCsv(decode(files, file))) {
         const m = mapContract(r, ex, today);
-        if (m) contracts.push(m);
+        if (m) mapped.push(m);
       }
     }
+    const { rows: contracts, collisions: identityCollisions } = dedupeContractIdentity(mapped);
     if (cash.length < 1000 || contracts.length < 1000) {
       throw new Error(`Security master looks incomplete (cash ${cash.length}, contracts ${contracts.length})`);
     }
@@ -76,7 +77,7 @@ export async function syncInstruments(): Promise<SyncResult> {
       for (const part of chunks(contracts)) {
         await tx`
           INSERT INTO derivative_contracts ${tx(part, "exchange", "token", "instrument_type", "underlying", "underlying_name", "breeze_code", "expiry", "strike", "option_type", "lot_size", "tick_size")}
-          ON CONFLICT (exchange, token) DO NOTHING`;
+          ON CONFLICT DO NOTHING`;
       }
 
       await tx`
@@ -92,6 +93,7 @@ export async function syncInstruments(): Promise<SyncResult> {
       bse: cash.filter((c) => c.exchange === "BSE").length,
       nfo: contracts.filter((c) => c.exchange === "NFO").length,
       bfo: contracts.filter((c) => c.exchange === "BFO").length,
+      identityCollisions,
     };
     await sql`UPDATE instrument_syncs SET status = 'ok', finished_at = now(), counts = ${sql.json(counts)},
               file_date = ${lastModified ? new Date(lastModified) : null} WHERE id = ${syncId}`;

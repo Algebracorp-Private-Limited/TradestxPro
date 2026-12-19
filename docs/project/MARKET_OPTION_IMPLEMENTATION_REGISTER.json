@@ -1,0 +1,89 @@
+{
+  "programme": "Market Intelligence Terminal PRO & Option Screener PRO",
+  "parent_register": "docs/project/MASTER_COMPLETION_REGISTER.md",
+  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered.",
+  "updated": "2026-12-19",
+  "statuses": [
+    "NOT STARTED",
+    "IN PROGRESS",
+    "IMPLEMENTED",
+    "TESTED",
+    "MERGED",
+    "BLOCKED"
+  ],
+  "items": [
+    {
+      "id": "WP1.AUDIT",
+      "title": "Initial repository audit (items 1-16)",
+      "status": "IMPLEMENTED",
+      "evidence": [
+        "docs/project/MARKET_OPTION_REPOSITORY_AUDIT.md",
+        "docs/project/OPTION_DUPLICATE_ROOT_CAUSE_REPORT.md"
+      ]
+    },
+    {
+      "id": "OSC-01",
+      "title": "Instrument identity and duplicate correction",
+      "status": "TESTED",
+      "pr": "WP1 PR 1",
+      "evidence": [
+        "lib/options/screener-core.ts",
+        "lib/intelligence/instruments/master.ts optionContractId",
+        "lib/eod-parse.ts dedupeFoContracts",
+        "lib/instrument-map.ts dedupeContractIdentity, NIF150 -> NIFTYFPI",
+        "lib/migrations/014-contract-identity.ts (not applied; owner approval)",
+        "tests/option-screener-identity.test.ts"
+      ],
+      "owner_actions": [
+        "approve migration 014 for production"
+      ]
+    },
+    {
+      "id": "OSC-03",
+      "title": "Actual expiry management",
+      "status": "TESTED",
+      "pr": "WP1 PR 1",
+      "evidence": [
+        "docs/project/OPTION_EXPIRY_VALIDATION.md",
+        "components/options/option-screener.tsx expiry picker and column"
+      ]
+    },
+    {
+      "id": "OSC-02",
+      "title": "Stock and index option finder",
+      "status": "NOT STARTED",
+      "pr": "WP1 PR 2"
+    },
+    {
+      "id": "OSC-04",
+      "title": "Basic paired option chain",
+      "status": "NOT STARTED",
+      "pr": "WP1 PR 3"
+    },
+    {
+      "id": "OSC-05",
+      "title": "Basic server-side screening (remove 20,000-row truncation, accurate totals, pagination)",
+      "status": "NOT STARTED",
+      "pr": "WP1 PR 3",
+      "confirmed_defect": "SQL truncates to 20,000 rows before in-memory filters and sorts; real session has 26,057 contracts"
+    },
+    {
+      "id": "OSC-16",
+      "title": "Chart deep links from chain and screener to XChart",
+      "status": "NOT STARTED",
+      "pr": "WP1 PR 3"
+    },
+    {
+      "id": "MKT-01..MKT-25",
+      "title": "Market Intelligence workstreams",
+      "status": "NOT STARTED",
+      "note": "Work Package 2 onward; awaiting owner authorization"
+    },
+    {
+      "id": "OSC-06..OSC-20",
+      "title": "Remaining Option Screener workstreams",
+      "status": "NOT STARTED",
+      "note": "After WP1; awaiting owner authorization"
+    }
+  ]
+}

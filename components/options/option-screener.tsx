@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Info } from "./info";
 
 type Filters = {
-  kind?: "all" | "index" | "stock"; opt?: "all" | "CE" | "PE"; expiry?: "near" | "next" | "all"; moneyness?: "all" | "itm" | "atm" | "otm";
+  kind?: "all" | "index" | "stock"; opt?: "all" | "CE" | "PE"; expiry?: string; moneyness?: "all" | "itm" | "atm" | "otm";
   buildup?: "all" | "long" | "short" | "cover" | "unwind"; underlying?: string; minContracts?: number; minOiLots?: number;
   minPremium?: number; maxPremium?: number; minChgPct?: number; maxChgPct?: number; minOiChgPct?: number; minIv?: number; maxIv?: number;
 };
-type Sort = "contracts" | "oi" | "oiChg" | "oiChgPct" | "chgPct" | "iv" | "turnover";
+type Sort = "contracts" | "oi" | "oiChg" | "oiChgPct" | "chgPct" | "iv" | "turnover" | "expiry";
 type Row = {
+  /** Canonical contract id, e.g. NFO:OPT:NIFTY:2026-12-22:25800:CE. */
+  id: string; dte: number; expiryRank: number; monthLast: boolean;
   underlying: string; kind: "index" | "stock"; expiry: string; strike: number; opt: "CE" | "PE"; close: number; chgPct: number | null; spot: number | null;
   moneyness: string | null; oiLots: number; oiChgLots: number; oiChgPct: number | null; contracts: number; turnover: number; iv: number | null; buildup: string | null; lot: number;
 };
@@ -29,6 +31,19 @@ const PRESETS: { id: string; name: string; filters: Filters; sort: Sort; dir?: "
   { id: "cheap-otm", name: "Liquid OTM under ₹20", filters: { moneyness: "otm", maxPremium: 20, minContracts: 2000, expiry: "near" }, sort: "contracts", help: "Low-premium out-of-the-money contracts with high activity." },
 ];
 
+type ExpiryOpt = { expiry: string; contracts: number; underlyings: number; indices: string[] };
+/** "22 Dec 2026" (dates are calendar dates, formatted in UTC so they never shift). */
+const fd = (iso: string, year = true) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const wd = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
+const dteText = (d: number) => (d === 0 ? "expires today" : d === 1 ? "1 day" : `${d} days`);
+/** Picker label for a listed expiry: the date, its weekday, which indices and how many contracts. */
+export function expiryLabel(e: ExpiryOpt): string {
+  const idx = e.indices.length ? `${e.indices.slice(0, 3).join(", ")}${e.indices.length > 3 ? ` +${e.indices.length - 3}` : ""}` : "";
+  const stocks = e.underlyings - e.indices.length;
+  const who = [idx, stocks > 0 ? `${stocks} stock${stocks === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  return `${wd(e.expiry)} ${fd(e.expiry)} — ${who} (${e.contracts.toLocaleString("en-IN")} contracts)`;
+}
+
 const f2 = (v: number | null) => (v === null || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const n0 = (v: number | null) => (v === null || !Number.isFinite(v) ? "—" : Math.round(v).toLocaleString("en-IN"));
 const cr = (v: number) => (v >= 1e7 ? `₹${(v / 1e7).toFixed(2)} Cr` : v >= 1e5 ? `₹${(v / 1e5).toFixed(2)} L` : `₹${Math.round(v).toLocaleString("en-IN")}`);
@@ -37,6 +52,7 @@ const BU: Record<string, string> = { "Long build-up": "text-up", "Short covering
 
 const COLS: { k: Sort | null; label: string; info?: string }[] = [
   { k: null, label: "Contract" },
+  { k: "expiry", label: "Expiry", info: "The contract's listed expiry date and the calendar days left. \"Month-end\" marks the last listed expiry of that month for the underlying." },
   { k: null, label: "Price" },
   { k: "chgPct", label: "% Chg" },
   { k: "contracts", label: "Contracts", info: "Number of contracts traded in the session." },
@@ -54,7 +70,7 @@ export function OptionScreener() {
   const [sort, setSort] = useState<Sort>(PRESETS[0].sort);
   const [dir, setDir] = useState<"asc" | "desc">("desc");
   const [showForm, setShowForm] = useState(false);
-  const [st, setSt] = useState<{ status: "loading" | "ready" | "error"; rows: Row[]; total: number; asOf: string | null; error?: string }>({ status: "loading", rows: [], total: 0, asOf: null });
+  const [st, setSt] = useState<{ status: "loading" | "ready" | "error"; rows: Row[]; total: number; asOf: string | null; expiries: ExpiryOpt[]; expiredExcluded: number; error?: string }>({ status: "loading", rows: [], total: 0, asOf: null, expiries: [], expiredExcluded: 0 });
 
   const run = useCallback(async (f: Filters, s: Sort, d: "asc" | "desc") => {
     setSt((x) => ({ ...x, status: "loading" }));
@@ -62,7 +78,7 @@ export function OptionScreener() {
       const r = await fetch("/api/options/screener", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters: f, sort: s, dir: d, limit: 300 }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      setSt({ status: "ready", rows: j.rows, total: j.total, asOf: j.asOf });
+      setSt({ status: "ready", rows: j.rows, total: j.total, asOf: j.asOf, expiries: j.expiries ?? [], expiredExcluded: j.expiredExcluded ?? 0 });
     } catch (e) {
       setSt((x) => ({ ...x, status: "error", error: (e as Error).message || "Option screener failed." }));
     }
@@ -122,6 +138,21 @@ export function OptionScreener() {
           placeholder="Underlying (e.g. NIFTY)" aria-label="Underlying"
           className="w-44 rounded-lg border border-line bg-ink px-2 py-1.5 text-sm"
         />
+        <label className="flex w-full min-w-0 items-center gap-2 text-xs text-muted sm:w-auto">
+          Expiry
+          <select value={filters.expiry ?? "all"} onChange={(e) => set({ expiry: e.target.value })} aria-label="Expiry"
+            className="min-w-0 flex-1 rounded-lg sm:max-w-[22rem] sm:flex-none border border-line bg-ink px-2 py-1.5 text-sm text-soft">
+            <option value="all">All listed expiries</option>
+            <option value="near">Nearest — each underlying&apos;s own</option>
+            <option value="next">Next — each underlying&apos;s own</option>
+            {filters.expiry && /^\d{4}-/.test(filters.expiry) && !st.expiries.some((e) => e.expiry === filters.expiry) && <option value={filters.expiry}>{fd(filters.expiry)}</option>}
+            {st.expiries.length > 0 && (
+              <optgroup label="Listed expiry dates">
+                {st.expiries.map((e) => <option key={e.expiry} value={e.expiry}>{expiryLabel(e)}</option>)}
+              </optgroup>
+            )}
+          </select>
+        </label>
         <button onClick={() => setShowForm((s) => !s)} className="ml-auto rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-slate-200">
           {showForm ? "Hide filters" : "＋ Build / edit filters"}
         </button>
@@ -132,7 +163,6 @@ export function OptionScreener() {
         <section aria-label="Filters" className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-3 lg:grid-cols-6">
           {sel("kind", "Underlying type", [["all", "All"], ["index", "Index options"], ["stock", "Stock options"]])}
           {sel("opt", "Call / Put", [["all", "Both"], ["CE", "Calls"], ["PE", "Puts"]])}
-          {sel("expiry", "Expiry", [["all", "All expiries"], ["near", "Nearest"], ["next", "Next"]])}
           {sel("moneyness", "Moneyness", [["all", "All"], ["itm", "In the money"], ["atm", "At the money"], ["otm", "Out of the money"]])}
           {sel("buildup", "OI signal", [["all", "Any"], ["long", "Long build-up"], ["short", "Short build-up"], ["cover", "Short covering"], ["unwind", "Long unwinding"]])}
           {numIn("minContracts", "Min contracts")}
@@ -156,7 +186,8 @@ export function OptionScreener() {
           <p className="text-xs text-muted">
             {st.status === "loading" ? "Scanning…" : `${st.total.toLocaleString("en-IN")} contracts`}
             {st.total > st.rows.length && ` · showing top ${st.rows.length}`}
-            {st.asOf ? ` · NSE F&O end of day, session ${st.asOf}` : ""}
+            {st.asOf ? ` · NSE F&O end of day, session ${fd(st.asOf)}` : ""}
+            {st.expiredExcluded > 0 && ` · ${st.expiredExcluded.toLocaleString("en-IN")} expired contracts excluded`}
           </p>
         </div>
         {st.status === "error" ? (
@@ -184,13 +215,17 @@ export function OptionScreener() {
               </thead>
               <tbody className={st.status === "loading" ? "opacity-50" : ""}>
                 {st.rows.map((r) => (
-                  <tr key={`${r.underlying}${r.expiry}${r.strike}${r.opt}`} className="border-t border-line hover:bg-white/[0.03]">
+                  <tr key={r.id} data-contract-id={r.id} className="border-t border-line hover:bg-white/[0.03]">
                     <td className="px-3 py-2">
                       <Link href={`/options?u=${encodeURIComponent(r.underlying)}&expiry=${r.expiry}`} className="font-medium hover:text-accent">
-                        {r.underlying} {r.strike} <span className={r.opt === "CE" ? "text-up" : "text-down"}>{r.opt}</span>
+                        {r.underlying} <span className="text-soft">{fd(r.expiry, false)}</span> {r.strike} <span className={r.opt === "CE" ? "text-up" : "text-down"}>{r.opt}</span>
                       </Link>
                       <Link href={`/ai-intelligence/option-chain?u=${encodeURIComponent(r.underlying)}`} className="ml-2 text-[10px] text-accent hover:underline" aria-label={`Chain Intelligence for ${r.underlying}`}>AI</Link>
-                      <span className="block text-[11px] text-muted">{r.expiry} · {r.moneyness ?? "—"}{r.spot ? ` · spot ${f2(r.spot)}` : ""} · lot {r.lot}</span>
+                      <span className="block text-[11px] text-muted">{r.moneyness ?? "—"}{r.spot ? ` · spot ${f2(r.spot)}` : ""} · lot {r.lot}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right">
+                      <span className="font-medium">{fd(r.expiry)}</span>
+                      <span className={`block text-[11px] ${r.dte === 0 ? "text-gold" : "text-muted"}`}>{wd(r.expiry)} · {dteText(r.dte)}{r.monthLast ? " · month-end" : ""}</span>
                     </td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">{f2(r.close)}</td>
                     <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(r.chgPct)}`}>{r.chgPct === null ? "—" : `${r.chgPct > 0 ? "+" : ""}${r.chgPct.toFixed(1)}%`}</td>

@@ -150,6 +150,20 @@ export function parseFoContracts(text: string): FoContract[] {
   return out;
 }
 
+/**
+ * One row per contract identity (underlying, expiry, strike, type), the fo_contracts primary key. A source
+ * collision is reported, never silently dropped; the first row is kept (the real files have none).
+ */
+export function dedupeFoContracts(rows: FoContract[]): { rows: FoContract[]; collisions: string[] } {
+  const seen = new Set<string>(), out: FoContract[] = [], collisions: string[] = [];
+  for (const r of rows) {
+    const k = `${r.underlying}|${r.expiry}|${r.strike}|${r.opt}`;
+    if (seen.has(k)) { collisions.push(k); continue; }
+    seen.add(k); out.push(r);
+  }
+  return { rows: out, collisions };
+}
+
 export type FoFuture = {
   underlying: string; inst: "IDF" | "STF"; expiry: string; close: number; prev_close: number | null; settle: number | null; underlying_px: number | null;
   oi_qty: number; oi_chg_qty: number; contracts: number; lot: number;

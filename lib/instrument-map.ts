@@ -37,7 +37,7 @@ const INDEX_SYMBOLS: Record<string, string> = {
   NIFFIN: "FINNIFTY",
   NIFSEL: "MIDCPNIFTY",
   NIFNEX: "NIFTYNXT50",
-  NIF150: "NIFTYFPI150",
+  NIF150: "NIFTYFPI", // NSE ticker (TckrSymb) in the F&O bhavcopy; was NIFTYFPI150, which matched nothing
   BSESEN: "SENSEX",
   BANKEX: "BANKEX",
   BSESN5: "SENSEX50",
@@ -130,6 +130,20 @@ export function mapContract(r: Record<string, string>, fallbackExchange: "NFO" |
     lot_size: lot,
     tick_size: num(r.TickSize),
   };
+}
+
+/**
+ * Contracts whose identity (exchange, underlying, expiry, strike, type) repeats under another token; the first is kept.
+ * Reported in the sync counts instead of being inserted twice (migration 014 makes the identity unique).
+ */
+export function dedupeContractIdentity<T extends Pick<Contract, "exchange" | "underlying" | "expiry" | "strike" | "option_type">>(rows: T[]): { rows: T[]; collisions: number } {
+  const seen = new Set<string>(), out: T[] = [];
+  for (const r of rows) {
+    const k = `${r.exchange}|${r.underlying}|${r.expiry}|${r.strike ?? ""}|${r.option_type ?? ""}`;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(r);
+  }
+  return { rows: out, collisions: rows.length - out.length };
 }
 
 /** Today's date in India (YYYY-MM-DD), used to drop expired contracts. */

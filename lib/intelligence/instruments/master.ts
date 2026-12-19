@@ -66,6 +66,11 @@ export function indexInstrument(key: string, name = key): Instrument {
   };
 }
 
+/** Canonical option contract id: `<NFO|BFO>:OPT:<SYMBOL>:<YYYY-MM-DD>:<STRIKE>:<CE|PE>` (strike as a plain number). */
+export function optionContractId(exchange: string, underlying: string, expiry: string, strike: number, right: OptionRight): string {
+  return `${exchange}:OPT:${underlying}:${expiry}:${strike}:${right}`;
+}
+
 export function contractInstrument(r: ContractRow): Instrument {
   const isOpt = r.instrument_type.startsWith("OPT");
   const expiry = day(r.expiry);
@@ -73,7 +78,7 @@ export function contractInstrument(r: ContractRow): Instrument {
   const right = isOpt ? (r.option_type as OptionRight) : null;
   const isIndex = r.instrument_type.endsWith("IDX") || INDEX_UNDERLYINGS.has(r.underlying);
   return {
-    id: isOpt ? `${r.exchange}:OPT:${r.underlying}:${expiry}:${strike}:${right}` : `${r.exchange}:FUT:${r.underlying}:${expiry}`,
+    id: isOpt ? optionContractId(r.exchange, r.underlying, expiry, strike as number, right as OptionRight) : `${r.exchange}:FUT:${r.underlying}:${expiry}`,
     kind: isOpt ? "option" : "future", exchange: r.exchange as Instrument["exchange"], symbol: r.underlying, name: r.underlying_name,
     isin: null, industry: null, indexMembership: [], foEligible: true, underlying: r.underlying, expiry, expiryTime: expiryTime(expiry), strike, right,
     lotSize: num(r.lot_size), tickSize: num(r.tick_size), settlement: isIndex ? "cash" : "physical", exchangeToken: r.token, unavailable: UNAVAILABLE_REFERENCE,
