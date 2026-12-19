@@ -203,6 +203,28 @@ test("strategy builder: exact translation of translatable rules, named reasons f
     // The builder enters on the state, so its first entry is on or after the first BUY event's bar.
     assert.ok(a?.status === "ok" && direct.events.length > 0 && a.trades.length > 0 && a.trades[0].entryIndex >= direct.events[0].index + 1);
   }
+  // Conflict and NO TRADE guards are kept: overlapping BUY (close > 90) and SELL (close > 80) on flat bars at 100 make
+  // only a consensus conflict, so the builder strategy must not trade either.
+  const gt = (v: number, id: string) => groupNode(id, "all", [leafNode({ kind: "compare", op: "above", left: close, right: { kind: "const", value: v } }, `${id}1`)]);
+  const flat: B[] = Array.from({ length: 120 }, (_, i) => ({ t: T0 + i * D, o: 100, h: 100.5, l: 99.5, c: 100, v: 1000 }));
+  const conflict = spec({ buy: gt(90, "b"), sell: gt(80, "s") });
+  assert.ok(run(conflict, flat).events.every((e) => e.outcome === "conflict"));
+  const ct = consensusToStrategy(conflict);
+  assert.ok(ct.ok);
+  if (ct.ok) { const r = resolveStrategy(ct.spec); assert.ok(r.ok); const x = r.ok ? runStrategy(r.value, sb(flat), { intraday: false }) : null; assert.ok(x?.status === "ok" && x.trades.length === 0, "a conflict never trades"); }
+  // NO TRADE withholds SELL (it guards the SELL branch of the exit) but never Long exit.
+  const nts = consensusToStrategy(spec({ buy: gt(1000, "b"), sell: gt(80, "s"), longExit: gt(70, "x"), noTrade: gt(60, "n") }));
+  assert.ok(nts.ok);
+  if (nts.ok) {
+    const ex = nts.spec.exitLong!;
+    assert.equal(ex.op, "or");
+    const [sellBranch, exitBranch] = (ex as { args: unknown[] }).args;
+    assert.match(JSON.stringify(sellBranch), /"op":"not".*"value":1000.*"op":"not".*"value":60/);
+    assert.doesNotMatch(JSON.stringify(exitBranch), /"not"/);
+  }
+  // An at-least group needing more matches than it has conditions never holds: refused, not turned into AND.
+  const never = consensusToStrategy(spec({ buy: { ...groupNode("b0", "atLeast", [leafNode({ kind: "compare", op: "above", left: close, right: ema(20) }, "b1", "optional")]), min: 2 } }));
+  assert.ok(!never.ok && never.reasons.some((x) => /never hold/.test(x)));
 });
 
 test("off the chart: bar-only pattern detectors run, engine/OI/custom patterns are refused with the reason", () => {

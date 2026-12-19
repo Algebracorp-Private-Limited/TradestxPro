@@ -61,8 +61,8 @@ function group(g: GroupNode, why: string[]): TCondition | null {
   let op: "and" | "or" | null = null;
   if (g.op === "all") op = "and";
   else if (g.op === "any") op = g.children.some((c) => c.role === "mandatory") ? null : "or";
-  else if (g.op === "atLeast" && !g.distinctFamilies && !g.children.some((c) => c.role === "mandatory")) op = g.min <= 1 ? "or" : g.min >= k ? "and" : null;
-  if (!op) { why.push(g.op === "weighted" ? "weighted groups" : g.op === "any" ? "“any of” groups with mandatory members" : "minimum-count groups"); return null; }
+  else if (g.op === "atLeast" && !g.distinctFamilies && !g.children.some((c) => c.role === "mandatory")) op = g.min <= 1 ? "or" : g.min === k ? "and" : null;
+  if (!op) { why.push(g.op === "weighted" ? "weighted groups" : g.op === "any" ? "“any of” groups with mandatory members" : g.op === "atLeast" && g.min > k ? "minimum-count groups needing more matches than they have conditions (they never hold)" : "minimum-count groups"); return null; }
   const args = g.children.map((c) => node(c, why));
   if (args.some((a) => !a)) return null;
   return { op, args: args as TCondition[] };
@@ -83,16 +83,18 @@ export function consensusToStrategy(spec: ConsensusSpec, taken: ReadonlySet<stri
     const c = node(r, why);
     if (c) t[k] = c;
   }
-  let entryLong = or(t.buy, t.longEntry), entryShort = t.shortEntry;
-  const exitLong = or(t.sell, t.longExit), exitShort = t.shortExit;
-  if (!entryLong && !entryShort && !why.length) why.push("a BUY or entry rule (exit rules alone cannot open a position)");
+  if (!t.buy && !t.longEntry && !t.shortEntry && !why.length) why.push("a BUY or entry rule (exit rules alone cannot open a position)");
   const reasons = [...new Set(why)];
   if (reasons.length) return { ok: false, reasons: reasons.map((r) => `No exact builder equivalent for ${r}.`) };
-  if (t.noTrade) {
-    const block: TCondition = { op: "not", arg: t.noTrade };
-    if (entryLong) entryLong = { op: "and", args: [entryLong, block] };
-    if (entryShort) entryShort = { op: "and", args: [entryShort, block] };
-  }
+  // The evaluator's bar guards, kept exactly: BUY/SELL and long/short entry are withheld when their opposite rule also
+  // holds (a conflict) or NO TRADE holds; Long exit and Short exit are never withheld.
+  const guard = (c: TCondition | undefined, opp: TCondition | undefined): TCondition | undefined => {
+    if (!c) return undefined;
+    const not = [opp, t.noTrade].filter((x): x is TCondition => !!x).map((x): TCondition => ({ op: "not", arg: x }));
+    return not.length ? { op: "and", args: [c, ...not] } : c;
+  };
+  const entryLong = or(guard(t.buy, t.sell), guard(t.longEntry, t.shortEntry)), entryShort = guard(t.shortEntry, t.longEntry);
+  const exitLong = or(guard(t.sell, t.buy), t.longExit), exitShort = t.shortExit;
   const base = `${USER_PREFIX}${spec.id}`.slice(0, 44).replace(/-+$/, "");
   let id = base;
   for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
