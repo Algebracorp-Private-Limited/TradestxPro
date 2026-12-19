@@ -6,13 +6,17 @@ import { isEnabled } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
-/** Alerts (price, technical, OI, IV, engine setup), evaluated on end-of-day data after each daily load. */
+/**
+ * Alerts (price, technical, OI, IV, engine setup, and chart sources sent from XChart: `condition: "xchart_source"`,
+ * `params: { source, label }`), evaluated on end-of-day data after each daily load. Chart-source alerts are created from
+ * the chart's Send to panel, so the manual condition list leaves them out.
+ */
 export const GET = userHandler(async ({ user }) => {
   const off = await requireFlag("MARKET_ANALYTICS");
   if (off) return off;
   const r = await monitorDb();
   if (r.error) return r.error;
-  return json({ ok: true, alerts: await listAlerts(r.sql, user.id), conditions: CONDITIONS.filter((c) => c.category !== "setup" || isEnabled("RESEARCH")), basis: "Evaluated on end-of-day data after each daily data load; not real-time." });
+  return json({ ok: true, alerts: await listAlerts(r.sql, user.id), conditions: CONDITIONS.filter((c) => c.category !== "source" && (c.category !== "setup" || isEnabled("RESEARCH"))), basis: "Evaluated on end-of-day data after each daily data load; not real-time." });
 });
 
 export const POST = userHandler(async ({ user, body }) => {
@@ -22,6 +26,7 @@ export const POST = userHandler(async ({ user, body }) => {
   if (r.error) return r.error;
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
   if (!b) return fail("JSON body required");
+  if (JSON.stringify(b).length > 50_000) return fail("Request too large.", 413);
   if (b.action === "seen") {
     await markAlertsSeen(r.sql, user.id);
     return json({ ok: true });

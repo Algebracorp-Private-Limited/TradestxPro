@@ -11,6 +11,9 @@ import { eodToChains } from "../options/inputs.ts";
 import { expectedMove } from "../options/contract.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
 import { conditionDef, describe, evaluateOi, evaluateSeries, validateCondition, type Bar } from "./conditions.ts";
+import { OUTCOME_LABEL } from "../../xchart-pro/consensus/spec.ts";
+import { sourceSpec, validateSource, type HandoffSource } from "../../xchart-pro/handoff/source.ts";
+import { eodBars, evaluateOnBars, isoDay } from "../../xchart-pro/handoff/series.ts";
 
 type Sql = postgres.Sql;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -22,6 +25,12 @@ const AlertError = MonitorError;
 export async function extendedAvailable(sql: Sql): Promise<boolean> {
   const [r] = await sql<{ t: string | null }[]>`SELECT to_regclass('public.notifications')::text AS t`;
   return Boolean(r?.t);
+}
+
+/** Whether migration 013 (chart-source alerts) is applied: the condition check accepts `xchart_source`. */
+export async function sourceAlertsAvailable(sql: Sql): Promise<boolean> {
+  const [r] = await sql<{ d: string | null }[]>`SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'price_alerts_condition_check' LIMIT 1`;
+  return Boolean(r?.d?.includes("xchart_source"));
 }
 
 async function seriesLast(sql: Sql, series: string): Promise<string | null> {
@@ -105,12 +114,15 @@ export async function dispatchEmails(sql: Sql, send: (d: Digest) => Promise<void
 }
 
 // ---------------- Alerts ----------------
-export async function createAlert(sql: Sql, userId: number, a: { instrument: string; condition: string; threshold: number; note?: string | null; repeat?: boolean; params?: unknown }, opts: { research?: boolean } = {}) {
+export async function createAlert(sql: Sql, userId: number, input: { instrument: string; condition: string; threshold: number; note?: string | null; repeat?: boolean; params?: unknown }, opts: { research?: boolean } = {}) {
+  let a = input;
   const def = conditionDef(a.condition);
   if (!def) throw new AlertError("unknown alert condition");
   const ext = await extendedAvailable(sql);
   if (def.category !== "price" && !ext) throw new AlertError("This alert type needs database migration 006 (not applied yet).", 503);
   if (def.category === "setup" && !opts.research) throw new AlertError("Engine setup alerts need the research feature.", 403);
+  if (def.category === "source" && !(await sourceAlertsAvailable(sql))) throw new AlertError("Alerts on chart signals, patterns and consensus rules need database migration 013 (not applied yet).", 503);
+  if (def.category === "source") a = { ...a, threshold: 0 };
   const v = validateCondition(a.instrument, a.condition, a.threshold, a.params);
   if (!v.ok) throw new AlertError(v.error);
   const note = typeof a.note === "string" ? a.note.replace(/[<>]/g, "").slice(0, 200) : null;
@@ -160,7 +172,7 @@ export async function evaluateAlert(sql: Sql, a: AlertRow): Promise<boolean> {
   if (!def) return false;
   const after = iso(a.last_evaluated ?? a.created_at);
   const params = a.params ?? {};
-  let hits: { d: string; value: number }[] = [];
+  let hits: { d: string; value: number; text?: string }[] = [];
   let through: string | null = null;
   if (def.category === "price" || def.category === "technical") {
     const b = await bars(sql, a.instrument);
@@ -177,6 +189,16 @@ export async function evaluateAlert(sql: Sql, a: AlertRow): Promise<boolean> {
     if (!r || r.d <= after) return false;
     if (a.condition === "atm_iv_above" ? r.iv > a.threshold : r.iv < a.threshold) hits = [{ d: r.d, value: r.iv }];
     through = r.d;
+  } else if (def.category === "source") {
+    // A chart source (S.06): its consensus outcomes on the stored daily bars, dated at the session they became known.
+    const b = await bars(sql, a.instrument, 800);
+    if (!b.length || b.at(-1)!.d <= after) return false;
+    const src = params.source as HandoffSource;
+    const r = validateSource(src).length ? null : evaluateOnBars(sourceSpec(src), eodBars(b), 86_400);
+    if (r?.ok) {
+      hits = r.run.events.flatMap((e) => (e.outcome === "conflict" || isoDay(e.time) <= after ? [] : [{ d: isoDay(e.time), value: Math.round(e.referencePrice * 100) / 100, text: OUTCOME_LABEL[e.outcome] }]));
+    }
+    through = b.at(-1)!.d;
   } else {
     const sym = a.instrument.slice(4);
     const b = await bars(sql, a.instrument, 400);
@@ -195,7 +217,10 @@ export async function evaluateAlert(sql: Sql, a: AlertRow): Promise<boolean> {
     await sql`UPDATE price_alerts SET status = ${a.repeat ? "ACTIVE" : "TRIGGERED"}, triggered_at = now(), trigger_d = ${last.d}, trigger_value = ${last.value}, seen = false, last_evaluated = ${a.repeat ? through : last.d} WHERE id = ${a.id}`;
     const label = a.instrument.replace(/^(NSE|NSEIDX|FO):/, "");
     for (const h of fired) {
-      await notify(sql, Number(a.user_id), { kind: "alert", d: h.d, title: `${label}: ${describe(a.condition, a.threshold, params)}`, body: `Triggered on the ${h.d} close (value ${h.value}).${a.note ? ` Note: ${a.note}` : ""} Evaluated on end-of-day data.`, link: "/ai-intelligence/monitor?tab=alerts" });
+      const body = h.text
+        ? `${h.text} on the ${h.d} close (reference close ${h.value}; not an execution price). An analytical reading, not an order.${a.note ? ` Note: ${a.note}` : ""} Evaluated on end-of-day data.`
+        : `Triggered on the ${h.d} close (value ${h.value}).${a.note ? ` Note: ${a.note}` : ""} Evaluated on end-of-day data.`;
+      await notify(sql, Number(a.user_id), { kind: "alert", d: h.d, title: `${label}: ${describe(a.condition, a.threshold, params)}${h.text ? ` — ${h.text}` : ""}`, body, link: "/ai-intelligence/monitor?tab=alerts" });
     }
     return true;
   }

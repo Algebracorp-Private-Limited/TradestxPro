@@ -156,3 +156,34 @@ Limitations:
   Exposure levels need an option chain and are modelled.
 - Liquidity zones are read from bars; order-book depth is not integrated.
 - Settings are per browser; server-saved charts do not carry them yet.
+
+## S.06 — Send to
+
+Signals, patterns and consensus rules are sent to the builder, backtest, optimiser, scan, replay, paper trading,
+durable alerts and the research archive. The specification is in `XCHART_SIGNAL_HANDOFF_SPECIFICATION.md`.
+
+| Check | Test | Result |
+| --- | --- | --- |
+| Eight targets; every signal rule, directional pattern type and consensus template is a valid source; indecision patterns refused | `targets`, `sources` | Pass |
+| A signal source's BUY/SELL events equal the S.01 evaluator's signal starts | `a signal source produces…` | Pass |
+| Backtest fills at the next open after the detection bar, with slippage and costs; equal to the same strategy run directly on the B.19 engine | `backtest: entries fill…` | Pass |
+| A SELL reading never opens a short | `backtest: SELL never…` | Pass |
+| No look-ahead: events and trades on a prefix are unchanged by later bars | `backtest: no look-ahead` | Pass |
+| Insufficient-data bars make no order; BUY+SELL conflicts are counted and skipped | `backtest: unknown bars…` | Pass |
+| Optimiser: exit grid with walk-forward folds and PBO on the B.22 analysis | `optimiser: ranges the exits…` | Pass |
+| Builder translation equals the consensus evaluation where exact (root NOT, conflict and NO TRADE guards kept; impossible thresholds refused); otherwise named reasons | `strategy builder` | Pass |
+| Off-chart detectors (volume, sweeps) are prefix-invariant; engine, OI and custom patterns refused off the chart | `off the chart` | Pass |
+| Off-chart targets refuse pattern sources when the chart's analytical Auto Patterns settings differ from the server's defaults; display-only settings never block | `off the chart: analytical Auto Patterns settings…` | Pass |
+| Paper ticket: last completed session only, BUY or SELL-to-close, never short, no indices | `paper ticket` | Pass |
+| No broker, order-routing or eval code in the handoff modules | `no live execution path` | Pass |
+| Source alert parameters: strict source check, chart-only sources refused | `chart-source alert params` (database) | Pass |
+| Durable alerts refused before migration 013; after it, a BUY on the correct session notifies once per user | `durable alerts on a chart source` (database) | Pass |
+| Scan within window; archive snapshot recomputed by the server; per-user isolation and delete | `MarketScan and the research archive` (database) | Pass |
+| Send to is an active top-level menu action | `workspace` | Pass |
+
+Limitations:
+- Migration 013 is not applied in production, so durable source alerts and the archive answer 503 there until the
+  owner approves it.
+- MarketScan and durable alerts run on stored daily bars and accept bar-only detectors; engine patterns, OI events
+  and custom patterns are chart-only.
+- MarketScan uses current index constituents (survivorship bias is stated with the results).

@@ -114,7 +114,7 @@ function Plans() {
 }
 
 type CondDef = { id: string; category: string; label: string; thresholdLabel: string; min: number; max: number; params?: { key: string; label: string; min: number; max: number; default: number }[] };
-const CATEGORY_LABEL: Record<string, string> = { price: "Price", technical: "Technical", oi: "Open interest", iv: "Implied volatility", setup: "Engine setup" };
+const CATEGORY_LABEL: Record<string, string> = { price: "Price", technical: "Technical", oi: "Open interest", iv: "Implied volatility", setup: "Engine setup", source: "Chart source" };
 const INSTRUMENT_HINT: Record<string, string> = { price: "Symbol, or NSEIDX:NIFTY 50", technical: "Symbol, or NSEIDX:NIFTY 50", oi: "F&O underlying, e.g. NIFTY", iv: "F&O underlying, e.g. NIFTY", setup: "NSE symbol" };
 
 function Alerts() {
