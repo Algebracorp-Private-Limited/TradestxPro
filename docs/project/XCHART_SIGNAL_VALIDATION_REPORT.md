@@ -199,8 +199,8 @@ evidence; the generated `XCHART_SIGNALS_ADDENDUM_STATUS.md` prints it with the r
 TradeVision (B.28) and the Multi-AI readings (B.29) did not receive the chart's signals: their facts held the
 validated levels, zones, analytics and setup status only. S.07 closes the gap without a new engine or route:
 
-- The chart sends the ids of its enabled signals whose settings are the registry's (`signalConfigDiff` is empty), at
-  most 12, and only when the chart is served from the stored end-of-day files. A signal with other settings is not
+- The chart sends the ids of its enabled signals that it evaluates (markers or alerts on, not "Indicator only") and
+  whose settings are the registry's (`signalConfigDiff` is empty), at most 12, and only when the chart is served from the stored end-of-day files. A signal with other settings is not
   sent; a chart on a broker's history sends none and the panels say why.
 - The TradeVision route evaluates those rules itself with the S.01 evaluator on the series such a chart shows
   (`getBars` without a user: the stored candles, cleaned, up to 2,500), so indicator warm-up and multi-timeframe

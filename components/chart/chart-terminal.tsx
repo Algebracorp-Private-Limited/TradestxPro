@@ -123,6 +123,8 @@ const MAX_COMPARE = 3;
 /** `signals` (S.02) is optional so layouts saved before it load unchanged. */
 type Layout = { indicators: ActiveIndicator[]; drawings: DrawingInstance[]; style: ChartStyle; typeSettings?: Partial<Record<DerivedKind, Record<string, unknown>>>; signals?: SignalConfig[] };
 const EMPTY_SIGNALS: SignalConfig[] = [];
+/** A signal configuration the chart evaluates (markers or alerts on), as useChartSignals decides. */
+const aiModeOn = (m: SignalConfig["mode"]) => { const v = modeShows(m); return v.markers || v.alerts; };
 const EMPTY_MARKERS: Marker[] = [];
 const EMPTY_TYPES: string[] = [];
 const SIGNALS_DEFAULT_KEY = "txp.xpro.signals.default";
@@ -615,8 +617,9 @@ export function ChartTerminal() {
   const tvCode = tvAvail.ok ? tvAvail.code ?? null : null;
   // S.07 (B.28–B.29): enabled signals whose settings are the registry's go to TradeVision and the Multi-AI readings,
   // which evaluate them on the server; a signal with other settings is not sent, so the AI never reads different signals.
-  // Only a chart served from the end-of-day files sends them: the route evaluates on that same series.
-  const aiEligible = useMemo(() => [...new Set((layout.signals ?? EMPTY_SIGNALS).filter((c) => c.enabled && signalConfigDiff(c.ruleId, signalParams(c, layout.indicators), c).length === 0).map((c) => c.ruleId))].sort().slice(0, MAX_AI_SIGNAL_RULES).join(","), [layout.signals, layout.indicators]);
+  // Only a chart served from the end-of-day files sends them: the route evaluates on that same series. A signal in
+  // "Indicator only" mode is off on the chart (useChartSignals skips it), so it is not sent either.
+  const aiEligible = useMemo(() => [...new Set((layout.signals ?? EMPTY_SIGNALS).filter((c) => c.enabled && aiModeOn(c.mode) && signalConfigDiff(c.ruleId, signalParams(c, layout.indicators), c).length === 0).map((c) => c.ruleId))].sort().slice(0, MAX_AI_SIGNAL_RULES).join(","), [layout.signals, layout.indicators]);
   const aiFromEod = data.source === EOD_FILES_SOURCE;
   const aiSignals = aiFromEod ? aiEligible : "";
   const tvKey = `${tvCode}|${tvHorizon}|${aiSignals}`;

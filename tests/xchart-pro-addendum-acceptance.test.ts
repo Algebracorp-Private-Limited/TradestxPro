@@ -195,7 +195,7 @@ test("the route evaluates signals itself from rule ids; the browser never sends 
   // The signal list is part of the Multi-AI key, so changing signals needs a new click.
   assert.match(hook, /const key = o\.code \? `\$\{o\.code\}\|\$\{o\.horizon\}\|\$\{o\.signals \?\? ""\}`/);
   const term = readFileSync("components/chart/chart-terminal.tsx", "utf8");
-  assert.match(term, /c\.enabled && signalConfigDiff\(c\.ruleId, signalParams\(c, layout\.indicators\), c\)\.length === 0/);
+  assert.match(term, /c\.enabled && aiModeOn\(c\.mode\) && signalConfigDiff\(c\.ruleId, signalParams\(c, layout\.indicators\), c\)\.length === 0/);
   assert.match(term, /annotate: tvAnnotate === tvKey/);
   // Only an end-of-day chart sends signals; a broker-served chart says why they are not in the facts.
   assert.match(term, /const aiSignals = aiFromEod \? aiEligible : ""/);
