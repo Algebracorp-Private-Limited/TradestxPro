@@ -374,3 +374,27 @@ test("history keeps updating after it reaches its size limit", () => {
   assert.equal(Object.keys(next.history.firstSeen).length, 2000);
   assert.equal(mergeHistory(next.history, [det({ key: "new" })], 10_000).changed, false);
 });
+
+test("history updates converge for runs larger than the history limit", () => {
+  const run = Array.from({ length: 2600 }, (_, i) => det({ key: `r${i}`, time: T0 + i * 60, status: "confirmed" }));
+  let m = mergeHistory(EMPTY_HISTORY, run, 1);
+  assert.equal(m.changed, true);
+  for (let k = 0; k < 3; k++) { m = mergeHistory(m.history, run, 2 + k); assert.equal(m.changed, false, `merge ${k + 2} adds nothing`); }
+  assert.equal(Object.keys(m.history.firstSeen).length, 2000);
+  assert.ok(m.history.firstSeen.r2599 !== undefined && m.history.firstSeen.r0 === undefined, "the latest detections are recorded");
+  const mixed = mergeHistory(m.history, run.slice(-10).concat([det({ key: "fresh", time: T0 + 999_999 })]), 9);
+  assert.equal(mixed.changed, true);
+  assert.equal(mergeHistory(mixed.history, run.slice(-10).concat([det({ key: "fresh", time: T0 + 999_999 })]), 10).changed, false);
+});
+
+test("a completed detection on a shorter timeframe is visible within the last completed chart bar", () => {
+  const H = 3600;
+  const hourly = Array.from({ length: 30 }, (_, i) => ({ t: T0 + i * H, o: 100, h: 101, l: 99, c: 100, v: 1000 }));
+  const last = hourly[29].t; // closes at last + 1h
+  const c = { bars: hourly, oi: null, htf: null, tfSec: 60, htfSec: 300, chartSec: H };
+  assert.equal(applySettings([det({ key: "in", time: last + 30 * 60, startTime: last, tfSec: 60 })], S(), c).shown.length, 1);
+  assert.equal(applySettings([det({ key: "out", time: last + H, startTime: last, tfSec: 60 })], S(), c).hidden["After the last visible bar"], 1);
+  assert.equal(applySettings([det({ key: "day", time: last - 5 * H, startTime: last - 20 * H, tfSec: DAY })], S(), c).hidden["After the last visible bar"], 1, "a daily bar still open is not shown");
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(hook, /asOf !== null \? \{ history: history\[hk\] \?\? EMPTY_HISTORY, detections: raw\.dets, changed: false \}/, "replay uses no kept history");
+});

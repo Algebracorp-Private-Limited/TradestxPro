@@ -126,7 +126,8 @@ export function useAutoPatterns(o: {
   }, [enabled, bars, barsKey, symbol, tf, detectTf, now, selected, remote, fetchKey, oi, userPatterns, customTypes]);
 
   // Detection history (first-seen times, confirmed detections kept): computed purely, then stored for later runs.
-  const merged = useMemo(() => (raw ? mergeHistory(history[hk] ?? EMPTY_HISTORY, raw.dets, now) : null), [raw, history, hk, now]);
+  // Replay never uses kept history: later snapshots could otherwise supply a pattern's future status or direction.
+  const merged = useMemo(() => (!raw ? null : asOf !== null ? { history: history[hk] ?? EMPTY_HISTORY, detections: raw.dets, changed: false } : mergeHistory(history[hk] ?? EMPTY_HISTORY, raw.dets, now)), [raw, history, hk, now, asOf]);
   // History is kept for every pattern, but only the current selection is shown.
   const visible = useMemo(() => { const sel = new Set(selected); return merged ? merged.detections.filter((d) => sel.has(d.typeId)) : []; }, [merged, selected]);
   useEffect(() => {
@@ -139,7 +140,7 @@ export function useAutoPatterns(o: {
     if (!raw || !merged) return empty;
     const { done, n } = raw;
     const tfSec = tfSeconds(detectTf) ?? 86_400, htfSec = (htf && tfSeconds(htf)) || tfSec;
-    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec });
+    const f = applySettings(visible, settings, { bars: done, oi: oi ? oi.slice(0, n) : null, htf: settings.mtfConfirm && remote.key === fetchKey ? remote.htf : null, tfSec, htfSec, chartSec: tfSeconds(tf) ?? tfSec });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
     const markers: Marker[] = settings.labels ? f.shown.map((d) => ({
@@ -221,7 +222,7 @@ export function useAutoPatterns(o: {
     const engines: AutoPatternsRun["engines"] = remote.key === fetchKey ? { ...remote.engines } : {};
     if (settings.mtfConfirm && htf && !wantCandles && !wantChart) engines.mtf = { status: "unavailable", reason: "Higher-timeframe confirmation compares engine pattern detections on the higher timeframe; select a candlestick or chart pattern as well. Until then no detection counts as confirmed." };
     return { ...f, engines, firstSeen: merged.history.firstSeen, all: visible, layer, markers, customTypes };
-  }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, detectTf, htf, settings, colorBlind]);
+  }, [raw, merged, visible, wantCandles, wantChart, bars, remote, fetchKey, oi, customTypes, tf, detectTf, htf, settings, colorBlind]);
 }
 
 export { AUTO_PATTERN_BY_ID };

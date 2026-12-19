@@ -312,7 +312,8 @@ export function mtfConfirmed(d: AutoDetection, htf: readonly AutoDetection[], tf
   });
 }
 
-export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number };
+/** `chartSec`: bar length of `bars` (the chart); detections are visible once their own bar has closed by the last bar's close. */
+export type FilterContext = { bars: readonly Bar[]; oi: readonly number[] | null; htf: readonly AutoDetection[] | null; tfSec: number; htfSec: number; chartSec?: number };
 export type FilterResult = { shown: AutoDetection[]; hidden: Record<string, number>; confirmations: Record<string, { volume: boolean | null; oi: boolean | null; mtf: boolean | null }> };
 
 /** Applies the detection settings. Every step is reported in `hidden` so the panel can say why detections are missing. */
@@ -323,10 +324,11 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
   const from = times[Math.max(0, times.length - s.lookback)] ?? -Infinity;
   // Upper bound: the last visible completed bar. Kept history can hold detections from later bars (for example after
   // rewinding in replay); they are never shown before their bar.
-  const until = times.length ? times[times.length - 1] : -Infinity;
+  const chartSec = ctx.chartSec ?? ctx.tfSec;
+  const until = times.length ? times[times.length - 1] + chartSec : -Infinity;
   const confirmations: FilterResult["confirmations"] = {};
   let out = dets.filter((d) => {
-    if (d.time > until) return drop("After the last visible bar");
+    if (d.time + (d.tfSec ?? ctx.tfSec) > until) return drop("After the last visible bar");
     if (d.time < from) return drop("Outside the lookback");
     if (s.direction !== "all" && d.direction !== s.direction) return drop("Other direction");
     if (d.status === "expired" ? !s.show.forming : !s.show[d.status]) return drop(`Status ${d.status} hidden`);
@@ -374,18 +376,29 @@ export function applySettings(dets: readonly AutoDetection[], s: AutoSettings, c
  */
 export type DetectionHistory = { firstSeen: Record<string, number>; confirmed: Record<string, AutoDetection> };
 export const EMPTY_HISTORY: DetectionHistory = { firstSeen: {}, confirmed: {} };
+export const MAX_HISTORY = 2000;
 export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[], now: number): { history: DetectionHistory; detections: (AutoDetection & { retained?: boolean })[]; changed: boolean } {
   const firstSeen = { ...h.firstSeen }, confirmed = { ...h.confirmed };
+  // History records at most MAX_HISTORY detections of a run (the latest by detection time), and trimming never evicts a
+  // key of the current run, so merging an unchanged run again adds nothing: updates always converge.
+  const recorded = run.length > MAX_HISTORY ? [...run].sort((a, b) => a.time - b.time || a.key.localeCompare(b.key)).slice(-MAX_HISTORY) : run;
+  const runKeys = new Set(recorded.map((d) => d.key));
   // Contents change only when a detection is seen or confirmed for the first time (counts alone miss evictions).
   let changed = false;
-  for (const d of run) {
+  for (const d of recorded) {
     if (firstSeen[d.key] === undefined) { firstSeen[d.key] = now; changed = true; }
     if (d.status === "confirmed" && !confirmed[d.key]) { confirmed[d.key] = d; changed = true; }
   }
+  const trim = <T,>(o: Record<string, T>) => {
+    const entries = Object.entries(o);
+    if (entries.length <= MAX_HISTORY) return o;
+    const mine = entries.filter(([k]) => runKeys.has(k)), others = entries.filter(([k]) => !runKeys.has(k));
+    return Object.fromEntries([...others.slice(Math.max(0, others.length - (MAX_HISTORY - mine.length))), ...mine]);
+  };
+  const history = { firstSeen: trim(firstSeen), confirmed: trim(confirmed) };
   const keys = new Set(run.map((d) => d.key));
-  const retained = Object.values(confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
-  const trim = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).slice(-2000));
-  return { history: { firstSeen: trim(firstSeen), confirmed: trim(confirmed) }, detections: [...run, ...retained], changed };
+  const retained = Object.values(history.confirmed).filter((d) => !keys.has(d.key)).map((d) => ({ ...d, retained: true }));
+  return { history, detections: [...run, ...retained], changed };
 }
 
 /** The first close after detection beyond the confirmation level in the pattern's direction (null when none yet). */
