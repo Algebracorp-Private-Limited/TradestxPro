@@ -53,12 +53,18 @@ export type ExpiryOption = { expiry: string; contracts: number; underlyings: num
 export type ScreenResult = { asOf: string | null; today: string; total: number; rows: OptRow[]; expiries: ExpiryOption[]; expiredExcluded: number };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar date in YYYY-MM-DD (2026-02-29 and 2026-04-31 are rejected, not rolled into the next month). */
+export function validIsoDate(v: unknown): v is string {
+  if (typeof v !== "string" || !ISO.test(v)) return false;
+  const t = Date.parse(`${v}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v;
+}
 const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
 
 export function sanitizeOptFilters(f: unknown): OptFilters {
   const x = (f ?? {}) as Record<string, unknown>;
   const pick = <T extends string>(v: unknown, opts: readonly T[]): T | undefined => (opts.includes(v as T) ? (v as T) : undefined);
-  const iso = typeof x.expiry === "string" && ISO.test(x.expiry) && !Number.isNaN(Date.parse(`${x.expiry}T00:00:00Z`)) ? x.expiry : undefined;
+  const iso = validIsoDate(x.expiry) ? x.expiry : undefined;
   return {
     kind: pick(x.kind, ["all", "index", "stock"] as const),
     opt: pick(x.opt, ["all", "CE", "PE"] as const),
@@ -108,7 +114,7 @@ export async function screenOptions(sql: Sql, f: OptFilters, sort: OptSort = "co
   if (f.minPremium !== undefined) conds.push(sql`c.close >= ${f.minPremium}`);
   if (f.maxPremium !== undefined) conds.push(sql`c.close <= ${f.maxPremium}`);
   if (f.expiry === "near" || f.expiry === "next") conds.push(sql`e.rn = ${f.expiry === "near" ? 1 : 2}`);
-  else if (f.expiry && ISO.test(f.expiry)) conds.push(sql`c.expiry = ${f.expiry}::date`);
+  else if (validIsoDate(f.expiry)) conds.push(sql`c.expiry = ${f.expiry}::date`);
   const where = conds.reduce((a, b) => sql`${a} AND ${b}`);
   const rows = await sql<{ underlying: string; inst: string; expiry: Date; strike: number; opt: "CE" | "PE"; close: number; prev_close: number | null; underlying_px: number | null; oi_qty: number; oi_chg_qty: number; contracts: number; lot: number; step: number | null; rn: number; month_last: boolean }[]>`
     WITH e AS (

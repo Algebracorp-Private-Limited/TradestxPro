@@ -22,6 +22,9 @@ test("expiry filter accepts listed ISO dates and the per-underlying keywords onl
   assert.equal(sanitizeOptFilters({ expiry: "near" }).expiry, "near");
   assert.equal(sanitizeOptFilters({ expiry: "Nearest" }).expiry, undefined);
   assert.equal(sanitizeOptFilters({ expiry: "2026-13-45" }).expiry, undefined);
+  assert.equal(sanitizeOptFilters({ expiry: "2026-02-29" }).expiry, undefined);
+  assert.equal(sanitizeOptFilters({ expiry: "2026-04-31" }).expiry, undefined);
+  assert.equal(sanitizeOptFilters({ expiry: "2028-02-29" }).expiry, "2028-02-29");
   assert.equal(sanitizeOptFilters({ expiry: "2026-12-22'; DROP" }).expiry, undefined);
 });
 
