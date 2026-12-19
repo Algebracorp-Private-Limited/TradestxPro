@@ -25,7 +25,8 @@ const STOP = new Set(["LIMITED", "LTD", "THE", "OF", "AND", "INDIA", "CO", "COMP
 export function finderScore(item: FinderItem, query: string): number {
   const q = norm(query);
   if (!q) return 1;
-  const sym = item.symbol.toUpperCase();
+  // Symbol and query are compared without punctuation on both sides (MCDOWELL-N ↔ "mcdowell-n" / "mcdowelln").
+  const sym = item.symbol.toUpperCase().replace(/[^A-Z0-9&]/g, "");
   const qs = q.replace(/ /g, "");
   const name = norm(item.name);
   if (sym === qs) return 1000 + (item.kind === "index" ? 1 : 0);

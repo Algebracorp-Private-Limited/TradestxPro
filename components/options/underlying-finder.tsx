@@ -10,7 +10,12 @@ import { parseRecent, pushRecent, RECENT_KEY, searchUnderlyings, type FinderItem
 type Data = { indices: FinderItem[]; stocks: FinderItem[] };
 type Members = { stocks: FinderItem[]; withoutOptions: number };
 
-let cache: Data | null = null;
+// The universe depends on the contract master and on today's date (live expiries), so the shared cache is
+// reused for at most CACHE_MS and never across a date change.
+const CACHE_MS = 10 * 60_000;
+let cache: { at: number; day: string; v: Data } | null = null;
+const dayNow = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10); // India date
+const fresh = () => (cache && Date.now() - cache.at < CACHE_MS && cache.day === dayNow() ? cache.v : null);
 
 const fd = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" });
 
@@ -31,7 +36,7 @@ export function UnderlyingFinder({ current, onPick, allowAll = false, compact = 
   exchanges?: string[];
 }) {
   const [open, setOpen] = useState(false);
-  const [data, setData] = useState<Data | null>(cache);
+  const [data, setData] = useState<Data | null>(() => fresh());
   const [err, setErr] = useState(false);
   const [kind, setKind] = useState<"all" | "index" | "stock">("all");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -45,11 +50,17 @@ export function UnderlyingFinder({ current, onPick, allowAll = false, compact = 
   useEffect(() => {
     if (!open) return;
     Promise.resolve().then(() => setRecent(readRecent()));
-    if (data) return;
+    const hit = fresh();
+    if (hit) { if (hit !== data) Promise.resolve().then(() => setData(hit)); return; }
+    let alive = true;
     fetch("/api/options/underlyings").then((r) => r.json()).then((d) => {
-      if (d.ok) { cache = { indices: d.indices, stocks: d.stocks }; setData(cache); } else setErr(true);
-    }).catch(() => setErr(true));
-  }, [open, data]);
+      if (!alive) return;
+      if (d.ok) { cache = { at: Date.now(), day: dayNow(), v: { indices: d.indices, stocks: d.stocks } }; setData(cache.v); setErr(false); } else setErr(true);
+    }).catch(() => alive && setErr(true));
+    return () => { alive = false; };
+    // Re-checked on every open: a stale or other-day list is fetched again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const exKey = exchanges?.join(",") ?? "";
   const view = useMemo<Data | null>(() => {

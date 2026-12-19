@@ -15,6 +15,7 @@ const items: FinderItem[] = [
   { symbol: "SBX", name: "State Bank of Xanadu", exchange: "NFO", kind: "stock" },
   { symbol: "M&MX", name: "Mahindra & Mahindra Synthetic Ltd", exchange: "NFO", kind: "stock" },
   { symbol: "ZETA", name: "Zeta Power Corporation", exchange: "NFO", kind: "stock" },
+  { symbol: "SYN-N", name: "United Synthetic Spirits Limited", exchange: "NFO", kind: "stock" },
 ];
 
 test("finder ranks exact symbol, then symbol prefix, then company-name words", () => {
@@ -24,6 +25,9 @@ test("finder ranks exact symbol, then symbol prefix, then company-name words", (
   assert.equal(searchUnderlyings(items, "m&m")[0].symbol, "M&MX");
   assert.equal(searchUnderlyings(items, "synbank")[0].symbol, "SYNBANKIDX");
   assert.equal(searchUnderlyings(items, "power")[0].symbol, "ZETA");
+  // Hyphenated symbols match their full spelling, with or without the hyphen.
+  for (const q of ["SYN-N", "syn-n", "synn", "SYN"]) assert.ok(searchUnderlyings(items, q).some((u) => u.symbol === "SYN-N"), q);
+  assert.equal(searchUnderlyings(items, "syn-n")[0].symbol, "SYN-N");
   // Filler words ("limited") do not match everything.
   assert.deepEqual(searchUnderlyings(items, "limited"), []);
   assert.deepEqual(searchUnderlyings(items, "nothinglikethis"), []);
@@ -95,6 +99,8 @@ test("one shared finder on the Options page and the screener; no free-text or ha
   assert.match(scr, /Open chain/);
   assert.match(finder, /\/api\/options\/underlyings/);
   assert.match(finder, /ArrowDown/);
+  assert.match(finder, /CACHE_MS/); // the shared universe cache is bounded and date-aware
+  assert.match(finder, /cache\.day === dayNow\(\)/);
   assert.doesNotMatch(finder, /"RELIANCE"|"HDFCBANK"|"BANKNIFTY"/);
   const route = readFileSync(new URL("../app/api/options/underlyings/route.ts", import.meta.url), "utf8");
   assert.match(route, /listOptionUnderlyings\(await db\(\), istToday\(\)\)/);
