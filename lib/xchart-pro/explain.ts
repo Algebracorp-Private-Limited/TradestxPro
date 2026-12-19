@@ -10,6 +10,10 @@
  * that has been too narrow says so. It is not a probability of profit.
  */
 
+import { provenance } from "../intelligence/core/freshness.ts";
+import type { Provenance } from "../intelligence/core/types.ts";
+import { completedCount } from "./pattern-markers.ts";
+
 export type XBar = { t: number; o: number; h: number; l: number; c: number; v: number };
 
 export type Movement = {
@@ -94,3 +98,20 @@ export function priceRanges(bars: readonly XBar[], lookback = RANGE_LOOKBACK, ho
 }
 
 export const RANGE_NOTE = "Historical-volatility ranges: how far the price has typically moved over the horizon, from the last 60 daily returns. Not a forecast and not a probability of profit; the observed coverage shows how often past ranges built this way held.";
+
+/**
+ * Completed daily sessions only (the chart's cutoff: a session's candle counts from the next UTC day), with provenance
+ * re-derived from the last kept bar, so the as-of date and freshness describe the bars actually used.
+ */
+export function completedDaily(raw: { value: XBar[]; provenance: Provenance }, nowSec = Math.floor(Date.now() / 1000), now = new Date(nowSec * 1000)): { bars: XBar[]; provenance: Provenance } {
+  const bars = raw.value.slice(0, completedCount(raw.value.map((x) => x.t), "1D", nowSec));
+  if (bars.length === raw.value.length) return { bars, provenance: raw.provenance };
+  const last = bars.length ? new Date(bars[bars.length - 1].t * 1000).toISOString().slice(0, 10) : null;
+  return {
+    bars,
+    provenance: provenance({
+      source: raw.provenance.source, kind: "eod-file", exchangeTime: last, entitlement: raw.provenance.entitlement, now,
+      missing: bars.length ? [] : ["daily bars"], invalid: bars.some((x) => !(x.l <= Math.min(x.o, x.c) && x.h >= Math.max(x.o, x.c))),
+    }),
+  };
+}

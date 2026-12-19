@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { movement, priceRanges, RANGE_NOTE, type XBar } from "../lib/xchart-pro/explain.ts";
+import { completedDaily, movement, priceRanges, RANGE_NOTE, type XBar } from "../lib/xchart-pro/explain.ts";
+import { provenance } from "../lib/intelligence/core/freshness.ts";
 import { deterministicExplain, explainFacts, type ExplainInput } from "../lib/intelligence/equity/chart-explain.ts";
 
 const D = 86_400, T0 = Date.parse("2022-01-03T00:00:00Z") / 1000;
@@ -123,4 +124,20 @@ test("layout: the chart has its own space; strips render below it; heights and s
   assert.match(pc, /resizable\.current \? \{ onPaneResize/);
   // The generic AI card is gone from the chart page; the explanation lives under the chart.
   assert.doesNotMatch(readFileSync("app/(terminal)/charts/page.tsx", "utf8"), /AiAnalysis/);
+});
+
+test("completed daily bars: today's candle is cut and provenance follows the last kept bar (synthetic)", () => {
+  const day = 86400, t0 = Date.parse("2026-12-14T00:00:00Z") / 1000; // Monday
+  const bars: XBar[] = [0, 1, 2, 3, 4].map((i) => ({ t: t0 + i * day, o: 100, h: 101, l: 99, c: 100, v: 1 })); // Mon..Fri 18th
+  const nowSec = Date.parse("2026-12-18T12:00:00Z") / 1000, now = new Date(nowSec * 1000);
+  const raw = { value: bars, provenance: provenance({ source: "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: "2026-12-18", entitlement: "public-eod", now }) };
+  const r = completedDaily(raw, nowSec);
+  assert.equal(r.bars.length, 4);
+  assert.equal(r.provenance.exchangeTime, "2026-12-17");
+  assert.equal(r.provenance.source, "nse-equity-bhavcopy");
+  // Nothing cut: the original provenance is kept as is.
+  const next = Date.parse("2026-12-19T01:00:00Z") / 1000;
+  const k = completedDaily(raw, next);
+  assert.equal(k.bars.length, 5);
+  assert.equal(k.provenance, raw.provenance);
 });

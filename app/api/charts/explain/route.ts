@@ -7,8 +7,7 @@ import { HORIZONS } from "@/lib/intelligence/market-scan/config";
 import { gate, RESTRICTED_NOTICE } from "@/lib/intelligence/present";
 import { intelligenceAI } from "@/lib/intelligence/server";
 import { deterministicExplain, explainChart, type ExplainInput } from "@/lib/intelligence/equity/chart-explain";
-import { movement, priceRanges, RANGE_NOTE } from "@/lib/xchart-pro/explain";
-import { completedCount } from "@/lib/xchart-pro/pattern-markers";
+import { completedDaily, movement, priceRanges, RANGE_NOTE } from "@/lib/xchart-pro/explain";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,14 +33,14 @@ export const GET = userHandler(async ({ user, req }) => {
   const inst = await resolveInstrument(sql, id);
   if (!inst) return fail("Unknown NSE stock or index.", 404);
   const raw = await dailyBars(sql, id, 1000);
-  // Completed sessions only, with the chart's cutoff: a session's candle counts from the next UTC day.
-  const b = raw.value.slice(0, completedCount(raw.value.map((x) => x.t), "1D", Math.floor(Date.now() / 1000)));
-  if (b.length < 60) return json({ ok: true, symbol: id, insufficient: ["at least 60 completed daily bars"], provenance: raw.provenance });
+  // Completed sessions only, with provenance re-derived from the last kept bar.
+  const { bars: b, provenance: prov } = completedDaily(raw);
+  if (b.length < 60) return json({ ok: true, symbol: id, insufficient: ["at least 60 completed daily bars"], provenance: prov });
   const g = gate();
-  const setup = analyzeEquity({ symbol: inst.symbol, name: inst.name, sector: inst.industry, bars: b, provenance: raw.provenance, horizon, constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 0 } });
+  const setup = analyzeEquity({ symbol: inst.symbol, name: inst.name, sector: inst.industry, bars: b, provenance: prov, horizon, constraints: { capital: 500_000, maxRiskPerTrade: 5_000, maxCapitalPerTrade: 100_000, minRewardRisk: 1.5, minLiquidity: 0 } });
   const input: ExplainInput = {
     instrument: id, name: inst.name, kind: inst.kind === "index" ? "index" : "equity",
-    asOf: raw.provenance.exchangeTime ?? null, freshness: raw.provenance.freshness ?? null, source: raw.provenance.source,
+    asOf: prov.exchangeTime ?? null, freshness: prov.freshness ?? null, source: prov.source,
     movement: movement(b)!, ranges: priceRanges(b), setup, actionable: g.actionable,
   };
   let text = deterministicExplain(input), source: "deterministic" | "ai" | "cache" | "fallback" = "deterministic", model: string | null = null, fallbackReason: string | null = null;
@@ -59,6 +58,6 @@ export const GET = userHandler(async ({ user, req }) => {
     setup: { status: setup.status, setup: setup.setup, direction: setup.direction, reasonsToAvoid: setup.reasonsToAvoid, missing: setup.missing },
     plan, notices: setup.entry && !g.actionable ? [RESTRICTED_NOTICE] : [],
     text, source, model, fallbackReason, aiAllowed: g.research,
-    provenance: raw.provenance,
+    provenance: prov,
   });
 });
