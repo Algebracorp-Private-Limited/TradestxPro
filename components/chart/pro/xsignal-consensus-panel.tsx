@@ -26,11 +26,13 @@ type Picked = { runId: string; index: number; outcome: string } | null;
  */
 export function XSignalConsensusPanel(p: {
   specs: readonly ConsensusSpec[]; runs: readonly ConsensusRun[]; data: DataContext; customTypes: readonly AutoPatternType[]; intraday: boolean; tf: string; source: string;
-  onSave(list: ConsensusSpec[]): void; onClose(): void;
+  onSave(list: ConsensusSpec[]): void; onDraft?(draft: ConsensusSpec | null): void; onClose(): void;
 }) {
-  const { specs, runs, data, customTypes, intraday, tf, source, onSave, onClose } = p;
+  const { specs, runs, data, customTypes, intraday, tf, source, onSave, onDraft, onClose } = p;
   const [tab, setTab] = useState<"rules" | "builder" | "signals" | "info">("rules");
-  const [draft, setDraft] = useState<ConsensusSpec | null>(null);
+  const [draft, setDraftRaw] = useState<ConsensusSpec | null>(null);
+  // The chart runs the detections the draft's pattern conditions need, so they can be checked before saving.
+  const setDraft = (d: ConsensusSpec | null) => { setDraftRaw(d); onDraft?.(d); };
   const [picked, setPicked] = useState<Picked>(null);
   const [msg, setMsg] = useState<string[]>([]);
   const taken = useMemo(() => new Set(specs.map((s) => s.id)), [specs]);

@@ -389,7 +389,9 @@ export function ChartTerminal() {
   const [csSpecs, setCsSpecsRaw] = useState<ConsensusSpec[]>([]);
   useEffect(() => { Promise.resolve().then(() => setCsSpecsRaw(loadConsensus(typeof localStorage === "undefined" ? null : localStorage))); }, []);
   const setCsSpecs = (list: ConsensusSpec[]) => { setCsSpecsRaw(list); if (!persistConsensus(typeof localStorage === "undefined" ? null : localStorage, list)) note("Consensus rules could not be saved in this browser"); };
-  const csPatternTypes = useMemo(() => consensusPatternTypes(csSpecs), [csSpecs]);
+  // The rule being edited also asks for detections, so a pattern condition added to it shows up before it is saved.
+  const [csDraft, setCsDraft] = useState<ConsensusSpec | null>(null);
+  const csPatternTypes = useMemo(() => consensusPatternTypes(csOpen && csDraft ? [...csSpecs, { ...csDraft, enabled: true }] : csSpecs), [csSpecs, csOpen, csDraft]);
   // XReplay PRO: stepping back before an order was placed removes it (and undoes later cancels); the user is now
   // before it happened. Play only moves forward, so every backward move goes through here or the replay toggle.
   const simRewind = (cursor: number) => {
@@ -599,7 +601,7 @@ export function ChartTerminal() {
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
   });
   const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom]);
-  const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns });
+  const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines });
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
     if (!spec) return;
@@ -1499,8 +1501,8 @@ export function ChartTerminal() {
           onSelection={setAutoSel} onSettings={setAutoSet} onTemplate={applyAutoTemplate} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
       )}
       {csOpen && (
-        <XSignalConsensusPanel specs={csSpecs} runs={consensus.runs} data={consensus.data} customTypes={auto.customTypes} intraday={intradayTf} tf={tf} source={data.source || ""}
-          onSave={setCsSpecs} onClose={() => setCsOpen(false)} />
+        <XSignalConsensusPanel specs={csSpecs} runs={consensus.runs} data={consensus.pickData} customTypes={auto.customTypes} intraday={intradayTf} tf={tf} source={data.source || ""}
+          onSave={setCsSpecs} onDraft={setCsDraft} onClose={() => { setCsOpen(false); setCsDraft(null); }} />
       )}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (

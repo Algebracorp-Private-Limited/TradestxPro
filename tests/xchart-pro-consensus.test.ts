@@ -287,3 +287,15 @@ test("Consensus is its own toolbar menu; enabled rules run pattern detectors in 
   assert.deepEqual(consensusPatternTypes([s]), ["volume:spike"]);
   assert.deepEqual(consensusPatternTypes([{ ...s, enabled: false }]), [], "disabled rules run nothing in the background");
 });
+
+test("the first pattern condition can be added: picking does not wait for detections, and the draft starts them", () => {
+  const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
+  assert.match(term, /<XSignalConsensusPanel[^>]*data=\{consensus\.pickData\}/, "the builder uses picker availability, not loaded detections");
+  assert.match(term, /consensusPatternTypes\(csOpen && csDraft \? \[\.\.\.csSpecs, \{ \.\.\.csDraft, enabled: true \}\] : csSpecs\)/, "the rule being edited asks for its detections");
+  assert.match(term, /onDraft=\{setCsDraft\}/);
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-xsignal-consensus.ts"), "utf8");
+  const pick = hook.slice(hook.indexOf("const pickData"), hook.indexOf("const barSec"));
+  assert.ok(pick.length > 0);
+  assert.doesNotMatch(pick, /not loaded|loading/, "a pattern is pickable before any rule has run detections");
+  assert.match(pick, /status === "unavailable"/, "a pattern whose engine is known to be down stays disabled, with the reason");
+});
