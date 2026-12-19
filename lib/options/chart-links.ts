@@ -1,0 +1,20 @@
+// XChart deep links for options (OSC-16). Pure and client-safe. The chart symbol formats are the ones the
+// chart terminal already reads (lib/chart-data.ts): NSEIDX:/BSEIDX:<index key>, NSE:<stock>, and
+// <NFO|BFO>:<contract token> for an option contract (contract charts need the user's broker history).
+import { UNDERLYING_INDEX } from "./underlyings.ts";
+
+/** Chart symbol of an option underlying: its index or its NSE stock. */
+export function underlyingChartSymbol(underlying: string, exchange: string = "NFO"): string {
+  const idx = UNDERLYING_INDEX[underlying];
+  if (idx) return `${exchange === "BFO" ? "BSEIDX" : "NSEIDX"}:${idx}`;
+  return `NSE:${underlying}`;
+}
+
+export function chartHref(symbol: string, tf?: string): string {
+  return `/charts?symbol=${encodeURIComponent(symbol)}${tf ? `&tf=${encodeURIComponent(tf)}` : ""}`;
+}
+
+/** Chart link for one listed option contract, by its contract-master token; null when the token is unknown. */
+export function contractChartHref(exchange: "NFO" | "BFO", token: string | null | undefined, tf = "5m"): string | null {
+  return token && /^[A-Za-z0-9_-]{1,40}$/.test(token) ? chartHref(`${exchange}:${token}`, tf) : null;
+}

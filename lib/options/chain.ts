@@ -6,6 +6,7 @@ import { open } from "../brokers/vault";
 import { BROKER_BY_ID, type BrokerId } from "../brokers/catalog";
 import { BrokerAuthError, INDEX_IDS, getWithBody, httpJson, type Creds, type Session } from "../brokers/common";
 import { getQuotes } from "../brokers/quotes";
+import { eodChainLegs } from "./eod-chain.ts";
 import { recordError } from "../brokers/store";
 import { angelOptionGreeks, angelQuotes } from "../brokers/angel-market";
 import { atmStrike, bsGreeks, impliedVol, maxPain, pcr, yearsToExpiry } from "./bs";
@@ -48,6 +49,10 @@ export type ChainResponse = {
   spot: number | null;
   spotSource: string;
   broker: string | null;
+  /** "broker": live chain from the user's broker; "eod": NSE end-of-day session (closing prices); null: no prices. */
+  dataSource: "broker" | "eod" | null;
+  /** Session date of the end-of-day prices when dataSource is "eod". */
+  eodSession: string | null;
   rows: { strike: number; ce: Leg | null; pe: Leg | null }[];
   pcr: number | null;
   maxPain: number | null;
@@ -189,7 +194,12 @@ async function eodSpot(kind: "index" | "stock", key: string): Promise<number | n
   return r?.close ?? null;
 }
 
-export async function getOptionChain(userId: number, underlying: string, expiry?: string, exchange?: string): Promise<ChainResponse | null> {
+/**
+ * Option chain for one underlying and expiry. With `opts.eodFallback` (the Options page only), a chain no
+ * broker supplies is filled from the NSE end-of-day session and marked dataSource "eod"; other callers
+ * (agent, intelligence) keep receiving an unpriced chain so closing prices are never taken for live ones.
+ */
+export async function getOptionChain(userId: number, underlying: string, expiry?: string, exchange?: string, opts: { eodFallback?: boolean } = {}): Promise<ChainResponse | null> {
   const meta = await getUnderlying(underlying, expiry, exchange);
   if (!meta) return null;
   const u = meta.underlying;
@@ -271,12 +281,27 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
     }
     if (!broker && errors.length) error = errors.join(" ");
   }
+  // No live chain: pair the listed strikes with the newest NSE end-of-day session (OSC-04). Its own
+  // underlying close is used as spot so model IV/Greeks are computed from prices of the same moment.
+  let eodSession: string | null = null;
+  if (opts.eodFallback && !broker && expiryIso && meta.exchange === "NFO") {
+    const eod = await eodChainLegs(sql, u, expiryIso).catch(() => null);
+    if (eod?.legs.size) {
+      legs = eod.legs as Map<string, Partial<Leg>>;
+      eodSession = eod.session;
+      if (eod.spot) {
+        spot = eod.spot;
+        spotSource = `NSE end of day ${eod.session}`;
+      }
+    }
+  }
   if (spot === null) {
     spot = await eodSpot(kind, kind === "index" ? idxKey : u);
     if (spot !== null) spotSource = "End of day";
   }
 
-  const T = expiryIso ? yearsToExpiry(expiryIso) : 0;
+  // End-of-day prices are valued at that session's close, not at the current time.
+  const T = expiryIso ? yearsToExpiry(expiryIso, eodSession ? new Date(`${eodSession}T15:30:00+05:30`) : undefined) : 0;
   const rows = meta.chain.map((r) => {
     const build = (side: "CE" | "PE", c: typeof r.ce): Leg | null => {
       if (!c) return null;
@@ -310,6 +335,8 @@ export async function getOptionChain(userId: number, underlying: string, expiry?
     spot,
     spotSource,
     broker,
+    dataSource: broker ? "broker" : eodSession ? "eod" : null,
+    eodSession,
     rows,
     pcr: pcr(rows),
     maxPain: maxPain(rows),

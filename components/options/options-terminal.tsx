@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Info } from "./info";
 import { UnderlyingFinder } from "./underlying-finder";
+import { chartHref, contractChartHref, underlyingChartSymbol } from "@/lib/options/chart-links";
 import { AIViewCell, type QuickView } from "@/components/intelligence/ai-view-cell";
 import { ContractPanel } from "@/components/intelligence/contract-panel";
 
@@ -17,7 +18,7 @@ type Leg = {
 type Row = { strike: number; ce: Leg | null; pe: Leg | null };
 type Chain = {
   underlying: string; name: string; exchange: "NFO" | "BFO"; kind: "index" | "stock"; expiries: string[]; expiry: string | null; lotSize: number | null;
-  spot: number | null; spotSource: string; broker: string | null; rows: Row[]; pcr: number | null; maxPain: number | null; atm: number | null; daysToExpiry: number | null; error?: string; asOf: string;
+  spot: number | null; spotSource: string; broker: string | null; dataSource?: "broker" | "eod" | null; eodSession?: string | null; rows: Row[]; pcr: number | null; maxPain: number | null; atm: number | null; daysToExpiry: number | null; error?: string; asOf: string;
 };
 type Sel = { strike: number; side: "CE" | "PE" };
 
@@ -80,12 +81,13 @@ function Detail({ chain, sel, onSelect }: { chain: Chain; sel: Sel | null; onSel
         <p className="font-mono text-sm font-semibold">{title}</p>
         <div className="mt-1 flex items-baseline gap-2 font-mono">
           <span className="text-2xl font-semibold">{f(leg.ltp)}</span>
+          {chain.dataSource === "eod" && chain.eodSession && <span className="font-sans text-[10px] text-muted">close · {fd(chain.eodSession)}</span>}
           <span className={tone(leg.change)}>{leg.change !== null ? `${leg.change >= 0 ? "+" : ""}${f(leg.change)} (${f(leg.changePct)}%)` : ""}</span>
         </div>
         <p className="mt-1 text-muted">Underlying <span className="font-mono text-soft">{f(spot)}</span> · {chain.spotSource}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Link href={`/charts?symbol=${chain.exchange}:${leg.token}&tf=5m`} className="rounded-md border border-line px-2 py-1 hover:bg-white/5">📈 Contract chart</Link>
-          <Link href={`/charts?symbol=${encodeURIComponent(chain.kind === "index" ? (chain.exchange === "BFO" ? "BSEIDX:" : "NSEIDX:") + underlyingIndexKey(chain.underlying) : "NSE:" + chain.underlying)}`} className="rounded-md border border-line px-2 py-1 hover:bg-white/5">Underlying chart</Link>
+          {contractChartHref(chain.exchange, leg.token) && <Link href={contractChartHref(chain.exchange, leg.token)!} className="rounded-md border border-line px-2 py-1 hover:bg-white/5" title="Contract candles come from your connected broker">📈 Contract chart</Link>}
+          <Link href={chartHref(underlyingChartSymbol(chain.underlying, chain.exchange))} className="rounded-md border border-line px-2 py-1 hover:bg-white/5">Underlying chart</Link>
         </div>
       </div>
 
@@ -176,8 +178,6 @@ function TopTraded({ top, onSelect }: { top: { strike: number; side: "CE" | "PE"
   );
 }
 
-const IDX_KEYS: Record<string, string> = { NIFTY: "NIFTY 50", BANKNIFTY: "NIFTY BANK", FINNIFTY: "NIFTY FINANCIAL SERVICES", MIDCPNIFTY: "NIFTY MIDCAP SELECT", NIFTYNXT50: "NIFTY NEXT 50", SENSEX: "SENSEX", BANKEX: "BANKEX" };
-const underlyingIndexKey = (u: string) => IDX_KEYS[u] ?? u;
 
 // ---------------- Centre: chain ----------------
 export function OptionsTerminal() {
@@ -299,6 +299,10 @@ export function OptionsTerminal() {
     return side === "CE" ? cellsCE : [...cellsCE].reverse();
   };
 
+  // End-of-day chain (no broker): closing prices of the named NSE session, never shown as live.
+  const eod = chain?.dataSource === "eod" && chain.eodSession ? chain.eodSession : null;
+  const pxLabel = eod ? "Close" : "LTP";
+
   // Live contracts traded today (broker volume is in units; divide by lot size).
   const traded = useMemo(() => {
     if (!chain) return null;
@@ -335,10 +339,11 @@ export function OptionsTerminal() {
           <div className="flex items-center gap-1"><dt className="flex items-center text-muted">DTE<Info term="DTE" place="bottom" /></dt><dd className="font-mono">{chain?.daysToExpiry ?? "—"}</dd></div>
         </dl>
         <div className="ml-auto flex items-center gap-2">
+          <Link href={chartHref(underlyingChartSymbol(chain?.underlying ?? u, chain?.exchange))} className="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-white/5">📈 Chart →</Link>
           <Link href={`/options/strategies?u=${encodeURIComponent(chain?.underlying ?? u)}`} className="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-white/5">Strategy builder →</Link>
           <Link href={`/ai-intelligence/option-chain?u=${encodeURIComponent(chain?.underlying ?? u)}`} className="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-white/5">Chain Intelligence →</Link>
           <span className={`rounded-full px-2 py-0.5 text-[10px] ${chain?.broker ? "bg-up/15 text-up" : "bg-gold/15 text-gold"}`}>
-            {chain?.broker ? `Live · ${chain.broker} · 15s` : <Link href="/brokers" className="underline">Connect a broker for live prices</Link>}
+            {chain?.broker ? `Live · ${chain.broker} · 15s` : eod ? <Link href="/brokers" className="underline">End of day · {fd(eod)} · connect a broker for live</Link> : <Link href="/brokers" className="underline">Connect a broker for live prices</Link>}
           </span>
         </div>
       </div>
@@ -346,9 +351,9 @@ export function OptionsTerminal() {
       {/* Contracts traded today (live) */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          ["Call contracts today", traded ? fi(traded.ce) : "—", "text-up"],
-          ["Put contracts today", traded ? fi(traded.pe) : "—", "text-down"],
-          ["Total contracts today", traded ? fi(traded.total) : "—", ""],
+          [eod ? `Call contracts · ${fd(eod)}` : "Call contracts today", traded ? fi(traded.ce) : "—", "text-up"],
+          [eod ? `Put contracts · ${fd(eod)}` : "Put contracts today", traded ? fi(traded.pe) : "—", "text-down"],
+          [eod ? `Total contracts · ${fd(eod)}` : "Total contracts today", traded ? fi(traded.total) : "—", ""],
           ["Expiry", chain?.expiry ? fd(chain.expiry) : "—", ""],
         ].map(([k, v, cls]) => (
           <div key={k} className="rounded-xl border border-line bg-panel px-4 py-2.5">
@@ -377,6 +382,12 @@ export function OptionsTerminal() {
           </select>
         </div>
         {(err || chain?.error) && <p role="alert" className="border-b border-line bg-gold/10 px-3 py-1.5 text-xs text-gold">{err ?? chain?.error}</p>}
+        {eod && (
+          <p data-testid="eod-chain-note" className="border-b border-line bg-white/[0.03] px-3 py-1.5 text-xs text-muted">
+            <span className="font-semibold text-soft">End-of-day chain · NSE F&amp;O session {fd(eod)}.</span> Prices are that session&apos;s closes and OI is as of its close, not live quotes.
+            Bid, ask and depth need a <Link href="/brokers" className="text-accent underline">connected broker</Link>. IV and Greeks are modelled from the session&apos;s closes.
+          </p>
+        )}
         <div ref={scrollRef} className={`max-h-[62vh] overflow-auto ${loading ? "opacity-60" : ""}`}>
           <table className="w-full min-w-[1100px] text-xs">
             <thead className="sticky top-0 z-10 bg-panel text-[10px] text-muted">
@@ -386,8 +397,8 @@ export function OptionsTerminal() {
                 <th colSpan={9} className="border-b border-line py-1 text-center font-semibold text-down">PUTS</th>
               </tr>
               <tr className="text-right">
-                {[["AI View", "AI View"], ["OI", "OI"], ["OI Chg", "OI Chg"], ["Vol", "Volume"], ["IV %", "IV"], ["Δ", "Delta"], ["Bid", "Bid"], ["Ask", "Ask"], ["LTP", "LTP"]].map(([h, t]) => <th key={"c" + h} className="whitespace-nowrap border-b border-line px-2 py-1 font-medium">{h}<Info term={t} place="bottom" /></th>)}
-                {[["LTP", "LTP"], ["Ask", "Ask"], ["Bid", "Bid"], ["Δ", "Delta"], ["IV %", "IV"], ["Vol", "Volume"], ["OI Chg", "OI Chg"], ["OI", "OI"], ["AI View", "AI View"]].map(([h, t]) => <th key={"p" + h} className="whitespace-nowrap border-b border-line px-2 py-1 font-medium">{h}<Info term={t} place="bottom" /></th>)}
+                {[["AI View", "AI View"], ["OI", "OI"], ["OI Chg", "OI Chg"], ["Vol", "Volume"], ["IV %", "IV"], ["Δ", "Delta"], ["Bid", "Bid"], ["Ask", "Ask"], [pxLabel, "LTP"]].map(([h, t]) => <th key={"c" + h} className="whitespace-nowrap border-b border-line px-2 py-1 font-medium">{h}<Info term={t} place="bottom" /></th>)}
+                {[[pxLabel, "LTP"], ["Ask", "Ask"], ["Bid", "Bid"], ["Δ", "Delta"], ["IV %", "IV"], ["Vol", "Volume"], ["OI Chg", "OI Chg"], ["OI", "OI"], ["AI View", "AI View"]].map(([h, t]) => <th key={"p" + h} className="whitespace-nowrap border-b border-line px-2 py-1 font-medium">{h}<Info term={t} place="bottom" /></th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
