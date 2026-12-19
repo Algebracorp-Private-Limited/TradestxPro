@@ -18,3 +18,17 @@ export function autoDrawManager(bars: readonly HostBar[], asOf: number, specs: r
   }
   return { manager: m, ids, bars: done };
 }
+
+/**
+ * Editable copies of Auto Draw drawings that stay fixed. An anchored VWAP extends to the last loaded bar, so it is
+ * copied as the same B.05 VWAP channel calculation bounded at the evaluation bar (`asOfTime`); other drawings are
+ * copied as they are (their anchors already end at or before the evaluation bar).
+ */
+export function editableCopies(specs: readonly DrawingSpec[], asOfTime: number | null): DrawingSpec[] {
+  return specs.flatMap((d) => {
+    const base = { type: d.type, points: d.points, style: d.style, text: d.text };
+    if (d.type !== "anchored-vwap") return [base];
+    if (asOfTime === null || !(asOfTime > d.points[0].time)) return [];
+    return [{ ...base, type: "vwap-channel", points: [d.points[0], { time: asOfTime, price: d.points[0].price }], text: `${d.text ?? "AVWAP"} (to ${new Date(asOfTime * 1000).toISOString().slice(0, 10)})` }];
+  });
+}

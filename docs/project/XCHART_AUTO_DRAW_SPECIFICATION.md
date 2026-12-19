@@ -58,10 +58,13 @@ evidence, invalidation rule and any unavailable reason.
 
 - Drawing entries are drawn by a view-only `DrawingManager` (`autodraw/host.ts`) whose host holds the completed bars only, so render-time primitives such as anchored VWAP never read the forming bar. They are not part of the
   user's drawing list, are not selectable and are not saved with the layout. **Copy as drawings** adds editable
-  copies through the normal drawing engine (subject to the 500-drawing limit); the copies stay fixed.
+  copies through the normal drawing engine (subject to the 500-drawing limit); the copies stay fixed. An anchored VWAP is copied as the same B.05 VWAP
+  channel calculation bounded at the evaluation bar, because the anchored-VWAP tool always extends to the last loaded bar.
 - Module entries switch the module on (XInterest with the OI strike profile, XGamma in gamma-exposure view); the
   module's own strip shows its settings and data status. Closing the module from its strip removes the entry from
   the Auto Draw selection, so the saved configuration matches the chart.
+  Hiding a module entry (or Hide all) withholds that module's layer and markers while the module keeps computing.
+  When another instrument opens, modules selected only by the previous configuration are switched off.
 - Price-based chart types (Renko, Kagi, point and figure, line break) have no time axis, so Auto Draw is withheld
   there with that reason.
 - Labels of level drawings (horizontal levels and zones) are de-overlapped on every frame (`labelPlan`): a label

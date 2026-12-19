@@ -11,7 +11,7 @@ import { DrawingManager } from "../lib/xchart-sdk/drawings/manager.ts";
 import { EXTENSION_TOOL_IDS, PRO_TOOLS } from "../lib/xchart-pro/registry.ts";
 import { createDrawingHost } from "../lib/xchart-pro/drawing-host.ts";
 import { TOP_MENUS, WORKSPACE_ACTIONS } from "../lib/xchart-pro/workspace.ts";
-import { autoDrawManager } from "../lib/xchart-pro/autodraw/host.ts";
+import { autoDrawManager, editableCopies } from "../lib/xchart-pro/autodraw/host.ts";
 import { readFileSync } from "node:fs";
 
 /** Deterministic trending, oscillating series with volume (daily spacing). */
@@ -239,4 +239,25 @@ test("module reconciliation: modules owned only by the previous configuration sw
 test("OI concentration always switches XInterest to the OI strike profile (not OI change)", () => {
   const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
   assert.match(src, /if \(on\) setXi\(\(x\) => \(\{ \.\.\.x, profile: "oi" \}\)\)/);
+});
+
+test("copies stay fixed: an anchored VWAP is copied as the same VWAP channel bounded at the evaluation bar", () => {
+  const asOf = BARS.length - 3;
+  const av = AUTO_DRAW_BY_ID["anchored-vwap"].run!(BARS, asOf).drawings;
+  const tl = AUTO_DRAW_BY_ID["trendlines"].run!(BARS, asOf).drawings;
+  const out = editableCopies([...av, ...tl], BARS[asOf].t);
+  assert.equal(out.length, av.length + tl.length);
+  const v = out[0];
+  assert.equal(v.type, "vwap-channel");
+  assert.deepEqual(v.points, [av[0].points[0], { time: BARS[asOf].t, price: av[0].points[0].price }]);
+  assert.deepEqual(out.slice(1).map((d) => d.type), tl.map((d) => d.type));
+  for (const d of out) assert.equal((d as { id?: string }).id, undefined);
+  const m = manager(BARS);
+  for (const d of out) assert.doesNotThrow(() => m.add(d, false), d.type);
+  assert.deepEqual(editableCopies(av, null), []);
+});
+
+test("hidden module entries hide their markers as well as their layers", () => {
+  const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  for (const m of ["xsmartzones", "xframe", "xinterest"]) assert.match(src, new RegExp(`adHidden\\("${m}"\\) \\? \\[\\] :`), m);
 });

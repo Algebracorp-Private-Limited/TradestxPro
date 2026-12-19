@@ -39,6 +39,7 @@ import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-bu
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-draw-panel";
 import { useAutoDraw } from "./pro/use-auto-draw";
+import { editableCopies } from "@/lib/xchart-pro/autodraw/host";
 import { AUTO_DRAW_BY_ID, AUTO_DRAW_ITEMS, moduleDiff, type AutoDrawModule } from "@/lib/xchart-pro/autodraw/catalog";
 import { AUTO_DRAW_KEY, EMPTY_STORE, applyToAll, keepForSymbol, restoreDefaults, sanitizeStore, saveEdit, settingsFor, followShared, type AutoDrawSettings, type AutoDrawStore } from "@/lib/xchart-pro/autodraw/settings";
 import { useAutoPatterns } from "./pro/use-auto-patterns";
@@ -674,7 +675,7 @@ export function ChartTerminal() {
   };
   const copyAutoDraw = () => {
     if (priceAxis) { note("Drawings need a time-based chart type"); return; }
-    const specs = autoDraw.specs.map((d) => ({ type: d.type, points: d.points, style: d.style, text: d.text }));
+    const specs = editableCopies(autoDraw.specs, autoDraw.asOfTime);
     const added = drAddAll(specs);
     note(added < specs.length ? `${added} of ${specs.length} Auto Draw drawing(s) copied (500-drawing limit)` : `${added} Auto Draw drawing(s) copied as editable drawings; the copies no longer update`);
   };
@@ -763,7 +764,12 @@ export function ChartTerminal() {
   };
 
   const autoMarkers = autoOn ? auto.markers : EMPTY_MARKERS;
-  const extraMarkers = useMemo(() => (patterns.markers || autoMarkers.length || consensus.markers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xinterest.markers.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xsz.markers.length || xf.markers.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...consensus.markers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xinterest.markers, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xsz.markers, ...xf.markers, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined), [simMarkers, patterns.markers, autoMarkers, consensus.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
+  const extraMarkers = useMemo(() => {
+    // Module entries hidden in Auto Draw hide their markers too; the modules keep computing.
+    const xszM = adHidden("xsmartzones") ? [] : xsz.markers, xfM = adHidden("xframe") ? [] : xf.markers, xiM = adHidden("xinterest") ? [] : xinterest.markers;
+    return (patterns.markers || autoMarkers.length || consensus.markers.length || signals.markers.length || strategy.markers.length || xvolume.markers.length || xiM.length || sweeps.markers.length || xrev.markers.length || xvt.markers.length || xszM.length || xfM.length || xe.markers.length || pb.markers.length || simMarkers.length || tvMarkers?.length ? [...(patterns.markers ?? []), ...autoMarkers, ...consensus.markers, ...signals.markers, ...strategy.markers, ...xvolume.markers, ...xiM, ...sweeps.markers, ...xrev.markers, ...xvt.markers, ...xszM, ...xfM, ...xe.markers, ...pb.markers, ...simMarkers, ...(tvMarkers ?? [])] : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed
+  }, [adSet, simMarkers, patterns.markers, autoMarkers, consensus.markers, signals.markers, strategy.markers, xvolume.markers, xinterest.markers, sweeps.markers, xrev.markers, xvt.markers, xsz.markers, xf.markers, xe.markers, pb.markers, tvMarkers]);
   // Compare: bars of each symbol on the same timeframe, fetched once per symbol/timeframe.
   const compareInFlight = useRef(new Set<string>());
   useEffect(() => {
