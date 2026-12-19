@@ -3,7 +3,7 @@ import { unzipSync } from "fflate";
 import { db } from "./db";
 import { istToday } from "./instrument-map.ts";
 import { betaCorr } from "./stats.ts";
-import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, parseFoBhavcopy, parseFoContracts, parseFoFutures, parseIndexFile, recentWeekdays, type EodBar } from "./eod-parse.ts";
+import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, dedupeFoContracts, parseFoBhavcopy, parseFoContracts, parseFoFutures, parseIndexFile, recentWeekdays, type EodBar } from "./eod-parse.ts";
 import * as ta from "./ta/indicators.ts";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -95,7 +95,8 @@ export async function ingestFoDay(sql: Sql, d: string): Promise<number | null> {
 
 async function storeFoContracts(sql: Sql, d: string, text: string) {
   await storeFoFutures(sql, d, text);
-  const rows = parseFoContracts(text);
+  const { rows, collisions } = dedupeFoContracts(parseFoContracts(text));
+  if (collisions.length) console.warn(`F&O ${d}: ${collisions.length} source rows share a contract identity; kept the first of each`, collisions.slice(0, 5));
   if (!rows.length) return;
   await sql.begin(async (tx) => {
     await tx`DELETE FROM fo_contracts`;
