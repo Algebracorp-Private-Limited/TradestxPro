@@ -8,10 +8,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EngineLayer } from "../engine";
 import { fmtPrice } from "../engine";
-import { DrawingManager } from "@/lib/xchart-sdk/drawings/manager";
 import type { DrawingSpec } from "@/lib/xchart-sdk/drawings/types";
-import { EXTENSION_TOOL_IDS, PRO_TOOLS } from "@/lib/xchart-pro/registry";
-import { createDrawingHost, type HostBar } from "@/lib/xchart-pro/drawing-host";
+import type { HostBar } from "@/lib/xchart-pro/drawing-host";
+import { autoDrawManager } from "@/lib/xchart-pro/autodraw/host";
 import { completedCount } from "@/lib/xchart-pro/pattern-markers";
 import type { AnalyticalOverlay } from "@/lib/xchart-pro/contracts/overlay";
 import type { Unavailable } from "@/lib/xchart-pro/contracts/provenance";
@@ -80,14 +79,8 @@ export function useAutoDraw(o: { enabled: boolean; bars: readonly (HostBar & OBa
 
   const layer = useMemo<EngineLayer | null>(() => {
     if (!specs.length) return null;
-    const bars = o.bars;
-    const host = { ...createDrawingHost({ engine: () => null, bars: () => bars, fmt: fmtPrice, timeLabel, emit: () => {} }), redraw: () => {} };
-    const m = new DrawingManager(host);
-    for (const id of EXTENSION_TOOL_IDS) m.registerTool(id, PRO_TOOLS[id]);
-    const ids: string[] = [];
-    for (const s of specs) {
-      try { m.add(labels ? s : noLabels(s), false); ids.push(s.id!); } catch { /* a spec the engine rejects is skipped, never drawn half-valid */ }
-    }
+    // Rendering sees the completed bars only, like the generators (no forming-bar data at draw time).
+    const { manager: m, ids, bars } = autoDrawManager(o.bars, asOf ?? -1, labels ? specs : specs.map(noLabels), fmtPrice, timeLabel);
     const inner = m.layer("main");
     const shown = new Map<string, boolean>();
     return {
@@ -114,7 +107,8 @@ export function useAutoDraw(o: { enabled: boolean; bars: readonly (HostBar & OBa
         inner.draw(api);
       },
     };
-  }, [specs, labels, o.bars]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt per completed bar; forming-bar ticks are not read
+  }, [specs, labels, asOf, lastDoneTime]);
 
   const modules = useMemo(() => {
     const sel = new Set(selKey ? selKey.split(",") : []);

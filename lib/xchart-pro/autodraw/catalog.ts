@@ -289,6 +289,17 @@ export const AUTO_DRAW_ITEMS: readonly AutoDrawItem[] = [
 export const AUTO_DRAW_BY_ID: Readonly<Record<AutoDrawId, AutoDrawItem>> = Object.fromEntries(AUTO_DRAW_ITEMS.map((i) => [i.id, i])) as Record<AutoDrawId, AutoDrawItem>;
 export const AUTO_DRAW_GROUPS: readonly AutoDrawGroup[] = ["Trend and structure", "Channels", "Fibonacci and pitchfork", "Volume and liquidity", "Derivatives", "XChart modules"];
 
+/**
+ * Modules to switch when the Auto Draw configuration in force changes (another instrument, an edit, a scope change):
+ * modules selected only by the previous configuration are switched off, newly selected ones on. Modules the previous
+ * configuration did not select are left as they are.
+ */
+export function moduleDiff(prev: readonly string[], next: readonly string[]): { on: AutoDrawModule[]; off: AutoDrawModule[] } {
+  const mod = (ids: readonly string[]) => new Set(ids.map((id) => AUTO_DRAW_BY_ID[id as AutoDrawId]).filter((i) => i?.kind === "module").map((i) => i.module!));
+  const a = mod(prev), b = mod(next);
+  return { on: [...b].filter((m) => !a.has(m)), off: [...a].filter((m) => !b.has(m)) };
+}
+
 /** Why an item cannot run with the given capabilities and bar count, or null when it can. */
 export function itemAvailability(item: AutoDrawItem, caps: ReadonlySet<string>, completedBars: number): string | null {
   const missing = item.requires.filter((c) => !caps.has(c));

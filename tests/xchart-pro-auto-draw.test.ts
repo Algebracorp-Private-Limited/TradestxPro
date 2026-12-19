@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUTO_DRAW_BY_ID, AUTO_DRAW_IDS, AUTO_DRAW_ITEMS, autoBreakoutLevels, autoLiquidityZones, autoParallelChannel, autoRegressionChannel, autoVolumeProfileLevels, itemAvailability } from "../lib/xchart-pro/autodraw/catalog.ts";
+import { AUTO_DRAW_BY_ID, AUTO_DRAW_IDS, AUTO_DRAW_ITEMS, moduleDiff, autoBreakoutLevels, autoLiquidityZones, autoParallelChannel, autoRegressionChannel, autoVolumeProfileLevels, itemAvailability } from "../lib/xchart-pro/autodraw/catalog.ts";
 import {
   AUTO_DRAW_KEY, DEFAULT_AUTO_DRAW, EMPTY_STORE, MAX_OVERRIDES, applyToAll, followShared, keepForSymbol, labelPlan, restoreDefaults, sanitizeAutoDraw, sanitizeStore, saveEdit, settingsFor,
 } from "../lib/xchart-pro/autodraw/settings.ts";
@@ -11,6 +11,8 @@ import { DrawingManager } from "../lib/xchart-sdk/drawings/manager.ts";
 import { EXTENSION_TOOL_IDS, PRO_TOOLS } from "../lib/xchart-pro/registry.ts";
 import { createDrawingHost } from "../lib/xchart-pro/drawing-host.ts";
 import { TOP_MENUS, WORKSPACE_ACTIONS } from "../lib/xchart-pro/workspace.ts";
+import { autoDrawManager } from "../lib/xchart-pro/autodraw/host.ts";
+import { readFileSync } from "node:fs";
 
 /** Deterministic trending, oscillating series with volume (daily spacing). */
 function series(n = 420, seed = 7, volume = true): OBar[] {
@@ -211,4 +213,30 @@ test("workspace: Auto Draw is an active top-level menu action", () => {
   const m = TOP_MENUS.find((x) => x.id === "auto-draw");
   assert.ok(m && m.status === "active" && m.action === "auto-draw");
   assert.ok((WORKSPACE_ACTIONS as readonly string[]).includes("auto-draw"));
+});
+
+test("rendering host holds completed bars only, so render-time primitives (anchored VWAP) never read the forming bar", () => {
+  const asOf = BARS.length - 3; // the last two loaded bars stand for a forming bar and a later tick
+  const r = AUTO_DRAW_BY_ID["anchored-vwap"].run!(BARS, asOf);
+  const specs = r.drawings.map((d, k) => ({ ...d, id: `autodraw-anchored-vwap-${k}`, locked: true }));
+  const { manager: m, ids, bars } = autoDrawManager(BARS, asOf, specs, String, String);
+  assert.equal(bars.length, asOf + 1);
+  assert.equal(bars.at(-1)!.t, BARS[asOf].t);
+  assert.deepEqual(ids, specs.map((x) => x.id));
+  assert.equal(m.list().length, specs.length);
+  // Identical whatever arrives after asOf.
+  const tick = [...BARS.slice(0, asOf + 1), { ...BARS[asOf + 1], c: BARS[asOf + 1].c * 1.2, v: 9e9 }];
+  assert.deepEqual(autoDrawManager(tick, asOf, specs, String, String).bars, bars);
+});
+
+test("module reconciliation: modules owned only by the previous configuration switch off, new ones on, others untouched", () => {
+  assert.deepEqual(moduleDiff(["xframe-levels", "trendlines"], ["xsmart-zones"]), { on: ["xsmartzones"], off: ["xframe"] });
+  assert.deepEqual(moduleDiff([], ["oi-concentration", "gamma-levels"]), { on: ["xinterest", "gex"], off: [] });
+  assert.deepEqual(moduleDiff(["gamma-levels"], ["gamma-levels", "pitchfork"]), { on: [], off: [] });
+  assert.deepEqual(moduleDiff(["xframe-levels"], []), { on: [], off: ["xframe"] });
+});
+
+test("OI concentration always switches XInterest to the OI strike profile (not OI change)", () => {
+  const src = readFileSync(new URL("../components/chart/chart-terminal.tsx", import.meta.url), "utf8");
+  assert.match(src, /if \(on\) setXi\(\(x\) => \(\{ \.\.\.x, profile: "oi" \}\)\)/);
 });

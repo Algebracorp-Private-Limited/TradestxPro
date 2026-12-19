@@ -39,7 +39,7 @@ import { PatternBuilder, usePatternRun, useUserPatterns } from "./pro/pattern-bu
 import { AutoPatternsPanel } from "./pro/auto-patterns-panel";
 import { AutoDrawPanel, type ModuleState, type ScopeAction } from "./pro/auto-draw-panel";
 import { useAutoDraw } from "./pro/use-auto-draw";
-import { AUTO_DRAW_BY_ID, AUTO_DRAW_ITEMS, type AutoDrawModule } from "@/lib/xchart-pro/autodraw/catalog";
+import { AUTO_DRAW_BY_ID, AUTO_DRAW_ITEMS, moduleDiff, type AutoDrawModule } from "@/lib/xchart-pro/autodraw/catalog";
 import { AUTO_DRAW_KEY, EMPTY_STORE, applyToAll, keepForSymbol, restoreDefaults, sanitizeStore, saveEdit, settingsFor, followShared, type AutoDrawSettings, type AutoDrawStore } from "@/lib/xchart-pro/autodraw/settings";
 import { useAutoPatterns } from "./pro/use-auto-patterns";
 import { XSignalConsensusPanel } from "./pro/xsignal-consensus-panel";
@@ -638,25 +638,24 @@ export function ChartTerminal() {
   }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
   // Module entries of Auto Draw switch on the chart module that owns the drawing (no second implementation).
   const setAdModule = useCallback((m: AutoDrawModule, on: boolean) => {
-    if (m === "xinterest") { setXiOn(on); if (on) setXi((x) => (x.profile === "off" ? { ...x, profile: "oi" } : x)); }
+    if (m === "xinterest") { setXiOn(on); if (on) setXi((x) => ({ ...x, profile: "oi" })); }
     else if (m === "gex") { if (on) setGexSet((g) => ({ ...g, view: "exposure", greek: "gamma" })); setGexOn(on); }
     else if (m === "xsmartzones") setXszOn(on);
     else setXfOn(on);
   }, []);
-  /** Saves a new store and switches modules whose Auto Draw entry was added or removed in the configuration in force. */
-  const commitAd = (next: AutoDrawStore) => {
-    const before = new Set(adSet.selected), after = new Set(settingsFor(sanitizeStore(next), symbol).settings.selected);
-    for (const it of AUTO_DRAW_ITEMS) if (it.kind === "module" && before.has(it.id) !== after.has(it.id)) setAdModule(it.module!, after.has(it.id));
-    setAdStore(next);
-  };
+  /** Saves a new store; module entries are reconciled by the effect below. */
+  const commitAd = (next: AutoDrawStore) => setAdStore(next);
   const onAdSettings = (s: AutoDrawSettings) => commitAd(saveEdit(adStore, symbol, s));
   const onAdScope = (a: ScopeAction) => commitAd(a === "keep-symbol" ? keepForSymbol(adStore, symbol) : a === "apply-all" ? applyToAll(adStore, symbol) : a === "use-shared" ? followShared(adStore, symbol) : restoreDefaults(adStore, symbol));
-  // Saved module entries are switched on when the configuration loads or another instrument opens.
+  // Module entries follow the configuration in force (load, edit, scope change, another instrument): modules selected
+  // only by the previous configuration are switched off, new ones on; modules it did not select are left alone.
   const adModuleKey = adSet.selected.filter((id) => AUTO_DRAW_BY_ID[id].kind === "module").join(",");
+  const adModulePrev = useRef("");
   useEffect(() => {
-    if (!adModuleKey) return;
-    Promise.resolve().then(() => { for (const id of adModuleKey.split(",")) setAdModule(AUTO_DRAW_BY_ID[id as keyof typeof AUTO_DRAW_BY_ID].module!, true); });
-  }, [adModuleKey, symbol, setAdModule]);
+    const d = moduleDiff(adModulePrev.current ? adModulePrev.current.split(",") : [], adModuleKey ? adModuleKey.split(",") : []);
+    adModulePrev.current = adModuleKey;
+    if (d.on.length || d.off.length) Promise.resolve().then(() => { for (const m of d.off) setAdModule(m, false); for (const m of d.on) setAdModule(m, true); });
+  }, [adModuleKey, setAdModule]);
   // A module closed from its own strip leaves the Auto Draw selection too, so the saved configuration matches the chart.
   const adModOn: Record<AutoDrawModule, boolean> = { xinterest: xiOn, gex: gexOn, xsmartzones: xszOn, xframe: xfOn };
   const adPrev = useRef(adModOn);

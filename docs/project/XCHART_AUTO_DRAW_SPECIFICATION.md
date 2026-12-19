@@ -56,7 +56,7 @@ evidence, invalidation rule and any unavailable reason.
 
 ## Display
 
-- Drawing entries are drawn by a view-only `DrawingManager` registered as a chart layer. They are not part of the
+- Drawing entries are drawn by a view-only `DrawingManager` (`autodraw/host.ts`) whose host holds the completed bars only, so render-time primitives such as anchored VWAP never read the forming bar. They are not part of the
   user's drawing list, are not selectable and are not saved with the layout. **Copy as drawings** adds editable
   copies through the normal drawing engine (subject to the 500-drawing limit); the copies stay fixed.
 - Module entries switch the module on (XInterest with the OI strike profile, XGamma in gamma-exposure view); the
