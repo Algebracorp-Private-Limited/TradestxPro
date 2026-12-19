@@ -1,7 +1,7 @@
 {
   "programme": "Market Intelligence Terminal PRO & Option Screener PRO",
   "parent_register": "docs/project/MASTER_COMPLETION_REGISTER.md",
-  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered.",
+  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md); Work Package 2 awaits owner authorization.",
   "updated": "2026-12-19",
   "statuses": [
     "NOT STARTED",
@@ -19,7 +19,8 @@
       "evidence": [
         "docs/project/MARKET_OPTION_REPOSITORY_AUDIT.md",
         "docs/project/OPTION_DUPLICATE_ROOT_CAUSE_REPORT.md"
-      ]
+      ],
+      "pr": "WP1 PR 1 (#128, merged)"
     },
     {
       "id": "OSC-01",
@@ -67,7 +68,7 @@
       "id": "OSC-04",
       "title": "Basic paired option chain",
       "status": "TESTED",
-      "pr": "WP1 PR 3",
+      "pr": "WP1 PR 3 (#130, merged)",
       "evidence": [
         "lib/options/eod-chain.ts",
         "lib/options/chain.ts (eodFallback, dataSource, eodSession)",
@@ -82,7 +83,7 @@
       "id": "OSC-05",
       "title": "Basic server-side screening (remove 20,000-row truncation, accurate totals, pagination)",
       "status": "TESTED",
-      "pr": "WP1 PR 3",
+      "pr": "WP1 PR 3 (#130, merged)",
       "confirmed_defect": "SQL truncates to 20,000 rows before in-memory filters and sorts; real session has 26,057 contracts",
       "evidence": [
         "lib/options/screener-core.ts (all filters and non-IV sorts in SQL, exact total, offset/limit)",
@@ -98,7 +99,7 @@
       "id": "OSC-16",
       "title": "Chart deep links from chain and screener to XChart",
       "status": "TESTED",
-      "pr": "WP1 PR 3",
+      "pr": "WP1 PR 3 (#130, merged)",
       "evidence": [
         "lib/options/chart-links.ts",
         "components/options/options-terminal.tsx",
