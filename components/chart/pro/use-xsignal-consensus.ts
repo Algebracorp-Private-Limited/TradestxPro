@@ -5,7 +5,8 @@ import type { Marker } from "../engine";
 import type { DataCapability } from "@/lib/xchart-pro/contracts/market-data";
 import { completedCount, tfSeconds } from "@/lib/xchart-pro/pattern-markers";
 import type { AutoDetection } from "@/lib/xchart-pro/patterns/autodraw-run";
-import { AUTO_PATTERN_BY_ID } from "@/lib/xchart-pro/patterns/autodraw";
+import { AUTO_PATTERN_BY_ID, customType } from "@/lib/xchart-pro/patterns/autodraw";
+import { patternUnavailable, type PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { evaluateConsensus, type ConsensusRun } from "@/lib/xchart-pro/consensus/evaluate";
 import { OUTCOME_TAG, type ConsensusSpec, type DataContext, type Outcome } from "@/lib/xchart-pro/consensus/spec";
 import type { EngineState } from "./use-auto-patterns";
@@ -37,8 +38,8 @@ export { consensusPatternTypes } from "@/lib/xchart-pro/consensus/builder";
  * outcomes on the price chart. Pattern conditions use the Auto Patterns detections; other conditions use the existing
  * indicator, signal and study engines. Nothing here places orders.
  */
-export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: readonly Bar[]; tf: string; intraday: boolean; oi: readonly number[] | null; colorBlind: boolean; patterns: ConsensusPatterns | null; engines: ConsensusPatterns["engines"] }): ChartConsensus {
-  const { specs, bars, tf, intraday, oi, colorBlind, patterns, engines } = o;
+export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: readonly Bar[]; tf: string; intraday: boolean; oi: readonly number[] | null; colorBlind: boolean; patterns: ConsensusPatterns | null; engines: ConsensusPatterns["engines"]; userPatterns: readonly PatternSpec[] }): ChartConsensus {
+  const { specs, bars, tf, intraday, oi, colorBlind, patterns, engines, userPatterns } = o;
   // A bar counts as complete only in a snapshot that arrived after it closed (as for signals, S.02).
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => { Promise.resolve().then(() => setNow(Math.floor(Date.now() / 1000))); }, [bars]);
@@ -52,7 +53,15 @@ export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: 
       const e = patterns?.engines[k];
       return !e || e.status === "loading" || e.status === "off" ? "Pattern detection is loading." : e.status === "unavailable" ? `Pattern engine unavailable: ${e.reason ?? "no reason given"}` : null;
     };
+    // Custom patterns (XPattern Builder): unavailable when deleted, invalid, or using data this series lacks, exactly
+    // as the detector decides, so their absence of matches is never read as "did not hold".
+    const custom = new Map(userPatterns.map((p) => [customType(p).id, p]));
+    const doneBars = bars.slice(0, n), doneOi = oiOk ? oi!.slice(0, n) : null;
     const seriesReason = (typeId: string) => {
+      if (typeId.startsWith("custom:")) {
+        const p = custom.get(typeId);
+        return p ? patternUnavailable(p, doneBars, { oi: doneOi }) : "This custom pattern no longer exists in XPattern Builder.";
+      }
       const t = AUTO_PATTERN_BY_ID[typeId];
       if (t?.engine === "volume" && !have.has("volume")) return "Unavailable: this series has no volume.";
       if (t?.engine === "oi" && !have.has("oi")) return "Unavailable: no open-interest history is loaded for this instrument.";
@@ -90,5 +99,5 @@ export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: 
       }
     }
     return { runs, markers, data, pickData, completed: n };
-  }, [specs, bars, tf, intraday, oi, colorBlind, patterns, engines, now]);
+  }, [specs, bars, tf, intraday, oi, colorBlind, patterns, engines, userPatterns, now]);
 }

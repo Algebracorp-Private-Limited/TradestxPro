@@ -209,13 +209,17 @@ function groupValue(g: GroupNode, vals: number[]): number {
   const opt = g.children.map((c, k) => [c, vals[k]] as const).filter(([c]) => c.role === "optional");
   let m = 1;
   if (mand.some(([, x]) => x === 0)) m = 0; else if (mand.some(([, x]) => !fin(x))) m = NaN;
-  let units: { v: number; w: number }[] = opt.map(([c, x]) => ({ v: x, w: c.weight }));
+  // A unit's weight `w` counts when it holds; `pw` is the most it could still count (it holds or is unknown).
+  let units: { v: number; w: number; pw: number }[] = opt.map(([c, x]) => ({ v: x, w: c.weight, pw: x === 0 ? 0 : c.weight }));
   if (g.distinctFamilies && (g.op === "atLeast" || g.op === "weighted")) {
+    // One family counts once: with the largest weight that holds, and could still count with the largest weight of any
+    // member that holds or is unknown (a higher-weight member still warming up keeps the group unknown).
     const by = new Map<string, { c: CNode; x: number }[]>();
     for (const [c, x] of opt) { const f = childFamily(c); by.set(f, [...(by.get(f) ?? []), { c, x }]); }
     units = [...by.values()].map((xs) => {
-      const yes = xs.filter((y) => y.x === 1), unk = xs.filter((y) => !fin(y.x));
-      return yes.length ? { v: 1, w: Math.max(...yes.map((y) => y.c.weight)) } : unk.length ? { v: NaN, w: Math.max(...unk.map((y) => y.c.weight)) } : { v: 0, w: 0 };
+      const yes = xs.filter((y) => y.x === 1), live = xs.filter((y) => y.x !== 0);
+      const w = yes.length ? Math.max(...yes.map((y) => y.c.weight)) : 0, pw = live.length ? Math.max(...live.map((y) => y.c.weight)) : 0;
+      return { v: yes.length ? 1 : live.length ? NaN : 0, w, pw };
     });
   }
   let o = 1;
@@ -226,7 +230,7 @@ function groupValue(g: GroupNode, vals: number[]): number {
       case "any": o = yes.length ? 1 : unk.length ? NaN : 0; break;
       case "atLeast": o = yes.length >= g.min ? 1 : yes.length + unk.length < g.min ? 0 : NaN; break;
       case "weighted": {
-        const s = yes.reduce((a, u) => a + u.w, 0), pot = s + unk.reduce((a, u) => a + u.w, 0);
+        const s = yes.reduce((a, u) => a + u.w, 0), pot = units.reduce((a, u) => a + u.pw, 0);
         o = s >= g.min ? 1 : pot < g.min ? 0 : NaN;
         break;
       }

@@ -158,13 +158,21 @@ export function needs(spec: PatternSpec): { volume: boolean; oi: boolean; atr: b
 }
 
 /** Runs a validated pattern over completed bars. A match at bar i uses bars ≤ i only. */
-export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?: readonly number[] | null } = {}): PatternRun {
+/** Why a pattern cannot run on these bars (invalid, or data it uses is missing), or null when it can. */
+export function patternUnavailable(spec: PatternSpec, bars: readonly PBar[], opts: { oi?: readonly number[] | null } = {}): string | null {
   const chk = checkPattern(spec);
-  if (!chk.ok) return { status: "unavailable", reason: `Invalid pattern: ${chk.errors[0]}` };
+  if (!chk.ok) return `Invalid pattern: ${chk.errors[0]}`;
   const need = needs(spec);
-  if (need.volume && !bars.some((b) => (b.v ?? 0) > 0)) return { status: "unavailable", reason: "The pattern uses volume, and this series has none." };
+  if (need.volume && !bars.some((b) => (b.v ?? 0) > 0)) return "The pattern uses volume, and this series has none.";
+  if (need.oi && !(opts.oi && opts.oi.length === bars.length)) return "The pattern uses OI; turn on XInterest on a daily F&O chart.";
+  return null;
+}
+
+export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?: readonly number[] | null } = {}): PatternRun {
+  const why = patternUnavailable(spec, bars, opts);
+  if (why) return { status: "unavailable", reason: why };
+  const need = needs(spec);
   const oi = opts.oi && opts.oi.length === bars.length ? opts.oi : null;
-  if (need.oi && !oi) return { status: "unavailable", reason: "The pattern uses OI; turn on XInterest on a daily F&O chart." };
   const atr = need.atr ? atr14(bars) : null;
   const closes = bars.map((b) => b.c);
   const prefix = [0];

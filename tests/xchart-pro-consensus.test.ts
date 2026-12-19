@@ -337,3 +337,29 @@ test("an outcome blocked by the session, cooldown or NO TRADE is reported once, 
   assert.deepEqual(nt.events.map((e) => [e.outcome, e.index]), [["buy", 20]]);
   assert.equal(nt.suppressed, 0, "a delayed outcome is not counted as withheld");
 });
+
+test("count each family once keeps a higher-weight unknown member: the group stays unknown, never failed", () => {
+  const bars = walk(80);
+  // Same family (moving averages), weights 1 (EMA(5) above 0 holds from bar 4) and 5 (warming up: EMA(60) unknown before bar 59).
+  const g = { ...groupNode("w", "weighted", [{ ...leafNode({ kind: "compare", op: "above", left: ema(5), right: k(0) }, "a"), weight: 1 }, { ...leafNode({ kind: "compare", op: "above", left: close, right: ema(60) }, "b"), weight: 5 }]), min: 5, distinctFamilies: true };
+  assert.equal(leafFamily((g.children[0] as { leaf: Leaf }).leaf), leafFamily((g.children[1] as { leaf: Leaf }).leaf), "fixture: one family");
+  const run = evaluateConsensus(spec({ buy: { ...groupNode("r", "all", [{ ...g, role: "mandatory" }]) } }), input(bars));
+  const v = run.values.buy!.get("w")!;
+  assert.ok(Number.isNaN(v[10]), "satisfied weight 1, but weight 5 could still hold: unknown");
+  assert.ok(v.slice(60).every((x) => x === 0 || x === 1));
+  // Negated, it must not turn the unknown into a BUY.
+  const neg = evaluateConsensus(spec({ buy: groupNode("r", "all", [{ ...g, role: "mandatory", negate: true }]) }), input(bars));
+  assert.ok(neg.events.every((e) => e.index >= 59), "no BUY while the heavier member is warming up");
+});
+
+test("custom patterns: deleted, invalid or data-missing patterns are unavailable, never 'did not hold'", async () => {
+  const { patternUnavailable } = await import("../lib/xchart-pro/patterns/xpattern.ts");
+  const p = { id: "p-oi", name: "oi", version: 1 as const, bars: 2, bias: "neutral" as const, conditions: [{ kind: "oi" as const, bar: 0, dir: "down" as const }] };
+  const bars = walk(40);
+  assert.match(patternUnavailable(p, bars) ?? "", /uses OI/);
+  assert.equal(patternUnavailable(p, bars, { oi: bars.map(() => 1000) }), null);
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-xsignal-consensus.ts"), "utf8");
+  assert.match(hook, /typeId\.startsWith\("custom:"\)[\s\S]{0,200}patternUnavailable\(p, doneBars, \{ oi: doneOi \}\) : "This custom pattern no longer exists/);
+  const pick = hook.slice(hook.indexOf("const pickData"), hook.indexOf("const barSec"));
+  assert.match(pick, /seriesReason\(typeId\)/, "the picker applies the same custom-pattern checks");
+});

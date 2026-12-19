@@ -601,7 +601,7 @@ export function ChartTerminal() {
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
   });
   const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom]);
-  const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines });
+  const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");
     if (!spec) return;
