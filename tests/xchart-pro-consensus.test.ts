@@ -404,3 +404,37 @@ test("eligibility applies analytical settings and leaves undecidable confirmatio
   assert.equal(eligibility(d(41), DEFAULT_AUTO_SETTINGS, ctx).ok, true, "without confirmation settings every detection is eligible");
   assert.equal(eligibility(d(41), { ...DEFAULT_AUTO_SETTINGS, mtfConfirm: true }, ctx).ok, null, "higher-timeframe evidence not loaded: undecided");
 });
+
+test("gaps after the warm-up are unknown: missing OI or volume sessions, and custom conditions that cannot be computed", async () => {
+  const { browserGaps } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  const { runPattern } = await import("../lib/xchart-pro/patterns/xpattern.ts");
+  const { oiEvents } = await import("../lib/xchart-pro/analytics/xinterest.ts");
+  const bars = walk(90);
+  const oi = bars.map((_, i) => (i === 60 ? NaN : 1000 + ((i * 37) % 11) * 10));
+  const gap = browserGaps("oi", bars, oi)!;
+  assert.equal(gap(60), true, "no OI on the bar");
+  assert.equal(gap(61), true, "no change on the bar after a missing session");
+  assert.equal(gap(70), false);
+  assert.equal(gap(10), true, "fewer than 25 prior changes");
+  // The mask agrees with the detector: wherever oiEvents could report, the bar is not a gap.
+  const evaluable = new Set(oiEvents(bars, oi).map((e) => e.index));
+  for (const i of evaluable) assert.equal(gap(i), false);
+  assert.equal(browserGaps("volume", [{ v: 0 }, { v: 5 }])!(0), true);
+  assert.equal(browserGaps("liquidity", bars), undefined);
+  // In evaluation a gap is unknown, so a negated condition never turns it into evidence.
+  const leaf: Leaf = { kind: "pattern", typeId: "oi:expansion", direction: "any", confirmedOnly: false };
+  const run = evaluateConsensus(spec({ buy: groupNode("b", "all", [{ ...leafNode(leaf, "p", "mandatory"), negate: true }]) }), input(bars, { patterns: { detections: [], unknownAt: () => gap } }));
+  assert.ok(Number.isNaN(run.values.buy!.get("p")![60]));
+  assert.ok(run.events.every((e) => !gap(e.index)), "no BUY on a bar without OI evidence");
+  // Custom pattern with an OI clause: unknown on the missing session, a match or a known miss elsewhere.
+  const r = runPattern({ id: "p-gap", name: "p", version: 1, bars: 2, bias: "neutral", conditions: [{ kind: "oi", bar: 0, dir: "up" }] }, bars, { oi });
+  assert.equal(r.status, "ok");
+  if (r.status === "ok") {
+    assert.ok(r.unknown!.includes(60) && r.unknown!.includes(61));
+    assert.ok(!r.matches.some((m) => m.index === 60 || m.index === 61));
+  }
+  // A condition that fails is a known miss even when another cannot be computed.
+  const r2 = runPattern({ id: "p-gap", name: "p", version: 1, bars: 2, bias: "neutral", conditions: [{ kind: "compare", left: { bar: 0, measure: "close" }, op: "lt", right: { value: 0 } }, { kind: "oi", bar: 0, dir: "up" }] }, bars, { oi });
+  assert.equal(r2.status, "ok");
+  if (r2.status === "ok") assert.equal(r2.unknown!.length, 0);
+});

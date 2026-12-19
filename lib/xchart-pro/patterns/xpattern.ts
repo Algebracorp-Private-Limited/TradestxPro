@@ -42,7 +42,11 @@ export type PBar = { t: number; o: number; h: number; l: number; c: number; v?: 
 export type PatternMatch = { index: number; t: number };
 export type PatternRun =
   | { status: "unavailable"; reason: string }
-  | { status: "ok"; version: typeof XPATTERN_VERSION; matches: PatternMatch[]; tested: number; warmup: number; description: string };
+  | {
+    status: "ok"; version: typeof XPATTERN_VERSION; matches: PatternMatch[]; tested: number; warmup: number; description: string;
+    /** Bars (after the warm-up) where no condition failed but one could not be computed (missing volume or OI). */
+    unknown?: number[];
+  };
 
 // ---------------------------------------------------------------- validation (data only, strict keys)
 
@@ -179,11 +183,14 @@ export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?
   for (const c of closes) prefix.push(prefix[prefix.length - 1] + c);
   const vols = bars.map((b) => b.v ?? NaN);
   const matches: PatternMatch[] = [];
+  const unknown: number[] = [];
   let tested = 0;
   const at = (i: number, k: number) => bars[i - k];
   for (let i = need.lookback; i < bars.length; i++) {
     tested++;
-    let ok = true;
+    // A condition that cannot be computed (missing data) is unknown, not failed: the bar matches only when every
+    // condition holds, and is unknown when none failed but one could not be computed.
+    let ok = true, unk = false;
     for (const c of spec.conditions) {
       if (!ok) break;
       switch (c.kind) {
@@ -191,7 +198,8 @@ export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?
           const a = measure(at(i, c.left.bar), c.left.measure);
           let b = "value" in c.right ? c.right.value : measure(at(i, c.right.bar), c.right.measure) * (c.factor ?? 1);
           if (c.atrOffset) b += c.atrOffset * atr![i];
-          ok = Number.isFinite(a) && Number.isFinite(b) && cmp(a, c.op, b);
+          if (!Number.isFinite(a) || !Number.isFinite(b)) { unk = true; break; }
+          ok = cmp(a, c.op, b);
           break;
         }
         case "direction": {
@@ -202,7 +210,8 @@ export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?
         case "volume": {
           const j = i - c.bar, w = vols.slice(j - c.length, j).filter(Number.isFinite);
           const avg = w.length === c.length ? w.reduce((s, v) => s + v, 0) / c.length : NaN;
-          ok = Number.isFinite(vols[j]) && avg > 0 && (c.op === "gte" ? vols[j] >= c.factor * avg : vols[j] <= c.factor * avg);
+          if (!Number.isFinite(vols[j]) || !(avg > 0)) { unk = true; break; }
+          ok = c.op === "gte" ? vols[j] >= c.factor * avg : vols[j] <= c.factor * avg;
           break;
         }
         case "trend": {
@@ -220,14 +229,16 @@ export function runPattern(spec: PatternSpec, bars: readonly PBar[], opts: { oi?
         }
         case "oi": {
           const j = i - c.bar, d = oi![j] - oi![j - 1];
-          ok = Number.isFinite(d) && (c.dir === "up" ? d > 0 : d < 0);
+          if (!Number.isFinite(d)) { unk = true; break; }
+          ok = c.dir === "up" ? d > 0 : d < 0;
           break;
         }
       }
     }
-    if (ok) matches.push({ index: i, t: bars[i].t });
+    if (ok && !unk) matches.push({ index: i, t: bars[i].t });
+    else if (ok && unk) unknown.push(i);
   }
-  return { status: "ok", version: XPATTERN_VERSION, matches, tested, warmup: Math.min(bars.length, need.lookback), description: describePattern(spec) };
+  return { status: "ok", version: XPATTERN_VERSION, matches, tested, warmup: Math.min(bars.length, need.lookback), description: describePattern(spec), unknown };
 }
 
 // ---------------------------------------------------------------- plain-language description

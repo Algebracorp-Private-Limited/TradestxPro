@@ -253,6 +253,27 @@ export function browserWarmup(engine: AutoEngine, n: number, oi?: readonly numbe
   return 0;
 }
 
+/**
+ * Bars after the warm-up on which a browser detector still cannot report (it skips them): volume events skip bars
+ * without volume; OI events skip bars without a finite % change or with fewer than 25 finite changes among the 50
+ * before. Returns a per-bar test, or undefined when the detector evaluates every bar after its warm-up.
+ */
+export function browserGaps(engine: AutoEngine, bars: readonly { v?: number }[], oi?: readonly number[] | null): ((i: number) => boolean) | undefined {
+  if (engine === "volume") return (i) => !((bars[i]?.v ?? 0) > 0);
+  if (engine === "oi") {
+    if (!oi) return () => true;
+    const ok = (j: number) => j > 0 && Number.isFinite(oi[j]) && oi[j - 1] > 0;
+    const gap = new Array<boolean>(oi.length).fill(true);
+    for (let i = 1, k = 0; i < oi.length; i++) {
+      if (i - 51 >= 0 && ok(i - 51)) k--;
+      if (i - 1 >= 0 && ok(i - 1)) k++;
+      gap[i] = !ok(i) || k < 25;
+    }
+    return (i) => gap[i] ?? true;
+  }
+  return undefined;
+}
+
 export function fromSweeps(sweeps: readonly Sweep[], bars: readonly Bar[]): AutoDetection[] {
   return sweeps.flatMap((s) => {
     const at = bars[s.confirmIndex], lv = bars[s.levelIndex], sw = bars[s.sweepIndex];

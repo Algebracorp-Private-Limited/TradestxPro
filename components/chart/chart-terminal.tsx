@@ -600,7 +600,7 @@ export function ChartTerminal() {
     enabled: (autoOn || csPatternTypes.length > 0) && chartReady, selected: autoOn ? autoSel.selected : EMPTY_TYPES, extraRun: csPatternTypes, settings: autoEffective, symbol, tf, bars: data.bars, barsKey: replay ? `${symbol}|${tf}` : loaded.key, oi: xrevOi, colorBlind,
     asOf: replay ? (replay.playing ? loaded.bars[clampCursor(replay.anchor, loaded.bars.length)].t : loaded.bars[replayCursor ?? 0].t) : null, userPatterns: userPatterns.list,
   });
-  const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom]);
+  const csPatterns = useMemo(() => (csPatternTypes.length ? { detections: auto.detections, engines: auto.engines, from: auto.sourceFrom, customUnknown: auto.customUnknown } : null), [csPatternTypes.length, auto.detections, auto.engines, auto.sourceFrom, auto.customUnknown]);
   const consensus = useXSignalConsensus({ specs: csSpecs, bars: data.bars, tf, intraday: intradayTf, oi: xrevOi, colorBlind, patterns: csPatterns, engines: auto.engines, userPatterns: userPatterns.list });
   const copyAutoDrawing = (d: AutoDetection) => {
     const spec = toPolylineSpec({ ...d, points: d.points } as unknown as Parameters<typeof toPolylineSpec>[0], d.direction === "bearish" ? "#ef4444" : d.direction === "bullish" ? "#22c55e" : "#94a3b8");

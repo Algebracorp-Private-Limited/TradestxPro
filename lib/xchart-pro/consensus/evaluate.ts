@@ -40,6 +40,8 @@ export type PatternInput = {
    * pattern conditions. Engine detections cover the engine's lookback; browser detectors start after their warm-up.
    */
   from?: number | ((typeId: string) => number | undefined);
+  /** Bars inside the coverage that a detector could not evaluate (for example missing OI that session): unknown there. */
+  unknownAt?: (typeId: string) => ((index: number) => boolean) | undefined;
 };
 export type ConsensusInput = {
   bars: readonly Bar[];
@@ -176,13 +178,14 @@ function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar
     known.push({ at, invalidAt, undecided: !!d.undecided });
   }
   const from = typeof p.from === "function" ? p.from(l.typeId) : p.from;
+  const gap = p.unknownAt?.(l.typeId);
   for (let i = 0; i < n; i++) {
     const c = closeAt(i);
     if (c === null || (from !== undefined && bars[i].t < from)) continue;
     // The first window starts at the first bar's open, so a detection known before the loaded chart never lands on it.
     const prev = i > 0 ? closeAt(i - 1) ?? bars[i].t : bars[0].t;
     const here = known.filter((k) => k.at > prev && k.at <= c && k.invalidAt > c);
-    v[i] = here.some((k) => !k.undecided) ? 1 : here.length ? NaN : 0;
+    v[i] = here.some((k) => !k.undecided) ? 1 : here.length || gap?.(i) ? NaN : 0;
   }
   return v;
 }

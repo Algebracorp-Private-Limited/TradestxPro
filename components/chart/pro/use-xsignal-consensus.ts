@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Marker } from "../engine";
 import type { DataCapability } from "@/lib/xchart-pro/contracts/market-data";
 import { completedCount, tfSeconds } from "@/lib/xchart-pro/pattern-markers";
-import { browserWarmup, type AutoDetection } from "@/lib/xchart-pro/patterns/autodraw-run";
+import { browserGaps, browserWarmup, type AutoDetection } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { AUTO_PATTERN_BY_ID, customType } from "@/lib/xchart-pro/patterns/autodraw";
 import { needs, patternUnavailable, type PatternSpec } from "@/lib/xchart-pro/patterns/xpattern";
 import { evaluateConsensus, type ConsensusRun } from "@/lib/xchart-pro/consensus/evaluate";
@@ -17,6 +17,8 @@ export type ConsensusPatterns = {
   engines: Partial<Record<"candles" | "chart" | "mtf", EngineState>>;
   /** Earliest bar the engine detections cover. */
   from?: number;
+  /** Per custom pattern type: chart-bar indices it could not evaluate. */
+  customUnknown?: Record<string, number[]>;
 };
 /**
  * `data` is what evaluation uses (detections must be loaded); `pickData` is what the builder uses to decide whether a
@@ -99,7 +101,13 @@ export function useXSignalConsensus(o: { specs: readonly ConsensusSpec[]; bars: 
         const w = e === "custom" ? (p ? needs(p).lookback : null) : e ? browserWarmup(e, n, doneOi) : 0;
         return w === null || w >= n ? Infinity : bars[w].t;
       };
-      const run = evaluateConsensus(s, { bars, completed: n, barSec, oi: oiOk ? oi : null, data, patterns: patterns ? { detections: patterns.detections, from } : null });
+      // Gaps inside the coverage (missing volume or OI on a bar, custom conditions that could not be computed): unknown.
+      const unknownAt = (typeId: string) => {
+        if (typeId.startsWith("custom:")) { const u = new Set(patterns?.customUnknown?.[typeId] ?? []); return (i: number) => u.has(i); }
+        const e = AUTO_PATTERN_BY_ID[typeId]?.engine;
+        return e ? browserGaps(e, doneBars, doneOi) : undefined;
+      };
+      const run = evaluateConsensus(s, { bars, completed: n, barSec, oi: oiOk ? oi : null, data, patterns: patterns ? { detections: patterns.detections, from, unknownAt } : null });
       runs.push(run);
       for (const e of run.events.slice(-300)) {
         markers.push({ index: e.index, text: e.outcome === "conflict" ? "CONFLICT" : OUTCOME_TAG[e.outcome], color: pal[e.outcome], position: BELOW.has(e.outcome) ? "below" : "above", shape: "label", size: "s", minTextSpacing: 2 });
