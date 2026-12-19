@@ -5,7 +5,7 @@ import type { EngineLayer, Marker } from "../engine";
 import { completedCount, tfSeconds, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 import { AUTO_PATTERN_BY_ID, customType, type AutoPatternType } from "@/lib/xchart-pro/patterns/autodraw";
 import {
-  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, customFingerprint, scopeCustomHistory, shapesFor,
+  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, shapesFor,
   zoomVisibility, type AutoDetection, type AutoSettings, type DetectionHistory, type FilterResult,
 } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { volumeEvents } from "@/lib/xchart-pro/analytics/xvolume";
@@ -160,14 +160,16 @@ export function useAutoPatterns(o: {
       sourceFrom: remote.key === fetchKey ? earliest(remote.engines) : undefined });
     const pal = colorBlind ? COLORBLIND : COLORS;
     const times = bars.map((b) => b.t);
-    const markers: Marker[] = settings.labels ? f.shown.map((d) => ({
-      index: Math.max(0, indexAtOrBefore(times, d.time)), text: compactLabel(d), color: pal[d.direction], position: d.direction === "bullish" ? "below" : "above",
+    // Detections before the loaded chart history stay in the list but are not drawn (never clamped onto the first bar).
+    const place = new Map(f.shown.map((d) => [d.key, chartPlacement(d, times)]));
+    const markers: Marker[] = settings.labels ? f.shown.filter((d) => place.get(d.key)!.marker !== null).map((d) => ({
+      index: place.get(d.key)!.marker!, text: compactLabel(d), color: pal[d.direction], position: d.direction === "bullish" ? "below" : "above",
       shape: d.points.length >= 2 ? "label" : "triangle", size: "s", hollow: d.status !== "confirmed", minTextSpacing: 1.5,
     })) : [];
     // Levels and point labels only for the most recent detections, so older history keeps its path and marker
     // without covering the candles with lines; every detection's levels stay in its information panel.
     const recent = new Set(f.shown.slice(-RECENT_DETAIL).map((d) => d.key));
-    const shapes = f.shown.map((d) => ({ d, shapes: shapesFor(d, settings).filter((s) => recent.has(d.key) || s.kind === "path" || s.kind === "point"), detail: recent.has(d.key) }));
+    const shapes = f.shown.filter((d) => place.get(d.key)!.overlay).map((d) => ({ d, shapes: shapesFor(d, settings).filter((s) => recent.has(d.key) || s.kind === "path" || s.kind === "point"), detail: recent.has(d.key) }));
     const layer: EngineLayer | null = shapes.some((x) => x.shapes.length) ? {
       pane: "main", z: "above",
       draw(api) {

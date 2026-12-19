@@ -424,6 +424,16 @@ export function mergeHistory(h: DetectionHistory, run: readonly AutoDetection[],
   return { history, detections: [...run, ...retained], changed };
 }
 
+/**
+ * Where a detection can be drawn on the loaded chart (ascending bar opening times). A detection bar before the first
+ * loaded bar has no marker (it is never moved onto bar 0); a formation starting before it has no overlay, because its
+ * anchors cannot be placed. Such detections stay in the detected list.
+ */
+export function chartPlacement(d: { time: number; startTime: number }, times: readonly number[]): { marker: number | null; overlay: boolean } {
+  if (!times.length || d.time < times[0]) return { marker: null, overlay: false };
+  return { marker: indexAtOrBefore(times, d.time), overlay: d.startTime >= times[0] };
+}
+
 /** A stable fingerprint of a custom pattern's definition: any edit to it changes the fingerprint. */
 export function customFingerprint(spec: { name: string; bars: number; bias: string; conditions: unknown }): string {
   return JSON.stringify([spec.name, spec.bars, spec.bias, spec.conditions]);

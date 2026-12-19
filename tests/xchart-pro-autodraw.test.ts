@@ -8,7 +8,7 @@ import {
 } from "../lib/xchart-pro/patterns/autodraw.ts";
 import {
   DEFAULT_AUTO_SETTINGS, EMPTY_HISTORY, EMPTY_SELECTION, MAX_RECENT, applySettings, clampSetting, compactLabel, confirmationTime, effectiveSettings, enginesNeeded,
-  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, customFingerprint, scopeCustomHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
+  fromCustom, fromEngine, fromSweeps, harmonicCheck, mergeHistory, chartPlacement, customFingerprint, scopeCustomHistory, mtfConfirmed, oiConfirmed, sanitizeSelection, sanitizeSettings, saveTemplate, setSelected,
   settingAvailability, shapesFor, toggleFavourite, toggleSelected, typesIn, volumeConfirmed, zoomVisibility, type AutoDetection, type AutoSettings,
 } from "../lib/xchart-pro/patterns/autodraw-run.ts";
 import type { PatternDetection } from "../lib/xchart-pro/pattern-markers.ts";
@@ -499,4 +499,14 @@ test("kept custom-pattern detections are dropped when the pattern is edited or d
   const eng = { ...dets[0], key: "engine:x|1|2", typeId: "chart:x", engine: "chart" as const };
   const mixed = mergeHistory(one.history, [eng], 3000).history;
   assert.ok(scopeCustomHistory(mixed, {}).confirmed["engine:x|1|2"]);
+});
+
+test("detections before the loaded chart history are not drawn and never moved onto the first bar", () => {
+  const times = [1000, 1300, 1600, 1900];
+  assert.deepEqual(chartPlacement({ time: 900, startTime: 100 }, times), { marker: null, overlay: false }, "entirely before the chart");
+  assert.deepEqual(chartPlacement({ time: 1400, startTime: 500 }, times), { marker: 1, overlay: false }, "formation starts before the chart");
+  assert.deepEqual(chartPlacement({ time: 1600, startTime: 1000 }, times), { marker: 2, overlay: true });
+  assert.deepEqual(chartPlacement({ time: 1600, startTime: 1000 }, []), { marker: null, overlay: false });
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.doesNotMatch(hook, /Math\.max\(0, indexAtOrBefore/, "markers are never clamped to bar 0");
 });

@@ -139,6 +139,8 @@ pattern says that no validated backtest exists. No win rate, success rate or pro
   marker so history does not cover the candles. Every detection's levels stay in its information panel.
 - Candlestick, volume, OI and custom detections are markers only, so nothing is drawn over the candles.
 - Text labels avoid each other: a label that would overlap one already placed is skipped. Markers stack.
+- A detection before the first loaded chart bar has no marker (it is never moved onto the first candle), and a
+  formation that starts before it has no overlay; both stay in the Detected list.
 - Zoom-dependent visibility:
 
   | Bar spacing | What is drawn |
