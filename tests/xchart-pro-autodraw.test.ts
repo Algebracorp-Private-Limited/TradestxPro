@@ -311,3 +311,23 @@ test("the hook clears earlier detections on a new request and shows history only
   assert.match(hook, /merged\.detections\.filter\(\(d\) => sel\.has\(d\.typeId\)\)/);
   assert.match(hook, /applySettings\(visible,/);
 });
+
+test("replay cut-off for a higher detection timeframe excludes its still-open bar", async () => {
+  const { replayCutoff } = await import("../lib/xchart-pro/patterns/autodraw-run.ts");
+  const dayOpen = T0, cursor = T0 + 3 * 3600; // a 5m cursor bar three hours into the day
+  const cut = replayCutoff(cursor, 300, DAY);
+  assert.ok(cut !== null && cut < dayOpen, "today's daily bar (opened before the cursor) is not yet closed, so it is excluded");
+  assert.ok(cut !== null && cut >= dayOpen - DAY, "yesterday's daily bar had closed and is included");
+  assert.equal(replayCutoff(cursor, 300, null), null);
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(hook, /asOfFor\(detectTf\) === null/, "no fetch without a cut-off during replay");
+});
+
+test("saved custom patterns propagate to every consumer; templates are saved atomically", () => {
+  const pb = readFileSync(join(import.meta.dirname, "../components/chart/pro/pattern-builder.tsx"), "utf8");
+  assert.match(pb, /dispatchEvent\(new Event\(USER_PATTERNS_EVENT\)\)/);
+  assert.match(pb, /addEventListener\(USER_PATTERNS_EVENT, load\)/);
+  const term = readFileSync(join(import.meta.dirname, "../components/chart/chart-terminal.tsx"), "utf8");
+  assert.match(term, /persistAuto\(a, b\)/);
+  assert.match(term, /onTemplate=\{applyAutoTemplate\}/);
+});

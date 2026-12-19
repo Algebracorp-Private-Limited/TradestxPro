@@ -5,7 +5,7 @@ import type { EngineLayer, Marker } from "../engine";
 import { completedCount, tfSeconds, type PatternDetection } from "@/lib/xchart-pro/pattern-markers";
 import { AUTO_PATTERN_BY_ID, customType, type AutoPatternType } from "@/lib/xchart-pro/patterns/autodraw";
 import {
-  EMPTY_HISTORY, HIGHER_TF, applySettings, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, shapesFor,
+  EMPTY_HISTORY, HIGHER_TF, applySettings, replayCutoff, compactLabel, enginesNeeded, fromCustom, fromEngine, fromOi, fromSweeps, fromVolume, indexAtOrBefore, mergeHistory, shapesFor,
   zoomVisibility, type AutoDetection, type AutoSettings, type DetectionHistory, type FilterResult,
 } from "@/lib/xchart-pro/patterns/autodraw-run";
 import { volumeEvents } from "@/lib/xchart-pro/analytics/xvolume";
@@ -57,18 +57,27 @@ export function useAutoPatterns(o: {
   const htf = HIGHER_TF[detectTf];
   const [remote, setRemote] = useState<{ key: string; engines: AutoPatternsRun["engines"]; candles: PatternDetection[]; chart: PatternDetection[]; htf: AutoDetection[] }>({ key: "", engines: {}, candles: [], chart: [], htf: [] });
   const lastT = bars[bars.length - 1]?.t;
+  // In replay the engine sees only bars of the requested timeframe that had closed by the close of the cursor bar. The
+  // route filters by bar opening time, so the cut-off is moved back by one bar of that timeframe.
+  const asOfFor = (x: string) => (asOf === null ? null : x === tf ? asOf : replayCutoff(asOf, tfSeconds(tf), tfSeconds(x)));
   const fetchKey = JSON.stringify([symbol, detectTf, wantCandles, wantChart, settings.mtfConfirm && htf, settings.lookback, settings.swingBars, settings.tolerancePct, settings.minDepthPct, settings.minSwingPct, asOf ?? lastT]);
   useEffect(() => {
     if (!wantCandles && !wantChart) return;
+    // Replay without a known cut-off for a timeframe would fetch unfiltered (future) bars: report it instead.
+    if (asOf !== null && (asOfFor(detectTf) === null || (settings.mtfConfirm && htf && asOfFor(htf) === null))) {
+      const reason = "Replay cannot limit this detection timeframe to closed bars; use the chart timeframe while replaying.";
+      Promise.resolve().then(() => setRemote({ key: fetchKey, candles: [], chart: [], htf: [], engines: { ...(wantCandles ? { candles: { status: "unavailable", reason } } : {}), ...(wantChart ? { chart: { status: "unavailable", reason } } : {}) } }));
+      return;
+    }
     const ctl = new AbortController();
     Promise.resolve().then(() => setRemote({ key: fetchKey, candles: [], chart: [], htf: [], engines: { ...(wantCandles ? { candles: { status: "loading" } } : {}), ...(wantChart ? { chart: { status: "loading" } } : {}) } }));
     (async () => {
       const kinds = [...(wantCandles ? ["candles" as const] : []), ...(wantChart ? ["chart" as const] : [])];
-      const res = await Promise.all(kinds.map((k) => fetchKind(symbol, detectTf, k, settings, asOf, ctl.signal)));
+      const res = await Promise.all(kinds.map((k) => fetchKind(symbol, detectTf, k, settings, asOfFor(detectTf), ctl.signal)));
       let htfDets: AutoDetection[] = [];
       let mtf: EngineState | undefined;
       if (settings.mtfConfirm && htf) {
-        const hr = await Promise.all(kinds.map((k) => fetchKind(symbol, htf, k, settings, asOf, ctl.signal)));
+        const hr = await Promise.all(kinds.map((k) => fetchKind(symbol, htf, k, settings, asOfFor(htf), ctl.signal)));
         mtf = hr.every((x) => x.state.status === "ok") ? { status: "ok" } : { status: "unavailable", reason: hr.find((x) => x.state.status !== "ok")?.state.reason };
         htfDets = hr.flatMap((x, i) => x.dets.map((d) => fromEngine(d, kinds[i])).filter((d): d is AutoDetection => !!d));
       }

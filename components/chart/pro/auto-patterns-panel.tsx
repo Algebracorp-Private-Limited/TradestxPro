@@ -22,9 +22,9 @@ const fmtDT = (t: number | null | undefined, intraday: boolean) => (t === null |
 export function AutoPatternsPanel(p: {
   selection: AutoSelection; settings: AutoSettings; run: AutoPatternsRun; availability: ReturnType<typeof settingAvailability>;
   bars: readonly Bar[]; signals: readonly SignalResult[]; source: string; tf: string; intraday: boolean; servedTfs: readonly string[];
-  onSelection(s: AutoSelection): void; onSettings(s: AutoSettings): void; onCopy(d: AutoDetection): void; onBacktest(): void; onClose(): void;
+  onSelection(s: AutoSelection): void; onSettings(s: AutoSettings): void; onTemplate(selection: AutoSelection, settings: AutoSettings): void; onCopy(d: AutoDetection): void; onBacktest(): void; onClose(): void;
 }) {
-  const { selection, settings, run, availability, bars, signals, source, tf, intraday, servedTfs, onSelection, onSettings, onCopy, onBacktest, onClose } = p;
+  const { selection, settings, run, availability, bars, signals, source, tf, intraday, servedTfs, onSelection, onSettings, onTemplate, onCopy, onBacktest, onClose } = p;
   const [tab, setTab] = useState<"library" | "settings" | "found" | "info" | "templates">("library");
   const [q, setQ] = useState("");
   const [view, setView] = useState<"all" | "favourites" | "recent">("all");
@@ -186,7 +186,7 @@ export function AutoPatternsPanel(p: {
             {selection.templates.map((t) => (
               <div key={t.name} className="flex items-center gap-2 rounded border border-line/60 px-2 py-1">
                 <span className="min-w-0 flex-1 truncate">{t.name} <span className="text-muted">({t.selected.length} patterns)</span></span>
-                <button className={btn} onClick={() => { onSelection({ ...selection, selected: [...t.selected] }); onSettings(t.settings); }}>Apply</button>
+                <button className={btn} onClick={() => onTemplate({ ...selection, selected: [...t.selected] }, t.settings)}>Apply</button>
                 <button className={btn} onClick={() => onSelection({ ...selection, templates: selection.templates.filter((x) => x.name !== t.name) })}>Delete</button>
               </div>
             ))}

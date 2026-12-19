@@ -10,17 +10,31 @@ import {
 } from "@/lib/xchart-pro/patterns/xpattern";
 
 const KEY = "txp.xpro.userPatterns.v1";
+/** Fired in this tab after the saved patterns change. */
+export const USER_PATTERNS_EVENT = "txp:user-patterns";
 
 /** Saved user patterns (this browser only). Every stored pattern is validated before it is used. */
 export function useUserPatterns() {
   const [list, setList] = useState<PatternSpec[]>([]);
   useEffect(() => {
-    let raw: unknown = [];
-    try { raw = JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch {}
-    const ok = Array.isArray(raw) ? raw.flatMap((x) => { const c = checkPattern(x); return c.ok ? [c.spec] : []; }).slice(0, MAX_USER_PATTERNS) : [];
-    Promise.resolve().then(() => setList(ok));
+    const load = () => {
+      let raw: unknown = [];
+      try { raw = JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch {}
+      const ok = Array.isArray(raw) ? raw.flatMap((x) => { const c = checkPattern(x); return c.ok ? [c.spec] : []; }).slice(0, MAX_USER_PATTERNS) : [];
+      setList(ok);
+    };
+    Promise.resolve().then(load);
+    // Other consumers (Auto Patterns, other tabs) follow saves and deletions without a reload.
+    const onStorage = (e: StorageEvent) => { if (e.key === KEY) load(); };
+    window.addEventListener(USER_PATTERNS_EVENT, load);
+    window.addEventListener("storage", onStorage);
+    return () => { window.removeEventListener(USER_PATTERNS_EVENT, load); window.removeEventListener("storage", onStorage); };
   }, []);
-  const persist = (next: PatternSpec[]) => { setList(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {} };
+  const persist = (next: PatternSpec[]) => {
+    setList(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+    window.dispatchEvent(new Event(USER_PATTERNS_EVENT));
+  };
   return {
     list,
     save(spec: PatternSpec): string | null {

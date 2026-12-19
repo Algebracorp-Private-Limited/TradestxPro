@@ -122,6 +122,14 @@ export function settingAvailability(ctx: { hasVolume: boolean; hasOi: boolean; t
     mtfConfirm: htf && ctx.servedTfs.includes(htf) ? null : `No higher timeframe is served for ${ctx.tf} on this source.`,
   };
 }
+/**
+ * Replay cut-off for another timeframe: the latest opening time of a bar of `otherSec` seconds that had closed by the close
+ * of the cursor bar (cursor opening time + chart bar seconds). Null when either length is unknown (nothing is fetched).
+ */
+export function replayCutoff(cursorOpen: number, chartSec: number | null, otherSec: number | null): number | null {
+  if (!chartSec || !otherSec) return null;
+  return cursorOpen + chartSec - otherSec;
+}
 /** Settings with unavailable data-dependent confirmations switched off. */
 export function effectiveSettings(s: AutoSettings, avail: ReturnType<typeof settingAvailability>): AutoSettings {
   return { ...s, volumeConfirm: s.volumeConfirm && !avail.volumeConfirm, oiConfirm: s.oiConfirm && !avail.oiConfirm, mtfConfirm: s.mtfConfirm && !avail.mtfConfirm };

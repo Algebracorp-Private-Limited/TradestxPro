@@ -286,6 +286,8 @@ export function ChartTerminal() {
   const persistAuto = (selection: AutoSelection, settings: AutoSettings) => { try { localStorage.setItem(AUTO_PATTERNS_KEY, JSON.stringify({ selection, settings })); } catch {} };
   const setAutoSel = (x: AutoSelection) => { const v = sanitizeSelection(x); setAutoSelRaw(v); persistAuto(v, autoSet); };
   const setAutoSet = (x: AutoSettings) => { const v = sanitizeSettings(x); setAutoSetRaw(v); persistAuto(autoSel, v); };
+  /** A template sets selection and settings together, saved as one record. */
+  const applyAutoTemplate = (sel: AutoSelection, set: AutoSettings) => { const a = sanitizeSelection(sel), b = sanitizeSettings(set); setAutoSelRaw(a); setAutoSetRaw(b); persistAuto(a, b); };
   const [xgcOpen, setXgcOpen] = useState(false);
   const [xgpOpen, setXgpOpen] = useState(false);
   const [xgiOpen, setXgiOpen] = useState(false);
@@ -1476,7 +1478,7 @@ export function ChartTerminal() {
       {xgcOpen && <XGammaChainPanel underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason.replace("OptionVision", "XGamma Chain")} onClose={() => setXgcOpen(false)} />}
       {autoOn && (
         <AutoPatternsPanel selection={autoSel} settings={autoSet} run={auto} availability={autoAvail} bars={data.bars} signals={signals.results} source={data.source || ""} tf={tf} intraday={intradayTf} servedTfs={tfs}
-          onSelection={setAutoSel} onSettings={setAutoSet} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
+          onSelection={setAutoSel} onSettings={setAutoSet} onTemplate={applyAutoTemplate} onCopy={copyAutoDrawing} onBacktest={() => setPbOpen("backtest")} onClose={() => setAutoOn(false)} />
       )}
       {pbOpen && <PatternBuilder key={pbOpen} initialTab={pbOpen} bars={data.bars} tf={tf} oi={xrevOi} shown={pbShown} onShow={setPbShown} onClose={() => setPbOpen(false)} />}
       {pbShown && pb.run && (
