@@ -11,6 +11,8 @@ export const CONSTITUENT_FILES: Record<string, string> = {
   "NIFTY MIDCAP 50": "niftymidcap50", "NIFTY SMALLCAP 50": "niftysmallcap50", "NIFTY MEDIA": "niftymedia", "NIFTY PRIVATE BANK": "nifty_privatebank",
   "NIFTY MIDCAP 150": "niftymidcap150", "NIFTY SMALLCAP 250": "niftysmallcap250", "NIFTY HEALTHCARE INDEX": "niftyhealthcare",
   "NIFTY CONSUMER DURABLES": "niftyconsumerdurables", "NIFTY OIL & GAS": "niftyoilgas",
+  // NIFTY 500 + NIFTY MICROCAP 250: the widest NSE list with an industry for each member (the market terminal's sectors).
+  "NIFTY TOTAL MARKET": "niftytotalmarket_", "NIFTY MICROCAP 250": "niftymicrocap250_",
 };
 
 // BSE does not publish a downloadable list we can reach, so the 30 SENSEX members are kept here

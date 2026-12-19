@@ -20,10 +20,11 @@ import { USER_STRATEGIES } from "./011-user-strategies.ts";
 import { SAVED_CHARTS } from "./012-saved-charts.ts";
 import { XCHART_HANDOFF } from "./013-xchart-handoff.ts";
 import { CONTRACT_IDENTITY } from "./014-contract-identity.ts";
+import { EQUITY_MARKET_DATA } from "./015-equity-market-data.ts";
 
 export type Migration = { id: string; description: string; sql: string };
 
-export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING, QUANT_SHADOW, SHARED_RATE_LIMITS, CHART_DRAWINGS, USER_STRATEGIES, SAVED_CHARTS, XCHART_HANDOFF, CONTRACT_IDENTITY];
+export const MIGRATIONS: Migration[] = [DEVELOPER_ACCOUNTS, INTELLIGENCE_CORE, MARKET_SCAN, FO_FUTURES, TRADE_MONITORING, ALERTS_NOTIFICATIONS, PAPER_TRADING, QUANT_SHADOW, SHARED_RATE_LIMITS, CHART_DRAWINGS, USER_STRATEGIES, SAVED_CHARTS, XCHART_HANDOFF, CONTRACT_IDENTITY, EQUITY_MARKET_DATA];
 
 /** Bookkeeping table for applied migrations. */
 export const MIGRATIONS_TABLE_SQL = `

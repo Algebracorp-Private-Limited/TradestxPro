@@ -9,6 +9,8 @@ export const LIVE_LINKS: { href: string; label: string; icon: string; sub?: bool
   { href: "/dashboard", label: "Dashboard", icon: "◧" },
   { href: "/markets", label: "Markets", icon: "▤" },
   { href: "/markets/indices", label: "Indices", icon: "≡", sub: true },
+  { href: "/markets/movers", label: "Market movers", icon: "⇅", sub: true },
+  { href: "/markets/watch", label: "Market watch", icon: "▦", sub: true },
   { href: "/charts", label: "Charts", icon: "⌇" },
   { href: "/screener", label: "Screener", icon: "⌕" },
   { href: "/watchlists", label: "Watchlists", icon: "☆" },
