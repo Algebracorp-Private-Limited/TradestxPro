@@ -420,3 +420,9 @@ test("the normaliser and route carry the engine's bar count and status time", as
   assert.match(route, /durationBars: Number\(d\.bar\) - Number\(d\.startBar\) \+ 1/);
   assert.match(route, /statusTime: bars\[Number\(d\.statusBar\)\]\.t/);
 });
+
+test("a pattern path is culled only when all its anchors lie beyond the same edge", () => {
+  const hook = readFileSync(join(import.meta.dirname, "../components/chart/pro/use-auto-patterns.ts"), "utf8");
+  assert.match(hook, /pts\.every\(\(\[x\]\) => x < 0\) \|\| pts\.every\(\(\[x\]\) => x > api\.pane\.width\)/);
+  assert.doesNotMatch(hook, /pts\.every\(\(\[x\]\) => x < 0 \|\| x > api\.pane\.width\)/);
+});

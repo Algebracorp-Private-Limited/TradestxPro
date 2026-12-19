@@ -174,7 +174,8 @@ export function useAutoPatterns(o: {
           for (const s of list) {
             if (s.kind === "path") {
               const pts = s.points.map((p) => [api.xOfIndex(ix(p.time)), api.yOfPrice(p.price)] as const);
-              if (pts.every(([x]) => x < 0 || x > api.pane.width)) continue;
+              // Cull only when every anchor is beyond the same edge; a segment can cross the view with both ends outside it.
+              if (pts.every(([x]) => x < 0) || pts.every(([x]) => x > api.pane.width)) continue;
               ctx.beginPath();
               pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
               if (s.fill) {
