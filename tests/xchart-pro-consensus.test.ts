@@ -478,3 +478,19 @@ test("one continuous conflict is reported once, even when the opposing rules sta
   // BUY reaches 2 bars on bar 1, where SELL also holds: one conflict; SELL's run is consumed, so bar 2 adds nothing.
   assert.deepEqual(run.events.map((e) => [e.outcome, e.index]), [["conflict", 1]]);
 });
+
+test("two-sided and expired detections keep their original event bar", () => {
+  const bars = walk(40);
+  const d = (o: Partial<AutoDetection>) => ({ key: "r", typeId: "volume:spike", name: "Rectangle", engine: "chart", direction: "neutral", status: "forming", time: bars[10].t, startTime: bars[5].t, points: [], high: 1, low: 0, tfSec: M5, values: {}, ...o } as AutoDetection);
+  const v = (l: Partial<Extract<Leaf, { kind: "pattern" }>>, dets: AutoDetection[]) => evaluateConsensus(spec({ buy: groupNode("b", "all", [leafNode({ kind: "pattern", typeId: "volume:spike", direction: "any", confirmedOnly: false, ...l }, "p", "mandatory")]) }), input(bars, { patterns: { detections: dets } })).values.buy!.get("p")!;
+  const before = v({}, [d({ directionKnownAt: null })]);
+  const after = v({}, [d({ direction: "bullish", directionKnownAt: bars[20].t })]);
+  assert.equal(before[10], 1);
+  assert.equal(after[10], 1, "a later breakout does not move a direction-agnostic outcome");
+  assert.equal(after[20], 0);
+  assert.equal(v({ direction: "bullish" }, [d({ direction: "bullish", directionKnownAt: bars[20].t })])[20], 1, "a selected direction waits for the breakout");
+  // Expired without a reported bar: the detection event stands. Invalidated without one: unknown on that bar.
+  assert.equal(v({}, [d({ status: "expired" })])[10], 1);
+  assert.ok(Number.isNaN(v({}, [d({ status: "invalidated" })])[10]));
+  assert.equal(v({}, [d({ status: "invalidated" })])[11], 0);
+});

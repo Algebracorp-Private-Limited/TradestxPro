@@ -29,7 +29,7 @@ Code: `lib/xchart-pro/consensus/{spec,evaluate,builder}.ts`, `components/chart/p
 | Rising / falling | A series now against N bars ago | SMA(200) rising over 5 bars |
 | % change | Percentage change over N bars at least / at most X | OI change ≥ 2% over 5 bars |
 | Indicator signal | A rule of the S.01 signal registry firing bullish or bearish on the bar | MACD signal-line crossover, bullish |
-| Pattern | An Auto Patterns detection (S.03) becoming known on the bar, in a direction, optionally confirmed only | Bullish engulfing, confirmed |
+| Pattern | An Auto Patterns detection (S.03) becoming known on the bar (for a selected direction, once its breakout has closed), optionally confirmed only | Bullish engulfing, confirmed |
 
 The condition library lists the addendum's 17 families. A family or condition is offered only when its data and
 engine exist on the chart; otherwise it is shown with the reason and cannot be added:

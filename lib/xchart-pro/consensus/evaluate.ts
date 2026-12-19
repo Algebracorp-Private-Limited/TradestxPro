@@ -172,12 +172,19 @@ function patternSeries(l: Extract<Leaf, { kind: "pattern" }>, bars: readonly Bar
   for (const d of p.detections) {
     if (d.typeId !== l.typeId || (l.direction !== "any" && d.direction !== l.direction)) continue;
     const tf = d.tfSec ?? barSec ?? 0;
-    let at = Math.max(d.time, d.directionKnownAt ?? d.time) + tf;
+    // A selected direction is known only once the breakout that set it has closed; "any direction" stays on the
+    // detection bar, so a later breakout never moves an outcome already reported.
+    let at = (l.direction === "any" ? d.time : Math.max(d.time, d.directionKnownAt ?? d.time)) + tf;
     if (l.confirmedOnly) { const c = confirmedSince(d); if (c === null) continue; at = Math.max(at, c + tf); }
-    let invalidAt = Infinity;
-    if (d.status === "invalidated" || d.status === "expired") { if (typeof d.statusTime !== "number") continue; invalidAt = d.statusTime + tf; }
+    let invalidAt = Infinity, undecided = !!d.undecided;
+    if (d.status === "invalidated" || d.status === "expired") {
+      if (typeof d.statusTime === "number") invalidAt = d.statusTime + tf;
+      // Expiry without a reported bar: it always follows the detection, so the detection event stands.
+      // Invalidation without a reported bar: it may have come first, so the event's bar is unknown, not erased.
+      else if (d.status === "invalidated") undecided = true;
+    }
     if (invalidAt <= at) continue;
-    known.push({ at, invalidAt, undecided: !!d.undecided });
+    known.push({ at, invalidAt, undecided });
   }
   const from = typeof p.from === "function" ? p.from(l.typeId) : p.from;
   const gap = p.unknownAt?.(l.typeId);
