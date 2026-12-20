@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { intensity, type ColourScale } from "@/lib/market/heat-scale";
 import { squarify } from "@/lib/market/treemap";
-import { MARKET_ACCENT, SourceNote, crore, n0, pct } from "./equity-bits";
+import { SourceNote, crore, n0, pct, shade } from "./equity-bits";
 
 type Metric = { id: string; label: string; unit: string; explain: string; scale: ColourScale; aggregate: "mean" | "sum"; unavailable: string | null };
 type SizeM = { id: string; label: string; explain: string; unavailable: string | null };
@@ -27,14 +27,6 @@ function fmt(v: number | null, m: Metric): string {
   if (m.id === "rel_vol") return `${v.toFixed(2)}×`;
   if (m.id === "rel_strength") return `${v > 0 ? "+" : ""}${v.toFixed(2)} pp`;
   return pct(v);
-}
-
-/** Tile background for a signed intensity (diverging, ratio) or an unsigned one (sequential). */
-function shade(t: number | null, sequential: boolean): string {
-  if (t === null) return "repeating-linear-gradient(45deg, rgba(127,127,127,.18) 0 6px, rgba(127,127,127,.08) 6px 12px)";
-  if (sequential) return `color-mix(in srgb, ${MARKET_ACCENT} ${Math.round(15 + t * 75)}%, transparent)`;
-  const c = t >= 0 ? "var(--color-up)" : "var(--color-down)";
-  return `color-mix(in srgb, ${c} ${Math.round(12 + Math.abs(t) * 78)}%, transparent)`;
 }
 
 function useWidth<T extends HTMLElement>() {

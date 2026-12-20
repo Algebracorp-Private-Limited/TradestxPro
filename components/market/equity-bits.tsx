@@ -36,6 +36,43 @@ export const crore = (v: number | null | undefined) => (v === null || v === unde
 export const tone = (v: number | null | undefined) => (v === null || v === undefined ? "text-muted" : v > 0 ? "text-up" : v < 0 ? "text-down" : "text-soft");
 export const fdate = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
 
+/** Heat tile background for a signed intensity in [−1, 1] (diverging, ratio) or an unsigned one in [0, 1] (sequential). */
+export function shade(t: number | null, sequential: boolean): string {
+  if (t === null) return "repeating-linear-gradient(45deg, rgba(127,127,127,.18) 0 6px, rgba(127,127,127,.08) 6px 12px)";
+  if (sequential) return `color-mix(in srgb, ${MARKET_ACCENT} ${Math.round(15 + t * 75)}%, transparent)`;
+  const c = t >= 0 ? "var(--color-up)" : "var(--color-down)";
+  return `color-mix(in srgb, ${c} ${Math.round(12 + Math.abs(t) * 78)}%, transparent)`;
+}
+
+/** A single daily series (oldest first) as a line; `zero` draws and includes the zero line. */
+export function SeriesLine({ dates, values, label, zero = false, digits = 1 }: { dates: string[]; values: (number | null)[]; label: string; zero?: boolean; digits?: number }) {
+  const W = 720, H = 160, P = 4;
+  const pts = values.map((v, i) => ({ i, v })).filter((p): p is { i: number; v: number } => p.v !== null && Number.isFinite(p.v));
+  if (pts.length < 2) return <p className="text-xs text-muted">Not enough history to draw {label.toLowerCase()}.</p>;
+  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  if (hi === lo) hi = lo + 1;
+  const x = (i: number) => P + (i / Math.max(1, dates.length - 1)) * (W - 2 * P);
+  const y = (v: number) => H - P - ((v - lo) / (hi - lo)) * (H - 2 * P);
+  const d = pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  const last = pts[pts.length - 1];
+  const first = dates[0], end = dates[dates.length - 1];
+  const fmtV = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: digits });
+  return (
+    <figure>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`${label}: ${dates.length} sessions from ${fdate(first)} to ${fdate(end)}, latest ${fmtV(last.v)}`} preserveAspectRatio="none">
+        {zero ? <line x1={P} x2={W - P} y1={y(0)} y2={y(0)} stroke="currentColor" strokeOpacity={0.25} strokeDasharray="4 4" /> : null}
+        <path d={d} fill="none" stroke={MARKET_ACCENT} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="mt-1 flex justify-between gap-2 text-[11px] text-muted">
+        <span>{fdate(first)}</span>
+        <span>{label} · latest <b className={zero ? tone(last.v) : "text-soft"}>{fmtV(last.v)}</b></span>
+        <span>{fdate(end)}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 const CA: Record<string, string> = { XB: "ex-bonus", XS: "ex-split", XR: "ex-rights", XO: "ex-date (other action)", XD: "ex-dividend", XI: "ex-interest" };
 export const corpActionLabel = (c: string) => CA[c] ?? `corporate action ${c}`;
 

@@ -66,6 +66,19 @@ body {
   outline-offset: 2px;
 }
 
+/* Ticker strips: the item list is rendered twice, so moving by half the track loops seamlessly. */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.ticker-track { animation: ticker-scroll linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Without motion the strip scrolls by hand instead (the duplicate copy is hidden). */
+@media (prefers-reduced-motion: reduce) {
+  .ticker-viewport { overflow-x: auto; }
+  .ticker-track > [aria-hidden] { display: none; }
 }

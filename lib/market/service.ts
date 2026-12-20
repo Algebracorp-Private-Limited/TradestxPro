@@ -5,6 +5,12 @@ import {
   MARKET_UNIVERSE, adLine, benchmarkCloses, breadthDivergence, breadthSnapshot, loadBreadthHistory, mcclellan,
   DIVERGENCE_LOOKBACK, MCCLELLAN_MIN_SESSIONS,
 } from "./breadth.ts";
+import { getDashboardKeys, buildTiles } from "../overview";
+import {
+  PERF_PERIODS, RS_BENCHMARK, hasConstituentList, indexHistory, indexPerformance, indexTechnicals, indexUniverse, indexUnderlying,
+  relativePerf, relativeStrengthLine, perfAnchors, type Perf,
+} from "./indices.ts";
+import { indexCategory } from "../index-catalog.ts";
 import { COLOUR_METRICS, GROUPS, SIZE_METRICS, groupUnavailable, metricUnavailable, runHeatmapQuery, type ColourMetric, type HeatGroup, type SizeMetric } from "./heatmap.ts";
 import {
   MAX_PAGE, MOVER_CATEGORIES, SECTOR_LISTS, WATCH_SORTS, availability, categoryUnavailable, listSectors, queryEquities, sanitizeEquityFilters,
@@ -106,5 +112,112 @@ export async function runHeatmap(userId: number, b: HeatBody) {
     sizes: SIZE_METRICS.map((m) => ({ ...m, unavailable: metricUnavailable(m, a) })),
     groups: GROUPS.map((g) => ({ ...g, unavailable: groupUnavailable(g.id) })),
     ...result,
+  };
+}
+
+// ---------------------------------------------------------------- MKT-02 / MKT-03: indices, sectors, tickers
+
+/** Why index contribution analysis is not offered: NSE's constituent files carry no index weights. */
+export const CONTRIBUTION_UNAVAILABLE =
+  "Contribution analysis needs each constituent's index weight (free-float market capitalisation). NSE's constituent files carry no weights, and estimating them from full market capitalisation would misstate contributions, so it is not shown.";
+
+/** Why no news is shown for a sector or index. */
+export const NEWS_UNAVAILABLE = "No licensed news source is configured, so no sector news is shown.";
+
+/** Global indices, commodities and currencies: no licensed source is configured. */
+export const GLOBAL_STRIP_UNAVAILABLE =
+  "Global indices, commodities and currencies need a licensed market-data source with redistribution rights. None is configured, so this strip is not shown.";
+
+export async function runIndices() {
+  const sql = await db();
+  const u = await indexUniverse(sql);
+  return { ...u, periods: PERF_PERIODS, benchmark: RS_BENCHMARK, contributionUnavailable: CONTRIBUTION_UNAVAILABLE };
+}
+
+/** Key of an NSE index present in the daily index file, or null. */
+async function indexKeyOf(sql: Awaited<ReturnType<typeof db>>, v: unknown): Promise<string | null> {
+  const k = typeof v === "string" ? v.trim().toUpperCase().slice(0, 120) : "";
+  if (!k) return null;
+  const [r] = await sql<{ key: string }[]>`SELECT key FROM market_indices WHERE key = ${k} AND exchange = 'NSE'`;
+  return r?.key ?? null;
+}
+
+const TOP = 5;
+
+/** Sector / index detail (MKT-03): price, performance, relative strength, technicals, valuation, members, breadth, F&O. */
+export async function runIndexDetail(userId: number, b: { key?: unknown }) {
+  const sql = await db();
+  const key = await indexKeyOf(sql, b.key);
+  if (!key) return null;
+  const [meta] = await sql<{ name: string; last_d: Date | null; close: number | null; change_pct: number | null; pe: number | null; pb: number | null; div_yield: number | null }[]>`
+    SELECT name, last_d, close, change_pct, pe, pb, div_yield FROM market_indices WHERE key = ${key}`;
+  const anchors = await perfAnchors(sql);
+  const benchmark = key === RS_BENCHMARK ? "NIFTY TOTAL MARKET" : RS_BENCHMARK;
+  const perfs = anchors ? await indexPerformance(sql, [key, benchmark], anchors) : new Map<string, Perf>();
+  const empty = Object.fromEntries(PERF_PERIODS.map((p) => [p.id, null])) as Perf;
+  const perf = perfs.get(key) ?? empty, benchPerf = perfs.get(benchmark) ?? empty;
+  const hist = await indexHistory(sql, key, 400, anchors?.asOf), benchHist = await indexHistory(sql, benchmark, 400, anchors?.asOf);
+  const rs = relativeStrengthLine({ dates: hist.dates.slice(-252), closes: hist.closes.slice(-252) }, benchHist);
+  const lastDate = meta.last_d ? meta.last_d.toISOString().slice(0, 10) : null;
+
+  // Members: only for indices whose NSE list can be loaded; every member figure comes from the shared equity scope.
+  let members = null;
+  if (hasConstituentList(key)) {
+    await ensureLists(key);
+    const a = await availability(sql);
+    const q = (category?: MoverCategoryId, limit = TOP) =>
+      queryEquities(sql, category ? { filters: { index: key }, userId, category, limit } : { filters: { index: key }, userId, sort: a.stats ? "mcap" : "symbol", dir: a.stats ? "desc" : "asc", limit: MAX_PAGE }, a);
+    const all = await q();
+    if (all.total > 0) {
+      const [gainers, losers] = await Promise.all([q("gainers"), q("losers")]);
+      const fo = a.futures
+        ? await Promise.all((["long_buildup", "short_buildup", "short_covering", "long_unwinding"] as const).map(async (c) => {
+            const r = await q(c);
+            return { id: c, label: MOVER_CATEGORIES.find((m) => m.id === c)!.label, total: r.total, rows: r.rows };
+          }))
+        : null;
+      const snap = await breadthSnapshot(sql, { index: key });
+      members = {
+        asOf: all.asOf, previousSession: all.previousSession, availability: all.availability, sectorCoverage: all.sectorCoverage,
+        total: all.total, rows: all.rows, gainers: gainers.rows, losers: losers.rows,
+        breadth: { counts: snap.counts, sectors: snap.sectors },
+        fo, foUnavailable: a.futures ? null : "Futures build-up needs NSE's F&O bhavcopy futures table (migration 004).",
+        withFutures: all.rows.filter((r) => r.fno).length,
+      };
+    }
+  }
+
+  return {
+    key, name: meta.name, category: indexCategory(key), lastDate, stale: !anchors || lastDate !== anchors.asOf, asOf: anchors?.asOf ?? null,
+    close: meta.close, changePct: meta.change_pct,
+    valuation: { pe: meta.pe, pb: meta.pb, divYield: meta.div_yield, asOf: lastDate },
+    periods: PERF_PERIODS, perf, benchmark: { key: benchmark, perf: benchPerf }, relative: relativePerf(perf, benchPerf),
+    rsLine: rs, history: { dates: hist.dates.slice(-252), closes: hist.closes.slice(-252) },
+    technicals: indexTechnicals(hist.closes),
+    underlying: indexUnderlying(key), chartSymbol: `NSEIDX:${key}`,
+    members, membersUnavailable: members ? null : hasConstituentList(key)
+      ? "NSE's constituent list for this index could not be loaded."
+      : "NSE does not publish a downloadable constituent list for this index in the set the terminal loads.",
+    contributionUnavailable: CONTRIBUTION_UNAVAILABLE, newsUnavailable: NEWS_UNAVAILABLE,
+  };
+}
+
+export type TickerStrip = "primary" | "sectoral" | "global";
+
+/** Ticker strips (MKT-02): the user's dashboard indices, every NSE sectoral index, and the global strip (unavailable). */
+export async function runTickers(userId: number, b: { strip?: unknown }) {
+  const strip: TickerStrip = b.strip === "sectoral" || b.strip === "global" ? b.strip : "primary";
+  if (strip === "global") return { strip, items: [], broker: null, unavailable: GLOBAL_STRIP_UNAVAILABLE };
+  const sql = await db();
+  let keys: string[];
+  if (strip === "primary") keys = (await getDashboardKeys(userId)).keys;
+  else {
+    const rows = await sql<{ key: string }[]>`SELECT key FROM market_indices WHERE exchange = 'NSE' ORDER BY key`;
+    keys = rows.map((r) => r.key).filter((k) => indexCategory(k) === "Sectoral");
+  }
+  const r = await buildTiles(userId, keys);
+  return {
+    strip, broker: r.broker, brokerError: r.error ?? null, unavailable: null,
+    items: r.tiles.map((t) => ({ key: t.key, name: t.name, chartSymbol: t.chartSymbol, live: t.live, eod: t.eod })),
   };
 }

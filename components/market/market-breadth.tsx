@@ -2,7 +2,7 @@
 
 // MKT-07 Market Breadth: current session from the shared equity scope, history from the stored candles.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MARKET_ACCENT, SourceNote, fdate, n0, pct, tone } from "./equity-bits";
+import { MARKET_ACCENT, SeriesLine, SourceNote, fdate, n0, pct, tone } from "./equity-bits";
 
 type Share = { above: number; eligible: number; pct: number | null };
 type Counts = {
@@ -43,34 +43,8 @@ function Bar({ label, s }: { label: string; s: Share }) {
 }
 
 /** A small line chart for a daily series; `zero` draws the zero line (oscillators). */
-function Line({ days, values, label, zero = false }: { days: Day[]; values: (number | null)[]; label: string; zero?: boolean }) {
-  const W = 720, H = 160, P = 4;
-  const pts = values.map((v, i) => ({ i, v })).filter((p): p is { i: number; v: number } => p.v !== null && Number.isFinite(p.v));
-  if (pts.length < 2) return <p className="text-xs text-muted">Not enough history to draw {label.toLowerCase()}.</p>;
-  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
-  if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-  if (hi === lo) hi = lo + 1;
-  const x = (i: number) => P + (i / Math.max(1, days.length - 1)) * (W - 2 * P);
-  const y = (v: number) => H - P - ((v - lo) / (hi - lo)) * (H - 2 * P);
-  const d = pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-  const last = pts[pts.length - 1];
-  return (
-    <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`${label}: ${days.length} sessions from ${fdate(days[0].d)} to ${fdate(days[days.length - 1].d)}, latest ${last.v.toFixed(1)}`} preserveAspectRatio="none">
-        {zero ? <line x1={P} x2={W - P} y1={y(0)} y2={y(0)} stroke="currentColor" strokeOpacity={0.25} strokeDasharray="4 4" /> : null}
-        <path d={d} fill="none" stroke={MARKET_ACCENT} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
-      </svg>
-      <figcaption className="mt-1 flex justify-between text-[11px] text-muted">
-        <span>{fdate(days[0].d)}</span>
-        <span>{label} · latest <b className={zero ? tone(last.v) : "text-soft"}>{last.v.toLocaleString("en-IN", { maximumFractionDigits: 1 })}</b></span>
-        <span>{fdate(days[days.length - 1].d)}</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-export function MarketBreadth() {
-  const [index, setIndex] = useState("");
+export function MarketBreadth({ initialIndex = "" }: { initialIndex?: string }) {
+  const [index, setIndex] = useState(initialIndex);
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -152,11 +126,11 @@ export function MarketBreadth() {
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="rounded-xl border border-line bg-panel/60 p-3">
               <h2 className="mb-2 text-sm font-medium">Advance/decline line</h2>
-              <Line days={days} values={days.map((x) => x.ad)} label="Cumulative advances − declines" />
+              <SeriesLine dates={days.map((x) => x.d)} values={days.map((x) => x.ad)} label="Cumulative advances − declines" />
             </div>
             <div className="rounded-xl border border-line bg-panel/60 p-3" data-testid="breadth-mcclellan">
               <h2 className="mb-2 text-sm font-medium">McClellan Oscillator</h2>
-              {d.history.mcclellanUnavailable ? <p className="text-xs text-muted">{d.history.mcclellanUnavailable}</p> : <Line days={days} values={days.map((x) => x.mcclellan)} label="EMA19 − EMA39 of ratio-adjusted net advances" zero />}
+              {d.history.mcclellanUnavailable ? <p className="text-xs text-muted">{d.history.mcclellanUnavailable}</p> : <SeriesLine dates={days.map((x) => x.d)} values={days.map((x) => x.mcclellan)} label="EMA19 − EMA39 of ratio-adjusted net advances" zero />}
             </div>
           </div>
 

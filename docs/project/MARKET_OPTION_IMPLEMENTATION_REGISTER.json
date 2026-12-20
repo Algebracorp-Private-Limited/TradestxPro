@@ -212,10 +212,65 @@
       "note": "NSE basic-industry classification has no licensed source here (same blocker as MKT-09). Shown as not available with the reason. A heatmap of NSE indices themselves comes with MKT-02/03 (WP2 PR 3)."
     },
     {
-      "id": "MKT-01, 02, 03",
-      "title": "Market Overview, Index Intelligence and tickers, Sector Intelligence",
+      "id": "MKT-02",
+      "title": "Index Intelligence and ticker strips",
+      "status": "TESTED",
+      "pr": "WP2 PR 3",
+      "note": "Index hub for every NSE index in the daily index file (169 on the scratch DB), grouped dynamically into broad, sectoral, thematic, strategy, fixed-income and volatility families; 1D/1W/1M/3M/6M/YTD/1Y performance from exact session-date closes (n/a, never a neighbouring session, when an index did not print); equal-tile performance heatmap and table with NSE's latest P/E, P/B and dividend yield; stale indices flagged. Index detail with price line, relative strength against NIFTY 50, technicals, constituents (for indices with an NSE list) and an XChart link. Three configurable ticker strips replace the fixed bar: the user's dashboard indices, every NSE sectoral index (dynamic), and the global strip (blocked, see MKT-02.BLOCKED); pause/resume, hover pause, speed, per-strip and per-index visibility kept in the browser, each item opens its chart, each strip shows its source and freshness (live broker or NSE close date).",
+      "evidence": [
+        "lib/market/indices.ts",
+        "lib/constituent-files.ts",
+        "lib/market/service.ts (runIndices, runIndexDetail, runTickers)",
+        "app/api/markets/indices/route.ts",
+        "app/api/markets/index-detail/route.ts",
+        "app/api/markets/tickers/route.ts",
+        "components/market/index-hub.tsx",
+        "components/market/index-detail.tsx",
+        "components/ticker-strips.tsx",
+        "docs/project/MARKET_INDEX_AND_SECTOR_INVENTORY.md",
+        "tests/market-indices.test.ts"
+      ]
+    },
+    {
+      "id": "MKT-03",
+      "title": "Sector analysis",
+      "status": "TESTED",
+      "pr": "WP2 PR 3",
+      "note": "Sectors page lists every NSE sectoral index in the file (30), not a fixed list. Sector detail: price, change, performance against NIFTY 50 with relative percentage points, relative-strength line, close line, EMA 20/50/200, RSI 14, trend, 52-week range, NSE's latest valuation (no history stored, disclosed), constituents, top gainers and losers, sector breadth (shared breadth engine), futures build-up of members (shared equity scope), link to the derivatives page for indices with listed F&O, and the existing AI index analysis. Constituent-based sections need an NSE constituent list (15 of 30 sectoral indices); others say why.",
+      "evidence": [
+        "app/(terminal)/markets/sectors/page.tsx",
+        "app/(terminal)/markets/indices/[key]/page.tsx",
+        "components/market/index-detail.tsx",
+        "tests/market-indices.test.ts"
+      ]
+    },
+    {
+      "id": "MKT-02.BLOCKED",
+      "title": "Index Intelligence: contribution analysis, global strip",
+      "status": "BLOCKED",
+      "pr": null,
+      "note": "Contribution analysis needs free-float index weights; NSE's constituent files carry none and full market cap would misstate contributions. Global indices, commodities and currencies need a licensed source with redistribution rights; none is configured.",
+      "owner_actions": [
+        "Choose and license a source of index weights (or NSE index factsheet data) if contribution analysis is wanted",
+        "Choose and license a global indices / commodities / currencies feed"
+      ]
+    },
+    {
+      "id": "MKT-03.BLOCKED",
+      "title": "Sector analysis: sector news, valuation history",
+      "status": "BLOCKED",
+      "pr": null,
+      "note": "No licensed news source is configured (news arrives with MKT-18 to MKT-21). Only NSE's latest P/E, P/B and dividend yield are stored, so valuation history is not shown.",
+      "owner_actions": [
+        "Approve a news source (MKT-18 to MKT-21)"
+      ]
+    },
+    {
+      "id": "MKT-01",
+      "title": "Market Overview",
       "status": "NOT STARTED",
-      "note": "Work Package 2, PRs 3 and 4."
+      "pr": "WP2 PR 4 (planned)",
+      "note": "Planned for WP2 PR 4 with the master specification."
     },
     {
       "id": "DEFECT.DASHBOARD-BREADTH",

@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { MarketPanel } from "@/components/market-panel";
 import { BrokerBanner } from "@/components/broker-banner";
-import { TickerBar } from "@/components/ticker-bar";
+import { TickerStrips } from "@/components/ticker-strips";
 import { Suspense } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
@@ -28,7 +28,7 @@ export default async function TerminalLayout({ children }: { children: React.Rea
           <LogoutButton />
         </div>
       </header>
-      <TickerBar />
+      <TickerStrips />
       <BrokerBanner userId={user.id} />
       <div className="flex flex-1">
         <TerminalNav admin={isAdmin(user)} />
