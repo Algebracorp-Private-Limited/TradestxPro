@@ -1,7 +1,7 @@
 {
   "programme": "Market Intelligence Terminal PRO & Option Screener PRO",
   "parent_register": "docs/project/MASTER_COMPLETION_REGISTER.md",
-  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md); Work Package 2 awaits owner authorization.",
+  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md). Work Package 2 (MKT-01, 02, 03, 05, 06, 07, 09) is authorized and in progress.",
   "updated": "2026-12-19",
   "statuses": [
     "NOT STARTED",
@@ -110,16 +110,85 @@
       "notes": "Underlying charts always; contract charts when the master lists the token. Contract candles need the user's broker, as stated on the chart page."
     },
     {
-      "id": "MKT-01..MKT-25",
-      "title": "Market Intelligence workstreams",
-      "status": "NOT STARTED",
-      "note": "Work Package 2 onward; awaiting owner authorization"
-    },
-    {
       "id": "OSC-06..OSC-20",
       "title": "Remaining Option Screener workstreams",
       "status": "NOT STARTED",
       "note": "After WP1; awaiting owner authorization"
+    },
+    {
+      "id": "WP2.DATA",
+      "title": "Market data foundation: NSE PR bundle ingestion, ETF and corporate-action guards",
+      "status": "TESTED",
+      "pr": "WP2 PR 1",
+      "evidence": [
+        "lib/market/nse-pr.ts",
+        "lib/market/day-stats.ts",
+        "lib/eod.ts ingestPrDay",
+        "lib/migrations/015-equity-market-data.ts (not applied; owner approval)",
+        "docs/project/MARKET_DATA_SOURCE_REGISTER.md",
+        "tests/market-movers.test.ts"
+      ],
+      "owner_actions": [
+        "approve migration 015 for production",
+        "confirm NSE redistribution terms before public release"
+      ]
+    },
+    {
+      "id": "MKT-05",
+      "title": "Market Movers",
+      "status": "TESTED",
+      "pr": "WP2 PR 1",
+      "note": "20 of 24 categories implemented and tested against a direct evaluation; Top 10/20/50/All; index, sector, F&O, ETF, price, market-cap, volume, turnover and watchlist filters. Turnover, circuits and volatility need migration 015; build-up categories need migration 004.",
+      "evidence": [
+        "lib/market/equities.ts",
+        "app/api/markets/movers/route.ts",
+        "components/market/market-movers.tsx",
+        "docs/project/MARKET_MOVER_SCREENING_RULES.md",
+        "tests/market-movers.test.ts"
+      ]
+    },
+    {
+      "id": "MKT-05.BLOCKED",
+      "title": "Market Movers: all-time high/low, intraday breakout/breakdown",
+      "status": "BLOCKED",
+      "note": "All-time high/low need corporate-action-adjusted history since listing (we hold ~18 months of unadjusted daily candles). Intraday breakout/breakdown need intraday bars (broker feed or licensed vendor). Shown on the page as not available, with the reason."
+    },
+    {
+      "id": "MKT-09",
+      "title": "Equity Market Watch",
+      "status": "TESTED",
+      "pr": "WP2 PR 1",
+      "note": "Searchable, sortable, paged NSE equity table with the spec's fields, saved column layouts and watchlists. Sector from NSE NIFTY TOTAL MARKET Industry (747 stocks, ~90% of market cap).",
+      "evidence": [
+        "lib/market/equities.ts",
+        "app/api/markets/watch/route.ts",
+        "components/market/market-watch.tsx",
+        "tests/market-movers.test.ts"
+      ]
+    },
+    {
+      "id": "MKT-09.BLOCKED",
+      "title": "Equity Market Watch: news availability, basic industry",
+      "status": "BLOCKED",
+      "note": "News availability arrives with WP4 (MKT-18 to MKT-21). NSE basic industry is not in any file we use; no separate industry column."
+    },
+    {
+      "id": "MKT-01, 02, 03, 06, 07",
+      "title": "Market Overview, Index Intelligence and tickers, Sector Intelligence, Heatmap, Breadth",
+      "status": "NOT STARTED",
+      "note": "Work Package 2, later PRs (breadth and heatmap; indices, tickers and sectors; overview)."
+    },
+    {
+      "id": "MKT-04, 08, 10..25",
+      "title": "Other Market Intelligence workstreams",
+      "status": "NOT STARTED",
+      "note": "Work Packages 4 to 6; not authorized yet."
+    },
+    {
+      "id": "DEFECT.SCREENER-CORP-ACTION",
+      "title": "Stock screener change % on corporate-action ex-dates",
+      "status": "NOT STARTED",
+      "note": "Confirmed pre-existing defect: /screener compares with the previous unadjusted candle, so a 1:1 bonus shows as about -50% (CHOICEIN, 18 Dec 2026). Market pages are not affected. Proposed for a later PR."
     }
   ]
 }

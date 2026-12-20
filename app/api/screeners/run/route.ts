@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { SORT_KEYS, sanitizeFilters, type SortKey } from "@/lib/screener";
+import { SORT_KEYS, sanitizeFilters, trendLabel, type SortKey } from "@/lib/screener";
 import { json, userHandler } from "@/lib/api";
 
 type Row = {
@@ -65,7 +65,7 @@ export const POST = userHandler(async ({ body }) => {
       symbol: r.symbol, name: r.name, close: r.close, changePct: r.change_pct, volume: r.volume, relVol: r.rel_vol,
       rsi: r.rsi14, adx: r.adx14, atrPct: r.atr_pct, supertrend: r.supertrend_dir, ret5: r.ret5, ret20: r.ret20, ret60: r.ret60,
       dist52h: r.high52 ? (r.close / r.high52 - 1) * 100 : null,
-      trend: r.ema20 && r.ema50 && r.ema200 ? (r.close > r.ema20 && r.ema20 > r.ema50 && r.ema50 > r.ema200 ? "up" : r.close < r.ema200 ? "down" : "mixed") : null,
+      trend: trendLabel(r.close, r.ema20, r.ema50, r.ema200),
       macdHist: r.macd_hist, fno: r.has_derivatives,
     })),
   });

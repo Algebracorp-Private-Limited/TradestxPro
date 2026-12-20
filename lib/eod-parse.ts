@@ -38,7 +38,7 @@ export function parseIndexFile(text: string, isoDate: string): { bars: EodBar[];
   return { bars, meta };
 }
 
-const EQUITY_SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
+export const EQUITY_SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
 
 /** BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv (UDiFF format). */
 export function parseEquityBhavcopy(text: string): EodBar[] {

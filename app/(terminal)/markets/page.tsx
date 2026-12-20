@@ -19,6 +19,8 @@ export default async function Markets() {
           <p className="mt-1 text-sm text-muted">NSE indices and every NSE/BSE listed equity. Live when a broker is connected, otherwise end of day.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/markets/movers" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Market movers →</Link>
+          <Link href="/markets/watch" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Market watch →</Link>
           <Link href="/markets/indices" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent hover:bg-accent/20">Index components →</Link>
           <Link href="/screener" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Open Stock Screener →</Link>
         </div>
