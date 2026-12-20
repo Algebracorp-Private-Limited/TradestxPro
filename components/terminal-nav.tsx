@@ -57,11 +57,22 @@ function writeState(v: NavState) {
 }
 
 /** Admin-only tools: shown only when the server says the user is an admin (pages also 404 for others). */
-const ADMIN_LINKS: NavLink[] = [{ href: "/agent", label: "Options Agent", icon: "◎" }];
+export const ADMIN_LINKS: NavLink[] = [
+  { href: "/agent", label: "Options Agent", icon: "◎" },
+  { href: "/admin", label: "Admin", icon: "⚙" },
+  { href: "/admin/chart-reference", label: "Chart reference", icon: "▣", sub: true },
+  { href: "/admin/readiness", label: "Readiness", icon: "✓", sub: true },
+  { href: "/admin/waitlist", label: "Algo waitlist", icon: "≣", sub: true },
+];
+const ADMIN_GROUPS: { link: NavLink; children: NavLink[] }[] = [];
+for (const l of ADMIN_LINKS) {
+  if (l.sub && ADMIN_GROUPS.length) ADMIN_GROUPS[ADMIN_GROUPS.length - 1].children.push(l);
+  else ADMIN_GROUPS.push({ link: l, children: [] });
+}
 
 export function TerminalNav({ admin = false }: { admin?: boolean }) {
   const path = usePathname();
-  const groups = admin ? [...GROUPS, ...ADMIN_LINKS.map((link) => ({ link, children: [] as NavLink[] }))] : GROUPS;
+  const groups = admin ? [...GROUPS, ...ADMIN_GROUPS] : GROUPS;
   const links = admin ? [...LIVE_LINKS, ...ADMIN_LINKS] : LIVE_LINKS;
   const [st, setSt] = useState<NavState>({ collapsed: false, closed: [] });
   // Restored after mount so the server render and first client render match.
@@ -70,6 +81,7 @@ export function TerminalNav({ admin = false }: { admin?: boolean }) {
   const active = (href: string) =>
     href === "/ai-intelligence" ? path === "/ai-intelligence"
     : href === "/options" ? path === "/options"
+    : href === "/admin" ? path === "/admin"
     : href === "/markets" ? path === "/markets" || path.startsWith("/instrument")
     : path === href || path.startsWith(href + "/");
   const c = st.collapsed;
