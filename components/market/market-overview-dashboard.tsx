@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AiAnalysis } from "@/components/ai-analysis";
 import { intensity } from "@/lib/market/heat-scale";
-import { DEFAULT_LAYOUT, moveWidget, sanitizeLayout, type OverviewLayout, type OverviewWidget, type SessionStatus, type WidgetId } from "@/lib/market/overview";
+import { DEFAULT_LAYOUT, moveWidget, sanitizeLayout, sessionStatus, type OverviewLayout, type OverviewWidget, type SessionStatus, type WidgetId } from "@/lib/market/overview";
 import { SourceNote, crore, f2, fdate, n0, pct, shade, tone, type SourceMeta } from "./equity-bits";
 
 type Quote = { ltp: number; change?: number | null; changePct?: number | null } | null;
@@ -30,6 +30,7 @@ type Data = SourceMeta & {
 };
 
 const KEY = "txp.market.overview.layout";
+const REFRESH_MS = 60_000;
 function loadLayout(): OverviewLayout {
   try {
     const raw = localStorage.getItem(KEY);
@@ -111,7 +112,7 @@ function body(id: WidgetId, d: Data): ReactNode {
         </div>
       );
     case "session": {
-      const s = d.session;
+      const s = d.session; // recomputed on the client every 30 s (see MarketOverviewDashboard)
       return (
         <div className="space-y-2 text-xs">
           <div className="flex items-center gap-2">
@@ -213,18 +214,30 @@ export function MarketOverviewDashboard() {
   useEffect(() => { Promise.resolve().then(() => setLayout(loadLayout())); }, []);
   const update = useCallback((l: OverviewLayout) => { setLayout(l); saveLayout(l); }, []);
 
+  // Data refreshes every minute while the tab is visible (live broker quotes, a new session's figures); a failed
+  // refresh keeps the last data and shows the error. The session clock is recomputed locally every 30 seconds.
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch("/api/markets/dashboard")
-      .then(async (r) => {
-        const j = await r.json();
-        if (!alive) return;
-        if (!r.ok) setErr(j.error || "The market overview could not be loaded.");
-        else setD(j);
-      })
-      .catch(() => alive && setErr("The market overview could not be loaded."));
-    return () => { alive = false; };
+    const load = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      fetch("/api/markets/dashboard")
+        .then(async (r) => {
+          const j = await r.json();
+          if (!alive) return;
+          if (!r.ok) setErr(j.error || "The market overview could not be loaded.");
+          else { setD(j); setErr(null); setNow(new Date()); }
+        })
+        .catch(() => alive && setErr("The market overview could not be refreshed."));
+    };
+    load();
+    const data = setInterval(load, REFRESH_MS);
+    const clock = setInterval(() => setNow(new Date()), 30_000);
+    const onShow = () => { if (document.visibilityState === "visible") { setNow(new Date()); load(); } };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { alive = false; clearInterval(data); clearInterval(clock); document.removeEventListener("visibilitychange", onShow); };
   }, []);
+  const view = useMemo(() => (d && now ? { ...d, session: sessionStatus(now) } : d), [d, now]);
 
   const byId = useMemo(() => new Map((d?.widgets ?? []).map((w) => [w.id, w])), [d]);
   const hidden = new Set(layout.hidden);
@@ -232,7 +245,7 @@ export function MarketOverviewDashboard() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted">{d ? <>NSE session {fdate(d.asOf)} · {d.session.label}</> : "Loading the market overview…"}</p>
+        <p className="text-xs text-muted">{view ? <>NSE session {fdate(view.asOf)} · {view.session.label} · refreshes every minute</> : "Loading the market overview…"}</p>
         <button type="button" onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={`rounded-lg border px-3 py-1.5 text-xs ${editing ? "border-accent bg-accent/10" : "border-line hover:bg-white/5"}`}>
           {editing ? "Done" : "Customize widgets"}
         </button>
@@ -266,15 +279,15 @@ export function MarketOverviewDashboard() {
       ) : null}
 
       {err ? <p className="rounded-xl border border-down/40 p-4 text-sm text-down">{err}</p> : null}
-      {d ? (
+      {view ? (
         <>
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {layout.order.filter((id) => !hidden.has(id)).map((id) => {
               const w = byId.get(id);
-              return w ? <Card key={id} w={w}>{body(id, d)}</Card> : null;
+              return w ? <Card key={id} w={w}>{body(id, view)}</Card> : null;
             })}
           </div>
-          <SourceNote meta={d} />
+          <SourceNote meta={view} />
         </>
       ) : null}
     </div>

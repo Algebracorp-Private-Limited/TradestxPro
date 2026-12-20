@@ -245,16 +245,20 @@ export async function runOverview(userId: number, now = new Date()) {
   const a = await availability(sql);
   const pick = (r: EquityRow) => ({ symbol: r.symbol, name: r.name, sector: r.sector, close: r.close, changePct: r.changePct, volume: r.volume, turnover: r.turnover, fno: r.fno });
   const top = (category: MoverCategoryId) => queryEquities(sql, { filters: {}, userId, category, limit: OVERVIEW_TOP }, a);
-  const activeBy: MoverCategoryId = a.stats ? "turnover" : "volume";
 
-  const [tickers, snap, gainers, losers, active, sectorRows, foDay] = await Promise.all([
+  const [tickers, snap, gainers, losers, turnoverTop, sectorRows, foDay] = await Promise.all([
     runTickers(userId, { strip: "primary" }),
     breadthSnapshot(sql, {}, {}, a),
-    top("gainers"), top("losers"), top(activeBy),
+    top("gainers"), top("losers"), a.stats ? top("turnover") : Promise.resolve(null),
     sql<{ key: string; name: string; close: number | null; change_pct: number | null; last_d: Date | null }[]>`
       SELECT key, name, close, change_pct, last_d FROM market_indices WHERE exchange = 'NSE' ORDER BY key`,
     sql<{ d: Date | null }[]>`SELECT max(d) AS d FROM fo_activity`,
   ]);
+
+  // Turnover comes from the PR bundle; a session loaded without it has no turnover even when the table exists,
+  // so the list falls back to volume whenever the turnover list is empty.
+  const activeBy: MoverCategoryId = turnoverTop && turnoverTop.total > 0 ? "turnover" : "volume";
+  const active = activeBy === "turnover" ? turnoverTop! : await top("volume");
 
   const sectors = sectorRows
     .filter((r) => indexCategory(r.key) === "Sectoral")

@@ -87,3 +87,18 @@ test("the overview reuses the shared queries, and the options route uses the sam
   assert.match(ui, /try \{ localStorage\.setItem/, "layout storage is guarded");
   assert.match(readFileSync("app/api/markets/dashboard/route.ts", "utf8"), /userHandler/, "signed-in users only");
 });
+
+test("time-sensitive widgets refresh: data every minute, the session clock locally", () => {
+  const ui = readFileSync("components/market/market-overview-dashboard.tsx", "utf8");
+  assert.match(ui, /const REFRESH_MS = 60_000/);
+  assert.match(ui, /setInterval\(load, REFRESH_MS\)/, "broker quotes and session figures are re-fetched");
+  assert.match(ui, /session: sessionStatus\(now\)/, "the session label follows the clock between fetches");
+  assert.match(ui, /clearInterval\(data\); clearInterval\(clock\)/, "timers stop on unmount");
+});
+
+test("most active falls back to volume when the session has no turnover, not only when the table is missing", () => {
+  const svc = readFileSync("lib/market/service.ts", "utf8");
+  const fn = svc.slice(svc.indexOf("export async function runOverview"));
+  assert.match(fn, /turnoverTop && turnoverTop\.total > 0 \? "turnover" : "volume"/);
+  assert.match(fn, /a\.stats \? top\("turnover"\) : Promise\.resolve\(null\)/);
+});
