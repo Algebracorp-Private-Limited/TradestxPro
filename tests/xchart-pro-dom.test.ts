@@ -106,7 +106,7 @@ test("recordings: depth lines are read as snapshots, quotes stay separate", () =
 test("app wiring: DOM is active and read-only; streaming menu item planned; audit partial with a real path", () => {
   const it = QUICK_TOOLBAR.find((i) => i.id === "dom")!;
   assert.equal(quickStatus(it, new Set(), new Set(["dom"])).status, "active");
-  assert.match(readFileSync("components/chart/chart-terminal.tsx", "utf8"), /new Set\(\[[^\]]*"dom"/);
+  assert.match(readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"), /new Set\(\[[^\]]*"dom"/);
   assert.equal(RIGHT_PANEL.find((x) => x.id === "dom")!.status, "active");
   assert.equal(LAYOUT_PRESETS.find((x) => x.id === "liquidity")!.status, "active");
   const menu = TOP_MENUS.find((m) => m.id === "liquidity")!;

@@ -116,7 +116,7 @@ test("workspace: Absorption and Imbalance quick items open the file-fed panel; m
     const it = QUICK_TOOLBAR.find((i) => i.id === id)!;
     assert.equal(quickStatus(it, new Set(), new Set([id])).status, "active");
   }
-  const src = readFileSync("components/chart/chart-terminal.tsx", "utf8");
+  const src = readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"); // the overlay list the terminal imports
   assert.match(src, /new Set\(\[[^\]]*"absorption"[^\]]*"imbalance"/, "absorption and imbalance are registered overlays in the terminal");
   const item = TOP_MENUS.find((m) => m.id === "order-flow")!.items.find((i) => i.id === "absorption")!;
   assert.ok(item.status === "planned" && /quick toolbar/.test(item.reason));

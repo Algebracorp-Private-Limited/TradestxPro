@@ -187,7 +187,7 @@ test("workspace: the file-fed footprint is reachable from the quick toolbar and 
   const preset = LAYOUT_PRESETS.find((p) => p.id === "footprint")!;
   assert.ok(preset.status === "active" && preset.action === "footprint");
   assert.equal(LAYOUT_PRESETS.find((p) => p.id === "order-flow")!.status, "planned");
-  const src = readFileSync("components/chart/chart-terminal.tsx", "utf8");
+  const src = readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"); // the overlay list the terminal imports
   assert.match(src, /new Set\(\[[^\]]*"footprint"[^\]]*"bid-ask"/, "both quick items are registered overlays in the terminal");
 });
 
