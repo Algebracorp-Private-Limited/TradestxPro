@@ -104,7 +104,7 @@ test("labels, pinned drawings and app wiring stay modelled and non-directional",
     assert.equal(d.length, 2 + (r.value.flip.value !== null ? 1 : 0));
   }
   const term = readFileSync("components/chart/chart-terminal.tsx", "utf8");
-  assert.match(term, /new Set\(\[\.\.\.REGISTERED_TOOL_IDS, "gamma-level"/);
+  assert.match(readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"), /new Set\(\[\.\.\.REGISTERED_TOOL_IDS, "gamma-level"/);
   assert.match(term, /if \(id === "gamma-level"\)/);
   const ui = readFileSync("components/chart/pro/use-chart-gex.tsx", "utf8");
   assert.match(ui, /data-testid="gex-levels"/);

@@ -1,0 +1,2891 @@
+{
+ "generatedAt": "2026-12-20T07:55:38.802Z",
+ "symbol": "NSE:RELIANCE",
+ "viewport": "1440x900",
+ "data": "End of day",
+ "drawing": [
+  {
+   "id": "trendline",
+   "label": "Trend line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "ray",
+   "label": "Ray",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Removed 1 drawing(s) "
+  },
+  {
+   "id": "info-line",
+   "label": "Information line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "extended-line",
+   "label": "Extended line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "trend-angle",
+   "label": "Trend angle",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "horizontal-line",
+   "label": "Horizontal line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "horizontal-ray",
+   "label": "Horizontal ray",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "vertical-line",
+   "label": "Vertical line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "cross-line",
+   "label": "Cross line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "arrow",
+   "label": "Directional arrow line",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "price-zone",
+   "label": "Support / resistance / supply / demand zone",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed"
+  },
+  {
+   "id": "auto-swing-trendline",
+   "label": "Auto: swing trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Automatic swing trendline · 2 drawing(s) added at the last completed bar · model output, not advice side: support, touches: 2, slopePerBar: 12.96, priceAtAsOf: 1580.18, broken: true side: resistance, "
+  },
+  {
+   "id": "auto-support-zone",
+   "label": "Auto: support zones",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Support zones · 2 drawing(s) added at the last completed bar · model output, not advice zones: 2, fresh: 0, tested: 1, invalidated: 1 Method: Clusters of ≥2 confirmed swing pivots within 2×tolerance ("
+  },
+  {
+   "id": "auto-resistance-zone",
+   "label": "Auto: resistance zones",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Resistance zones · 4 drawing(s) added at the last completed bar · model output, not advice zones: 4, fresh: 0, tested: 0, invalidated: 4 Method: Clusters of ≥2 confirmed swing pivots within 2×toleranc"
+  },
+  {
+   "id": "auto-supply-zone",
+   "label": "Auto: supply zones",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Supply zones · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1, fresh: 0, tested: 0, invalidated: 1 Method: Base of 1–5 bars with range ≤ 0.6×ATR followed by a down im"
+  },
+  {
+   "id": "auto-demand-zone",
+   "label": "Auto: demand zones",
+   "group": "Trendlines",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: Demand zones · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (pattern): No zone satisfies the rules in the available history ✕ "
+  },
+  {
+   "id": "auto-multi-touch",
+   "label": "Auto: multi-touch trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-touch trendline · 2 drawing(s) added at the last completed bar · model output, not advice side: support, touches: 5, slopePerBar: -0.96831, priceAtAsOf: 1120.545775, broken: false side: resistan"
+  },
+  {
+   "id": "auto-breakout",
+   "label": "Auto: breakout trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Removed 2 drawing(s) Breakout trendline · 3 drawing(s) added at the last completed bar · model output, not advice side: support, state: watching side: resistance, state: failed, breakTime: 1794441600 "
+  },
+  {
+   "id": "auto-atr-trendline",
+   "label": "Auto: ATR-adjusted trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: ATR-adjusted trendline · 6 drawing(s) added at the last completed bar · model output, not advice side: support, touches: 3, slopePerBar: 12.96, priceAtAsOf: 1580.18, broken: true side: resistance, tou"
+  },
+  {
+   "id": "auto-mtf-trendline",
+   "label": "Auto: multi-timeframe trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-timeframe trendline (5×) · 2 drawing(s) added at the last completed bar · model output, not advice side: support, factor: 5, htfBars: 56, broken: false, priceAtAsOf: 1072.345455 side: resistance"
+  },
+  {
+   "id": "auto-volume-trendline",
+   "label": "Auto: volume-weighted trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Volume-weighted trendline · 1 drawing(s) added at the last completed bar · model output, not advice slopePerBar: 3.274058, intercept: 440.8501, r2: 0.4015, tStat: 5.675, n: 50 Method: WLS of typical p"
+  },
+  {
+   "id": "auto-oi-trendline",
+   "label": "Auto: OI-confirmed trendline",
+   "group": "Trendlines",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: OI-confirmed trendline · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (oi · data): Open Interest is not available on this series (cash equities and indices have "
+  },
+  {
+   "id": "auto-vwap-trendline",
+   "label": "Auto: VWAP-aligned trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: VWAP-aligned trendline · 4 drawing(s) added at the last completed bar · model output, not advice side: support, touches: 2, slopePerBar: 12.96, priceAtAsOf: 1580.18, broken: true side: resistance, tou"
+  },
+  {
+   "id": "auto-regression-trendline",
+   "label": "Auto: regression trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Removed 4 drawing(s) Regression trendline · 1 drawing(s) added at the last completed bar · model output, not advice slopePerBar: 0.160756, intercept: 1241.170212, r2: 0.0055, tStat: 0.736, n: 100 Meth"
+  },
+  {
+   "id": "auto-quantile-trendline",
+   "label": "Auto: quantile trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Quantile trendline (10th / 90th) · 2 drawing(s) added at the last completed bar · model output, not advice slopePerBar: -1.744615, intercept: 1586.909231, r2: NaN, tStat: NaN, n: 100 slopePerBar: 0.80"
+  },
+  {
+   "id": "auto-adaptive-trendline",
+   "label": "Auto: adaptive trendline",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Adaptive trendline · 1 drawing(s) added at the last completed bar · model output, not advice slopePerBar: 0.6195, intercept: 1132.841822, r2: 0.0637, tStat: 2.723, n: 111 Method: Exponentially weighte"
+  },
+  {
+   "id": "auto-trend-strength",
+   "label": "Auto: trend strength overlay",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Trend strength overlay · 2 drawing(s) added at the last completed bar · model output, not advice score: 40, direction: uptrend, r2: 0.399, tStat: 5.645, pctPerBar: 0.264 Method: Score = 100×R² of an O"
+  },
+  {
+   "id": "auto-trend-exhaustion",
+   "label": "Auto: trend exhaustion overlay",
+   "group": "Trendlines",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "parallel-channel",
+   "label": "Parallel channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "regression-channel",
+   "label": "Regression trend channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "flat-channel",
+   "label": "Flat top/bottom channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "disjoint-channel",
+   "label": "Disjoint channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "atr-channel",
+   "label": "ATR channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "stdev-channel",
+   "label": "Standard deviation channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "quantile-channel",
+   "label": "Quantile regression channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "adaptive-channel",
+   "label": "Adaptive trend channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "volume-channel",
+   "label": "Volume-weighted channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "vwap-channel",
+   "label": "VWAP deviation channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "keltner-channel",
+   "label": "Keltner channel drawing",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "donchian-channel",
+   "label": "Donchian range drawing",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "volatility-channel",
+   "label": "Volatility-adjusted channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Trend exhaustion overlay · 1 drawing(s) added at the last completed bar · model output, not advice signals: 1, zScore: -1.89, upRun: 0, downRun: 14, bearishDivergence: false Method: Counts independent"
+  },
+  {
+   "id": "auto-oi-channel",
+   "label": "Auto: OI-confirmed channel",
+   "group": "Channels",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: OI-confirmed channel · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (oi · data): Open Interest is not available on this series (cash equities and indices have no"
+  },
+  {
+   "id": "auto-mtf-channel",
+   "label": "Auto: multi-timeframe channel",
+   "group": "Channels",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-retracement",
+   "label": "Fibonacci retracement",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Removed 1 drawing(s) Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: "
+  },
+  {
+   "id": "fib-extension",
+   "label": "Trend-based Fibonacci extension",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-channel",
+   "label": "Fibonacci channel",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-timezones",
+   "label": "Fibonacci time zone",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-fan",
+   "label": "Fibonacci speed resistance fan",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-trend-time",
+   "label": "Trend-based Fibonacci time",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-circles",
+   "label": "Fibonacci circles",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-spiral",
+   "label": "Fibonacci spiral",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-arcs",
+   "label": "Fibonacci speed resistance arcs",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-wedge",
+   "label": "Fibonacci wedge",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "fib-pitchfan",
+   "label": "Pitchfan",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Multi-timeframe channel (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, groups: 30, r2: 0.055398, state: inside, outOfSampleContainment: 1 Method: OLS of 5× c"
+  },
+  {
+   "id": "auto-fib-retracement",
+   "label": "Auto: Fibonacci retracement",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Automatic Fibonacci retracement · 1 drawing(s) added at the last completed bar · model output, not advice direction: up, amplitude: 249.2, deepestRetracement: 0.6998, state: tested Method: Last swing "
+  },
+  {
+   "id": "auto-fib-extension",
+   "label": "Auto: Fibonacci extension",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Automatic Fibonacci extension · 1 drawing(s) added at the last completed bar · model output, not advice target100: 1319.9, target1618: 1269.3476, maxExtensionReached: 2.132, state: tested Method: Proj"
+  },
+  {
+   "id": "auto-fib-mtf",
+   "label": "Auto: multi-timeframe Fibonacci confluence",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-timeframe Fibonacci confluence (5×) · 4 drawing(s) added at the last completed bar · model output, not advice confluences: 4, factor: 5 Method: Retracement levels (0.382, 0.5, 0.618, 0.786) of t"
+  },
+  {
+   "id": "auto-fib-cluster",
+   "label": "Auto: Fibonacci cluster zones",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Fibonacci cluster zones · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Retracements (38.2–78.6%) of the last 6 confirmed swings and extensions (100–161.8%) "
+  },
+  {
+   "id": "auto-fib-volume",
+   "label": "Auto: volume-confirmed Fibonacci zones",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Volume-confirmed Fibonacci zones · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1, confirmed: 0 Method: Fibonacci cluster zones (tool 15) rated by OHLCV-derived volum"
+  },
+  {
+   "id": "auto-fib-oi",
+   "label": "Auto: OI-confirmed Fibonacci zones",
+   "group": "Fibonacci",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: OI-confirmed Fibonacci zones · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (oi · data): Open Interest is not available on this series (cash equities and indices"
+  },
+  {
+   "id": "auto-fib-vwap",
+   "label": "Auto: VWAP–Fibonacci confluence",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: VWAP–Fibonacci confluence · 2 drawing(s) added at the last completed bar · model output, not advice avwap: 1317.1327, confluence: false Method: VWAP anchored at the last swing's start (Σ typical price"
+  },
+  {
+   "id": "auto-fib-stats",
+   "label": "Auto: Fibonacci outcome statistics",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Removed 2 drawing(s) Statistical Fibonacci outcome analysis · 1 drawing(s) added at the last completed bar · model output, not advice swings: 23, fibShare: 0.0435, controlShare: 0.1739, detectableDiff"
+  },
+  {
+   "id": "auto-fib-lifecycle",
+   "label": "Auto: Fibonacci zone lifecycle",
+   "group": "Fibonacci",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Fibonacci zone lifecycle · 4 drawing(s) added at the last completed bar · model output, not advice swings: 4, states: invalidated,expired,invalidated,tested Method: Golden-zone (50–61.8%) retracement "
+  },
+  {
+   "id": "pitchfork",
+   "label": "Andrews pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Fibonacci zone lifecycle · 4 drawing(s) added at the last completed bar · model output, not advice swings: 4, states: invalidated,expired,invalidated,tested Method: Golden-zone (50–61.8%) retracement "
+  },
+  {
+   "id": "schiff-pitchfork",
+   "label": "Schiff pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Fibonacci zone lifecycle · 4 drawing(s) added at the last completed bar · model output, not advice swings: 4, states: invalidated,expired,invalidated,tested Method: Golden-zone (50–61.8%) retracement "
+  },
+  {
+   "id": "modified-schiff-pitchfork",
+   "label": "Modified Schiff pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Fibonacci zone lifecycle · 4 drawing(s) added at the last completed bar · model output, not advice swings: 4, states: invalidated,expired,invalidated,tested Method: Golden-zone (50–61.8%) retracement "
+  },
+  {
+   "id": "inside-pitchfork",
+   "label": "Inside pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Fibonacci zone lifecycle · 4 drawing(s) added at the last completed bar · model output, not advice swings: 4, states: invalidated,expired,invalidated,tested Method: Golden-zone (50–61.8%) retracement "
+  },
+  {
+   "id": "auto-pitchfork",
+   "label": "Auto: pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Automatic pitchfork · 1 drawing(s) added at the last completed bar · model output, not advice direction: rising, slope: 2.7613, state: weakened, reachedMedian: true Method: Anchors: the last three alt"
+  },
+  {
+   "id": "auto-pitchfork-multi",
+   "label": "Auto: multi-level pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-level pitchfork (two swing degrees) · 2 drawing(s) added at the last completed bar · model output, not advice position: 0.0848, aligned: false, insideTines: true, beyondWarning: false Method: Tw"
+  },
+  {
+   "id": "auto-pitchfork-volume",
+   "label": "Auto: volume-confirmed pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Volume-confirmed pitchfork · 1 drawing(s) added at the last completed bar · model output, not advice touches: 6, volumeRatio: 1.0786, confirmed: false Method: Anchors: the last three alternating confi"
+  },
+  {
+   "id": "auto-pitchfork-oi",
+   "label": "Auto: OI-confirmed pitchfork",
+   "group": "Pitchfork",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: OI-confirmed pitchfork · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (oi · data): Open Interest is not available on this series (cash equities and indices have "
+  },
+  {
+   "id": "auto-pitchfork-mtf",
+   "label": "Auto: multi-timeframe pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-timeframe pitchfork (5×) · 1 drawing(s) added at the last completed bar · model output, not advice factor: 5, state: weakened, aligned: false Method: Andrews fork of the last three pivots on com"
+  },
+  {
+   "id": "auto-pitchfork-volatility",
+   "label": "Auto: volatility-adjusted pitchfork",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Removed 1 drawing(s) Volatility-adjusted pitchfork · 1 drawing(s) added at the last completed bar · model output, not advice sigma: 63.2373, level: 1.2506, outside: 0, bars: 17 Method: Anchors: the la"
+  },
+  {
+   "id": "auto-pitchfork-stats",
+   "label": "Auto: median-line statistics",
+   "group": "Pitchfork",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-box",
+   "label": "Gann box",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-square-fixed",
+   "label": "Gann square fixed",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-square",
+   "label": "Gann square",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-fan",
+   "label": "Gann fan",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-grid",
+   "label": "Gann grid",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-time-projection",
+   "label": "Gann time projection",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-price-projection",
+   "label": "Gann price projection",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "gann-square",
+   "label": "Gann Square of Nine",
+   "group": "Gann",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Statistical median-line analysis · 1 drawing(s) added at the last completed bar · model output, not advice forks: 24, medianShare: 0.5, controlShare: 0.5, detectableDifference: false Method: Historica"
+  },
+  {
+   "id": "auto-gann-confluence",
+   "label": "Auto: Gann angle confluence",
+   "group": "Gann",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Gann angle confluence · 4 drawing(s) added at the last completed bar · model output, not advice pricePerBar: 15.5394, zones: 0, confluence: false Method: Gann 1×2, 1×1 and 2×1 angles (lows rising, hig"
+  },
+  {
+   "id": "auto-gann-matrix",
+   "label": "Auto: Gann time–price matrix",
+   "group": "Gann",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Gann time–price matrix · 2 drawing(s) added at the last completed bar · model output, not advice swingBars: 17, pricePerBar: 15.5394, hits: 1, nextTimeBar: 283 Method: Time projections of the last con"
+  },
+  {
+   "id": "auto-gann-mtf",
+   "label": "Auto: multi-timeframe Gann",
+   "group": "Gann",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Multi-timeframe Gann analysis (5×) · 2 drawing(s) added at the last completed bar · model output, not advice chartAngle: 1153.0694, htfAngle: 1292.26, confluence: false Method: 1×1 angle from the last"
+  },
+  {
+   "id": "auto-gann-fib",
+   "label": "Auto: Gann–Fibonacci confluence",
+   "group": "Gann",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "xabcd",
+   "label": "XABCD pattern",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "5 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "cypher",
+   "label": "Cypher pattern",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "5 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "abcd",
+   "label": "ABCD pattern",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "three-drives",
+   "label": "Three drives pattern",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "6 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "head-shoulders",
+   "label": "Head and shoulders",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "7 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "triangle-pattern",
+   "label": "Triangle pattern",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "elliott-impulse",
+   "label": "Elliott impulse wave",
+   "group": "Elliott Waves",
+   "result": "works",
+   "detail": "6 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "elliott-correction",
+   "label": "Elliott correction wave (ABC)",
+   "group": "Elliott Waves",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "elliott-triangle",
+   "label": "Elliott triangle wave (ABCDE)",
+   "group": "Elliott Waves",
+   "result": "works",
+   "detail": "6 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "elliott-double-combo",
+   "label": "Elliott double combination (WXY)",
+   "group": "Elliott Waves",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "elliott-triple-combo",
+   "label": "Elliott triple combination (WXYXZ)",
+   "group": "Elliott Waves",
+   "result": "works",
+   "detail": "6 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "cyclic-lines",
+   "label": "Cyclic lines",
+   "group": "Cycles",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "time-cycles",
+   "label": "Time cycles",
+   "group": "Cycles",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "sine-line",
+   "label": "Sine line",
+   "group": "Cycles",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gann–Fibonacci confluence · 1 drawing(s) added at the last completed bar · model output, not advice zones: 1 Method: Gann eighths (1/8 … 7/8) of the prior confirmed swing A→B against Fibonacci retrace"
+  },
+  {
+   "id": "auto-dominant-cycle",
+   "label": "Auto: dominant cycle (significance-tested)",
+   "group": "Cycles",
+   "result": "no-change",
+   "detail": "selected (automatic tool runs on selection); canvas unchanged; notice: Dominant cycle (significance-tested) · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (pattern): No cycle is significant against AR(1) red noise: strongest period "
+  },
+  {
+   "id": "forecast",
+   "label": "Forecast",
+   "group": "Forecasting",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Dominant cycle (significance-tested) · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (pattern): No cycle is significant against AR(1) red noise: strongest period "
+  },
+  {
+   "id": "volatility-cone",
+   "label": "Volatility cone",
+   "group": "Forecasting",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Removed 1 drawing(s) Dominant cycle (significance-tested) · 0 drawing(s) added at the last completed bar · model output, not advice Unavailable (pattern): No cycle is significant against AR(1) red noi"
+  },
+  {
+   "id": "auto-volatility-cone",
+   "label": "Auto: XForecast volatility cone (coverage-tested)",
+   "group": "Forecasting",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "projection",
+   "label": "Projection",
+   "group": "Projections",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "bar-pattern",
+   "label": "Bar pattern (hypothetical copy)",
+   "group": "Projections",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "scenario-path",
+   "label": "Scenario path (hypothetical)",
+   "group": "Projections",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "anchored-vwap",
+   "label": "Anchored VWAP",
+   "group": "Volume-based tools",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "fixed-range-profile",
+   "label": "Fixed range volume profile",
+   "group": "Volume-based tools",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "anchored-profile",
+   "label": "Anchored volume profile",
+   "group": "Volume-based tools",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: XForecast volatility cone (coverage-tested) · 1 drawing(s) added at the last completed bar · model output, not advice coverage50: 0.5074, coverage80: 0.7635, coverage95: 0.8571 Method: Empirical quant"
+  },
+  {
+   "id": "gamma-level",
+   "label": "Gamma exposure level (pins the modelled walls and flip)",
+   "group": "Gamma Exposure tools",
+   "result": "works",
+   "detail": "selected (automatic tool runs on selection); canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "long-position",
+   "label": "Long position",
+   "group": "Position and risk tools",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "short-position",
+   "label": "Short position",
+   "group": "Position and risk tools",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Removed 1 drawing(s) Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool "
+  },
+  {
+   "id": "price-range",
+   "label": "Price range",
+   "group": "Measurement tools",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "date-range",
+   "label": "Date range",
+   "group": "Measurement tools",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "date-price-range",
+   "label": "Date and price range",
+   "group": "Measurement tools",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "rectangle",
+   "label": "Rectangle",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "ellipse",
+   "label": "Ellipse",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "triangle",
+   "label": "Triangle",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "polygon",
+   "label": "Polygon",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "rotated-rectangle",
+   "label": "Rotated rectangle",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "circle",
+   "label": "Circle",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "polyline",
+   "label": "Polyline",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "path",
+   "label": "Path",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "arc",
+   "label": "Arc",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "curve",
+   "label": "Curve",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "3 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "double-curve",
+   "label": "Double curve",
+   "group": "Geometric shapes",
+   "result": "works",
+   "detail": "4 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "brush",
+   "label": "Brush",
+   "group": "Brushes",
+   "result": "works",
+   "detail": "freehand stroke; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "highlighter",
+   "label": "Highlighter",
+   "group": "Brushes",
+   "result": "works",
+   "detail": "freehand stroke; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "arrow-marker",
+   "label": "Arrow marker",
+   "group": "Arrows",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "arrow-up",
+   "label": "Arrow mark up",
+   "group": "Arrows",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "arrow-down",
+   "label": "Arrow mark down",
+   "group": "Arrows",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "text",
+   "label": "Text",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "price-label",
+   "label": "Price label",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "callout",
+   "label": "Callout",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "note",
+   "label": "Note",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "price-note",
+   "label": "Price note",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "2 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "comment",
+   "label": "Comment",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "signpost",
+   "label": "Signpost",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "flag",
+   "label": "Flag mark",
+   "group": "Annotations",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "icon",
+   "label": "Icon",
+   "group": "Icons and emojis",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  },
+  {
+   "id": "emoji",
+   "label": "Emoji",
+   "group": "Icons and emojis",
+   "result": "works",
+   "detail": "1 point(s) clicked; canvas changed; notice: Gamma exposure level · 0 drawing(s) added from the current option chain · model output, not advice Gamma levels need the option chain: the exposure strip is open; choose the tool again once it shows t"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "sma",
+   "label": "Simple Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ema",
+   "label": "Exponential Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "wma",
+   "label": "Weighted Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hma",
+   "label": "Hull Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bb",
+   "label": "Bollinger Bands",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "keltner",
+   "label": "Keltner Channels",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "donchian",
+   "label": "Donchian Channels",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "supertrend",
+   "label": "Supertrend",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "psar",
+   "label": "Parabolic SAR",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vwap",
+   "label": "VWAP",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ichimoku",
+   "label": "Ichimoku Cloud",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "rsi",
+   "label": "Relative Strength Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "macd",
+   "label": "MACD",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "stoch",
+   "label": "Stochastic",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "adx",
+   "label": "ADX / DMI",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "atr",
+   "label": "Average True Range",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cci",
+   "label": "Commodity Channel Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "mfi",
+   "label": "Money Flow Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "willr",
+   "label": "Williams %R",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "roc",
+   "label": "Rate of Change",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "obv",
+   "label": "On-Balance Volume",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "volume",
+   "label": "Volume",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "dema",
+   "label": "Double Exponential Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tema",
+   "label": "Triple Exponential Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "kama",
+   "label": "Kaufman Adaptive Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "alma",
+   "label": "Arnaud Legoux Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "t3",
+   "label": "Tillson T3 Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "trima",
+   "label": "Triangular Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "zlema",
+   "label": "Zero-Lag EMA",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vidya",
+   "label": "Variable Index Dynamic Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "mcginley",
+   "label": "McGinley Dynamic",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "aroon",
+   "label": "Aroon",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "aroonosc",
+   "label": "Aroon Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vortex",
+   "label": "Vortex Indicator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ckstop",
+   "label": "Chande Kroll Stop",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "chandelier",
+   "label": "Chandelier Exit",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "trix",
+   "label": "TRIX",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "envelopes",
+   "label": "Moving Average Envelopes",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "smma",
+   "label": "Smoothed Moving Average (RMA)",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "stochrsi",
+   "label": "Stochastic RSI",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "mom",
+   "label": "Momentum",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "uo",
+   "label": "Ultimate Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ao",
+   "label": "Awesome Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ac",
+   "label": "Accelerator Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tsi",
+   "label": "True Strength Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "rvgi",
+   "label": "Relative Vigor Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cmo",
+   "label": "Chande Momentum Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "dpo",
+   "label": "Detrended Price Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ppo",
+   "label": "Percentage Price Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "coppock",
+   "label": "Coppock Curve",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fisher",
+   "label": "Fisher Transform",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "kst",
+   "label": "Know Sure Thing",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "stc",
+   "label": "Schaff Trend Cycle",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bop",
+   "label": "Balance of Power",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "elderray",
+   "label": "Elder Ray Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "crsi",
+   "label": "Connors RSI",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "demarker",
+   "label": "DeMarker",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bbw",
+   "label": "Bollinger Bandwidth",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bbpb",
+   "label": "Bollinger %B",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "natr",
+   "label": "Normalized ATR",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hv",
+   "label": "Historical Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "parkinson",
+   "label": "Parkinson Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "garmanklass",
+   "label": "Garman-Klass Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "rogerssatchell",
+   "label": "Rogers-Satchell Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "yangzhang",
+   "label": "Yang-Zhang Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "stddev",
+   "label": "Standard Deviation",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "chop",
+   "label": "Choppiness Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "massindex",
+   "label": "Mass Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ulcer",
+   "label": "Ulcer Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "chaikinvol",
+   "label": "Chaikin Volatility",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "rvol",
+   "label": "Relative Volatility Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "avwap",
+   "label": "Anchored VWAP",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cmf",
+   "label": "Chaikin Money Flow",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "adl",
+   "label": "Accumulation/Distribution",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "chaikinosc",
+   "label": "Chaikin Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fi",
+   "label": "Force Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "eom",
+   "label": "Ease of Movement",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "volosc",
+   "label": "Volume Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pvo",
+   "label": "Percentage Volume Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pvt",
+   "label": "Price Volume Trend",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "nvi",
+   "label": "Negative Volume Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pvi",
+   "label": "Positive Volume Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "kvo",
+   "label": "Klinger Volume Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vroc",
+   "label": "Volume Rate of Change",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vwma",
+   "label": "Volume-Weighted Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "linreg",
+   "label": "Linear Regression",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "lrslope",
+   "label": "Linear Regression Slope",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "lrintercept",
+   "label": "Linear Regression Intercept",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "lrchannel",
+   "label": "Linear Regression Channel",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "r2",
+   "label": "Coefficient of Determination",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "stderr",
+   "label": "Standard Error of Regression",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "variance",
+   "label": "Rolling Variance",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "zscore",
+   "label": "Rolling Z-Score",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "median",
+   "label": "Rolling Median",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "percentile",
+   "label": "Rolling Percentile",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "skew",
+   "label": "Rolling Skewness",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "kurtosis",
+   "label": "Rolling Kurtosis",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "maxdd",
+   "label": "Rolling Maximum Drawdown",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "sharpe",
+   "label": "Rolling Sharpe Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "sortino",
+   "label": "Rolling Sortino Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hurst",
+   "label": "Rolling Hurst Exponent",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "autocorr",
+   "label": "Rolling Autocorrelation",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "er",
+   "label": "Efficiency Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "meandev",
+   "label": "Mean Absolute Deviation",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pivots",
+   "label": "Standard Pivot Points",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fibpivots",
+   "label": "Fibonacci Pivot Points",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "camarilla",
+   "label": "Camarilla Pivot Points",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "woodie",
+   "label": "Woodie Pivot Points",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "demark",
+   "label": "DeMark Pivot Points",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cpr",
+   "label": "Central Pivot Range",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "prevhl",
+   "label": "Previous Period High/Low",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "highesthigh",
+   "label": "Highest High",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "lowestlow",
+   "label": "Lowest Low",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pricechannel",
+   "label": "Price Channel",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fractals",
+   "label": "Fractal Highs and Lows",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "swings",
+   "label": "Swing Highs and Lows",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "zigzag",
+   "label": "Zig Zag",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "openingrange",
+   "label": "Opening Range",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "frama",
+   "label": "Fractal Adaptive Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "supersmoother",
+   "label": "Ehlers Super Smoother",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "roofing",
+   "label": "Ehlers Roofing Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "decycler",
+   "label": "Ehlers Decycler",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "laguerre",
+   "label": "Ehlers Laguerre Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "swma",
+   "label": "Sine-Weighted Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vhf",
+   "label": "Vertical Horizontal Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "rwi",
+   "label": "Random Walk Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pfe",
+   "label": "Polarized Fractal Efficiency",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "evwma",
+   "label": "Elastic Volume Weighted Moving Average",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "itrend",
+   "label": "Ehlers Instantaneous Trendline",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ultsmoother",
+   "label": "Ehlers Ultimate Smoother",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "gaussian",
+   "label": "Ehlers Gaussian Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "butterworth",
+   "label": "Ehlers Butterworth Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tdi",
+   "label": "Trend Detection Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ravi",
+   "label": "Range Action Verification Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tii",
+   "label": "Trend Intensity Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hilo",
+   "label": "Gann HiLo Activator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "qstick",
+   "label": "Qstick",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "imi",
+   "label": "Intraday Momentum Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "laguerrersi",
+   "label": "Ehlers Laguerre RSI",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "smi",
+   "label": "Stochastic Momentum Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cfo",
+   "label": "Chande Forecast Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "dymoi",
+   "label": "Dynamic Momentum Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "psy",
+   "label": "Psychological Line",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cog",
+   "label": "Ehlers Center of Gravity",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "disparity",
+   "label": "Disparity Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pgo",
+   "label": "Pretty Good Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "gapo",
+   "label": "Gopalakrishnan Range Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cybercycle",
+   "label": "Ehlers Cyber Cycle",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bandpass",
+   "label": "Ehlers Bandpass Filter",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "reflex",
+   "label": "Ehlers Reflex",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "trendflex",
+   "label": "Ehlers Trendflex",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ebsw",
+   "label": "Ehlers Even Better Sinewave",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "dss",
+   "label": "Double Smoothed Stochastic",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ttf",
+   "label": "Trend Trigger Factor",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pmo",
+   "label": "Price Momentum Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "dti",
+   "label": "Directional Trend Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "trendscore",
+   "label": "TrendScore",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "williamsad",
+   "label": "Williams Accumulation/Distribution",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "volratio",
+   "label": "Volatility Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "accbands",
+   "label": "Acceleration Bands",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "projbands",
+   "label": "Projection Bands",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "squeeze",
+   "label": "Squeeze Momentum",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "thermometer",
+   "label": "Market Thermometer",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "safezone",
+   "label": "SafeZone Stops",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "volstop",
+   "label": "Volatility Stop",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fdi",
+   "label": "Fractal Dimension Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "bwmfi",
+   "label": "Market Facilitation Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vpci",
+   "label": "Volume Price Confirmation Indicator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "twiggs",
+   "label": "Twiggs Money Flow",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "asi",
+   "label": "Accumulative Swing Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vzo",
+   "label": "Volume Zone Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "pzo",
+   "label": "Price Zone Oscillator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vfi",
+   "label": "Volume Flow Indicator",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "udvr",
+   "label": "Up/Down Volume Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "spearman",
+   "label": "Spearman Rank Correlation (trend)",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "entropy",
+   "label": "Shannon Entropy of Returns",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "varratio",
+   "label": "Variance Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "calmar",
+   "label": "Calmar Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "omega",
+   "label": "Omega Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "cv",
+   "label": "Coefficient of Variation",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hvar",
+   "label": "Historical Value at Risk",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "hes",
+   "label": "Historical Expected Shortfall",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "martin",
+   "label": "Martin Ratio (Ulcer Performance Index)",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tailratio",
+   "label": "Tail Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "gainpain",
+   "label": "Gain-to-Pain Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "halflife",
+   "label": "Mean-Reversion Half-Life",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "painindex",
+   "label": "Pain Index",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "mad",
+   "label": "Median Absolute Deviation",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "kratio",
+   "label": "K-Ratio",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "ddduration",
+   "label": "Drawdown Duration",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "gaps",
+   "label": "Price Gaps",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "tdsetup",
+   "label": "TD Sequential Setup",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "heikinashi",
+   "label": "Heikin-Ashi",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "fibretrace",
+   "label": "Auto Fibonacci Retracement",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  },
+  {
+   "id": "vprofile",
+   "label": "Rolling Volume Profile",
+   "result": "works",
+   "detail": "added to the legend; canvas changed"
+  }
+ ],
+ "menus": [
+  {
+   "id": "Charts#0",
+   "label": "＋ New chart",
+   "group": "Charts",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Charts#1",
+   "label": "⊞ Add chart to this layout",
+   "group": "Charts",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Charts#2",
+   "label": "Save",
+   "group": "Charts",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Strategies#0",
+   "label": "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Strategies#1",
+   "label": "Options strategy builder (260 structures)",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "opens /ai-intelligence/strategy"
+  },
+  {
+   "id": "Strategies#2",
+   "label": "Technical strategy library on the chart (72 strategies)",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "opens a panel (Strategy · Strategy · EMA crossover trend follower)"
+  },
+  {
+   "id": "Strategies#3",
+   "label": "No-code strategy builder (your own rules, no code)",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Strategies#4",
+   "label": "Strategy tester and optimiser (walk-forward)",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Strategies#5",
+   "label": "Compare strategies",
+   "group": "Strategies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Patterns#0",
+   "label": "Candlestick (72) and chart (24 of 42) pattern scans (market scan)",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "opens /ai-intelligence/market-scan"
+  },
+  {
+   "id": "Patterns#1",
+   "label": "Candlestick pattern markers on this chart",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#2",
+   "label": "Chart, harmonic and structure patterns on this chart",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#3",
+   "label": "XPattern Builder",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Patterns#4",
+   "label": "All Candlestick Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#5",
+   "label": "Bullish Candlestick Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#6",
+   "label": "Bearish Candlestick Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#7",
+   "label": "Continuation Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#8",
+   "label": "Indecision Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#9",
+   "label": "Chart Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#10",
+   "label": "Harmonic Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#11",
+   "label": "Elliott Wave Patterns (impulse candidates)",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#12",
+   "label": "Market Structure Patterns",
+   "group": "Patterns",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Patterns#13",
+   "label": "Volume Patterns",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Patterns#14",
+   "label": "OI Patterns",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Patterns#15",
+   "label": "Order Flow Patterns",
+   "group": "Patterns",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Patterns#16",
+   "label": "Liquidity Patterns (stop-run sweeps)",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Patterns#17",
+   "label": "Custom Patterns",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Patterns#18",
+   "label": "XPattern Builder",
+   "group": "Patterns",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#0",
+   "label": "XFrame Intelligence",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#1",
+   "label": "Volume intelligence (session, week and month profiles)",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#2",
+   "label": "XReversal Intelligence",
+   "group": "Advanced Studies",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (XReversal · Needs evidence from · 2 groups)"
+  },
+  {
+   "id": "Advanced Studies#3",
+   "label": "Candlestick pattern markers",
+   "group": "Advanced Studies",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Advanced Studies#4",
+   "label": "Chart, harmonic and structure patterns",
+   "group": "Advanced Studies",
+   "result": "error",
+   "detail": "server returned 503 /api/charts/patterns; opens a panel (Pattern kind · Candlestick (72) · Chart, harmonic, structure and Elliott (42))"
+  },
+  {
+   "id": "Advanced Studies#5",
+   "label": "XMarket Radar",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#6",
+   "label": "Market scan ↗",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens /ai-intelligence/market-scan"
+  },
+  {
+   "id": "Advanced Studies#7",
+   "label": "XVolume Tracker",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#8",
+   "label": "Volume intelligence (relative volume and volume events)",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#9",
+   "label": "XFlow Momentum",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#10",
+   "label": "XSmart Zones",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#11",
+   "label": "TradeVision on the chart (validated levels and zones)",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#12",
+   "label": "XEffort Intelligence",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a panel (XEffort Intelligence · Lookback · 20 bars)"
+  },
+  {
+   "id": "Advanced Studies#13",
+   "label": "Volume intelligence (price efficiency)",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#14",
+   "label": "XTrade Intelligence",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#15",
+   "label": "XGamma Chain",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#16",
+   "label": "OptionVision option chain ↗",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens /ai-intelligence/option-chain"
+  },
+  {
+   "id": "Advanced Studies#17",
+   "label": "Gamma exposure on the chart",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#18",
+   "label": "Delta, vanna, charm and vega exposure on the chart",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#19",
+   "label": "XGamma Prime",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#20",
+   "label": "OptionVision on the chart",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#21",
+   "label": "Gamma exposure, walls and flip on the chart",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#22",
+   "label": "Options and premium flow by strike",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#23",
+   "label": "XGamma Institutional",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Advanced Studies#24",
+   "label": "Gamma exposure and its profiles on the chart",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Advanced Studies#25",
+   "label": "Delta, vanna, charm and vega exposure",
+   "group": "Advanced Studies",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Volume & OI#0",
+   "label": "Volume indicators",
+   "group": "Volume & OI",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Volume & OI#1",
+   "label": "Volume intelligence: session/week/month and composite profiles (with high- and low-volume nodes), naked POCs, relative volume, volume events",
+   "group": "Volume & OI",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Volume & OI#2",
+   "label": "Open interest: futures OI, OI change, put-call OI ratio, strike OI profile (end of day)",
+   "group": "Volume & OI",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Order Flow#0",
+   "label": "Footprint (bid/ask, volume and delta) on live data",
+   "group": "Order Flow",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Order Flow#1",
+   "label": "Delta and cumulative volume delta on live data",
+   "group": "Order Flow",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Order Flow#2",
+   "label": "Absorption, exhaustion and imbalance on live data",
+   "group": "Order Flow",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Order Flow#3",
+   "label": "Time and sales on live data",
+   "group": "Order Flow",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Order Flow#4",
+   "label": "Big trades and aggregated transactions on live data",
+   "group": "Order Flow",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Liquidity#0",
+   "label": "Streaming depth of market (20 levels, read-only)",
+   "group": "Liquidity",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Liquidity#1",
+   "label": "Server-recorded liquidity history",
+   "group": "Liquidity",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Liquidity#2",
+   "label": "Queue position and order-level iceberg detection",
+   "group": "Liquidity",
+   "result": "planned",
+   "detail": "Planned · B.50"
+  },
+  {
+   "id": "Gamma Exposure#0",
+   "label": "OptionVision on the chart (expected move, max pain, largest OI strikes)",
+   "group": "Gamma Exposure",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Gamma Exposure#1",
+   "label": "OptionVision option chain (observed OI, computed Greeks)",
+   "group": "Gamma Exposure",
+   "result": "works",
+   "detail": "opens /ai-intelligence/option-chain"
+  },
+  {
+   "id": "Gamma Exposure#2",
+   "label": "Modelled gamma exposure on the chart (GEX by strike; profiles across spot, spot × IV and cumulative by strike)",
+   "group": "Gamma Exposure",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Gamma Exposure#3",
+   "label": "Modelled delta, vanna, charm and vega exposure on the chart (DEX by strike; Greek selector)",
+   "group": "Gamma Exposure",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Gamma Exposure#4",
+   "label": "Options flow and premium flow by strike (session volume and OI change; premium estimated from the chain)",
+   "group": "Gamma Exposure",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "AI Analysis#0",
+   "label": "TradeVision on the chart (validated levels, zones and AI annotation)",
+   "group": "AI Analysis",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "AI Analysis#1",
+   "label": "TradeVision workspace (payoff and scenarios)",
+   "group": "AI Analysis",
+   "result": "works",
+   "detail": "opens /ai-intelligence/tradevision"
+  },
+  {
+   "id": "AI Analysis#2",
+   "label": "Multi-AI Consensus (independent readings of one snapshot)",
+   "group": "AI Analysis",
+   "result": "works",
+   "detail": "opens a panel (Multi-AI consensus · RELIANCE · swing horizon · Ask each configured AI · Each configured provider reads the same validat)"
+  },
+  {
+   "id": "Alerts#0",
+   "label": "Trade monitoring alerts",
+   "group": "Alerts",
+   "result": "works",
+   "detail": "opens /ai-intelligence/monitor"
+  },
+  {
+   "id": "Alerts#1",
+   "label": "Drawing alerts (in this chart tab)",
+   "group": "Alerts",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Templates#0",
+   "label": "Workspace templates (save, apply, import, export)",
+   "group": "Templates",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Templates#1",
+   "label": "Linked multi-timeframe preset (1D, 1W, 1M)",
+   "group": "Templates",
+   "result": "works",
+   "detail": "chart changed"
+  },
+  {
+   "id": "Templates#2",
+   "label": "Indicator templates",
+   "group": "Templates",
+   "result": "works",
+   "detail": "opens a dialog"
+  },
+  {
+   "id": "Screenshot & export#0",
+   "label": "Save chart as PNG",
+   "group": "Screenshot & export",
+   "result": "works",
+   "detail": "downloads NSE_RELIANCE_1D.png"
+  },
+  {
+   "id": "Screenshot & export#1",
+   "label": "Export drawings (JSON)",
+   "group": "Screenshot & export",
+   "result": "works",
+   "detail": "downloads NSE_RELIANCE_drawings.json"
+  },
+  {
+   "id": "Screenshot & export#2",
+   "label": "Import drawings (validated JSON)",
+   "group": "Screenshot & export",
+   "result": "works",
+   "detail": "opens the file picker"
+  },
+  {
+   "id": "Screenshot & export#3",
+   "label": "XFreeze snapshots (freeze, reopen, compare)",
+   "group": "Screenshot & export",
+   "result": "works",
+   "detail": "opens a dialog"
+  }
+ ],
+ "quick": [
+  {
+   "id": "Footprint",
+   "label": "Footprint",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Bid/Ask",
+   "label": "Bid/Ask",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Delta",
+   "label": "Delta",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Cumulative Delta",
+   "label": "Cumulative Delta",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Daily Volume Profile",
+   "label": "Daily Volume Profile",
+   "result": "no-change",
+   "detail": "canvas unchanged"
+  },
+  {
+   "id": "Weekly Volume Profile",
+   "label": "Weekly Volume Profile",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "Monthly Volume Profile",
+   "label": "Monthly Volume Profile",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "Session Profile",
+   "label": "Session Profile",
+   "result": "no-change",
+   "detail": "canvas unchanged"
+  },
+  {
+   "id": "Composite Profile",
+   "label": "Composite Profile",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "Anchored VWAP",
+   "label": "Anchored VWAP",
+   "result": "no-change",
+   "detail": "canvas unchanged"
+  },
+  {
+   "id": "OI",
+   "label": "OI",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "OI Change",
+   "label": "OI Change",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "GEX",
+   "label": "GEX",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "DEX",
+   "label": "DEX",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "Big Trades",
+   "label": "Big Trades",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Absorption",
+   "label": "Absorption",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Imbalance",
+   "label": "Imbalance",
+   "result": "works",
+   "detail": "opens a panel"
+  },
+  {
+   "id": "Liquidity",
+   "label": "Liquidity",
+   "unavailable": [
+    "/api/charts/depth"
+   ],
+   "result": "works",
+   "detail": "opens a panel; app says: No market depth from a connected broker. Connect Dhan or Angel One on the Brokers page (five-level depth). · "
+  },
+  {
+   "id": "DOM",
+   "label": "DOM",
+   "unavailable": [
+    "/api/charts/depth"
+   ],
+   "result": "works",
+   "detail": "opens a panel; app says: No market depth from a connected broker. Connect Dhan or Angel One on the Brokers page (five-level depth). · "
+  },
+  {
+   "id": "XFrame",
+   "label": "XFrame",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "XSmart Zones",
+   "label": "XSmart Zones",
+   "result": "works",
+   "detail": "canvas changed"
+  },
+  {
+   "id": "XFreeze",
+   "label": "XFreeze",
+   "result": "works",
+   "detail": "opens a panel"
+  }
+ ],
+ "errors": []
+}

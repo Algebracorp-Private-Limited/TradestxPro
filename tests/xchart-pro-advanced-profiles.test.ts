@@ -111,7 +111,7 @@ test("cumulative by strike: running sums match greekExposure, median strike and 
   // Wiring.
   assert.ok(QUICK_TOOLBAR.some((q) => q.id === "vp-composite" && q.package === "B.46"));
   const term = readFileSync("components/chart/chart-terminal.tsx", "utf8");
-  assert.match(term, /"vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite"/);
+  assert.match(readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"), /"vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite"/);
   assert.match(term, /id === "vp-composite"/);
   assert.match(term, /xvolume\.compositeLayer/);
   const gexUi = readFileSync("components/chart/pro/use-chart-gex.tsx", "utf8");

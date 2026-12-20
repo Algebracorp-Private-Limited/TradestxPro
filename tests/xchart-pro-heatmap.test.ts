@@ -95,7 +95,7 @@ test("tick inference, row coarsening, colour scale and bucket choice", () => {
 test("app wiring: Liquidity opens the heatmap; server history item planned; session capture is in memory only", () => {
   const it = QUICK_TOOLBAR.find((i) => i.id === "liquidity")!;
   assert.equal(quickStatus(it, new Set(), new Set(["liquidity"])).status, "active");
-  assert.match(readFileSync("components/chart/chart-terminal.tsx", "utf8"), /new Set\(\[[^\]]*"liquidity"/);
+  assert.match(readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"), /new Set\(\[[^\]]*"liquidity"/);
   assert.equal(RIGHT_PANEL.find((x) => x.id === "liquidity")!.status, "active");
   const item = TOP_MENUS.find((m) => m.id === "liquidity")!.items.find((i) => i.id === "heatmap")!;
   assert.ok(item.status === "planned" && /migration/.test(item.reason) && /quick toolbar/.test(item.reason));

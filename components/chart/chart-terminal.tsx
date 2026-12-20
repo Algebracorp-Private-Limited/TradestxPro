@@ -96,12 +96,9 @@ import { addChart, cellPlacement, checkSetup, gridTemplate, removeChart, setGrid
 const STRATEGY_GROUPS = [...new Set(STRATEGIES.map((s) => s.category))].map((c) => [c, STRATEGIES.filter((s) => s.category === c)] as const);
 import { FILTER_LABELS, FILTERS_BY_KIND, toPolylineSpec, type PatternFilter, type PatternKind } from "@/lib/xchart-pro/pattern-markers";
 import { REGISTERED_TOOL_IDS, TOOL_REGISTRY } from "@/lib/xchart-pro/registry";
-import { AUTO_TOOLS, AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
-import { VERIFIED_CAPABILITIES } from "@/lib/xchart-pro/contracts/market-data";
+import { AUTO_TOOL_BY_ID, type AutoRun } from "@/lib/xchart-pro/auto-tools";
 
-/** Manual tools plus automatic tools whose data capabilities are verified (others stay planned in the rail). */
-// "gamma-level" (B.44) is handled by the terminal itself: it pins the modelled levels from the exposure strip.
-const RAIL_TOOLS: ReadonlySet<string> = new Set([...REGISTERED_TOOL_IDS, "gamma-level", ...AUTO_TOOLS.filter((t) => t.requires.every((c) => VERIFIED_CAPABILITIES.has(c))).map((t) => t.id)]);
+import { RAIL_TOOL_IDS as RAIL_TOOLS, QUICK_OVERLAYS } from "@/lib/xchart-pro/rail-tools";
 import { evaluateAlert } from "@/lib/xchart-pro/alerts";
 import { timeAxis } from "@/lib/xchart-pro/time-axis";
 import { DataCapabilityPanel } from "./pro/data-capability-panel";
@@ -888,7 +885,7 @@ export function ChartTerminal() {
     return { items, series };
   }, [compareSyms, compareData, tf, data.bars]);
   const chartScripts = useMemo(() => (xinterest.panes.length ? [...results, ...xinterest.panes] : results), [results, xinterest.panes]);
-  const quickOverlays = useMemo(() => new Set(["xframe", "xsmartzones", "xfreeze", "vp-daily", "vp-weekly", "vp-monthly", "vp-session", "vp-composite", "oi", "oi-change", "footprint", "bid-ask", "delta", "cvd", "absorption", "imbalance", "big-trades", "dom", "liquidity", "gex", "dex"]), []);
+  const quickOverlays = QUICK_OVERLAYS;
   const quickPeriod: Record<string, ProfilePeriod> = { "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" };
   const quickActive = useMemo(() => new Set([
     ...(xvOn && xv.period ? Object.entries({ "vp-daily": "session", "vp-session": "session", "vp-weekly": "week", "vp-monthly": "month" }).filter(([, p]) => p === xv.period).map(([k]) => k) : []),

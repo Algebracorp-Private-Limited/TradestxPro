@@ -76,7 +76,7 @@ test("prefix causality: big trades among the first k prints do not change when l
 test("workspace and audit: Big Trades quick item opens the file-fed panel; menu item planned; audit stays blocked-data", () => {
   const it = QUICK_TOOLBAR.find((i) => i.id === "big-trades")!;
   assert.equal(quickStatus(it, new Set(), new Set(["big-trades"])).status, "active");
-  const src = readFileSync("components/chart/chart-terminal.tsx", "utf8");
+  const src = readFileSync("lib/xchart-pro/rail-tools.ts", "utf8"); // the overlay list the terminal imports
   assert.match(src, /new Set\(\[[^\]]*"big-trades"/);
   const item = TOP_MENUS.find((m) => m.id === "order-flow")!.items.find((i) => i.id === "big-trades")!;
   assert.ok(item.status === "planned" && /quick toolbar/.test(item.reason));
