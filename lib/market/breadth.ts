@@ -143,7 +143,7 @@ export async function hasBreadthTable(sql: Sql): Promise<boolean> {
   return Boolean(t);
 }
 
-const iso = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
+export const iso = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 
 /**
  * Per-session advances, declines and unchanged for a universe, from the stored candles: each member that traded on
@@ -201,13 +201,38 @@ export async function computeBreadthHistory(sql: Sql, universe: string, sessions
   return (await computeBreadthHistories(sql, [universe], sessions)).get(universe) ?? [];
 }
 
-/** Upserts computed history (no-op without migration 016). */
-export async function storeBreadthHistory(sql: Sql, universe: string, days: BreadthDay[]): Promise<number> {
+/**
+ * Fingerprint of each universe's current membership definition: the sorted constituent list for an index, the
+ * sorted ETF list (the only stocks left out) for the market. A stored history computed under another fingerprint
+ * counted a different universe and is not reused.
+ */
+export async function membershipFingerprints(sql: Sql, universes: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const indices = universes.filter((u) => u !== MARKET_UNIVERSE);
+  if (indices.length) {
+    const rows = await sql<{ k: string; f: string }[]>`
+      SELECT index_key AS k, md5(string_agg(symbol, ',' ORDER BY symbol)) AS f FROM index_constituents WHERE index_key IN ${sql(indices)} GROUP BY index_key`;
+    for (const r of rows) out.set(r.k, r.f);
+    for (const k of indices) if (!out.has(k)) out.set(k, "empty");
+  }
+  if (universes.includes(MARKET_UNIVERSE)) {
+    const [{ stats }] = await sql<{ stats: string | null }[]>`SELECT to_regclass('public.equity_day_stats')::text AS stats`;
+    const [{ f }] = stats
+      ? await sql<{ f: string | null }[]>`SELECT md5(COALESCE(string_agg(symbol, ',' ORDER BY symbol), '')) AS f FROM equity_day_stats
+                                           WHERE is_etf AND d = (SELECT max(d) FROM equity_day_stats)`
+      : [{ f: "no-etf-list" }];
+    out.set(MARKET_UNIVERSE, `etf:${f}`);
+  }
+  return out;
+}
+
+/** Upserts computed history under the given membership fingerprint (no-op without migration 016). */
+export async function storeBreadthHistory(sql: Sql, universe: string, days: BreadthDay[], membership: string): Promise<number> {
   if (!days.length || !(await hasBreadthTable(sql))) return 0;
-  const rows = days.map((x) => ({ universe, ...x }));
-  await sql`INSERT INTO market_breadth_daily ${sql(rows, "universe", "d", "advances", "declines", "unchanged", "excluded", "compared")}
+  const rows = days.map((x) => ({ universe, ...x, membership }));
+  await sql`INSERT INTO market_breadth_daily ${sql(rows, "universe", "d", "advances", "declines", "unchanged", "excluded", "compared", "membership")}
             ON CONFLICT (universe, d) DO UPDATE SET advances = EXCLUDED.advances, declines = EXCLUDED.declines, unchanged = EXCLUDED.unchanged,
-              excluded = EXCLUDED.excluded, compared = EXCLUDED.compared, computed_at = now()`;
+              excluded = EXCLUDED.excluded, compared = EXCLUDED.compared, membership = EXCLUDED.membership, computed_at = now()`;
   return rows.length;
 }
 
@@ -218,30 +243,51 @@ export async function breadthUniverses(sql: Sql, indexKeys: readonly string[]): 
 }
 
 /**
- * End-of-day refresh: recompute the last RECOMPUTE_SESSIONS sessions for every universe (the full
- * HISTORY_SESSIONS when any universe is short of it, e.g. on the first run or for a newly loaded list) and upsert.
+ * End-of-day refresh: recompute the last RECOMPUTE_SESSIONS sessions for every universe whose stored history is
+ * complete and computed under its current membership; recompute the full HISTORY_SESSIONS (and drop older rows
+ * from another membership) for a universe that is short (first run, newly loaded list) or whose membership changed
+ * (constituent or ETF list refreshed). At most two passes over the candles.
  */
-export async function refreshBreadthHistory(sql: Sql, indexKeys: readonly string[]): Promise<{ universes: number; rows: number }> {
-  if (!(await hasBreadthTable(sql))) return { universes: 0, rows: 0 };
+export async function refreshBreadthHistory(sql: Sql, indexKeys: readonly string[]): Promise<{ universes: number; rows: number; rebuilt: string[] }> {
+  if (!(await hasBreadthTable(sql))) return { universes: 0, rows: 0, rebuilt: [] };
   const universes = await breadthUniverses(sql, indexKeys);
-  const have = await sql<{ universe: string; c: number }[]>`SELECT universe, count(*)::int AS c FROM market_breadth_daily WHERE universe IN ${sql(universes)} GROUP BY universe`;
+  const fp = await membershipFingerprints(sql, universes);
+  const have = await sql<{ universe: string; c: number; memberships: string[] }[]>`
+    SELECT universe, count(*)::int AS c, array_agg(DISTINCT membership) AS memberships FROM (
+      SELECT universe, membership, row_number() OVER (PARTITION BY universe ORDER BY d DESC) AS rn
+        FROM market_breadth_daily WHERE universe IN ${sql(universes)}) z
+     WHERE rn <= ${HISTORY_SESSIONS} GROUP BY universe`;
   const [{ total }] = await sql<{ total: number }[]>`SELECT count(*)::int AS total FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'`;
   const full = Math.min(HISTORY_SESSIONS, Math.max(0, total - 1));
-  const short = universes.some((u) => (have.find((h) => h.universe === u)?.c ?? 0) < full);
-  const hist = await computeBreadthHistories(sql, universes, short ? HISTORY_SESSIONS : RECOMPUTE_SESSIONS);
+  const rebuild = universes.filter((u) => {
+    const h = have.find((x) => x.universe === u);
+    return !h || h.c < full || h.memberships.length !== 1 || h.memberships[0] !== fp.get(u);
+  });
+  const update = universes.filter((u) => !rebuild.includes(u));
   let n = 0;
-  for (const [u, days] of hist) n += await storeBreadthHistory(sql, u, days);
-  return { universes: universes.length, rows: n };
+  for (const [set, sessions] of [[rebuild, HISTORY_SESSIONS], [update, RECOMPUTE_SESSIONS]] as const) {
+    if (!set.length) continue;
+    const hist = await computeBreadthHistories(sql, [...set], sessions);
+    for (const [u, days] of hist) n += await storeBreadthHistory(sql, u, days, fp.get(u)!);
+  }
+  if (rebuild.length) {
+    for (const u of rebuild) await sql`DELETE FROM market_breadth_daily WHERE universe = ${u} AND membership <> ${fp.get(u)!}`;
+  }
+  return { universes: universes.length, rows: n, rebuilt: rebuild };
 }
 
-/** History for display: the stored table when it covers the universe, otherwise computed now. */
+/**
+ * History for display: the stored table when it reaches the latest session and every row was computed under the
+ * universe's current membership, otherwise computed now.
+ */
 export async function loadBreadthHistory(sql: Sql, universe: string): Promise<{ days: BreadthDay[]; source: "stored" | "computed" }> {
   if (await hasBreadthTable(sql)) {
-    const rows = await sql<{ d: Date; advances: number; declines: number; unchanged: number; excluded: number; compared: number }[]>`
-      SELECT d, advances, declines, unchanged, excluded, compared FROM (
+    const rows = await sql<{ d: Date; advances: number; declines: number; unchanged: number; excluded: number; compared: number; membership: string }[]>`
+      SELECT d, advances, declines, unchanged, excluded, compared, membership FROM (
         SELECT * FROM market_breadth_daily WHERE universe = ${universe} ORDER BY d DESC LIMIT ${HISTORY_SESSIONS}) z ORDER BY d`;
     const [{ latest }] = await sql<{ latest: Date | null }[]>`SELECT max(d) AS latest FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'`;
-    if (rows.length && latest && iso(rows[rows.length - 1].d) === iso(latest)) {
+    const fp = rows.length ? (await membershipFingerprints(sql, [universe])).get(universe) : undefined;
+    if (rows.length && latest && iso(rows[rows.length - 1].d) === iso(latest) && rows.every((r) => r.membership === fp)) {
       return { days: rows.map((r) => ({ d: iso(r.d), advances: r.advances, declines: r.declines, unchanged: r.unchanged, excluded: r.excluded, compared: r.compared })), source: "stored" };
     }
   }

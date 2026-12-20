@@ -18,7 +18,8 @@ Every page states the member count, the stocks compared and the stocks left out.
 ## Current session
 
 - **Advances / declines / unchanged.** Session close against NSE's previous close (the PR bundle, or the previous
-  stored candle when it is missing).
+  traded candle when it is missing, so a stock that skipped the previous session is still compared, as in the
+  history).
 - **Left out of the comparison.** A stock with a split, bonus, rights or other price-changing corporate action on the
   session is not compared. NSE does not adjust the previous close on an ex-date. XD and XI are price-neutral and
   stay in. A stock with no previous close is also left out.
@@ -54,6 +55,9 @@ Every page states the member count, the stocks compared and the stocks left out.
     list in a single pass. It recomputes the full 250 sessions when any universe is short, such as on the first run
     or for a newly loaded list.
   - A stored history behind the latest session is not served. The page then computes it on request.
+  - Each row records a fingerprint of the membership it was computed with: the constituent list for an index, the
+    ETF list for the market. When a list is refreshed, the stored history is not served, and the next end-of-day
+    refresh recomputes that universe in full and removes the rows from the previous membership.
   - Without migration 016 the page always computes it on request.
 - **Advance/decline line.** The cumulative sum of advances − declines from the first session shown. Its level is
   relative; its direction is what matters.
@@ -83,7 +87,7 @@ Every page states the member count, the stocks compared and the stocks left out.
   | Volume change | Shares traded against the previous session; none on a price-changing ex-date | ±150% |
   | Relative volume | Volume ÷ 20-session average | 0.25× to 4× (log) |
   | Turnover | Traded value, NSE PR bundle (migration 015) | log, against the largest tile |
-  | Relative strength | 20-session return minus the benchmark index's 20-session return, in percentage points; none after a price-changing action in the last 90 days | ±10 pp |
+  | Relative strength | 20-session return minus the benchmark index's 20-session return, in percentage points; none after a price-changing action in the last 90 days. The benchmark's 20 sessions end on the same equity session; without an index close for it, NIFTY Total Market is used, and without that, relative strength is unavailable | ±10 pp |
   | OI change | Near-month stock future open interest change, same session (migration 004); F&O stocks only | ±15% |
 
 - **Size.** Market cap or turnover (both from the PR bundle, migration 015), or equal weight.

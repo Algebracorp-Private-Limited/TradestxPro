@@ -289,7 +289,10 @@ export async function equityScope(sql: Sql, f: EquityFilters, opts: ScopeOptions
              fu.oi_chg_qty AS fut_oi_chg
         FROM screener_snapshot s
         LEFT JOIN candles c0 ON c0.series = 'NSE:' || s.symbol AND c0.d = s.d
-        LEFT JOIN candles c1 ON c1.series = 'NSE:' || s.symbol AND c1.d = ${previousSession}
+        -- Previous traded candle (NSE's previous-close convention): a stock that skipped the previous session is
+        -- compared with its last close, the same rule as the breadth history.
+        LEFT JOIN LATERAL (SELECT o.c, o.h, o.l, o.v FROM candles o WHERE o.series = 'NSE:' || s.symbol AND o.d < s.d
+                            ORDER BY o.d DESC LIMIT 1) c1 ON true
         LEFT JOIN (${sectorSource(sql)}) sec ON sec.symbol = s.symbol
         ${stats}
         ${fut}

@@ -1,7 +1,7 @@
 // Market heatmap (MKT-06): colour and size metrics over the shared equity scope, grouped by sector or shown per
 // stock, with drill-down from the market to a sector to its stocks. The layout itself is `treemap.ts`.
 import type postgres from "postgres";
-import { MARKET_BENCHMARK } from "./breadth.ts";
+import { MARKET_BENCHMARK, iso } from "./breadth.ts";
 import { equityScope, type Availability, type EquityFilters, type ScopeOptions } from "./equities.ts";
 import type { ColourScale } from "./heat-scale.ts";
 
@@ -120,10 +120,16 @@ export type HeatmapResult = {
   coverage: { members: number; sized: number; valued: number; unclassified: number; shown: number };
 };
 
-/** 20-bar return of an index series, the same definition as the snapshot's `ret20` for stocks. */
-export async function indexRet20(sql: Sql, key: string): Promise<number | null> {
-  const rows = await sql<{ c: number }[]>`SELECT c FROM candles WHERE series = ${`NSEIDX:${key}`} ORDER BY d DESC LIMIT 21`;
-  return rows.length === 21 && rows[20].c > 0 ? (rows[0].c / rows[20].c - 1) * 100 : null;
+/**
+ * 20-bar return of an index series ending on the equity session `asOf`, the same definition as the snapshot's
+ * `ret20` for stocks. Null when the index has no close for that session (e.g. index file missing or not yet
+ * ingested), so stock and benchmark returns always cover the same period.
+ */
+export async function indexRet20(sql: Sql, key: string, asOf: string): Promise<number | null> {
+  const rows = await sql<{ d: Date; c: number }[]>`
+    SELECT d, c FROM candles WHERE series = ${`NSEIDX:${key}`} AND d <= ${asOf} ORDER BY d DESC LIMIT 21`;
+  if (rows.length !== 21 || iso(rows[0].d) !== asOf || !(rows[20].c > 0)) return null;
+  return (rows[0].c / rows[20].c - 1) * 100;
 }
 
 export async function runHeatmapQuery(sql: Sql, q: HeatmapQuery, opts: ScopeOptions = {}, avail?: Availability): Promise<HeatmapResult> {
@@ -140,8 +146,11 @@ export async function runHeatmapQuery(sql: Sql, q: HeatmapQuery, opts: ScopeOpti
 
   let benchmark: HeatmapResult["benchmark"] = null;
   if (colour.id === "rel_strength") {
-    const own = q.filters.index ? await indexRet20(sql, q.filters.index) : null;
-    benchmark = own !== null ? { name: q.filters.index!, ret20: own } : { name: MARKET_BENCHMARK, ret20: await indexRet20(sql, MARKET_BENCHMARK) };
+    const own = q.filters.index ? await indexRet20(sql, q.filters.index, sc.asOf) : null;
+    benchmark = own !== null ? { name: q.filters.index!, ret20: own } : { name: MARKET_BENCHMARK, ret20: await indexRet20(sql, MARKET_BENCHMARK, sc.asOf) };
+    if (benchmark.ret20 === null) {
+      return { ...base, benchmark, unavailable: `Relative strength needs ${q.filters.index ? `${q.filters.index} or ` : ""}${MARKET_BENCHMARK} closes for the 20 sessions ending ${sc.asOf}; the index series does not reach that session.` };
+    }
   }
   const sectorCond = q.sector ? sql`AND sector = ${q.sector}` : sql``;
   const rows = await sql<HeatRow[]>`${sc.cte}

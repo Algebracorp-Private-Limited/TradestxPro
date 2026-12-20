@@ -310,7 +310,26 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     // A stored history that is behind the latest session is not served.
     await sql`DELETE FROM market_breadth_daily WHERE universe = ${MARKET_UNIVERSE} AND d = ${LAST}`;
     assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "computed");
-    await assert.rejects(storeBreadthHistory(sql, "X", [{ d: LAST, advances: 1, declines: 1, unchanged: 1, excluded: 0, compared: 5 }]), /check/i);
+    await assert.rejects(storeBreadthHistory(sql, "X", [{ d: LAST, advances: 1, declines: 1, unchanged: 1, excluded: 0, compared: 5 }], "x"), /check/i);
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE], "a universe short of the latest session is rebuilt");
+    // A constituent refresh changes the membership: the stored history is not served, and the next refresh
+    // recomputes that universe in full (older rows from the previous membership are removed).
+    await sql`DELETE FROM index_constituents WHERE index_key = 'NIFTY 50' AND symbol = 'SYB03'`;
+    assert.equal((await loadBreadthHistory(sql, "NIFTY 50")).source, "computed");
+    assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "stored", "other universes unaffected");
+    const r3 = await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"]);
+    assert.deepEqual(r3.rebuilt, ["NIFTY 50"]);
+    const n50h = await loadBreadthHistory(sql, "NIFTY 50");
+    assert.equal(n50h.source, "stored");
+    assert.deepEqual(n50h.days, reference(sr, NIFTY.filter((x) => x !== "SYB03"), Math.min(HISTORY_SESSIONS, N), true));
+    const [{ m }] = await sql<{ m: number }[]>`SELECT count(DISTINCT membership)::int AS m FROM market_breadth_daily WHERE universe = 'NIFTY 50'`;
+    assert.equal(m, 1);
+    // The ETF list defines the market universe: a change to it invalidates the market history too.
+    await sql`UPDATE equity_day_stats SET is_etf = true WHERE symbol = 'SYB08' AND d = ${LAST}`;
+    assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "computed");
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE]);
+    await sql`UPDATE equity_day_stats SET is_etf = false WHERE symbol = 'SYB08' AND d = ${LAST}`;
+    await sql`INSERT INTO index_constituents (index_key, symbol, name, industry) VALUES ('NIFTY 50', 'SYB03', 'SYB03', ${SECTOR("SYB03")})`;
 
     // Heatmap: sector tiles weighted by market cap, against a direct evaluation.
     const hm = await runHeatmapQuery(sql, { filters: {}, colour: "change_pct", size: "mcap", group: "sector" });
@@ -335,7 +354,7 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     // Relative strength against the universe's own index when stored.
     const rs = await runHeatmapQuery(sql, { filters: { index: "NIFTY 50" }, colour: "rel_strength", size: "equal", group: "stock" });
     assert.equal(rs.benchmark!.name, "NIFTY 50");
-    assert.equal(rs.benchmark!.ret20, await indexRet20(sql, "NIFTY 50"));
+    assert.equal(rs.benchmark!.ret20, await indexRet20(sql, "NIFTY 50", LAST));
     assert.equal(rs.stocks.find((s) => s.symbol === "SYB11")!.value, null, "ex-bonus inside 90 days: no relative strength");
     const s00 = sr.SYB00.map((b) => b.c);
     assert.ok(Math.abs(rs.stocks.find((s) => s.symbol === "SYB00")!.value! - ((s00.at(-1)! / s00.at(-21)! - 1) * 100 - rs.benchmark!.ret20!)) < 1e-9);
@@ -343,6 +362,25 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     assert.equal(mk.benchmark!.name, "NIFTY TOTAL MARKET");
     assert.match((await runHeatmapQuery(sql, { filters: {}, colour: "change_pct", size: "mcap", group: "industry" })).unavailable!, /basic-industry/);
     assert.match((await runHeatmapQuery(sql, { filters: {}, colour: "oi_chg_pct", size: "mcap", group: "sector" })).unavailable ?? "ok", /ok/, "fo_futures migrated");
+
+    // A stock with no PR row that skipped the previous session is still compared with its last traded close.
+    await sql`DELETE FROM equity_day_stats WHERE symbol = 'SYB05' AND d = ${LAST}`;
+    const noPr = await breadthSnapshot(sql, {});
+    assert.deepEqual([noPr.counts.advances, noPr.counts.declines, noPr.counts.unchanged], [lastDay.advances, lastDay.declines, lastDay.unchanged]);
+    const s05 = sr.SYB05;
+    const w05 = (await queryEquities(sql, { filters: {}, limit: 50 })).rows.find((r) => r.symbol === "SYB05")!;
+    assert.equal(w05.prevClose, s05.at(-2)!.c);
+    assert.equal(w05.prevCloseSource, "candles");
+
+    // Benchmark returns end on the snapshot session: an index behind it is not used.
+    await sql`DELETE FROM candles WHERE series = 'NSEIDX:NIFTY 50' AND d = ${LAST}`;
+    assert.equal(await indexRet20(sql, "NIFTY 50", LAST), null);
+    const fb = await runHeatmapQuery(sql, { filters: { index: "NIFTY 50" }, colour: "rel_strength", size: "equal", group: "stock" });
+    assert.equal(fb.benchmark!.name, "NIFTY TOTAL MARKET", "falls back to the broad index for the same session");
+    await sql`DELETE FROM candles WHERE series = 'NSEIDX:NIFTY TOTAL MARKET' AND d = ${LAST}`;
+    const gone = await runHeatmapQuery(sql, { filters: { index: "NIFTY 50" }, colour: "rel_strength", size: "equal", group: "stock" });
+    assert.match(gone.unavailable!, /20 sessions ending/);
+    assert.equal(gone.stocks.length, 0);
   } finally {
     await sql.end();
   }
@@ -355,10 +393,14 @@ test("without migrations 015/016: history computed on request, refresh is a no-o
     const h = await loadBreadthHistory(sql, MARKET_UNIVERSE);
     assert.equal(h.source, "computed");
     assert.deepEqual(h.days, reference(sr, SYMS, Math.min(HISTORY_SESSIONS, N), false), "no ETF list and no action flags without the PR table");
-    assert.deepEqual(await refreshBreadthHistory(sql, ["NIFTY 50"]), { universes: 0, rows: 0 });
-    assert.deepEqual(await storeBreadthHistory(sql, MARKET_UNIVERSE, h.days), 0);
+    assert.deepEqual(await refreshBreadthHistory(sql, ["NIFTY 50"]), { universes: 0, rows: 0, rebuilt: [] });
+    assert.deepEqual(await storeBreadthHistory(sql, MARKET_UNIVERSE, h.days, "x"), 0);
     const snap = await breadthSnapshot(sql, {});
-    assert.equal(snap.counts.advances, h.days.at(-1)!.advances);
+    // Without the PR bundle the previous close comes from candles: the illiquid SYB05 (no trade on the previous
+    // session) is still compared with its last traded close, so the snapshot equals the history's last day.
+    const hl = h.days.at(-1)!;
+    assert.deepEqual([snap.counts.advances, snap.counts.declines, snap.counts.unchanged], [hl.advances, hl.declines, hl.unchanged]);
+    assert.equal(snap.counts.noPreviousClose, 0);
     const hm = await runHeatmapQuery(sql, { filters: {}, colour: "change_pct", size: "mcap", group: "sector" });
     assert.match(hm.unavailable!, /migration 015/);
     assert.equal((await runHeatmapQuery(sql, { filters: {}, colour: "change_pct", size: "equal", group: "sector" })).unavailable, null);
