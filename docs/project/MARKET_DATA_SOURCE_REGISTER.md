@@ -7,7 +7,7 @@ Nothing on these pages is estimated: a value a source does not provide is shown 
 | Source | Publisher, file | What we take | Refresh | Stored in | Used by |
 |---|---|---|---|---|---|
 | NSE equity bhavcopy | NSE archives, `content/cm/BhavCopy_NSE_CM_0_0_0_<yyyymmdd>_F_0000.csv.zip` (UDiFF) | Open, high, low, close, volume per equity (series EQ, BE, BZ, SM, ST) | Daily after 18:30 IST; 420 days kept | `candles` (`NSE:<symbol>`) → `screener_snapshot` | Close, change (fallback), gaps, volume, relative volume, EMAs, RSI, MACD, ATR |
-| NSE index close | NSE archives, `content/indices/ind_close_all_<ddmmyyyy>.csv` | Index OHLC, change, P/E, P/B, dividend yield | Daily | `candles` (`NSEIDX:<key>`), `market_indices` | Index tiles, ticker, charts |
+| NSE index close | NSE archives, `content/indices/ind_close_all_<ddmmyyyy>.csv` | Index OHLC, change, P/E, P/B, dividend yield | Daily | `candles` (`NSEIDX:<key>`), `market_indices` | Index tiles, ticker strips, index hub and heatmap, sector and index detail (performance, relative strength, technicals, latest valuation), charts |
 | NSE PR bundle | NSE archives, `archives/equities/bhavcopy/pr/PR<ddmmyy>.zip`: `pd`, `mcap`, `bh`, `etf` files | Previous close, turnover (traded value), trades, 52-week high/low, corporate-action indicator; market cap; price-band hits; ETF list | Daily; last 25 sessions loaded, 90 days kept (corporate-action rows 400 days) | `equity_day_stats` (**migration 015, not applied**) | Change %, turnover, market cap, circuits, ETF exclusion, corporate-action guard, 52-week range |
 | NSE F&O bhavcopy | NSE archives, `content/fo/BhavCopy_NSE_FO_0_0_0_<yyyymmdd>_F_0000.csv.zip` | Near-month stock-futures price and open interest | Daily; newest session (only matched to an equity snapshot of the same session) | `fo_futures` (**migration 004, not applied**) | Long/short build-up, short covering, long unwinding |
 | NSE index constituents | NSE archives, `content/indices/ind_<name>list.csv` | Members and NSE "Industry" of each listed index, including NIFTY TOTAL MARKET (750); sector preference NIFTY TOTAL MARKET, NIFTY 500, then any other loaded list | On use; refreshed after 3 days | `index_constituents` | Index filter, sector column and filter |
@@ -15,6 +15,10 @@ Nothing on these pages is estimated: a value a source does not provide is shown 
 | Derived: daily breadth | Computed from the stored candles and PR corporate-action flags (`lib/market/breadth.ts`) | Advances, declines, unchanged and corporate-action exclusions per universe (market, each loaded index list) and session | End-of-day job: last 30 sessions recomputed, 250 kept current | `market_breadth_daily` (**migration 016, not applied**; computed on request without it) | Advance/decline line, McClellan Oscillator, breadth divergence |
 
 ## Coverage on real data (NSE session 18 Dec 2026, scratch database)
+
+- 169 NSE indices in the daily index file: 22 broad, 30 sectoral, 49 thematic, 47 strategy, 12 fixed income, 9
+  volatility and derivatives; 28 with a loadable constituent list, 5 with listed F&O. See
+  `MARKET_INDEX_AND_SECTOR_INVENTORY.md`.
 
 - 3,460 NSE equities in the snapshot; 319 are ETFs (excluded by default; a filter includes them).
 - PR bundle: 3,444 symbols, 3,079 with a market cap, 87 upper and 135 lower price-band hits.
@@ -35,7 +39,11 @@ Nothing on these pages is estimated: a value a source does not provide is shown 
   not known; the backfill loads 25 sessions, so full coverage builds up over a year of daily runs.
 - **All-time high/low and intraday breakouts** are not available: we hold about 18 months of unadjusted daily
   candles and no intraday bars.
-- **News availability** (market watch) arrives with the news work package (MKT-18 to MKT-21).
+- **Index contribution analysis** is not available: NSE's constituent files carry no free-float weights.
+- **Global indices, commodities and currencies** (third ticker strip) need a licensed source with redistribution
+  rights; none is configured.
+- **Index valuation history**: only NSE's latest P/E, P/B and dividend yield are stored.
+- **News availability** (market watch, sectors) arrives with the news work package (MKT-18 to MKT-21).
 
 ## Licensing
 

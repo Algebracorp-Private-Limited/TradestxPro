@@ -4,7 +4,8 @@ import { MarketBreadth } from "@/components/market/market-breadth";
 
 export const metadata: Metadata = { title: "Market breadth" };
 
-export default function MarketBreadthPage() {
+export default async function MarketBreadthPage({ searchParams }: { searchParams: Promise<{ index?: string }> }) {
+  const { index } = await searchParams;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -17,7 +18,7 @@ export default function MarketBreadthPage() {
           <Link href="/markets" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">← Markets</Link>
         </div>
       </div>
-      <MarketBreadth />
+      <MarketBreadth initialIndex={(index ?? "").toUpperCase().slice(0, 120)} />
     </>
   );
 }
