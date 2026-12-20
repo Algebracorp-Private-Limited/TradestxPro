@@ -162,7 +162,7 @@ test(`[${ENGINE}] admin-only pages: the admin sees them, a signed-in non-admin g
     assert.equal(a.res.status(), 200);
     // The agents are behind ACTIONABLE_RECOMMENDATIONS, off by default: the page says so instead of running.
     assert.match(await a.page.locator("body").innerText(), /ACTIONABLE_RECOMMENDATIONS feature flag is disabled/);
-    for (const path of ["/agent", "/agent/contract", "/admin/readiness", "/admin/waitlist"]) {
+    for (const path of ["/agent", "/agent/contract", "/admin", "/admin/readiness", "/admin/waitlist", "/admin/chart-reference"]) {
       const v = await visit(alice, path);
       // The terminal's loading.tsx starts streaming before the page calls notFound(), so Next.js sends the
       // not-found page with status 200 (and a noindex robots tag). What matters is what the user receives:
@@ -170,8 +170,8 @@ test(`[${ENGINE}] admin-only pages: the admin sees them, a signed-in non-admin g
       assert.ok([200, 404].includes(v.res.status()), `${path}: ${v.res.status()}`);
       await v.page.getByText(/could not be found/i).first().waitFor({ timeout: 10_000 });
       const text = await v.page.locator("body").innerText();
-      assert.doesNotMatch(text, /Production readiness|Options Agent|ACTIONABLE_RECOMMENDATIONS|waitlist|contract analysis/i, path);
-      assert.doesNotMatch(await v.page.title(), /readiness|agent|waitlist|contract/i, `${path} leaks its title`);
+      assert.doesNotMatch(text, /Production readiness|Options Agent|ACTIONABLE_RECOMMENDATIONS|waitlist|contract analysis|Chart reference|ADMIN_EMAILS/i, path);
+      assert.doesNotMatch(await v.page.title(), /readiness|agent|waitlist|contract|admin|reference/i, `${path} leaks its title`);
       assert.match(await v.page.content(), /<meta name="robots" content="noindex"/, `${path} is indexable`);
       await v.page.close();
     }

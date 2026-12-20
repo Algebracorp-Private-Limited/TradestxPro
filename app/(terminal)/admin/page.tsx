@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
+
+/** Title and noindex only for administrators, so other users get no hint that the page exists. */
+export async function generateMetadata(): Promise<Metadata> {
+  return isAdmin(await getSessionUser()) ? { title: "Admin", robots: { index: false, follow: false } } : {};
+}
+
+const TOOLS = [
+  { href: "/admin/chart-reference", title: "Chart reference and status", text: "Every indicator, pattern, drawing tool and menu on the chart: what it is for, what it does, what it means, and whether it works, with the evidence." },
+  { href: "/admin/readiness", title: "Production readiness", text: "Configuration, data sources, migrations and feature flags for this deployment." },
+  { href: "/admin/waitlist", title: "Algo trading waitlist", text: "Sign-ups for algo trading, with counts and a CSV export." },
+  { href: "/agent", title: "Options Agent", text: "The owner's options agent: scans, positions and alerts." },
+];
+
+/** Admin hub: links to every admin-only page. Admins are the emails in ADMIN_EMAILS; everyone else gets a 404. */
+export default async function AdminHome() {
+  if (!isAdmin(await getSessionUser())) notFound();
+  return (
+    <>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
+        <p className="mt-1 text-sm text-muted">Only accounts listed in ADMIN_EMAILS can open these pages; everyone else sees &quot;page not found&quot;.</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {TOOLS.map((t) => (
+          <li key={t.href}>
+            <Link href={t.href} className="block h-full rounded-xl border border-line bg-panel/60 p-4 hover:border-white/25">
+              <span className="text-sm font-medium">{t.title} →</span>
+              <span className="mt-1 block text-xs text-muted">{t.text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
