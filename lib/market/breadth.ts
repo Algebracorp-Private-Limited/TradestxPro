@@ -319,11 +319,14 @@ export function adLine(days: BreadthDay[]): number[] {
 
 /**
  * McClellan Oscillator on ratio-adjusted net advances, (A − D) / (A + D) × 1000, so a changing universe size does
- * not move it. Null before MCCLELLAN_MIN_SESSIONS sessions; NaN entries until both EMAs exist.
+ * not move it; a session with no advances and no declines counts as 0. Null before MCCLELLAN_MIN_SESSIONS sessions;
+ * NaN entries until both EMAs exist.
  */
 export function mcclellan(days: BreadthDay[]): { values: number[]; rana: number[] } | null {
   if (days.length < MCCLELLAN_MIN_SESSIONS) return null;
-  const rana = days.map((x) => (x.advances + x.declines > 0 ? ((x.advances - x.declines) / (x.advances + x.declines)) * 1000 : NaN));
+  // A session with no advances and no declines (every compared member unchanged) has no net advance: 0, not an
+  // undefined ratio, which would otherwise poison the EMA seed and blank the whole oscillator.
+  const rana = days.map((x) => (x.advances + x.declines > 0 ? ((x.advances - x.declines) / (x.advances + x.declines)) * 1000 : 0));
   const fast = ema(rana, MCCLELLAN_FAST), slow = ema(rana, MCCLELLAN_SLOW);
   return { values: rana.map((_, i) => fast[i] - slow[i]), rana };
 }

@@ -69,6 +69,8 @@ Every page states the member count, the stocks compared and the stocks left out.
   keeps a change in universe size from moving it.
   - It is shown only with at least 78 sessions of history (twice the slow period), so the SMA seed has decayed.
   - The EMA is the library's seeded EMA (`lib/ta/indicators.ts`).
+  - A session with no advances and no declines (every compared stock unchanged) counts as 0 net advance, not an
+    undefined ratio.
 - **Breadth divergence (20 sessions).**
   - Bearish: the benchmark closes at or above its highest close of the previous 20 sessions while the A/D line stays
     below its own 20-session high.

@@ -87,6 +87,15 @@ test("A/D line and McClellan Oscillator match a direct calculation", () => {
   assert.equal(mcclellan(days.slice(0, MCCLELLAN_MIN_SESSIONS - 1)), null, "too little history");
   assert.ok(mcclellan(days.slice(0, MCCLELLAN_MIN_SESSIONS)));
   assert.equal(MCCLELLAN_MIN_SESSIONS, 78);
+  // A session with no advances and no declines (all unchanged) inside the EMA seed counts as 0 net advance; it does
+  // not blank the oscillator.
+  const flat = days.slice(0, 100).map((x, i) => (i === 10 ? { ...x, advances: 0, declines: 0, unchanged: 50, compared: 50 } : x));
+  const mf = mcclellan(flat)!;
+  assert.equal(mf.rana[10], 0);
+  assert.ok(mf.values.slice(38).every(Number.isFinite), "finite once both EMAs exist");
+  const rf = flat.map((x) => (x.advances + x.declines ? ((x.advances - x.declines) / (x.advances + x.declines)) * 1000 : 0));
+  const ff = refEma(rf, 19), sf = refEma(rf, 39);
+  for (let i = 38; i < flat.length; i++) assert.ok(Math.abs(mf.values[i] - (ff[i] - sf[i])) < 1e-9, `flat session ${i}`);
   // The library EMA is the same seeded EMA.
   assert.ok(Math.abs(ema(rana, 19)[60] - f[60]) < 1e-9);
 });
