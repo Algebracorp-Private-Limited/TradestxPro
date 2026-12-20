@@ -180,4 +180,6 @@ test("ticker strips replace the fixed ticker bar; routes and pages are wired", (
   assert.match(readFileSync("app/(terminal)/markets/indices/page.tsx", "utf8"), /<IndexHub \/>/);
   assert.match(readFileSync("app/(terminal)/markets/sectors/page.tsx", "utf8"), /<IndexHub category="Sectoral" \/>/);
   assert.match(readFileSync("components/terminal-nav.tsx", "utf8"), /"\/markets\/sectors"/);
+  const detail = readFileSync("app/(terminal)/markets/indices/[key]/page.tsx", "utf8");
+  assert.match(detail, /try \{ k = decodeURIComponent\(raw\); \} catch/, "a literal % in an index name must not crash the page");
 });

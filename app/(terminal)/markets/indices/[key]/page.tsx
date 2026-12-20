@@ -5,7 +5,14 @@ import { IndexDetail } from "@/components/market/index-detail";
 
 type Props = { params: Promise<{ key: string }> };
 
-const keyOf = (raw: string) => decodeURIComponent(raw).toUpperCase().slice(0, 120);
+/** Index key from the route segment. It may arrive decoded already, and NSE names can hold a literal "%" (…25% CAP). */
+function keyOf(raw: string): string {
+  let k = raw;
+  if (/%[0-9A-Fa-f]{2}/.test(raw)) {
+    try { k = decodeURIComponent(raw); } catch { k = raw; }
+  }
+  return k.toUpperCase().slice(0, 120);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: keyOf((await params).key) };
