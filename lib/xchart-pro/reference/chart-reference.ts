@@ -18,7 +18,7 @@ import { TOOL_REGISTRY } from "../registry.ts";
 import { VERIFIED_CAPABILITIES } from "../contracts/market-data.ts";
 import { QUICK_OVERLAYS, RAIL_TOOL_IDS } from "../rail-tools.ts";
 import { AUTO_PATTERN_TYPES } from "../patterns/autodraw.ts";
-import { BOTTOM_PANEL, DRAWING_CONTROLS, DRAWING_GROUPS, QUICK_TOOLBAR, RIGHT_PANEL, TOP_MENUS, quickStatus, slotStatus, type MenuItem } from "../workspace.ts";
+import { ADVANCED_STUDIES, BOTTOM_PANEL, DRAWING_CONTROLS, PATTERN_CATEGORIES, DRAWING_GROUPS, QUICK_TOOLBAR, RIGHT_PANEL, TOP_MENUS, quickStatus, slotStatus, type MenuItem } from "../workspace.ts";
 import { CONTROL_GUIDE, DRAWING_GUIDE } from "./drawing-guide.ts";
 import PATTERN_EXAMPLES from "./pattern-examples.json" with { type: "json" };
 
@@ -77,19 +77,22 @@ export function checkIndicator(d: IndicatorDef, bars = syntheticBars()): { works
   const n = bars.length - 25;
   const valued = full.filter((o) => o.values.slice(0, bars.length).some(finite));
   if (!valued.length) return { works: "no", why: "Produced no values on 400 synthetic bars with volume (check its warm-up or data needs).", evidence: "Run on the synthetic fixture", outputs: [] };
+  // On the shared bars, every value must be identical, including whether it exists: a value that is present with the
+  // full history but missing without the later bars (or the reverse) also means later bars affected an earlier one.
   let diffs = 0, compared = 0;
   for (const o of full) {
     const c = cut.find((x) => x.key === o.key);
     if (!c) continue;
     for (let i = 0; i < n; i++) {
       const a = o.values[i], b = c.values[i];
-      if (!finite(a) || !finite(b)) continue;
+      if (!finite(a) && !finite(b)) continue;
       compared++;
-      if (Math.abs(a - b) > 1e-6 * Math.max(1, Math.abs(a))) diffs++;
+      if (finite(a) !== finite(b) || Math.abs(a - b) > 1e-6 * Math.max(1, Math.abs(a))) diffs++;
     }
   }
   const outputs = valued.slice(0, 2).map((o) => ({ label: o.label, color: o.color, values: sample(o.values.slice(0, bars.length), 90) }));
   const counted = `${valued.length} of ${full.length} output(s) have values; ${compared} earlier values compared after removing the last 25 bars`;
+  if (!compared) return { works: "no", why: "No values on the shared bars to compare, so look-ahead could not be ruled out.", evidence: counted, outputs };
   if (diffs) return { works: "partial", why: `Calculates, but ${diffs} earlier value(s) changed when later bars were removed: it revises the past (repaints).`, evidence: counted, outputs };
   return { works: "yes", why: "Calculates on completed bars and never revises earlier values.", evidence: counted, outputs };
 }
@@ -236,7 +239,10 @@ function fromBrowser(rows: BrowserRow[] | undefined, match: (r: BrowserRow) => b
 function menuEntries(audit: BrowserAudit | null, engineConfigured: boolean): Entry[] {
   const out: Entry[] = [];
   for (const m of TOP_MENUS) {
-    const items: MenuItem[] = m.items.length ? m.items : [{ id: m.id, label: m.label, ...(m.status === "active" ? { status: "active" as const } : { status: "planned" as const, package: (m as { package: string }).package, reason: (m as { reason: string }).reason }) }];
+    // Patterns and Advanced Studies render extra entries from these lists (MenuExtra in workspace-ui.tsx).
+    const extra: MenuItem[] = m.id === "patterns" ? PATTERN_CATEGORIES : m.id === "advanced-studies" ? ADVANCED_STUDIES : [];
+    const own = [...m.items, ...extra.filter((x) => !m.items.some((y) => y.id === x.id))];
+    const items: MenuItem[] = own.length ? own : [{ id: m.id, label: m.label, ...(m.status === "active" ? { status: "active" as const } : { status: "planned" as const, package: (m as { package: string }).package, reason: (m as { reason: string }).reason }) }];
     for (const it of items) {
       const seen = fromBrowser(audit?.menus, (r) => r.group === m.label && r.label.toLowerCase().startsWith(it.label.toLowerCase().slice(0, 18)));
       const planned = it.status === "planned";

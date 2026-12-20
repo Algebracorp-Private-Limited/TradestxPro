@@ -72,7 +72,7 @@ def build() -> dict:
         pts = [{"bar": p["bar"] - a, "price": round(float(p["price"]), 2), "label": p.get("type", "")} for p in d.get("points", []) if a <= p["bar"] < b]
         examples[f"chart:{key}"] = {"bars": bars, "from": f["startBar"] - a, "to": f["endBar"] - a, "detectedAt": d["detectedAt"] - a, "direction": d["direction"], "status": d["status"], "points": pts}
     return {
-        "note": "SYNTHETIC random-walk bars (seed %d, %d bars); not market data. Each example is the first detection by the engine's own detector on this series." % (SEED, N),
+        "note": f"SYNTHETIC random-walk bars (seed {SEED}, {N} bars); not market data. Each example is the first detection by the engine's own detector on this series.",
         "seed": SEED,
         "candlesChecked": len(candle.PATTERNS),
         "examples": dict(sorted(examples.items())),

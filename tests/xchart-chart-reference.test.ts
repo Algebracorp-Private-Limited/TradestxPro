@@ -6,7 +6,7 @@ import { buildChartReference, checkIndicator, syntheticBars, type BrowserAudit }
 import { DRAWING_GUIDE } from "../lib/xchart-pro/reference/drawing-guide.ts";
 import { CHART_INDICATORS } from "../lib/ta/chart-catalog.ts";
 import { AUTO_PATTERN_TYPES } from "../lib/xchart-pro/patterns/autodraw.ts";
-import { DRAWING_GROUPS, QUICK_TOOLBAR, TOP_MENUS, slotStatus } from "../lib/xchart-pro/workspace.ts";
+import { ADVANCED_STUDIES, DRAWING_GROUPS, PATTERN_CATEGORIES, QUICK_TOOLBAR, TOP_MENUS, slotStatus } from "../lib/xchart-pro/workspace.ts";
 import { RAIL_TOOL_IDS } from "../lib/xchart-pro/rail-tools.ts";
 import type { IndicatorDef } from "../lib/ta/catalog.ts";
 
@@ -21,7 +21,10 @@ test("every chart function is in the reference exactly once per place it appears
   const slots = DRAWING_GROUPS.reduce((a, g) => a + g.tools.length, 0);
   assert.equal(entries("drawing").filter((e) => !e.group.endsWith("controls")).length, slots);
   const menus = entries("menus");
-  for (const m of TOP_MENUS) for (const it of m.items.length ? m.items : [m]) assert.ok(menus.some((e) => e.id === `${m.id}:${it.id}`), `menu ${m.id}:${it.id}`);
+  const dynamic = (id: string) => (id === "patterns" ? PATTERN_CATEGORIES : id === "advanced-studies" ? ADVANCED_STUDIES : []);
+  for (const m of TOP_MENUS) for (const it of m.items.length || dynamic(m.id).length ? m.items : [m]) assert.ok(menus.some((e) => e.id === `${m.id}:${it.id}`), `menu ${m.id}:${it.id}`);
+  for (const x of PATTERN_CATEGORIES) assert.ok(menus.some((e) => e.id === `patterns:${x.id}`), `pattern category ${x.id}`);
+  for (const x of ADVANCED_STUDIES) assert.ok(menus.some((e) => e.id === `advanced-studies:${x.id}`), `study ${x.id}`);
   for (const q of QUICK_TOOLBAR) assert.ok(menus.some((e) => e.id === `quick:${q.id}`), `quick ${q.id}`);
 });
 
@@ -58,10 +61,12 @@ test("the indicator check catches look-ahead and failures instead of passing the
   const leaky: IndicatorDef = { ...base, id: "leaky", compute: (b) => [{ key: "x", label: "x", color: "#fff", values: b.map((_, i) => b[Math.min(b.length - 1, i + 3)].c) }] };
   const broken: IndicatorDef = { ...base, id: "broken", compute: () => { throw new Error("boom"); } };
   const empty: IndicatorDef = { ...base, id: "empty", compute: (b) => [{ key: "x", label: "x", color: "#fff", values: b.map(() => NaN) }] };
+  const nanTail: IndicatorDef = { ...base, id: "nan-tail", compute: (b) => [{ key: "x", label: "x", color: "#fff", values: b.map((_, i) => b[i + 3]?.c ?? NaN) }] };
   const fine: IndicatorDef = { ...base, id: "fine", compute: (b) => [{ key: "x", label: "x", color: "#fff", values: b.map((x) => x.c) }] };
   assert.equal(checkIndicator(leaky, bars).works, "partial");
   assert.equal(checkIndicator(broken, bars).works, "no");
   assert.equal(checkIndicator(empty, bars).works, "no");
+  assert.equal(checkIndicator(nanTail, bars).works, "partial", "a future-reading value that is missing without the later bars is look-ahead");
   assert.equal(checkIndicator(fine, bars).works, "yes");
 });
 
