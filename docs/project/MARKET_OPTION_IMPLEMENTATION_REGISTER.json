@@ -1,7 +1,7 @@
 {
   "programme": "Market Intelligence Terminal PRO & Option Screener PRO",
   "parent_register": "docs/project/MASTER_COMPLETION_REGISTER.md",
-  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md). Work Package 2 (MKT-01, 02, 03, 05, 06, 07, 09) is authorized and in progress: MKT-05 and MKT-09 (PR 1) and MKT-06 and MKT-07 (PR 2) are tested; MKT-01, 02 and 03 follow.",
+  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md). Work Package 2 (MKT-01, 02, 03, 05, 06, 07, 09) is authorized: PR 1 (#132), PR 2 (#133) and PR 3 (#134) are merged; PR 4 adds MKT-01 and the Market Intelligence master specification.",
   "updated": "2026-12-20",
   "statuses": [
     "NOT STARTED",
@@ -119,7 +119,7 @@
       "id": "WP2.DATA",
       "title": "Market data foundation: NSE PR bundle ingestion, ETF and corporate-action guards",
       "status": "TESTED",
-      "pr": "WP2 PR 1",
+      "pr": "WP2 PR 1 (#132, merged)",
       "evidence": [
         "lib/market/nse-pr.ts",
         "lib/market/day-stats.ts",
@@ -137,7 +137,7 @@
       "id": "MKT-05",
       "title": "Market Movers",
       "status": "TESTED",
-      "pr": "WP2 PR 1",
+      "pr": "WP2 PR 1 (#132, merged)",
       "note": "20 of 24 categories implemented and tested against a direct evaluation; Top 10/20/50/All; index, sector, F&O, ETF, price, market-cap, volume, turnover and watchlist filters. Turnover, circuits and volatility need migration 015; build-up categories need migration 004.",
       "evidence": [
         "lib/market/equities.ts",
@@ -157,7 +157,7 @@
       "id": "MKT-09",
       "title": "Equity Market Watch",
       "status": "TESTED",
-      "pr": "WP2 PR 1",
+      "pr": "WP2 PR 1 (#132, merged)",
       "note": "Searchable, sortable, paged NSE equity table with the spec's fields, saved column layouts and watchlists. Sector from NSE NIFTY TOTAL MARKET Industry (747 stocks, ~90% of market cap).",
       "evidence": [
         "lib/market/equities.ts",
@@ -176,7 +176,7 @@
       "id": "MKT-07",
       "title": "Market Breadth",
       "status": "TESTED",
-      "pr": "WP2 PR 2",
+      "pr": "WP2 PR 2 (#133, merged)",
       "note": "Advances, declines, unchanged, A/D ratio, A/D line, new 52-week highs/lows, % above EMA 20/50/200, bullish/bearish participation, sector breadth, McClellan Oscillator (ratio-adjusted, from 78 sessions) and 20-session breadth divergence. Universe: all NSE equities (ETFs excluded) or any NSE index with a loadable constituent list; members, exclusions and history source disclosed. One breadth engine, also used by the AI dashboard and the analysis facts. History is stored by the end-of-day job in market_breadth_daily (migration 016, not applied; computed on request without it).",
       "evidence": [
         "lib/market/breadth.ts",
@@ -194,7 +194,7 @@
       "id": "MKT-06",
       "title": "Market Heatmap",
       "status": "TESTED",
-      "pr": "WP2 PR 2",
+      "pr": "WP2 PR 2 (#133, merged)",
       "note": "Sector and stock treemaps for the market or any NSE index (with F&O segment filter); colour by % change, volume change, relative volume, turnover, 20-session relative strength or futures OI change; size by market cap, turnover or equal weight; drill-down market → sector → stock → chart; colour, size and aggregation explained on the page, with a table view. Turnover and market-cap sizing need migration 015; OI change needs migration 004.",
       "evidence": [
         "lib/market/heatmap.ts",
@@ -215,7 +215,7 @@
       "id": "MKT-02",
       "title": "Index Intelligence and ticker strips",
       "status": "TESTED",
-      "pr": "WP2 PR 3",
+      "pr": "WP2 PR 3 (#134, merged)",
       "note": "Index hub for every NSE index in the daily index file (169 on the scratch DB), grouped dynamically into broad, sectoral, thematic, strategy, fixed-income and volatility families; 1D/1W/1M/3M/6M/YTD/1Y performance from exact session-date closes (n/a, never a neighbouring session, when an index did not print); equal-tile performance heatmap and table with NSE's latest P/E, P/B and dividend yield; stale indices flagged. Index detail with price line, relative strength against NIFTY 50, technicals, constituents (for indices with an NSE list) and an XChart link. Three configurable ticker strips replace the fixed bar: the user's dashboard indices, every NSE sectoral index (dynamic), and the global strip (blocked, see MKT-02.BLOCKED); pause/resume, hover pause, speed, per-strip and per-index visibility kept in the browser, each item opens its chart, each strip shows its source and freshness (live broker or NSE close date).",
       "evidence": [
         "lib/market/indices.ts",
@@ -235,7 +235,7 @@
       "id": "MKT-03",
       "title": "Sector analysis",
       "status": "TESTED",
-      "pr": "WP2 PR 3",
+      "pr": "WP2 PR 3 (#134, merged)",
       "note": "Sectors page lists every NSE sectoral index in the file (30), not a fixed list. Sector detail: price, change, performance against NIFTY 50 with relative percentage points, relative-strength line, close line, EMA 20/50/200, RSI 14, trend, 52-week range, NSE's latest valuation (no history stored, disclosed), constituents, top gainers and losers, sector breadth (shared breadth engine), futures build-up of members (shared equity scope), link to the derivatives page for indices with listed F&O, and the existing AI index analysis. Constituent-based sections need an NSE constituent list (15 of 30 sectoral indices); others say why.",
       "evidence": [
         "app/(terminal)/markets/sectors/page.tsx",
@@ -268,15 +268,32 @@
     {
       "id": "MKT-01",
       "title": "Market Overview",
-      "status": "NOT STARTED",
-      "pr": "WP2 PR 4 (planned)",
-      "note": "Planned for WP2 PR 4 with the master specification."
+      "status": "TESTED",
+      "pr": "WP2 PR 4",
+      "note": "Market overview dashboard on /markets with 14 widgets from one call (/api/markets/dashboard): major indices (the user's dashboard indices, live with a connected broker, else NSE close), NSE session status from the shared trading calendar (pre-open, open, closing session, closed, next open; weekday holidays flagged unverified), breadth (advances, declines, A/D ratio, 52-week highs and lows, share above EMA20/50/200), sector performance (every NSE sectoral index, best to worst), top 10 gainers, top 10 losers, most active (turnover, or volume without migration 015), F&O pulse (contracts and put-call ratio by open interest per segment from the F&O bhavcopy, stock-futures build-up counts), a sector heatmap (average change of each sector's stocks) and the existing market analysis card. Every figure comes from the same queries as the dedicated pages (runTickers, breadthSnapshot, queryEquities; the F&O totals are now one shared function used by the options activity route too). Widgets can be shown, hidden and reordered; the layout is kept in the browser. News, corporate announcements, economic events and sentiment have no configured source and say so (MKT-01.BLOCKED).",
+      "evidence": [
+        "lib/market/overview.ts",
+        "lib/market/fo-activity.ts",
+        "lib/market/service.ts (runOverview)",
+        "app/api/markets/dashboard/route.ts",
+        "components/market/market-overview-dashboard.tsx",
+        "app/(terminal)/markets/page.tsx",
+        "docs/project/MARKET_INTELLIGENCE_MASTER_SPECIFICATION.md",
+        "tests/market-overview.test.ts",
+        "docs/project/screenshots/market-overview/"
+      ]
+    },
+    {
+      "id": "MKT-01.BLOCKED",
+      "title": "Market Overview: news, announcements, economic events, sentiment",
+      "status": "BLOCKED",
+      "note": "News (MKT-18), corporate announcements (MKT-20) and economic events (MKT-21) need licensed sources with redistribution rights; none is configured, and scraping is not used. Sentiment needs MKT-08, which is not built; no composite score is shown in the meantime. Server-saved layouts across devices belong to MKT-25 (needs a migration, subject to approval)."
     },
     {
       "id": "DEFECT.DASHBOARD-BREADTH",
       "title": "AI dashboard and analysis breadth: ETFs, ex-date artefacts, 'near' highs labelled as highs",
       "status": "TESTED",
-      "pr": "WP2 PR 2",
+      "pr": "WP2 PR 2 (#133, merged)",
       "note": "Confirmed pre-existing defect, fixed: lib/intelligence/dashboard.ts and lib/analysis.ts each had their own breadth query over screener_snapshot, counting ETFs as stocks (319 on 18 Dec 2026, 273 advancing), counting unadjusted ex-date moves, and reporting closes within 0.5% of the 52-week high/low as '52-week highs/lows'. 18 Dec 2026: 1,623/1,761 and 39/45 before; 1,350/1,723 and 90/173 after. Both now call the shared breadth engine.",
       "evidence": [
         "lib/intelligence/dashboard.ts",

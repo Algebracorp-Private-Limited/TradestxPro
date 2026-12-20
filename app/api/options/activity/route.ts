@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getConstituents } from "@/lib/constituents";
 import { json, userHandler } from "@/lib/api";
+import { foTotals } from "@/lib/market/fo-activity";
 
 type Row = { underlying: string; inst: string; contracts: string; ce_contracts: string; pe_contracts: string; ce_oi_qty: string; pe_oi_qty: string; premium_turnover: number };
 
@@ -14,19 +15,7 @@ export const GET = userHandler(async ({ req }) => {
     SELECT underlying, inst, contracts, ce_contracts, pe_contracts, ce_oi_qty, pe_oi_qty, premium_turnover FROM fo_activity WHERE d = ${d}`;
   const N = (v: string | number) => Number(v);
 
-  const totals: Record<string, { contracts: number; ce: number; pe: number; premium: number; pcrOi: number | null }> = {};
-  for (const r of rows) {
-    const t = (totals[r.inst] ??= { contracts: 0, ce: 0, pe: 0, premium: 0, pcrOi: null });
-    t.contracts += N(r.contracts);
-    t.ce += N(r.ce_contracts);
-    t.pe += N(r.pe_contracts);
-    t.premium += r.premium_turnover;
-  }
-  for (const inst of ["IDO", "STO"]) {
-    const ce = rows.filter((r) => r.inst === inst).reduce((s, r) => s + N(r.ce_oi_qty), 0);
-    const pe = rows.filter((r) => r.inst === inst).reduce((s, r) => s + N(r.pe_oi_qty), 0);
-    if (totals[inst]) totals[inst].pcrOi = ce ? pe / ce : null;
-  }
+  const totals = foTotals(rows);
 
   const forU = u
     ? rows.filter((r) => r.underlying === u).map((r) => ({

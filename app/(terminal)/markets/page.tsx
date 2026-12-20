@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AiAnalysis } from "@/components/ai-analysis";
 import { InstrumentSearch } from "@/components/instrument-search";
 import { IndexChart, IndicesTable } from "@/components/index-chart";
 import { listIndices } from "@/lib/chart-data";
+import { MarketOverviewDashboard } from "@/components/market/market-overview-dashboard";
 
 export const metadata: Metadata = { title: "Markets" };
 
@@ -15,7 +15,7 @@ export default async function Markets() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Markets</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Market overview</h1>
           <p className="mt-1 text-sm text-muted">NSE indices and every NSE/BSE listed equity. Live when a broker is connected, otherwise end of day.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -29,7 +29,7 @@ export default async function Markets() {
         </div>
       </div>
 
-      <AiAnalysis scope="market" target="NIFTY 50" />
+      <MarketOverviewDashboard />
 
       {indices.length ? (
         <IndexChart indices={indices} />

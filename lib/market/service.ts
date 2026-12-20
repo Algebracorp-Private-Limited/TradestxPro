@@ -14,8 +14,10 @@ import { indexCategory } from "../index-catalog.ts";
 import { COLOUR_METRICS, GROUPS, SIZE_METRICS, groupUnavailable, metricUnavailable, runHeatmapQuery, type ColourMetric, type HeatGroup, type SizeMetric } from "./heatmap.ts";
 import {
   MAX_PAGE, MOVER_CATEGORIES, SECTOR_LISTS, WATCH_SORTS, availability, categoryUnavailable, listSectors, queryEquities, sanitizeEquityFilters,
-  type MoverCategoryId, type WatchSort,
+  type EquityRow, type MoverCategoryId, type WatchSort,
 } from "./equities.ts";
+import { OVERVIEW_WIDGETS, sessionStatus } from "./overview.ts";
+import { foTotals, type FoActivityRow } from "./fo-activity.ts";
 
 /** Indices whose NSE constituent list we can load (the index filter). */
 export const FILTER_INDICES = Object.keys(CONSTITUENT_FILES);
@@ -225,5 +227,77 @@ export async function runTickers(userId: number, b: { strip?: unknown }) {
   return {
     strip, broker: r.broker, brokerError: r.error ?? null, unavailable: null,
     items: r.tiles.map((t) => ({ key: t.key, name: t.name, chartSymbol: t.chartSymbol, live: t.live, eod: t.eod })),
+  };
+}
+
+// ---------------------------------------------------------------- MKT-01: market overview
+
+const OVERVIEW_TOP = 10;
+const BUILDUPS = ["long_buildup", "short_buildup", "short_covering", "long_unwinding"] as const;
+
+/**
+ * Market overview (MKT-01): one call fills every widget from the same sources as the dedicated pages (tickers,
+ * breadth, movers, sectors, F&O). Widgets with no configured source come back with their reason only.
+ */
+export async function runOverview(userId: number, now = new Date()) {
+  const sql = await db();
+  await ensureLists();
+  const a = await availability(sql);
+  const pick = (r: EquityRow) => ({ symbol: r.symbol, name: r.name, sector: r.sector, close: r.close, changePct: r.changePct, volume: r.volume, turnover: r.turnover, fno: r.fno });
+  const top = (category: MoverCategoryId) => queryEquities(sql, { filters: {}, userId, category, limit: OVERVIEW_TOP }, a);
+
+  const [tickers, snap, gainers, losers, turnoverTop, sectorRows, foDay] = await Promise.all([
+    runTickers(userId, { strip: "primary" }),
+    breadthSnapshot(sql, {}, {}, a),
+    top("gainers"), top("losers"), a.stats ? top("turnover") : Promise.resolve(null),
+    sql<{ key: string; name: string; close: number | null; change_pct: number | null; last_d: Date | null }[]>`
+      SELECT key, name, close, change_pct, last_d FROM market_indices WHERE exchange = 'NSE' ORDER BY key`,
+    sql<{ d: Date | null }[]>`SELECT max(d) AS d FROM fo_activity`,
+  ]);
+
+  // Turnover comes from the PR bundle; a session loaded without it has no turnover even when the table exists,
+  // so the list falls back to volume whenever the turnover list is empty.
+  const activeBy: MoverCategoryId = turnoverTop && turnoverTop.total > 0 ? "turnover" : "volume";
+  const active = activeBy === "turnover" ? turnoverTop! : await top("volume");
+
+  const sectors = sectorRows
+    .filter((r) => indexCategory(r.key) === "Sectoral")
+    .map((r) => ({ key: r.key, name: r.name, close: r.close, changePct: r.change_pct, lastDate: r.last_d ? r.last_d.toISOString().slice(0, 10) : null }))
+    .sort((x, y) => (y.changePct ?? -Infinity) - (x.changePct ?? -Infinity));
+
+  const d = foDay[0]?.d ?? null;
+  const foRows = d
+    ? await sql<FoActivityRow[]>`SELECT underlying, inst, contracts, ce_contracts, pe_contracts, ce_oi_qty, pe_oi_qty, premium_turnover FROM fo_activity WHERE d = ${d}`
+    : [];
+  // Build-up comes from the equity scope, which joins futures on the equity session date. It is shown only when the
+  // futures table, the F&O activity shown above it and the equity session are the same session; otherwise the
+  // counts would describe a different day, or read as zero for want of rows.
+  const iso = (x: Date | null | undefined) => (x ? x.toISOString().slice(0, 10) : null);
+  const foDate = iso(d);
+  const futDate = a.futures ? iso((await sql<{ d: Date | null }[]>`SELECT max(d) AS d FROM fo_futures`)[0]?.d) : null;
+  const aligned = a.futures && futDate !== null && futDate === snap.asOf && foDate === snap.asOf;
+  const buildup = aligned
+    ? await Promise.all(BUILDUPS.map(async (c) => ({ id: c, label: MOVER_CATEGORIES.find((m) => m.id === c)!.label, total: (await top(c)).total })))
+    : null;
+  const buildupUnavailable = buildup ? null
+    : !a.futures ? "Futures build-up needs NSE's F&O bhavcopy futures table (migration 004)."
+    : `Futures build-up is not shown: the futures data (${futDate ?? "none loaded"}), the F&O activity (${foDate ?? "none loaded"}) and the equity session (${snap.asOf ?? "none loaded"}) are not the same session yet.`;
+
+  return {
+    asOf: snap.asOf, previousSession: snap.previousSession, availability: snap.availability,
+    sectorCoverage: { classified: snap.sectorCoverage.classified, universe: snap.sectorCoverage.members },
+    session: sessionStatus(now),
+    widgets: OVERVIEW_WIDGETS,
+    indices: { broker: tickers.broker, brokerError: tickers.brokerError, items: tickers.items },
+    breadth: snap.counts,
+    sectors,
+    movers: {
+      gainers: gainers.rows.map(pick), losers: losers.rows.map(pick),
+      active: { by: activeBy, label: MOVER_CATEGORIES.find((m) => m.id === activeBy)!.label, rows: active.rows.map(pick) },
+    },
+    fno: d
+      ? { date: foDate, totals: foTotals(foRows), buildup, buildupUnavailable }
+      : { date: null, totals: null, buildup, buildupUnavailable, unavailable: "No F&O bhavcopy has been loaded yet." },
+    heat: snap.sectors.map((s) => ({ sector: s.sector, members: s.members, avgChangePct: s.avgChangePct, advancePct: s.advancePct })),
   };
 }
