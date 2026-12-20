@@ -55,6 +55,8 @@ Every page states the member count, the stocks compared and the stocks left out.
     list in a single pass. It recomputes the full 250 sessions when any universe is short, such as on the first run
     or for a newly loaded list.
   - A stored history behind the latest session is not served. The page then computes it on request.
+  - The ETF list is the one from the last loaded PR bundle. A session without a bundle (only ATR rows written) keeps
+    the previous list.
   - Each row records a fingerprint of the membership it was computed with: the constituent list for an index, the
     ETF list for the market. When a list is refreshed, the stored history is not served, and the next end-of-day
     refresh recomputes that universe in full and removes the rows from the previous membership.

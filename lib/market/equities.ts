@@ -69,6 +69,17 @@ export type Availability = { stats: boolean; futures: boolean };
  */
 export const SECTOR_LISTS = ["NIFTY TOTAL MARKET", "NIFTY 500"] as const;
 
+/**
+ * NSE's ETF list as last loaded from a PR bundle (rows with a series), on or before `asOf` when given. ATR-only rows
+ * the snapshot build writes for a session without a PR bundle carry no ETF flag and are skipped, so a missing
+ * bundle keeps the previous list instead of emptying it. Requires migration 015.
+ */
+export function latestEtfSymbols(sql: Sql, asOf?: string | null) {
+  const bound = asOf ? sql`AND d <= ${asOf}` : sql``;
+  return sql`SELECT symbol FROM equity_day_stats WHERE is_etf
+               AND d = (SELECT max(d) FROM equity_day_stats WHERE series IS NOT NULL ${bound})`;
+}
+
 /** One row per classified symbol: (symbol, industry), preferring SECTOR_LISTS in order. */
 export function sectorSource(sql: Sql) {
   return sql`SELECT DISTINCT ON (symbol) symbol, industry FROM index_constituents WHERE industry IS NOT NULL
@@ -276,7 +287,7 @@ export async function equityScope(sql: Sql, f: EquityFilters, opts: ScopeOptions
              s.ret20, c0.o AS open, c0.h AS high, c0.l AS low, c1.h AS prev_high, c1.l AS prev_low, c1.v AS prev_volume,
              COALESCE(st.prev_close, c1.c) AS prev_close,
              CASE WHEN st.prev_close IS NOT NULL THEN 'nse' WHEN c1.c IS NOT NULL THEN 'candles' END AS prev_src,
-             st.turnover, st.trades, st.mcap, st.band_hit, st.atr_ratio, COALESCE(st.is_etf, false) AS is_etf, st.corp_ind,
+             st.turnover, st.trades, st.mcap, st.band_hit, st.atr_ratio, ${a.stats ? sql`s.symbol IN (${latestEtfSymbols(sql, asOf)})` : sql`false`} AS is_etf, st.corp_ind,
              (st.corp_ind IS NULL OR st.corp_ind = ANY(${neutral}::text[])) AS comparable,
              ${recentCa} AS recent_ca,
              ${ca52w} AS ca_52w,

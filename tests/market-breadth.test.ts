@@ -330,6 +330,19 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE]);
     await sql`UPDATE equity_day_stats SET is_etf = false WHERE symbol = 'SYB08' AND d = ${LAST}`;
     await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"]);
+    // A newer session without a PR bundle: the snapshot build writes ATR-only stats rows (no series, no ETF flag).
+    // The ETF list stays the last loaded one: same market history, same fingerprint, no rebuild, ETF still excluded.
+    const NEXT = "2099-01-01";
+    await sql`INSERT INTO equity_day_stats (symbol, d, atr_ratio) VALUES (${ETF}, ${NEXT}, 1), ('SYB00', ${NEXT}, 1)`;
+    assert.deepEqual(await computeBreadthHistory(sql, MARKET_UNIVERSE, HISTORY_SESSIONS), full);
+    assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "stored");
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, []);
+    await sql`UPDATE screener_snapshot SET d = ${NEXT} WHERE symbol = ${ETF}`;
+    await sql`UPDATE screener_snapshot SET d = ${NEXT} WHERE symbol <> ${ETF}`;
+    const etfRow = (await queryEquities(sql, { filters: { etf: "only" }, limit: 5 })).rows.map((r) => r.symbol);
+    assert.deepEqual(etfRow, [ETF], "the current-session scope also keeps the last loaded ETF list");
+    await sql`UPDATE screener_snapshot SET d = ${LAST}`;
+    await sql`DELETE FROM equity_day_stats WHERE d = ${NEXT}`;
     // More than RECOMPUTE_SESSIONS sessions ingested without a refresh: the stored history stops 40 sessions back.
     // The update window alone would leave a gap, so the refresh rebuilds; a gap is never served.
     await sql`DELETE FROM market_breadth_daily WHERE universe = ${MARKET_UNIVERSE} AND d > ${sessions[N - 41]}`;

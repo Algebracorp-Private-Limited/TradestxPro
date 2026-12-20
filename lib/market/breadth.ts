@@ -8,7 +8,7 @@
 import type postgres from "postgres";
 import { trendLabel } from "../screener.ts";
 import { ema } from "../ta/indicators.ts";
-import { NEW_HIGH_WHERE, NEW_LOW_WHERE, equityScope, type Availability, type EquityFilters, type ScopeOptions } from "./equities.ts";
+import { NEW_HIGH_WHERE, NEW_LOW_WHERE, equityScope, latestEtfSymbols, type Availability, type EquityFilters, type ScopeOptions } from "./equities.ts";
 import { PRICE_NEUTRAL_CORP_IND } from "./nse-pr.ts";
 
 type Sql = postgres.Sql;
@@ -162,7 +162,7 @@ export async function computeBreadthHistories(sql: Sql, universes: string[], ses
   const indices = universes.filter((u) => u !== MARKET_UNIVERSE);
   const market = universes.includes(MARKET_UNIVERSE);
   const etf = stats
-    ? sql`SELECT 'NSE:' || symbol FROM equity_day_stats WHERE is_etf AND d = (SELECT max(d) FROM equity_day_stats)`
+    ? sql`SELECT 'NSE:' || symbol FROM (${latestEtfSymbols(sql)}) e`
     : sql`SELECT NULL::text WHERE false`;
   // Membership: (universe, series). The market is every stored NSE equity series except ETFs.
   const uni = market
@@ -218,8 +218,7 @@ export async function membershipFingerprints(sql: Sql, universes: string[]): Pro
   if (universes.includes(MARKET_UNIVERSE)) {
     const [{ stats }] = await sql<{ stats: string | null }[]>`SELECT to_regclass('public.equity_day_stats')::text AS stats`;
     const [{ f }] = stats
-      ? await sql<{ f: string | null }[]>`SELECT md5(COALESCE(string_agg(symbol, ',' ORDER BY symbol), '')) AS f FROM equity_day_stats
-                                           WHERE is_etf AND d = (SELECT max(d) FROM equity_day_stats)`
+      ? await sql<{ f: string | null }[]>`SELECT md5(COALESCE(string_agg(symbol, ',' ORDER BY symbol), '')) AS f FROM (${latestEtfSymbols(sql)}) e`
       : [{ f: "no-etf-list" }];
     out.set(MARKET_UNIVERSE, `etf:${f}`);
   }
