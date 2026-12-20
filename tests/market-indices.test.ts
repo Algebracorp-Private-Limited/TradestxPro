@@ -48,6 +48,12 @@ test("indexTechnicals: EMAs and RSI from the shared indicators; 52-week range ne
   assert.equal(t.low52, Math.min(...year));
   assert.equal(t.fromHigh52Pct, (closes[n - 1] / Math.max(...year) - 1) * 100);
   assert.equal(t.trend, "up", "a steady rise stacks close > EMA20 > EMA50 > EMA200");
+  const highs = closes.map((c, i) => c + 3 + (i % 5)), lows = closes.map((c, i) => c - 2 - (i % 3));
+  const r = indexTechnicals(closes, highs, lows)!;
+  assert.equal(r.high52, Math.max(...highs.slice(-252)), "52-week range from the bars' highs, not closes");
+  assert.equal(r.low52, Math.min(...lows.slice(-252)));
+  assert.equal(r.fromLow52Pct, (closes[n - 1] / Math.min(...lows.slice(-252)) - 1) * 100);
+  assert.equal(r.ema20, t.ema20, "EMAs stay on closes");
   const short = indexTechnicals(closes.slice(0, 100))!;
   assert.equal(short.high52, null, "fewer than 252 sessions: no 52-week range");
   assert.equal(short.ema200, null);
@@ -131,6 +137,7 @@ test("index universe, anchors, exact-date performance, stale and gapped indices 
 
     const h = await indexHistory(sql, "NIFTY AUTO", 10);
     assert.deepEqual(h.dates, days.slice(-10));
+    assert.deepEqual(h.highs, h.closes, "synthetic bars have h = c");
     const h2 = await indexHistory(sql, "NIFTY AUTO", 5, days[last - 2]);
     assert.equal(h2.dates.at(-1), days[last - 2], "bounded by asOf");
   } finally {
@@ -167,6 +174,7 @@ test("ticker strips replace the fixed ticker bar; routes and pages are wired", (
   assert.match(svc, /indexCategory\(k\) === "Sectoral"/, "sectoral strip is every sectoral index in the file, not a fixed list");
   assert.match(svc, /GLOBAL_STRIP_UNAVAILABLE/);
   assert.match(svc, /while \(all\.rows\.length < all\.total\)/, "index detail pages through every member (lists over 500 are not truncated)");
+  assert.match(strips, /hidden=\{s\.id === "sectoral" \? config\.hidden : \[\]\}/, "sectoral hide choices do not hide dashboard indices");
   assert.match(strips, /scroll \? "overflow-hidden" : "overflow-x-auto"/, "a strip that does not animate can still be scrolled");
   assert.match(readFileSync("app/api/markets/index-detail/route.ts", "utf8"), /Unknown NSE index\./);
   assert.match(readFileSync("app/(terminal)/markets/indices/page.tsx", "utf8"), /<IndexHub \/>/);

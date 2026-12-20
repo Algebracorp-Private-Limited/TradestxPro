@@ -119,14 +119,16 @@ export type IndexTechnicals = {
 
 const fin = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : null);
 
-/** Technical state of an index from its closes (oldest first): EMAs, RSI, the screener's trend rule, 52-week range. */
-export function indexTechnicals(closes: number[]): IndexTechnicals | null {
+/**
+ * Technical state of an index from its daily bars (oldest first): EMAs and RSI on closes, the screener's trend rule,
+ * and the 52-week trading range from the bars' highs and lows (closes when no high/low is given).
+ */
+export function indexTechnicals(closes: number[], highs: number[] = closes, lows: number[] = closes): IndexTechnicals | null {
   if (!closes.length) return null;
   const n = closes.length, close = closes[n - 1];
   const e20 = fin(ema(closes, 20)[n - 1]), e50 = fin(ema(closes, 50)[n - 1]), e200 = fin(ema(closes, 200)[n - 1]);
-  const year = closes.slice(-252);
   const full = n >= 252;
-  const high52 = full ? Math.max(...year) : null, low52 = full ? Math.min(...year) : null;
+  const high52 = full ? Math.max(...highs.slice(-252)) : null, low52 = full ? Math.min(...lows.slice(-252)) : null;
   return {
     bars: n, close, ema20: e20, ema50: e50, ema200: e200, rsi14: fin(rsi(closes, 14)[n - 1]),
     trend: trendLabel(close, e20, e50, e200), high52, low52,
@@ -134,14 +136,14 @@ export function indexTechnicals(closes: number[]): IndexTechnicals | null {
   };
 }
 
-export type IndexHistory = { dates: string[]; closes: number[] };
+export type IndexHistory = { dates: string[]; closes: number[]; highs?: number[]; lows?: number[] };
 
 /** Daily closes of an index (oldest first), ending on `asOf` when given. */
 export async function indexHistory(sql: Sql, key: string, sessions = 400, asOf?: string | null): Promise<IndexHistory> {
   const bound = asOf ? sql`AND d <= ${asOf}` : sql``;
-  const rows = await sql<{ d: Date; c: number }[]>`
-    SELECT d, c FROM (SELECT d, c FROM candles WHERE series = ${`NSEIDX:${key}`} ${bound} ORDER BY d DESC LIMIT ${sessions}) z ORDER BY d`;
-  return { dates: rows.map((r) => iso(r.d)), closes: rows.map((r) => r.c) };
+  const rows = await sql<{ d: Date; h: number; l: number; c: number }[]>`
+    SELECT d, h, l, c FROM (SELECT d, h, l, c FROM candles WHERE series = ${`NSEIDX:${key}`} ${bound} ORDER BY d DESC LIMIT ${sessions}) z ORDER BY d`;
+  return { dates: rows.map((r) => iso(r.d)), closes: rows.map((r) => r.c), highs: rows.map((r) => r.h), lows: rows.map((r) => r.l) };
 }
 
 /**

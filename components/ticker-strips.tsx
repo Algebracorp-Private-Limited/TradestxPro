@@ -147,7 +147,7 @@ export function TickerStrips() {
     <div className="border-b border-line bg-panel/70 text-xs" aria-label="Market ticker">
       <div className="flex items-stretch">
         <div className="min-w-0 flex-1 divide-y divide-line/60" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setHovered(true)} onBlur={() => setHovered(false)}>
-          {shown.length ? shown.map((s) => <Strip key={s.id} id={s.id} data={data[s.id]} paused={paused} speed={config.speed} hidden={config.hidden} />)
+          {shown.length ? shown.map((s) => <Strip key={s.id} id={s.id} data={data[s.id]} paused={paused} speed={config.speed} hidden={s.id === "sectoral" ? config.hidden : []} />)
             : <p className="px-3 py-1.5 text-muted">All ticker strips are hidden.</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1 border-l border-line/60 px-2">

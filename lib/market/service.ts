@@ -199,7 +199,7 @@ export async function runIndexDetail(userId: number, b: { key?: unknown }) {
     valuation: { pe: meta.pe, pb: meta.pb, divYield: meta.div_yield, asOf: lastDate },
     periods: PERF_PERIODS, perf, benchmark: { key: benchmark, perf: benchPerf }, relative: relativePerf(perf, benchPerf),
     rsLine: rs, history: { dates: hist.dates.slice(-252), closes: hist.closes.slice(-252) },
-    technicals: indexTechnicals(hist.closes),
+    technicals: indexTechnicals(hist.closes, hist.highs, hist.lows),
     underlying: indexUnderlying(key), chartSymbol: `NSEIDX:${key}`,
     members, membersUnavailable: members ? null : hasConstituentList(key)
       ? "NSE's constituent list for this index could not be loaded."
