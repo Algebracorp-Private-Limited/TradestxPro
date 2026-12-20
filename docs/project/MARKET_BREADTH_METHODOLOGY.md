@@ -58,6 +58,8 @@ Every page states the member count, the stocks compared and the stocks left out.
   - Each row records a fingerprint of the membership it was computed with: the constituent list for an index, the
     ETF list for the market. When a list is refreshed, the stored history is not served, and the next end-of-day
     refresh recomputes that universe in full and removes the rows from the previous membership.
+  - A stored history with a missing session between its first and last row is not served. This covers refreshes
+    missed for more than 30 sessions, and backfilled sessions. The next refresh rebuilds that universe in full.
   - Without migration 016 the page always computes it on request.
 - **Advance/decline line.** The cumulative sum of advances − declines from the first session shown. Its level is
   relative; its direction is what matters.

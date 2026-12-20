@@ -329,6 +329,16 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "computed");
     assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE]);
     await sql`UPDATE equity_day_stats SET is_etf = false WHERE symbol = 'SYB08' AND d = ${LAST}`;
+    await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"]);
+    // More than RECOMPUTE_SESSIONS sessions ingested without a refresh: the stored history stops 40 sessions back.
+    // The update window alone would leave a gap, so the refresh rebuilds; a gap is never served.
+    await sql`DELETE FROM market_breadth_daily WHERE universe = ${MARKET_UNIVERSE} AND d > ${sessions[N - 41]}`;
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE]);
+    assert.deepEqual((await loadBreadthHistory(sql, MARKET_UNIVERSE)).days, full);
+    await sql`DELETE FROM market_breadth_daily WHERE universe = ${MARKET_UNIVERSE} AND d = ${sessions[N - 60]}`;
+    assert.equal((await loadBreadthHistory(sql, MARKET_UNIVERSE)).source, "computed", "a hole inside the stored history is not served");
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [MARKET_UNIVERSE]);
+    assert.deepEqual((await refreshBreadthHistory(sql, ["NIFTY 50", "NIFTY TOTAL MARKET"])).rebuilt, [], "complete again");
     await sql`INSERT INTO index_constituents (index_key, symbol, name, industry) VALUES ('NIFTY 50', 'SYB03', 'SYB03', ${SECTOR("SYB03")})`;
 
     // Heatmap: sector tiles weighted by market cap, against a direct evaluation.

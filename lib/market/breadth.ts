@@ -246,7 +246,8 @@ export async function breadthUniverses(sql: Sql, indexKeys: readonly string[]): 
  * End-of-day refresh: recompute the last RECOMPUTE_SESSIONS sessions for every universe whose stored history is
  * complete and computed under its current membership; recompute the full HISTORY_SESSIONS (and drop older rows
  * from another membership) for a universe that is short (first run, newly loaded list) or whose membership changed
- * (constituent or ETF list refreshed). At most two passes over the candles.
+ * (constituent or ETF list refreshed), or that is missing a stored session older than the incremental window (more
+ * than RECOMPUTE_SESSIONS sessions ingested without a refresh, or sessions backfilled). At most two passes.
  */
 export async function refreshBreadthHistory(sql: Sql, indexKeys: readonly string[]): Promise<{ universes: number; rows: number; rebuilt: string[] }> {
   if (!(await hasBreadthTable(sql))) return { universes: 0, rows: 0, rebuilt: [] };
@@ -259,9 +260,19 @@ export async function refreshBreadthHistory(sql: Sql, indexKeys: readonly string
      WHERE rn <= ${HISTORY_SESSIONS} GROUP BY universe`;
   const [{ total }] = await sql<{ total: number }[]>`SELECT count(*)::int AS total FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'`;
   const full = Math.min(HISTORY_SESSIONS, Math.max(0, total - 1));
+  // Sessions of the full window, older than the incremental window, with no stored row for the universe.
+  const holes = await sql<{ universe: string; missing: number }[]>`
+    WITH ses AS (
+      SELECT d, row_number() OVER (ORDER BY d DESC) AS rn FROM eod_days
+       WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok' ORDER BY d DESC LIMIT ${full}
+    )
+    SELECT u.universe, count(*)::int AS missing FROM unnest(${universes}::text[]) AS u(universe) CROSS JOIN ses
+     WHERE ses.rn > ${RECOMPUTE_SESSIONS}
+       AND NOT EXISTS (SELECT 1 FROM market_breadth_daily m WHERE m.universe = u.universe AND m.d = ses.d)
+     GROUP BY u.universe`;
   const rebuild = universes.filter((u) => {
     const h = have.find((x) => x.universe === u);
-    return !h || h.c < full || h.memberships.length !== 1 || h.memberships[0] !== fp.get(u);
+    return !h || h.c < full || h.memberships.length !== 1 || h.memberships[0] !== fp.get(u) || holes.some((x) => x.universe === u && x.missing > 0);
   });
   const update = universes.filter((u) => !rebuild.includes(u));
   let n = 0;
@@ -277,8 +288,9 @@ export async function refreshBreadthHistory(sql: Sql, indexKeys: readonly string
 }
 
 /**
- * History for display: the stored table when it reaches the latest session and every row was computed under the
- * universe's current membership, otherwise computed now.
+ * History for display: the stored table when it reaches the latest session, has a row for every session between
+ * its first and last row (no gap from missed refreshes), and every row was computed under the universe's current
+ * membership; otherwise computed now.
  */
 export async function loadBreadthHistory(sql: Sql, universe: string): Promise<{ days: BreadthDay[]; source: "stored" | "computed" }> {
   if (await hasBreadthTable(sql)) {
@@ -287,7 +299,11 @@ export async function loadBreadthHistory(sql: Sql, universe: string): Promise<{ 
         SELECT * FROM market_breadth_daily WHERE universe = ${universe} ORDER BY d DESC LIMIT ${HISTORY_SESSIONS}) z ORDER BY d`;
     const [{ latest }] = await sql<{ latest: Date | null }[]>`SELECT max(d) AS latest FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'`;
     const fp = rows.length ? (await membershipFingerprints(sql, [universe])).get(universe) : undefined;
-    if (rows.length && latest && iso(rows[rows.length - 1].d) === iso(latest) && rows.every((r) => r.membership === fp)) {
+    const [{ span }] = rows.length
+      ? await sql<{ span: number }[]>`SELECT count(*)::int AS span FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'
+                                        AND d BETWEEN ${iso(rows[0].d)} AND ${iso(rows[rows.length - 1].d)}`
+      : [{ span: -1 }];
+    if (rows.length && latest && iso(rows[rows.length - 1].d) === iso(latest) && span === rows.length && rows.every((r) => r.membership === fp)) {
       return { days: rows.map((r) => ({ d: iso(r.d), advances: r.advances, declines: r.declines, unchanged: r.unchanged, excluded: r.excluded, compared: r.compared })), source: "stored" };
     }
   }
