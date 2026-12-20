@@ -11,7 +11,7 @@ type ColKey =
   | "high52" | "low52" | "trend" | "fno" | "rsi14";
 
 const COLS: { k: ColKey; label: string; sortable: boolean; title?: string; cell: (r: Row) => React.ReactNode; num?: boolean }[] = [
-  { k: "sector", label: "Sector", sortable: true, title: "NSE industry classification (NIFTY Total Market list)", cell: (r) => <span className="block max-w-[150px] truncate text-xs text-soft" title={r.sector ?? undefined}>{r.sector ?? "—"}</span> },
+  { k: "sector", label: "Sector", sortable: true, title: "NSE industry classification from its index lists (NIFTY Total Market first)", cell: (r) => <span className="block max-w-[150px] truncate text-xs text-soft" title={r.sector ?? undefined}>{r.sector ?? "—"}</span> },
   { k: "close", label: "LTP", sortable: true, num: true, title: "Last traded price: the session close (end of day)", cell: (r) => f2(r.close) },
   { k: "change", label: "Chg", sortable: true, num: true, cell: (r) => <span className={tone(r.change)}>{r.change === null ? "—" : `${r.change > 0 ? "+" : ""}${f2(r.change)}`}</span> },
   { k: "change_pct", label: "Chg %", sortable: true, num: true, cell: (r) => <span className={tone(r.changePct)}>{pct(r.changePct)}</span> },

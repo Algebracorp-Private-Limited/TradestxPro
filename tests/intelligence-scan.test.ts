@@ -43,6 +43,8 @@ async function seed(sql: Awaited<ReturnType<typeof freshDb>>) {
   await sql`INSERT INTO index_constituents (index_key, symbol, industry) VALUES ('TEST A', 'UPCO', 'Widgets'), ('TEST A', 'BRKO', 'Widgets'), ('TEST A', 'DOWNCO', 'Gadgets'),
             ('TEST B', 'BRKO', 'Widgets'), ('TEST B', 'FLATCO', 'Gadgets'), ('TEST B', 'THIN', 'Gadgets'), ('TEST B', 'NOBARS', 'Gadgets')`;
   await sql`INSERT INTO candles (series, d, o, h, l, c, v) SELECT 'NSEIDX:NIFTY 50', d, o, h, l, c, v FROM candles WHERE series = 'NSE:UPCO'`;
+  // The sessions the candles cover, as the end-of-day job records them (the market breadth engine reads the previous session).
+  await sql`INSERT INTO eod_days (exchange, kind, d, status, rows) SELECT DISTINCT 'NSE', 'equity', d, 'ok', 1 FROM candles WHERE series = 'NSE:UPCO'`;
   await sql`INSERT INTO market_indices (key, name, close, change_pct, last_d) VALUES ('NIFTY 50', 'Nifty 50', 24000, 0.5, '2026-11-26'), ('INDIA VIX', 'India VIX', 13.2, -2.1, '2026-11-26')`;
 }
 

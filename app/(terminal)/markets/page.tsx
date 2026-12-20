@@ -21,6 +21,8 @@ export default async function Markets() {
         <div className="flex flex-wrap gap-2">
           <Link href="/markets/movers" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Market movers →</Link>
           <Link href="/markets/watch" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Market watch →</Link>
+          <Link href="/markets/breadth" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Market breadth →</Link>
+          <Link href="/markets/heatmap" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Heatmap →</Link>
           <Link href="/markets/indices" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-accent hover:bg-accent/20">Index components →</Link>
           <Link href="/screener" className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-white/5">Open Stock Screener →</Link>
         </div>

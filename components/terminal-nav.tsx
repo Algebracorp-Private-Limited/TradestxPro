@@ -11,6 +11,8 @@ export const LIVE_LINKS: { href: string; label: string; icon: string; sub?: bool
   { href: "/markets/indices", label: "Indices", icon: "≡", sub: true },
   { href: "/markets/movers", label: "Market movers", icon: "⇅", sub: true },
   { href: "/markets/watch", label: "Market watch", icon: "▦", sub: true },
+  { href: "/markets/breadth", label: "Market breadth", icon: "≋", sub: true },
+  { href: "/markets/heatmap", label: "Heatmap", icon: "▩", sub: true },
   { href: "/charts", label: "Charts", icon: "⌇" },
   { href: "/screener", label: "Screener", icon: "⌕" },
   { href: "/watchlists", label: "Watchlists", icon: "☆" },

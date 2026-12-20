@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { db } from "./db";
 import { factsFromBars, technicalRead, type Read, type TechFacts } from "./analysis-rules.ts";
 import { getConstituents } from "./constituents";
+import { breadthSnapshot } from "./market/breadth.ts";
 import { getQuotes } from "./brokers/quotes";
 import { isVaultConfigured } from "./brokers/vault";
 import { UNDERLYING_INDEX } from "./options/chain";
@@ -50,22 +51,16 @@ async function stockFacts(symbol: string): Promise<TechFacts | null> {
 
 async function breadth(symbols: string[] | null): Promise<string[]> {
   const sql = await db();
-  const [b] = symbols
-    ? await sql<{ up: number; down: number; above200: number; total: number; hi: number; lo: number }[]>`
-        SELECT count(*) FILTER (WHERE change_pct > 0)::int AS up, count(*) FILTER (WHERE change_pct < 0)::int AS down,
-               count(*) FILTER (WHERE close > ema200)::int AS above200, count(*)::int AS total,
-               count(*) FILTER (WHERE close >= high52 * 0.995)::int AS hi, count(*) FILTER (WHERE close <= low52 * 1.005)::int AS lo
-          FROM screener_snapshot WHERE symbol IN ${sql(symbols)}`
-    : await sql<{ up: number; down: number; above200: number; total: number; hi: number; lo: number }[]>`
-        SELECT count(*) FILTER (WHERE change_pct > 0)::int AS up, count(*) FILTER (WHERE change_pct < 0)::int AS down,
-               count(*) FILTER (WHERE close > ema200)::int AS above200, count(*)::int AS total,
-               count(*) FILTER (WHERE close >= high52 * 0.995)::int AS hi, count(*) FILTER (WHERE close <= low52 * 1.005)::int AS lo
-          FROM screener_snapshot`;
-  if (!b?.total) return [];
+  // The market terminal's breadth engine: ETFs left out, corporate-action guards, NSE previous close.
+  const { counts: b } = await breadthSnapshot(sql, {}, symbols ? { symbols } : {});
+  if (!b.members) return [];
+  const e = b.above.ema200;
+  const share = e.eligible ? e.above / e.eligible : null;
+  const who = symbols ? "members" : "stocks";
   return [
-    `Breadth last session: ${b.up} advancing vs ${b.down} declining (${symbols ? "members" : "all NSE stocks"}).`,
-    `${((b.above200 / b.total) * 100).toFixed(0)}% of ${symbols ? "members" : "stocks"} trade above their 200-day EMA${b.above200 / b.total > 0.6 ? " — broad participation" : b.above200 / b.total < 0.4 ? " — weak participation" : ""}.`,
-    `${b.hi} near 52-week highs, ${b.lo} near 52-week lows.`,
+    `Breadth last session: ${b.advances} advancing vs ${b.declines} declining (${symbols ? "members" : "all NSE stocks, ETFs excluded"}).`,
+    ...(share === null ? [] : [`${(share * 100).toFixed(0)}% of ${who} trade above their 200-day EMA${share > 0.6 ? " — broad participation" : share < 0.4 ? " — weak participation" : ""}.`]),
+    `${b.newHighs} at new 52-week highs, ${b.newLows} at new 52-week lows.`,
   ];
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-// Shared pieces for the market movers (MKT-05) and equity market watch (MKT-09) pages.
+// Shared pieces for the market pages: movers (MKT-05), watch (MKT-09), breadth (MKT-07) and heatmap (MKT-06).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -176,7 +176,9 @@ export function FilterBar({ f, set, meta, lists, search = false }: { f: Filters;
 }
 
 /** Source, session and coverage disclosure shown under both tables. */
-export function SourceNote({ meta }: { meta: Meta | null }) {
+export type SourceMeta = Pick<Meta, "asOf" | "previousSession" | "availability" | "sectorCoverage">;
+
+export function SourceNote({ meta }: { meta: SourceMeta | null }) {
   if (!meta) return null;
   return (
     <div className="space-y-1 text-[11px] text-muted" data-testid="market-source-note">
@@ -188,7 +190,7 @@ export function SourceNote({ meta }: { meta: Meta | null }) {
         {meta.availability.futures ? "Build-up: NSE F&O bhavcopy, near-month stock futures." : ""}
       </p>
       <p>
-        Sector: NSE&apos;s industry classification from the NIFTY Total Market list (750 stocks), available for {meta.sectorCoverage.classified.toLocaleString("en-IN")} of{" "}
+        Sector: NSE&apos;s industry classification from its index lists (NIFTY Total Market first, then NIFTY 500 and the other loaded lists), available for {meta.sectorCoverage.classified.toLocaleString("en-IN")} of{" "}
         {meta.sectorCoverage.universe.toLocaleString("en-IN")} stocks; others show &quot;—&quot;. NSE files are public end-of-day data; redistribution terms are
         being confirmed with NSE before public release.
       </p>

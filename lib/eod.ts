@@ -7,6 +7,8 @@ import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, dedupeFoContr
 import * as ta from "./ta/indicators.ts";
 import { nsePrUrl, parsePrBundle, prMember } from "./market/nse-pr.ts";
 import { atrRatio, DAY_STATS_SESSIONS, hasDayStats, storeAtrRatios, storeDayStats } from "./market/day-stats.ts";
+import { refreshBreadthHistory } from "./market/breadth.ts";
+import { CONSTITUENT_FILES } from "./constituents";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 export const BACKFILL_DAYS = 420;
@@ -160,7 +162,7 @@ function latestTradingCandidate(now = new Date()): string {
   return minutes >= 18 * 60 + 30 ? today : new Date(new Date(today + "T00:00:00Z").getTime() - 86400_000).toISOString().slice(0, 10);
 }
 
-export type EodRunResult = { processed: { d: string; index: number | null; equity: number | null }[]; remaining: number; snapshot?: number; locked?: boolean };
+export type EodRunResult = { processed: { d: string; index: number | null; equity: number | null }[]; remaining: number; snapshot?: number; breadth?: { universes: number; rows: number }; locked?: boolean };
 
 /**
  * Loads missing NSE end-of-day files, newest first, within a time budget, then rebuilds the
@@ -228,7 +230,12 @@ export async function runEod(budgetMs = 150_000): Promise<EodRunResult> {
     const [{ nb }] = await sql<{ nb: number }[]>`SELECT count(*)::int AS nb FROM screener_snapshot WHERE beta IS NOT NULL`;
     const stale = n === 0 || nb === 0 || !snapD || (lastD && snapD.getTime() < lastD.getTime());
     if (remaining === 0 && stale && Date.now() - t0 < 200_000) snapshot = await buildSnapshot(sql);
-    return { processed, remaining, snapshot };
+    // Breadth history (migration 016): after the candles and PR flags for the session are in.
+    let breadth: EodRunResult["breadth"];
+    if (remaining === 0 && Date.now() - t0 < 220_000) {
+      breadth = await refreshBreadthHistory(sql, Object.keys(CONSTITUENT_FILES)).catch((e) => (console.error("breadth", e), undefined));
+    }
+    return { processed, remaining, snapshot, breadth };
   } finally {
     await sql`DELETE FROM job_locks WHERE name = 'eod'`;
   }
