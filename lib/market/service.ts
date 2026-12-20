@@ -82,7 +82,7 @@ export async function runBreadth(_userId: number, b: { index?: unknown }) {
     },
     divergence: divergence
       ? { ...divergence, benchmark: bench!.name }
-      : { kind: null, benchmark: bench?.name ?? null, lookback: DIVERGENCE_LOOKBACK, detail: `Needs ${DIVERGENCE_LOOKBACK + 1} sessions of breadth and benchmark history for the latest session.` },
+      : { kind: null, benchmark: bench?.name ?? null, lookback: DIVERGENCE_LOOKBACK, detail: `Needs ${DIVERGENCE_LOOKBACK + 1} sessions of breadth history ending on the latest session, with a benchmark close on each of them.` },
   };
 }
 

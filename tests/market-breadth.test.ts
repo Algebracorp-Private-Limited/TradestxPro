@@ -116,6 +116,14 @@ test("breadth divergence: bearish, bullish, none and insufficient data", () => {
   const stale = new Map(up);
   stale.delete(dates[n - 1]);
   assert.equal(breadthDivergence(dates, adFalling, stale, "IDX"), null, "benchmark missing the latest session");
+  // A missing benchmark close inside the window makes it unavailable; the window never stretches into older
+  // sessions. Here the A/D high sits on the gap session, so a stretched window would hide a bearish divergence.
+  const gap = new Map(up);
+  gap.delete(dates[n - 5]);
+  assert.equal(breadthDivergence(dates, adRising.map((v, i) => (i === n - 5 ? 1e6 : v)), gap, "IDX"), null, "gap inside the window");
+  const old = new Map(up);
+  old.delete(dates[0]);
+  assert.equal(breadthDivergence(dates, adFalling, old, "IDX")!.kind, "bearish", "a gap before the window does not matter");
 });
 
 test("squarify: areas proportional, tiles inside the box and not overlapping", () => {

@@ -341,12 +341,17 @@ export type Divergence = {
 /**
  * Breadth divergence over the last `lookback` sessions. Bearish: the benchmark closes at or above its highest close
  * of the previous `lookback` sessions while the A/D line is below its own high over the same sessions. Bullish: the
- * mirror image at lows. A description of the latest session, not a forecast. Null when the data is too short.
+ * mirror image at lows. A description of the latest session, not a forecast. Null when the data is too short or
+ * the benchmark lacks a close on any session of the window.
  */
 export function breadthDivergence(dates: string[], ad: number[], bench: Map<string, number>, benchName: string, lookback = DIVERGENCE_LOOKBACK): Divergence {
-  const idx = dates.map((d, i) => ({ i, b: bench.get(d) })).filter((x): x is { i: number; b: number } => x.b !== undefined);
-  if (idx.length < lookback + 1 || idx[idx.length - 1].i !== dates.length - 1) return null;
-  const last = idx[idx.length - 1], prev = idx.slice(-lookback - 1, -1);
+  // A fixed window: the last lookback + 1 breadth sessions, each with a benchmark close. A missing index close
+  // makes the result unavailable rather than silently stretching the window into older sessions.
+  if (dates.length < lookback + 1) return null;
+  const idx = dates.slice(-lookback - 1).map((d, k) => ({ i: dates.length - lookback - 1 + k, b: bench.get(d) }));
+  if (idx.some((x) => x.b === undefined)) return null;
+  const win = idx as { i: number; b: number }[];
+  const last = win[win.length - 1], prev = win.slice(0, -1);
   const bHi = Math.max(...prev.map((x) => x.b)), bLo = Math.min(...prev.map((x) => x.b));
   const aHi = Math.max(...prev.map((x) => ad[x.i])), aLo = Math.min(...prev.map((x) => ad[x.i]));
   const a = ad[last.i];

@@ -76,6 +76,8 @@ Every page states the member count, the stocks compared and the stocks left out.
     below its own 20-session high.
   - Bullish: the mirror image at lows.
   - Benchmark: the universe's own NSE index series when stored, otherwise NIFTY Total Market.
+  - The window is always the last 21 breadth sessions. If the benchmark lacks a close on any of them, divergence is
+    shown as unavailable rather than computed over a different window.
   - It describes the latest session, not a forecast or a probability.
 
 ## Heatmap
