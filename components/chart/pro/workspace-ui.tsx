@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MODULE_COLORS, tint } from "@/lib/xchart-pro/tokens";
 import {
@@ -10,7 +10,8 @@ import {
 import { usesForStudy } from "@/lib/xchart-pro/competitive-audit";
 import { readinessLine } from "@/lib/xchart-pro/study-readiness";
 import { ToolIcon } from "./icons";
-import { railMenuPosition, type MenuPosition } from "@/lib/xchart-pro/popover-position";
+import { belowMenuPosition, railMenuPosition } from "@/lib/xchart-pro/popover-position";
+import { useAnchoredMenu } from "./use-anchored-menu";
 
 export function PlannedBadge({ a }: { a: Availability }) {
   if (a.status !== "planned") return null;
@@ -111,9 +112,10 @@ function MenuExtra({ menu, onAction }: { menu: TopMenu; onAction: (a: WorkspaceA
 /** The 22-menu strip (B.02.2). Direct actions run on click; others open a popover. */
 export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  // Popovers are fixed-position at their button; near the right edge they are pulled left to stay on screen.
-  const [left, setLeft] = useState<number | undefined>(undefined);
+  // Popovers open under their button (above it when there is no room), pulled left near the right edge.
   const ref = usePopover(open !== null, () => setOpen(null));
+  const closeMenu = useCallback(() => setOpen(null), []);
+  const { pos, anchorTo } = useAnchoredMenu(open !== null, ref, belowMenuPosition, closeMenu);
   return (
     <nav aria-label="XChart PRO menus" ref={ref} className="relative flex items-center gap-1 overflow-x-auto border-b border-line bg-panel px-2 py-1 [&>*]:shrink-0">
       <span className="mr-1 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white" style={{ background: MODULE_COLORS["XChart PRO"] }}>XChart PRO</span>
@@ -122,11 +124,10 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
         const hasPopover = m.items.length > 0 || m.status === "planned" || ["strategies", "patterns", "advanced-studies"].includes(m.id);
         const direct = m.status === "active" && !hasPopover;
         const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setLeft(window.innerWidth >= 640 ? Math.max(8, Math.min(r.left, window.innerWidth - 328)) : undefined);
           if (direct && m.action) onAction(m.action, m.id);
           else if (m.status === "active" && m.href && !m.items.length) window.location.assign(m.href);
-          else setOpen(open === m.id ? null : m.id);
+          else if (open === m.id) setOpen(null);
+          else { anchorTo(e.currentTarget); setOpen(m.id); }
         };
         return (
           <div key={m.id} className="relative">
@@ -141,8 +142,8 @@ export function TopMenuBar({ onAction }: { onAction: (a: WorkspaceAction, menuId
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: m.status === "planned" ? "#94A3B8" : color }} aria-hidden />
               {m.label}
             </button>
-            {open === m.id && (
-              <div role="menu" aria-label={m.label} style={{ left }} className="fixed z-40 mt-1 max-h-[80vh] w-80 max-w-[90vw] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:max-w-none">
+            {open === m.id && pos && (
+              <div role="menu" aria-label={m.label} style={pos} className="fixed z-40 w-80 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel shadow-2xl">
                 <div className="flex items-center gap-2 border-b border-line px-3 py-2" style={{ background: tint(color, 0.1) }}>
                   <span className="text-xs font-semibold">{m.label}</span>
                   <span className="text-[10px] text-muted">{m.module}</span>
@@ -173,38 +174,18 @@ export type DrawingControlState = {
 /** Left drawing toolbar (B.02.7): 24 expandable groups plus the drawing controls. */
 export function DrawingRail({ s }: { s: DrawingControlState }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [pos, setPos] = useState<MenuPosition | null>(null);
   const [last, setLast] = useState<Record<string, string>>({});
   const ref = usePopover(open !== null, () => setOpen(null));
-  const anchor = useRef<HTMLButtonElement | null>(null);
-  // The menu is placed from its button's on-screen position: it follows the button when the rail or page scrolls or
-  // the window resizes, and closes once the button has scrolled out of the rail.
-  useEffect(() => {
-    if (open === null) return;
-    const place = (e: Event) => {
-      const t = e.target;
-      if (t instanceof Node && t !== ref.current && ref.current?.contains(t)) return; // scrolling inside the menu
-      const b = anchor.current, rail = ref.current;
-      if (!b || !rail) return;
-      const r = b.getBoundingClientRect(), box = rail.getBoundingClientRect();
-      if (r.bottom < box.top || r.top > box.bottom) return setOpen(null);
-      setPos(railMenuPosition(r, { width: window.innerWidth, height: window.innerHeight }));
-    };
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open, ref]);
+  const closeMenu = useCallback(() => setOpen(null), []);
+  // The menu opens beside its button, follows it when the rail or page scrolls, and closes when the button leaves the rail.
+  const { pos, anchorTo } = useAnchoredMenu(open !== null, ref, railMenuPosition, closeMenu);
   const toggle = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
     if (open === id) return setOpen(null);
-    anchor.current = e.currentTarget;
-    setPos(railMenuPosition(e.currentTarget.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }));
+    anchorTo(e.currentTarget);
     setOpen(id);
   };
   return (
-    <div ref={ref} role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" className="relative flex w-10 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-visible border-r border-line bg-panel py-1.5">
+    <div ref={ref} role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" className="relative flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-visible border-r border-line bg-panel py-2">
       {DRAWING_GROUPS.map((g) => {
         const color = MODULE_COLORS[g.module];
         const active = g.tools.filter((x) => slotStatus(x, s.registered).status === "active");
@@ -219,10 +200,10 @@ export function DrawingRail({ s }: { s: DrawingControlState }) {
               aria-expanded={open === g.id}
               aria-pressed={selected}
               onClick={(e) => (g.id === "cursor" ? s.setTool("cursor") : toggle(g.id, e))}
-              className={`grid h-8 w-8 place-items-center rounded-md ${active.length ? "" : "opacity-40"}`}
+              className={`grid h-10 w-11 place-items-center rounded-md hover:bg-white/5 ${active.length ? "" : "opacity-40"}`}
               style={{ background: selected ? tint(color, 0.22) : undefined, color: selected ? color : undefined }}
             >
-              <ToolIcon id={g.id === "cursor" ? "cursor" : shown ?? g.id} />
+              <ToolIcon id={g.id === "cursor" ? "cursor" : shown ?? g.id} size={19} />
             </button>
             {open === g.id && pos && (
               <div role="menu" aria-label={g.label} style={pos} className="fixed z-40 w-72 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-1 shadow-2xl">
@@ -251,14 +232,14 @@ export function DrawingRail({ s }: { s: DrawingControlState }) {
           </div>
         );
       })}
-      <span className="my-1 h-px w-6 shrink-0 bg-line" aria-hidden />
+      <span className="my-1 h-px w-8 shrink-0 bg-line" aria-hidden />
       {DRAWING_CONTROLS.map((c) => {
         const ok = !("planned" in c) && s.supports[c.id];
         return (
           <button key={c.id} title={`${c.label}${c.shortcut ? ` (${c.shortcut})` : ""}${ok ? "" : " — planned"}`} aria-label={c.label} aria-pressed={s.pressed[c.id]} disabled={!ok} onClick={() => s.run(c.id)}
-            className="grid h-7 w-8 shrink-0 place-items-center rounded-md text-soft hover:bg-white/5 hover:text-white disabled:opacity-30"
+            className="grid h-9 w-11 shrink-0 place-items-center rounded-md text-soft hover:bg-white/5 hover:text-white disabled:opacity-30"
             style={{ background: s.pressed[c.id] ? tint(MODULE_COLORS.XDraw, 0.22) : undefined, color: s.pressed[c.id] ? MODULE_COLORS.XDraw : undefined }}>
-            <ToolIcon id={c.id} size={14} />
+            <ToolIcon id={c.id} size={17} />
           </button>
         );
       })}

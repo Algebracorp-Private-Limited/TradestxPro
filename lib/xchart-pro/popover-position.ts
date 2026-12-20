@@ -19,3 +19,15 @@ export function railMenuPosition(r: Rect, viewport: { width: number; height: num
   const bottom = Math.max(MARGIN, viewport.height - r.bottom);
   return { left, bottom, maxHeight: Math.max(120, viewport.height - bottom - MARGIN) };
 }
+
+/**
+ * Fixed-position placement under a menu-bar or toolbar button: left-aligned with the button (pulled left to stay on
+ * screen), below it when there is room and above it otherwise, capped to the viewport (the menu scrolls inside).
+ */
+export function belowMenuPosition(r: Rect, viewport: { width: number; height: number }, menuWidth = 320): MenuPosition {
+  const width = Math.min(menuWidth, viewport.width - 2 * MARGIN);
+  const left = Math.max(MARGIN, Math.min(r.left, viewport.width - width - MARGIN));
+  const below = viewport.height - r.bottom - GAP - MARGIN, above = r.top - GAP - MARGIN;
+  if (below >= 240 || below >= above) return { left, top: r.bottom + GAP, maxHeight: Math.max(120, below) };
+  return { left, bottom: viewport.height - r.top + GAP, maxHeight: Math.max(120, above) };
+}

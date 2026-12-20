@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { belowMenuPosition } from "@/lib/xchart-pro/popover-position";
+import { useAnchoredMenu } from "./use-anchored-menu";
 import { GRIDS, MAX_CHARTS, cleanName, gridsFor, nameTaken, newSavedId, type ChartSetup, type GridDef, type GridId, type SavedChart } from "@/lib/xchart-pro/chart-grid";
 import type { ChartStore } from "./use-saved-charts";
 
@@ -53,8 +55,10 @@ export function ChartsMenu({ setup, current, saved, store, onNew, onAdd, onGrid,
     return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
   }, [open]);
 
-  const toggle = () => {
-    if (!open) { setName(current?.name ?? ""); setError(null); setConfirm(null); }
+  const closeMenu = useCallback(() => setOpen(false), []);
+  const { pos, anchorTo } = useAnchoredMenu(open, ref, belowMenuPosition, closeMenu);
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!open) { setName(current?.name ?? ""); setError(null); setConfirm(null); anchorTo(e.currentTarget); }
     setOpen((v) => !v);
   };
 
@@ -79,8 +83,8 @@ export function ChartsMenu({ setup, current, saved, store, onNew, onAdd, onGrid,
         <span className="truncate">{current?.name ?? (count > 1 ? `${count} charts` : "Charts")}</span>
         <span aria-hidden className="text-muted">▾</span>
       </button>
-      {open && (
-        <div role="menu" aria-label="Charts" className="fixed z-40 mt-1 max-h-[80vh] w-80 max-w-[92vw] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:max-w-none">
+      {open && pos && (
+        <div role="menu" aria-label="Charts" style={pos} className="fixed z-40 w-80 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel shadow-2xl">
           <div className="flex items-center gap-2 border-b border-line px-3 py-2">
             <span className="text-xs font-semibold">Charts</span>
             <span className="ml-auto text-[10px] text-muted">{store === "account" ? "Saved to your account" : "Saved in this browser only"}</span>
