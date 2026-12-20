@@ -166,6 +166,8 @@ test("ticker strips replace the fixed ticker bar; routes and pages are wired", (
   const svc = readFileSync("lib/market/service.ts", "utf8");
   assert.match(svc, /indexCategory\(k\) === "Sectoral"/, "sectoral strip is every sectoral index in the file, not a fixed list");
   assert.match(svc, /GLOBAL_STRIP_UNAVAILABLE/);
+  assert.match(svc, /while \(all\.rows\.length < all\.total\)/, "index detail pages through every member (lists over 500 are not truncated)");
+  assert.match(strips, /scroll \? "overflow-hidden" : "overflow-x-auto"/, "a strip that does not animate can still be scrolled");
   assert.match(readFileSync("app/api/markets/index-detail/route.ts", "utf8"), /Unknown NSE index\./);
   assert.match(readFileSync("app/(terminal)/markets/indices/page.tsx", "utf8"), /<IndexHub \/>/);
   assert.match(readFileSync("app/(terminal)/markets/sectors/page.tsx", "utf8"), /<IndexHub category="Sectoral" \/>/);

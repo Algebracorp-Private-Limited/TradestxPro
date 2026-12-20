@@ -165,9 +165,15 @@ export async function runIndexDetail(userId: number, b: { key?: unknown }) {
   if (hasConstituentList(key)) {
     await ensureLists(key);
     const a = await availability(sql);
-    const q = (category?: MoverCategoryId, limit = TOP) =>
-      queryEquities(sql, category ? { filters: { index: key }, userId, category, limit } : { filters: { index: key }, userId, sort: a.stats ? "mcap" : "symbol", dir: a.stats ? "desc" : "asc", limit: MAX_PAGE }, a);
+    const q = (category?: MoverCategoryId, offset = 0) =>
+      queryEquities(sql, category ? { filters: { index: key }, userId, category, limit: TOP } : { filters: { index: key }, userId, sort: a.stats ? "mcap" : "symbol", dir: a.stats ? "desc" : "asc", limit: MAX_PAGE, offset }, a);
+    // Every member, page by page (NIFTY TOTAL MARKET has 750): the detail shows the whole list, never a first page.
     const all = await q();
+    while (all.rows.length < all.total) {
+      const next = await q(undefined, all.rows.length);
+      if (!next.rows.length) break;
+      all.rows.push(...next.rows);
+    }
     if (all.total > 0) {
       const [gainers, losers] = await Promise.all([q("gainers"), q("losers")]);
       const fo = a.futures

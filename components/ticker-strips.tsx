@@ -83,7 +83,7 @@ function Strip({ id, data, paused, speed, hidden }: { id: StripId; data: StripDa
   return (
     <div className="group flex items-center" data-testid={`ticker-${id}`} aria-label={`${label} ticker`}>
       <span className="shrink-0 border-r border-line px-2 text-[10px] font-medium uppercase tracking-wide text-muted" title={label}>{short}</span>
-      <div className="ticker-viewport relative min-w-0 flex-1 overflow-hidden">
+      <div className={`ticker-viewport relative min-w-0 flex-1 ${scroll ? "overflow-hidden" : "overflow-x-auto"}`}>
         <div
           className={`flex w-max ${scroll ? "ticker-track" : ""}`}
           style={scroll ? { animationDuration: `${items.length * SECONDS_PER_ITEM[speed]}s`, animationPlayState: paused ? "paused" : undefined } : undefined}
