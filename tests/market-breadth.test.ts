@@ -368,6 +368,14 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     assert.equal(rs.stocks.find((s) => s.symbol === "SYB11")!.value, null, "ex-bonus inside 90 days: no relative strength");
     const s00 = sr.SYB00.map((b) => b.c);
     assert.ok(Math.abs(rs.stocks.find((s) => s.symbol === "SYB00")!.value! - ((s00.at(-1)! / s00.at(-21)! - 1) * 100 - rs.benchmark!.ret20!)) < 1e-9);
+    // The illiquid SYB05 is measured over the same sessions as the index: from its last close on or before the
+    // window start, not from its own 21st-last bar (which lies far earlier).
+    const s05 = sr.SYB05, start = N - 21;
+    const from05 = s05.filter((b) => b.k <= start).at(-1)!.c;
+    assert.notEqual(from05, s05.at(-21)!.c, "fixture: own-bar window differs from the session window");
+    assert.ok(Math.abs(rs.stocks.find((s) => s.symbol === "SYB05")!.value! - ((s05.at(-1)!.c / from05 - 1) * 100 - rs.benchmark!.ret20!)) < 1e-9);
+    const idx50 = await sql<{ c: number }[]>`SELECT c FROM candles WHERE series = 'NSEIDX:NIFTY 50' AND d IN (${sessions[start]}, ${LAST}) ORDER BY d`;
+    assert.ok(Math.abs(rs.benchmark!.ret20! - (idx50[1].c / idx50[0].c - 1) * 100) < 1e-9);
     const mk = await runHeatmapQuery(sql, { filters: {}, colour: "rel_strength", size: "equal", group: "sector" });
     assert.equal(mk.benchmark!.name, "NIFTY TOTAL MARKET");
     assert.match((await runHeatmapQuery(sql, { filters: {}, colour: "change_pct", size: "mcap", group: "industry" })).unavailable!, /basic-industry/);
@@ -377,9 +385,9 @@ test("breadth history, snapshot and heatmap match a direct evaluation (synthetic
     await sql`DELETE FROM equity_day_stats WHERE symbol = 'SYB05' AND d = ${LAST}`;
     const noPr = await breadthSnapshot(sql, {});
     assert.deepEqual([noPr.counts.advances, noPr.counts.declines, noPr.counts.unchanged], [lastDay.advances, lastDay.declines, lastDay.unchanged]);
-    const s05 = sr.SYB05;
+    const p05 = sr.SYB05;
     const w05 = (await queryEquities(sql, { filters: {}, limit: 50 })).rows.find((r) => r.symbol === "SYB05")!;
-    assert.equal(w05.prevClose, s05.at(-2)!.c);
+    assert.equal(w05.prevClose, p05.at(-2)!.c);
     assert.equal(w05.prevCloseSource, "candles");
 
     // Benchmark returns end on the snapshot session: an index behind it is not used.

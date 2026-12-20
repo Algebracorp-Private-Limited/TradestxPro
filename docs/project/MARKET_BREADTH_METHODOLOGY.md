@@ -89,7 +89,7 @@ Every page states the member count, the stocks compared and the stocks left out.
   | Volume change | Shares traded against the previous session; none on a price-changing ex-date | ±150% |
   | Relative volume | Volume ÷ 20-session average | 0.25× to 4× (log) |
   | Turnover | Traded value, NSE PR bundle (migration 015) | log, against the largest tile |
-  | Relative strength | 20-session return minus the benchmark index's 20-session return, in percentage points; none after a price-changing action in the last 90 days. The benchmark's 20 sessions end on the same equity session; without an index close for it, NIFTY Total Market is used, and without that, relative strength is unavailable | ±10 pp |
+  | Relative strength | Return minus the benchmark index's return over the same last 20 equity sessions (a stock that did not trade on the start session is measured from its last close before it), in percentage points; none after a price-changing action in the last 90 days. The benchmark's 20 sessions end on the same equity session; without an index close for it, NIFTY Total Market is used, and without that, relative strength is unavailable | ±10 pp |
   | OI change | Near-month stock future open interest change, same session (migration 004); F&O stocks only | ±15% |
 
 - **Size.** Market cap or turnover (both from the PR bundle, migration 015), or equal weight.

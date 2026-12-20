@@ -27,7 +27,7 @@ export const COLOUR_METRICS: readonly ColourDef[] = [
   { id: "turnover", label: "Turnover", unit: "₹", scale: { kind: "sequential" }, needs: ["stats"], aggregate: "sum",
     explain: "Traded value in rupees from NSE's daily PR bundle. Darker is more traded; groups show the total." },
   { id: "rel_strength", label: "Relative strength (20 sessions)", unit: "pp", scale: { kind: "diverging", range: 10 }, needs: [], aggregate: "mean",
-    explain: "The stock's 20-session return minus the benchmark index's 20-session return, in percentage points. Not shown for a stock with a split, bonus or rights in the last 90 days." },
+    explain: "The stock's return minus the benchmark index's return over the same last 20 equity sessions, in percentage points (a stock that did not trade on the start session is measured from its last close before it). Not shown for a stock with a split, bonus or rights in the last 90 days." },
   { id: "oi_chg_pct", label: "Open interest change", unit: "%", scale: { kind: "diverging", range: 15 }, needs: ["futures"], aggregate: "mean",
     explain: "Change in open interest of the near-month stock future, F&O stocks only. OI shows open positions, not who holds them or their direction." },
 ];
@@ -120,16 +120,31 @@ export type HeatmapResult = {
   coverage: { members: number; sized: number; valued: number; unclassified: number; shown: number };
 };
 
+/** Relative-strength lookback, in equity sessions. */
+export const RS_SESSIONS = 20;
+
 /**
- * 20-bar return of an index series ending on the equity session `asOf`, the same definition as the snapshot's
- * `ret20` for stocks. Null when the index has no close for that session (e.g. index file missing or not yet
- * ingested), so stock and benchmark returns always cover the same period.
+ * Start of the relative-strength window: the equity session RS_SESSIONS sessions before `asOf` (from the session
+ * calendar, not a series' own bars), so every stock and the benchmark are measured over the same dates.
+ */
+export async function rsWindowStart(sql: Sql, asOf: string): Promise<string | null> {
+  const [r] = await sql<{ d: Date }[]>`
+    SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok' AND d <= ${asOf}
+     ORDER BY d DESC OFFSET ${RS_SESSIONS} LIMIT 1`;
+  return r ? iso(r.d) : null;
+}
+
+/**
+ * Index return over the relative-strength window: close on `asOf` against close on the window start. Null when the
+ * index has no close on either session (index file missing or not yet ingested), never a return over other dates.
  */
 export async function indexRet20(sql: Sql, key: string, asOf: string): Promise<number | null> {
+  const start = await rsWindowStart(sql, asOf);
+  if (!start) return null;
   const rows = await sql<{ d: Date; c: number }[]>`
-    SELECT d, c FROM candles WHERE series = ${`NSEIDX:${key}`} AND d <= ${asOf} ORDER BY d DESC LIMIT 21`;
-  if (rows.length !== 21 || iso(rows[0].d) !== asOf || !(rows[20].c > 0)) return null;
-  return (rows[0].c / rows[20].c - 1) * 100;
+    SELECT d, c FROM candles WHERE series = ${`NSEIDX:${key}`} AND d IN (${start}, ${asOf}) ORDER BY d`;
+  if (rows.length !== 2 || !(rows[0].c > 0)) return null;
+  return (rows[1].c / rows[0].c - 1) * 100;
 }
 
 export async function runHeatmapQuery(sql: Sql, q: HeatmapQuery, opts: ScopeOptions = {}, avail?: Availability): Promise<HeatmapResult> {
@@ -153,8 +168,16 @@ export async function runHeatmapQuery(sql: Sql, q: HeatmapQuery, opts: ScopeOpti
     }
   }
   const sectorCond = q.sector ? sql`AND sector = ${q.sector}` : sql``;
+  // Relative strength: each stock's return over the same sessions as the benchmark (close on the session against
+  // its close as of the window start, i.e. its last traded close on or before it), not over its own last 20 bars,
+  // which for an illiquid stock reach further back.
+  const start = colour.id === "rel_strength" ? await rsWindowStart(sql, sc.asOf) : null;
+  const ret = start
+    ? sql`(SELECT CASE WHEN b.d = ${sc.asOf} AND o.c > 0 THEN (b.close / o.c - 1) * 100 END FROM candles o
+            WHERE o.series = 'NSE:' || b.symbol AND o.d <= ${start} ORDER BY o.d DESC LIMIT 1)`
+    : sql`NULL::float8`;
   const rows = await sql<HeatRow[]>`${sc.cte}
-    SELECT symbol, name, sector, change_pct, vol_chg_pct, rel_vol, turnover, ret20, recent_ca, fut_oi_chg_pct, mcap, has_derivatives
+    SELECT symbol, name, sector, change_pct, vol_chg_pct, rel_vol, turnover, ${ret} AS ret20, recent_ca, fut_oi_chg_pct, mcap, has_derivatives
       FROM b WHERE ${sc.where} ${sectorCond}`;
   const stocks: HeatStock[] = rows.map((r) => ({
     symbol: r.symbol, name: r.name, sector: r.sector, value: colourValue(r, colour.id, benchmark?.ret20 ?? null), size: sizeValue(r, size.id),
