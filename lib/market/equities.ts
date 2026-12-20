@@ -63,8 +63,28 @@ export const MOVER_CATEGORIES: MoverCategory[] = [
 
 export type Availability = { stats: boolean; futures: boolean };
 
-/** Lists whose "Industry" field gives a stock's sector, in order of preference. */
+/**
+ * Lists whose "Industry" field gives a stock's sector, in order of preference. NSE uses one industry classification
+ * across its index lists, so a stock in neither list takes the industry from any other loaded list.
+ */
 export const SECTOR_LISTS = ["NIFTY TOTAL MARKET", "NIFTY 500"] as const;
+
+/**
+ * NSE's ETF list as last loaded from a PR bundle (rows with a series), on or before `asOf` when given. ATR-only rows
+ * the snapshot build writes for a session without a PR bundle carry no ETF flag and are skipped, so a missing
+ * bundle keeps the previous list instead of emptying it. Requires migration 015.
+ */
+export function latestEtfSymbols(sql: Sql, asOf?: string | null) {
+  const bound = asOf ? sql`AND d <= ${asOf}` : sql``;
+  return sql`SELECT symbol FROM equity_day_stats WHERE is_etf
+               AND d = (SELECT max(d) FROM equity_day_stats WHERE series IS NOT NULL ${bound})`;
+}
+
+/** One row per classified symbol: (symbol, industry), preferring SECTOR_LISTS in order. */
+export function sectorSource(sql: Sql) {
+  return sql`SELECT DISTINCT ON (symbol) symbol, industry FROM index_constituents WHERE industry IS NOT NULL
+              ORDER BY symbol, index_key = ${SECTOR_LISTS[0]} DESC, index_key = ${SECTOR_LISTS[1]} DESC, index_key`;
+}
 
 /** Why a category cannot run with the sources present, or null when it can. */
 export function categoryUnavailable(c: MoverCategory, a: Availability): string | null {
@@ -193,6 +213,10 @@ const CATEGORY: Record<Exclude<MoverCategoryId, "ath" | "atl" | "intraday_breako
   vol_contraction: { where: `NOT recent_ca AND atr_ratio <= ${VOL_CONTRACTION}`, order: "atr_ratio ASC" },
 };
 
+/** Session-high / session-low rules for new 52-week highs and lows, shared by the movers and the breadth engine. */
+export const NEW_HIGH_WHERE = CATEGORY.high52.where;
+export const NEW_LOW_WHERE = CATEGORY.low52.where;
+
 export type EquityQuery = {
   filters: EquityFilters;
   userId?: number;
@@ -205,29 +229,36 @@ export type EquityQuery = {
 
 const day = (d: Date | string | null) => (d === null ? null : d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 
+export type ScopeOptions = {
+  userId?: number;
+  /** Restricts the scope to these symbols (server-side callers only, e.g. SENSEX members; never from user input). */
+  symbols?: string[];
+};
+
+export type EquityScope = {
+  asOf: string | null; previousSession: string | null; availability: Availability;
+  sectorCoverage: { classified: number; universe: number };
+  /** `WITH base AS (...), b AS (...)`: one row per snapshot symbol with every derived field. */
+  cte: postgres.PendingQuery<postgres.Row[]>;
+  /** The filters as a condition on `b`. */
+  where: postgres.PendingQuery<postgres.Row[]>;
+};
+
 /**
- * Runs a market-watch or market-mover query. A mover category that cannot run with the available sources returns no
- * rows (check `categoryUnavailable` first to explain why). Filters on missing fields (market cap, turnover without
- * migration 015) exclude every row rather than being ignored.
+ * The shared equity scope behind the market watch, movers, breadth and heatmap: the latest snapshot joined to the
+ * session's and previous session's candles, sector, NSE PR fields and near-month future, with the corporate-action
+ * guards applied once. Every market page aggregates over this, so a change or flag is derived in one place.
  */
-export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availability): Promise<EquityResult> {
+export async function equityScope(sql: Sql, f: EquityFilters, opts: ScopeOptions = {}, avail?: Availability): Promise<EquityScope> {
   const a = avail ?? (await availability(sql));
-  const f = q.filters;
-  const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(q.limit ?? 50)));
-  const offset = Math.max(0, Math.floor(q.offset ?? 0));
   const [{ asof, prev }] = await sql<{ asof: Date | null; prev: Date | null }[]>`
     SELECT (SELECT max(d) FROM screener_snapshot) AS asof,
            (SELECT max(d) FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'
               AND d < (SELECT max(d) FROM screener_snapshot)) AS prev`;
   const asOf = day(asof), previousSession = day(prev);
   const [{ classified, universe }] = await sql<{ classified: number; universe: number }[]>`
-    SELECT count(*) FILTER (WHERE symbol IN (SELECT symbol FROM index_constituents WHERE index_key IN ${sql([...SECTOR_LISTS])} AND industry IS NOT NULL))::int AS classified,
+    SELECT count(*) FILTER (WHERE symbol IN (SELECT symbol FROM index_constituents WHERE industry IS NOT NULL))::int AS classified,
            count(*)::int AS universe FROM screener_snapshot`;
-  const empty: EquityResult = { asOf, previousSession, total: 0, offset, limit, rows: [], availability: a, sectorCoverage: { classified, universe } };
-  if (!asOf) return empty;
-  const cat = q.category ? MOVER_CATEGORIES.find((c) => c.id === q.category) : undefined;
-  if (q.category && (!cat || categoryUnavailable(cat, a))) return empty;
-
   const stats = a.stats
     ? sql`LEFT JOIN equity_day_stats st ON st.symbol = s.symbol AND st.d = s.d`
     : sql`LEFT JOIN (SELECT NULL::text AS symbol, NULL::float8 AS prev_close, NULL::float8 AS turnover, NULL::float8 AS trades,
@@ -253,10 +284,10 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
     WITH base AS (
       SELECT s.symbol, COALESCE(s.name, s.symbol) AS name, sec.industry AS sector, s.d, s.close, s.volume, s.rel_vol, s.rsi14,
              s.ema20, s.ema50, s.ema200, s.macd_hist, s.macd_hist_prev, s.has_derivatives,
-             c0.o AS open, c0.h AS high, c0.l AS low, c1.h AS prev_high, c1.l AS prev_low,
+             s.ret20, c0.o AS open, c0.h AS high, c0.l AS low, c1.h AS prev_high, c1.l AS prev_low, c1.v AS prev_volume,
              COALESCE(st.prev_close, c1.c) AS prev_close,
              CASE WHEN st.prev_close IS NOT NULL THEN 'nse' WHEN c1.c IS NOT NULL THEN 'candles' END AS prev_src,
-             st.turnover, st.trades, st.mcap, st.band_hit, st.atr_ratio, COALESCE(st.is_etf, false) AS is_etf, st.corp_ind,
+             st.turnover, st.trades, st.mcap, st.band_hit, st.atr_ratio, ${a.stats ? sql`s.symbol IN (${latestEtfSymbols(sql, asOf)})` : sql`false`} AS is_etf, st.corp_ind,
              (st.corp_ind IS NULL OR st.corp_ind = ANY(${neutral}::text[])) AS comparable,
              ${recentCa} AS recent_ca,
              ${ca52w} AS ca_52w,
@@ -269,16 +300,18 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
              fu.oi_chg_qty AS fut_oi_chg
         FROM screener_snapshot s
         LEFT JOIN candles c0 ON c0.series = 'NSE:' || s.symbol AND c0.d = s.d
-        LEFT JOIN candles c1 ON c1.series = 'NSE:' || s.symbol AND c1.d = ${previousSession}
-        LEFT JOIN (SELECT DISTINCT ON (symbol) symbol, industry FROM index_constituents
-                    WHERE index_key IN ${sql([...SECTOR_LISTS])} AND industry IS NOT NULL
-                    ORDER BY symbol, index_key = ${SECTOR_LISTS[0]} DESC) sec ON sec.symbol = s.symbol
+        -- Previous traded candle (NSE's previous-close convention): a stock that skipped the previous session is
+        -- compared with its last close, the same rule as the breadth history.
+        LEFT JOIN LATERAL (SELECT o.c, o.h, o.l, o.v FROM candles o WHERE o.series = 'NSE:' || s.symbol AND o.d < s.d
+                            ORDER BY o.d DESC LIMIT 1) c1 ON true
+        LEFT JOIN (${sectorSource(sql)}) sec ON sec.symbol = s.symbol
         ${stats}
         ${fut}
     ), b AS (
       SELECT *, CASE WHEN comparable THEN close - prev_close END AS change,
              CASE WHEN comparable AND prev_close > 0 THEN (close / prev_close - 1) * 100 END AS change_pct,
              CASE WHEN comparable AND prev_close > 0 AND open IS NOT NULL THEN (open / prev_close - 1) * 100 END AS gap_pct,
+             CASE WHEN comparable AND prev_volume > 0 THEN (volume / prev_volume - 1) * 100 END AS vol_chg_pct,
              ${sql.unsafe(BUILDUP_SQL("fut_chg_pct", "fut_oi_chg"))} AS buildup
         FROM base
     )`;
@@ -288,6 +321,7 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
     const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     conds.push(sql`(symbol ILIKE ${like} OR name ILIKE ${like})`);
   }
+  if (opts.symbols) conds.push(opts.symbols.length ? sql`symbol IN ${sql(opts.symbols)}` : sql`false`);
   if (f.index) conds.push(sql`symbol IN (SELECT symbol FROM index_constituents WHERE index_key = ${f.index})`);
   if (f.sector) conds.push(sql`sector = ${f.sector}`);
   if (f.etf === "only") conds.push(sql`is_etf`);
@@ -303,11 +337,28 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
   if (f.watchlistId !== undefined) {
     conds.push(sql`symbol IN (SELECT i.symbol FROM watchlist_items wi JOIN watchlists w ON w.id = wi.watchlist_id
                                JOIN instruments i ON i.id = wi.instrument_id
-                              WHERE w.id = ${f.watchlistId} AND w.user_id = ${q.userId ?? -1} AND i.exchange = 'NSE')`);
+                              WHERE w.id = ${f.watchlistId} AND w.user_id = ${opts.userId ?? -1} AND i.exchange = 'NSE')`);
   }
-  const catDef = cat ? CATEGORY[cat.id as keyof typeof CATEGORY] : undefined;
-  if (catDef) conds.push(sql.unsafe(catDef.where) as never);
   const where = conds.reduce((acc, c) => sql`${acc} AND ${c}`);
+  return { asOf, previousSession, availability: a, sectorCoverage: { classified, universe }, cte, where };
+}
+
+/**
+ * Runs a market-watch or market-mover query. A mover category that cannot run with the available sources returns no
+ * rows (check `categoryUnavailable` first to explain why). Filters on missing fields (market cap, turnover without
+ * migration 015) exclude every row rather than being ignored.
+ */
+export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availability): Promise<EquityResult> {
+  const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(q.limit ?? 50)));
+  const offset = Math.max(0, Math.floor(q.offset ?? 0));
+  const sc = await equityScope(sql, q.filters, { userId: q.userId }, avail);
+  const { asOf, previousSession, cte } = sc;
+  const empty: EquityResult = { asOf, previousSession, total: 0, offset, limit, rows: [], availability: sc.availability, sectorCoverage: sc.sectorCoverage };
+  if (!asOf) return empty;
+  const cat = q.category ? MOVER_CATEGORIES.find((c) => c.id === q.category) : undefined;
+  if (q.category && (!cat || categoryUnavailable(cat, sc.availability))) return empty;
+  const catDef = cat ? CATEGORY[cat.id as keyof typeof CATEGORY] : undefined;
+  const where = catDef ? sql`${sc.where} AND ${sql.unsafe(catDef.where)}` : sc.where;
 
   const order = catDef
     ? sql.unsafe(`${catDef.order} NULLS LAST, symbol`)
@@ -353,8 +404,6 @@ export async function queryEquities(sql: Sql, q: EquityQuery, avail?: Availabili
 /** Sectors (NSE "Industry") with their member count, for filters. */
 export async function listSectors(sql: Sql): Promise<{ sector: string; count: number }[]> {
   return sql<{ sector: string; count: number }[]>`
-    SELECT industry AS sector, count(*)::int AS count FROM (
-      SELECT DISTINCT ON (symbol) symbol, industry FROM index_constituents
-       WHERE index_key IN ${sql([...SECTOR_LISTS])} AND industry IS NOT NULL ORDER BY symbol, index_key = ${SECTOR_LISTS[0]} DESC) x
+    SELECT industry AS sector, count(*)::int AS count FROM (${sectorSource(sql)}) x
      GROUP BY industry ORDER BY industry`;
 }

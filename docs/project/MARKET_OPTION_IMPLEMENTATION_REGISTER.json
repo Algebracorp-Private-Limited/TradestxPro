@@ -1,8 +1,8 @@
 {
   "programme": "Market Intelligence Terminal PRO & Option Screener PRO",
   "parent_register": "docs/project/MASTER_COMPLETION_REGISTER.md",
-  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md). Work Package 2 (MKT-01, 02, 03, 05, 06, 07, 09) is authorized and in progress.",
-  "updated": "2026-12-19",
+  "note": "MKT/OSC ids are subordinate workstream ids under the Phase 4.1 register; B.01-B.70 are not renumbered. Work Package 1 is complete (docs/project/MARKET_OPTION_FINAL_ACCEPTANCE_REPORT.md). Work Package 2 (MKT-01, 02, 03, 05, 06, 07, 09) is authorized and in progress: MKT-05 and MKT-09 (PR 1) and MKT-06 and MKT-07 (PR 2) are tested; MKT-01, 02 and 03 follow.",
+  "updated": "2026-12-20",
   "statuses": [
     "NOT STARTED",
     "IN PROGRESS",
@@ -173,10 +173,62 @@
       "note": "News availability arrives with WP4 (MKT-18 to MKT-21). NSE basic industry is not in any file we use; no separate industry column."
     },
     {
-      "id": "MKT-01, 02, 03, 06, 07",
-      "title": "Market Overview, Index Intelligence and tickers, Sector Intelligence, Heatmap, Breadth",
+      "id": "MKT-07",
+      "title": "Market Breadth",
+      "status": "TESTED",
+      "pr": "WP2 PR 2",
+      "note": "Advances, declines, unchanged, A/D ratio, A/D line, new 52-week highs/lows, % above EMA 20/50/200, bullish/bearish participation, sector breadth, McClellan Oscillator (ratio-adjusted, from 78 sessions) and 20-session breadth divergence. Universe: all NSE equities (ETFs excluded) or any NSE index with a loadable constituent list; members, exclusions and history source disclosed. One breadth engine, also used by the AI dashboard and the analysis facts. History is stored by the end-of-day job in market_breadth_daily (migration 016, not applied; computed on request without it).",
+      "evidence": [
+        "lib/market/breadth.ts",
+        "lib/migrations/016-market-breadth.ts (not applied; owner approval)",
+        "app/api/markets/breadth/route.ts",
+        "components/market/market-breadth.tsx",
+        "docs/project/MARKET_BREADTH_METHODOLOGY.md",
+        "tests/market-breadth.test.ts"
+      ],
+      "owner_actions": [
+        "Approve migration 016 for production"
+      ]
+    },
+    {
+      "id": "MKT-06",
+      "title": "Market Heatmap",
+      "status": "TESTED",
+      "pr": "WP2 PR 2",
+      "note": "Sector and stock treemaps for the market or any NSE index (with F&O segment filter); colour by % change, volume change, relative volume, turnover, 20-session relative strength or futures OI change; size by market cap, turnover or equal weight; drill-down market → sector → stock → chart; colour, size and aggregation explained on the page, with a table view. Turnover and market-cap sizing need migration 015; OI change needs migration 004.",
+      "evidence": [
+        "lib/market/heatmap.ts",
+        "lib/market/heat-scale.ts",
+        "lib/market/treemap.ts",
+        "app/api/markets/heatmap/route.ts",
+        "components/market/market-heatmap.tsx",
+        "tests/market-breadth.test.ts"
+      ]
+    },
+    {
+      "id": "MKT-06.BLOCKED",
+      "title": "Market Heatmap: industry level",
+      "status": "BLOCKED",
+      "note": "NSE basic-industry classification has no licensed source here (same blocker as MKT-09). Shown as not available with the reason. A heatmap of NSE indices themselves comes with MKT-02/03 (WP2 PR 3)."
+    },
+    {
+      "id": "MKT-01, 02, 03",
+      "title": "Market Overview, Index Intelligence and tickers, Sector Intelligence",
       "status": "NOT STARTED",
-      "note": "Work Package 2, later PRs (breadth and heatmap; indices, tickers and sectors; overview)."
+      "note": "Work Package 2, PRs 3 and 4."
+    },
+    {
+      "id": "DEFECT.DASHBOARD-BREADTH",
+      "title": "AI dashboard and analysis breadth: ETFs, ex-date artefacts, 'near' highs labelled as highs",
+      "status": "TESTED",
+      "pr": "WP2 PR 2",
+      "note": "Confirmed pre-existing defect, fixed: lib/intelligence/dashboard.ts and lib/analysis.ts each had their own breadth query over screener_snapshot, counting ETFs as stocks (319 on 18 Dec 2026, 273 advancing), counting unadjusted ex-date moves, and reporting closes within 0.5% of the 52-week high/low as '52-week highs/lows'. 18 Dec 2026: 1,623/1,761 and 39/45 before; 1,350/1,723 and 90/173 after. Both now call the shared breadth engine.",
+      "evidence": [
+        "lib/intelligence/dashboard.ts",
+        "lib/analysis.ts",
+        "tests/market-breadth.test.ts",
+        "tests/intelligence-scan.test.ts"
+      ]
     },
     {
       "id": "MKT-04, 08, 10..25",
