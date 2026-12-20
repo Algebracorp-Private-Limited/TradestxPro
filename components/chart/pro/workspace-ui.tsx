@@ -10,6 +10,7 @@ import {
 import { usesForStudy } from "@/lib/xchart-pro/competitive-audit";
 import { readinessLine } from "@/lib/xchart-pro/study-readiness";
 import { ToolIcon } from "./icons";
+import { railMenuPosition, type MenuPosition } from "@/lib/xchart-pro/popover-position";
 
 export function PlannedBadge({ a }: { a: Availability }) {
   if (a.status !== "planned") return null;
@@ -172,8 +173,36 @@ export type DrawingControlState = {
 /** Left drawing toolbar (B.02.7): 24 expandable groups plus the drawing controls. */
 export function DrawingRail({ s }: { s: DrawingControlState }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [pos, setPos] = useState<MenuPosition | null>(null);
   const [last, setLast] = useState<Record<string, string>>({});
   const ref = usePopover(open !== null, () => setOpen(null));
+  const anchor = useRef<HTMLButtonElement | null>(null);
+  // The menu is placed from its button's on-screen position: it follows the button when the rail or page scrolls or
+  // the window resizes, and closes once the button has scrolled out of the rail.
+  useEffect(() => {
+    if (open === null) return;
+    const place = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Node && t !== ref.current && ref.current?.contains(t)) return; // scrolling inside the menu
+      const b = anchor.current, rail = ref.current;
+      if (!b || !rail) return;
+      const r = b.getBoundingClientRect(), box = rail.getBoundingClientRect();
+      if (r.bottom < box.top || r.top > box.bottom) return setOpen(null);
+      setPos(railMenuPosition(r, { width: window.innerWidth, height: window.innerHeight }));
+    };
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, ref]);
+  const toggle = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (open === id) return setOpen(null);
+    anchor.current = e.currentTarget;
+    setPos(railMenuPosition(e.currentTarget.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }));
+    setOpen(id);
+  };
   return (
     <div ref={ref} role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" className="relative flex w-10 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-visible border-r border-line bg-panel py-1.5">
       {DRAWING_GROUPS.map((g) => {
@@ -189,14 +218,14 @@ export function DrawingRail({ s }: { s: DrawingControlState }) {
               aria-haspopup="menu"
               aria-expanded={open === g.id}
               aria-pressed={selected}
-              onClick={() => (g.id === "cursor" ? s.setTool("cursor") : setOpen(open === g.id ? null : g.id))}
+              onClick={(e) => (g.id === "cursor" ? s.setTool("cursor") : toggle(g.id, e))}
               className={`grid h-8 w-8 place-items-center rounded-md ${active.length ? "" : "opacity-40"}`}
               style={{ background: selected ? tint(color, 0.22) : undefined, color: selected ? color : undefined }}
             >
               <ToolIcon id={g.id === "cursor" ? "cursor" : shown ?? g.id} />
             </button>
-            {open === g.id && (
-              <div role="menu" aria-label={g.label} className="fixed left-11 z-40 w-72 rounded-xl border border-line bg-panel p-1 shadow-2xl">
+            {open === g.id && pos && (
+              <div role="menu" aria-label={g.label} style={pos} className="fixed z-40 w-72 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-1 shadow-2xl">
                 <p className="px-2 py-1 text-[10px] uppercase tracking-wider" style={{ color }}>{g.label}</p>
                 {g.reason && <p className="px-2 pb-1 text-[10px] text-muted">{g.reason}</p>}
                 {g.tools.map((x) => {
