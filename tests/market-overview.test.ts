@@ -102,3 +102,11 @@ test("most active falls back to volume when the session has no turnover, not onl
   assert.match(fn, /turnoverTop && turnoverTop\.total > 0 \? "turnover" : "volume"/);
   assert.match(fn, /a\.stats \? top\("turnover"\) : Promise\.resolve\(null\)/);
 });
+
+test("F&O build-up is shown only when the futures, F&O activity and equity sessions are the same day", () => {
+  const svc = readFileSync("lib/market/service.ts", "utf8");
+  const fn = svc.slice(svc.indexOf("export async function runOverview"));
+  assert.match(fn, /SELECT max\(d\) AS d FROM fo_futures/);
+  assert.match(fn, /futDate === snap\.asOf && foDate === snap\.asOf/);
+  assert.match(fn, /are not the same session yet/, "a mismatch is explained, never shown as zero counts");
+});

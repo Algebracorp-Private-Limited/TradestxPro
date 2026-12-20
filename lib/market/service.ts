@@ -269,9 +269,19 @@ export async function runOverview(userId: number, now = new Date()) {
   const foRows = d
     ? await sql<FoActivityRow[]>`SELECT underlying, inst, contracts, ce_contracts, pe_contracts, ce_oi_qty, pe_oi_qty, premium_turnover FROM fo_activity WHERE d = ${d}`
     : [];
-  const buildup = a.futures
+  // Build-up comes from the equity scope, which joins futures on the equity session date. It is shown only when the
+  // futures table, the F&O activity shown above it and the equity session are the same session; otherwise the
+  // counts would describe a different day, or read as zero for want of rows.
+  const iso = (x: Date | null | undefined) => (x ? x.toISOString().slice(0, 10) : null);
+  const foDate = iso(d);
+  const futDate = a.futures ? iso((await sql<{ d: Date | null }[]>`SELECT max(d) AS d FROM fo_futures`)[0]?.d) : null;
+  const aligned = a.futures && futDate !== null && futDate === snap.asOf && foDate === snap.asOf;
+  const buildup = aligned
     ? await Promise.all(BUILDUPS.map(async (c) => ({ id: c, label: MOVER_CATEGORIES.find((m) => m.id === c)!.label, total: (await top(c)).total })))
     : null;
+  const buildupUnavailable = buildup ? null
+    : !a.futures ? "Futures build-up needs NSE's F&O bhavcopy futures table (migration 004)."
+    : `Futures build-up is not shown: the futures data (${futDate ?? "none loaded"}), the F&O activity (${foDate ?? "none loaded"}) and the equity session (${snap.asOf ?? "none loaded"}) are not the same session yet.`;
 
   return {
     asOf: snap.asOf, previousSession: snap.previousSession, availability: snap.availability,
@@ -286,8 +296,8 @@ export async function runOverview(userId: number, now = new Date()) {
       active: { by: activeBy, label: MOVER_CATEGORIES.find((m) => m.id === activeBy)!.label, rows: active.rows.map(pick) },
     },
     fno: d
-      ? { date: d.toISOString().slice(0, 10), totals: foTotals(foRows), buildup, buildupUnavailable: buildup ? null : "Futures build-up needs NSE's F&O bhavcopy futures table (migration 004)." }
-      : { date: null, totals: null, buildup, buildupUnavailable: buildup ? null : "Futures build-up needs NSE's F&O bhavcopy futures table (migration 004).", unavailable: "No F&O bhavcopy has been loaded yet." },
+      ? { date: foDate, totals: foTotals(foRows), buildup, buildupUnavailable }
+      : { date: null, totals: null, buildup, buildupUnavailable, unavailable: "No F&O bhavcopy has been loaded yet." },
     heat: snap.sectors.map((s) => ({ sector: s.sector, members: s.members, avgChangePct: s.avgChangePct, advancePct: s.advancePct })),
   };
 }
