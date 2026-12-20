@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-20T07:24:54.012Z",
+ "generatedAt": "2026-12-20T07:55:38.802Z",
  "symbol": "NSE:RELIANCE",
  "viewport": "1440x900",
  "data": "End of day",
@@ -2198,7 +2198,7 @@
    "label": "Algo strategy examples (EMA cross, RSI pullback, ORB, Supertrend)",
    "group": "Strategies",
    "result": "works",
-   "detail": "opens /algo-trading"
+   "detail": "chart changed"
   },
   {
    "id": "Strategies#1",
@@ -2853,12 +2853,18 @@
   {
    "id": "Liquidity",
    "label": "Liquidity",
+   "unavailable": [
+    "/api/charts/depth"
+   ],
    "result": "works",
    "detail": "opens a panel; app says: No market depth from a connected broker. Connect Dhan or Angel One on the Brokers page (five-level depth). · "
   },
   {
    "id": "DOM",
    "label": "DOM",
+   "unavailable": [
+    "/api/charts/depth"
+   ],
    "result": "works",
    "detail": "opens a panel; app says: No market depth from a connected broker. Connect Dhan or Angel One on the Brokers page (five-level depth). · "
   },

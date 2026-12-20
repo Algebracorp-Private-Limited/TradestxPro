@@ -86,3 +86,19 @@ test("the page is admin only, unindexed, and the chart and the reference share o
   assert.match(term, /from "@\/lib\/xchart-pro\/rail-tools"/);
   assert.doesNotMatch(term, /new Set\(\["xframe", "xsmartzones"/, "the overlay list lives in rail-tools only");
 });
+
+test("an item whose data source answered unavailable is partial, not working, even when its panel opened", () => {
+  const q = QUICK_TOOLBAR.find((x) => x.label === "DOM")!;
+  const base = { generatedAt: "2026-12-20T00:00:00Z", symbol: "TEST", viewport: "1440x900", data: "synthetic", errors: [], drawing: [], indicators: [], menus: [] };
+  const row = { id: q.label, label: q.label, result: "works" as const, detail: "opens a panel" };
+  const verdict = (audit: BrowserAudit) => buildChartReference({ engineConfigured: false, audit }).find((s) => s.id === "menus")!.entries.find((e) => e.id === `quick:${q.id}`)!;
+  const empty = verdict({ ...base, quick: [{ ...row, unavailable: ["/api/charts/depth"] }] });
+  assert.equal(empty.works, "partial");
+  assert.match(empty.why, /answered "unavailable" \(\/api\/charts\/depth\)/);
+  const m = TOP_MENUS.find((x) => x.items.some((i) => i.status === "active"))!;
+  const it = m.items.find((i) => i.status === "active")!;
+  const menuVerdict = (unavailable?: string[]) => buildChartReference({ engineConfigured: false, audit: { ...base, quick: [], menus: [{ id: "x", label: it.label, group: m.label, result: "works", detail: "opens a panel", ...(unavailable ? { unavailable } : {}) }] } })
+    .find((s) => s.id === "menus")!.entries.find((e) => e.id === `${m.id}:${it.id}`)!.works;
+  assert.equal(menuVerdict(), "yes");
+  assert.equal(menuVerdict(["/api/charts/depth"]), "partial");
+});

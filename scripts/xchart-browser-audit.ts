@@ -27,7 +27,8 @@ const TOKEN = readFileSync(tokenFile, "utf8").trim();
 const OUT = new URL("../lib/xchart-pro/reference/browser-audit.json", import.meta.url);
 const previous = (() => { try { return JSON.parse(readFileSync(OUT, "utf8")); } catch { return null; } })();
 
-type Row = { id: string; label: string; group?: string; result: "works" | "no-change" | "planned" | "error"; detail: string };
+/** `unavailable` lists the app's own API calls that answered `status: "unavailable"` (the feature's data source is missing). */
+type Row = { id: string; label: string; group?: string; result: "works" | "no-change" | "planned" | "error"; detail: string; unavailable?: string[] };
 const out: { generatedAt: string; symbol: string; viewport: string; data: string; drawing: Row[]; indicators: Row[]; menus: Row[]; quick: Row[]; errors: string[] } = {
   generatedAt: new Date().toISOString(), symbol, viewport: "1440x900", data: "", drawing: [], indicators: [], menus: [], quick: [], errors: [],
 };
@@ -44,6 +45,15 @@ p.on("pageerror", (e) => out.errors.push(String(e).slice(0, 300)));
 /** API calls that failed since the last check (status ≥ 500 means the feature's backend is unavailable). */
 const apiFailures: string[] = [];
 p.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 500) apiFailures.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+/** API calls whose JSON body reported `status: "unavailable"` since the last check (structured, not matched from panel text). */
+const apiUnavailable: string[] = [];
+const pendingBodies: Promise<unknown>[] = [];
+p.on("response", (r) => {
+  if (!r.url().includes("/api/") || r.status() >= 400 || !(r.headers()["content-type"] ?? "").includes("json")) return;
+  pendingBodies.push(r.json().then((b: { status?: string }) => { if (b && b.status === "unavailable") apiUnavailable.push(new URL(r.url()).pathname); }).catch(() => {}));
+});
+/** Waits for the bodies seen so far, then returns and clears the unavailable list. */
+const takeUnavailable = async () => { await Promise.allSettled(pendingBodies.splice(0)); const u = [...new Set(apiUnavailable.splice(0))]; return u.length ? { unavailable: u } : {}; };
 const load = async () => {
   await p.goto(`${base}/charts?symbol=${encodeURIComponent(symbol)}`, { waitUntil: "networkidle" });
   await p.waitForTimeout(2000);
@@ -207,6 +217,7 @@ for (const name of menus) {
     const errs = out.errors.length, url = p.url(), before = await shot();
     const textBefore = new Set((await p.locator("main").innerText()).split("\n"));
     apiFailures.length = 0;
+    await takeUnavailable();
     menu = await open();
     let download = "";
     const onDownload = (d: { suggestedFilename(): string }) => { download = d.suggestedFilename(); };
@@ -227,7 +238,7 @@ for (const name of menus) {
     const panel = fresh.length >= 2 ? `opens a panel (${fresh.slice(0, 3).join(" · ").slice(0, 120)})` : "";
     const failed = [...new Set(apiFailures)].join(", ");
     const visible = moved || dialog > 0 || changed(before, after) || !!download || chooser || !!panel;
-    out.menus.push({ id: `${name}#${i}`, label: it.label, group: name, result: err || failed ? "error" : visible ? "works" : "no-change", detail: err ? out.errors.at(-1)! : failed ? `server returned ${failed}${panel ? `; ${panel}` : ""}` : download ? `downloads ${download}` : chooser ? "opens the file picker" : moved ? `opens ${new URL(p.url()).pathname}` : dialog ? "opens a dialog" : changed(before, after) ? "chart changed" : panel ? panel : "applied (no visible chart change)" });
+    out.menus.push({ id: `${name}#${i}`, label: it.label, group: name, ...(await takeUnavailable()), result: err || failed ? "error" : visible ? "works" : "no-change", detail: err ? out.errors.at(-1)! : failed ? `server returned ${failed}${panel ? `; ${panel}` : ""}` : download ? `downloads ${download}` : chooser ? "opens the file picker" : moved ? `opens ${new URL(p.url()).pathname}` : dialog ? "opens a dialog" : changed(before, after) ? "chart changed" : panel ? panel : "applied (no visible chart change)" });
     if (visible) await load();
     } catch (e) {
       out.menus.push({ id: `${name}#${i}`, label: it.label, group: name, result: "error", detail: String(e).split("\n")[0].slice(0, 200) });
@@ -251,13 +262,14 @@ for (let i = 0; i < (await quick.count()); i++) {
   if (await q.isDisabled()) { out.quick.push({ id: label, label, result: "planned", detail: (await q.getAttribute("title")) ?? "disabled" }); continue; }
   try {
     const before = await shot();
+    await takeUnavailable();
     await q.scrollIntoViewIfNeeded();
     await q.click();
     await p.waitForTimeout(900);
     const note = (await p.locator("[role=status], [role=alert]").allInnerTexts().catch(() => [])).slice(0, 2).join(" · ").replace(/\s+/g, " ").slice(0, 220);
     const panel = await closeOverlay();
     const after = panel ? before : await shot();
-    out.quick.push({ id: label, label, result: panel || changed(before, after) ? "works" : "no-change", detail: `${panel ? "opens a panel" : `canvas ${changed(before, after) ? "changed" : "unchanged"}`}${note ? `; app says: ${note}` : ""}` });
+    out.quick.push({ id: label, label, ...(await takeUnavailable()), result: panel || changed(before, after) ? "works" : "no-change", detail: `${panel ? "opens a panel" : `canvas ${changed(before, after) ? "changed" : "unchanged"}`}${note ? `; app says: ${note}` : ""}` });
     if (!panel) await q.click().catch(() => {});
   } catch (e) {
     out.quick.push({ id: label, label, result: "error", detail: String(e).split("\n")[0].slice(0, 200) });

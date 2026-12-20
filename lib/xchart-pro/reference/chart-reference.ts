@@ -155,7 +155,11 @@ function indicatorEntries(bars: Bar[]): Entry[] {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-export type BrowserRow = { id: string; label: string; group?: string; result: "works" | "no-change" | "planned" | "error"; detail: string };
+/** `unavailable`: app API calls that answered `status: "unavailable"` while the item was exercised (its data source is missing). */
+export type BrowserRow = { id: string; label: string; group?: string; result: "works" | "no-change" | "planned" | "error"; detail: string; unavailable?: string[] };
+/** The item opened, but its own data source reported itself unavailable, so the feature was not shown working on data. */
+const lacksData = (r: BrowserRow | null | undefined) => !!r?.unavailable?.length;
+const lacksDataWhy = (r: BrowserRow) => ` Its data source answered "unavailable" (${r.unavailable!.join(", ")}), so the audit saw the empty state, not the feature working on data.`;
 export type BrowserAudit = { generatedAt: string; symbol: string; viewport: string; data: string; drawing: BrowserRow[]; indicators: BrowserRow[]; menus: BrowserRow[]; quick: BrowserRow[]; errors: string[] };
 
 function drawingEntries(bars: Bar[], audit: BrowserAudit | null): Entry[] {
@@ -249,11 +253,11 @@ function menuEntries(audit: BrowserAudit | null, engineConfigured: boolean): Ent
       out.push({
         id: `${m.id}:${it.id}`, name: it.label, group: `Top menu · ${m.label}`,
         purpose: it.description ?? `${m.label}: ${it.label}.`, does: it.description ?? it.label, means: `Part of the ${m.module} module.`,
-        works: planned ? "no" : seen ? (seen.result === "works" ? "yes" : seen.result === "error" ? (engineConfigured && /\/api\/charts\/patterns/.test(seen.detail) ? "partial" : "no") : "partial") : "partial",
+        works: planned ? "no" : seen ? (seen.result === "works" && !lacksData(seen) ? "yes" : seen.result === "error" ? (engineConfigured && /\/api\/charts\/patterns/.test(seen.detail) ? "partial" : "no") : "partial") : "partial",
         why: planned ? `Planned (${(it as { package: string }).package}): ${(it as { reason: string }).reason}`
           : seen ? (seen.result === "error"
             ? `Failed in the browser audit: ${seen.detail}.${/\/api\/charts\/patterns/.test(seen.detail) ? ` Pattern detection runs in the Python quant engine; on this deployment the engine is ${engineConfigured ? "configured, so this may work here — re-run the audit against this deployment" : "not configured, so this does not work here either (Phase 4.1A owner action: host the engine)"}.` : ""}`
-            : `Clicked in the browser: ${seen.detail}.`) : "Active in the menu; not matched in the browser audit.",
+            : `Clicked in the browser: ${seen.detail}.${lacksData(seen) ? lacksDataWhy(seen) : ""}`) : "Active in the menu; not matched in the browser audit.",
         evidence: seen ? `Browser audit ${audit!.generatedAt.slice(0, 10)}` : "Menu registry",
       });
     }
@@ -264,8 +268,8 @@ function menuEntries(audit: BrowserAudit | null, engineConfigured: boolean): Ent
     const dataReason = st.status === "active" && q.reason ? ` Data: ${q.reason}` : "";
     out.push({
       id: `quick:${q.id}`, name: q.label, group: "Quick analytical toolbar", purpose: `${q.label} (${q.module}).`, does: `Toggles the ${q.label} overlay or tool on the chart.`, means: `Part of the ${q.module} module.`,
-      works: st.status === "planned" ? "no" : seen?.result === "works" && !/requires|unavailable|not available|needs/i.test(seen.detail) ? "yes" : "partial",
-      why: st.status === "planned" ? `Planned (${st.package}): ${st.reason}` : seen ? `Toggled in the browser: ${seen.detail}.${dataReason}` : `Active button; not matched in the browser audit.${dataReason}`,
+      works: st.status === "planned" ? "no" : seen?.result === "works" && !lacksData(seen) && !/requires|unavailable|not available|needs/i.test(seen.detail) ? "yes" : "partial",
+      why: st.status === "planned" ? `Planned (${st.package}): ${st.reason}` : seen ? `Toggled in the browser: ${seen.detail}.${lacksData(seen) ? lacksDataWhy(seen) : ""}${dataReason}` : `Active button; not matched in the browser audit.${dataReason}`,
       evidence: `Backed by ${q.backing} (${q.package})`,
     });
   }
