@@ -69,6 +69,8 @@ import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
 import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
 import { useChartConsensus, useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
+import { XIntelOverlayPanel, useXIntelOverlays } from "./pro/xintel-overlays";
+import { sanitizeWorkspace } from "@/lib/xchart-pro/xintel-overlays";
 import { ConsensusStrip } from "./pro/consensus-panel";
 import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
@@ -231,6 +233,11 @@ export function ChartTerminal() {
   const replayCursor = replay ? clampCursor(replay.cursor, loaded.bars.length) : null;
   const data = useReplayView(loaded, replayCursor);
   const loadedTimes = useMemo(() => loaded.bars.map((b) => b.t), [loaded.bars]);
+  // XI.03: owner-only XIntelligence overlays, OFF by default and saved per workspace (`ws`); hidden during replay
+  // (positions after the cursor would leak the future). Nothing here starts or stops agent research.
+  const overlayWs = sanitizeWorkspace(params.get("ws"));
+  const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes, tf });
+  const [xioOpen, setXioOpen] = useState(false);
   const replayPlaying = !!replay?.playing, replaySpeed = replay?.speed ?? 1, replayN = loaded.bars.length;
   useEffect(() => {
     if (!replayPlaying) return;
@@ -474,6 +481,8 @@ export function ChartTerminal() {
   const nav = (next: { symbol?: string; tf?: string }) => {
     const q = new URLSearchParams({ symbol: next.symbol ?? symbol, tf: next.tf ?? tf });
     if (next.symbol && next.symbol.startsWith("DELTA:") !== isLive) q.delete("tf");
+    // Keep the workspace the chart was opened from (XI.03 overlay preferences are saved per workspace).
+    if (params.get("ws")) q.set("ws", overlayWs);
     router.replace(`/charts?${q}`);
   };
 
@@ -706,10 +715,10 @@ export function ChartTerminal() {
   /** Module entries hidden from Auto Draw keep their module running; only the layer is withheld. */
   const adHidden = (m: AutoDrawModule) => { const it = AUTO_DRAW_ITEMS.find((i) => i.module === m)!; return adSet.selected.includes(it.id) && (adSet.hidden || adSet.hiddenItems.includes(it.id)); };
   const xvLayers = useMemo(() => {
-    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null, replay ? null : xio.layer].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed below
-  }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer]);
+  }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer, replay, xio.layer]);
   // Module entries of Auto Draw switch on the chart module that owns the drawing (no second implementation).
   const setAdModule = useCallback((m: AutoDrawModule, on: boolean) => {
     if (m === "xinterest") { setXiOn(on); if (on) setXi((x) => ({ ...x, profile: "oi" })); }
@@ -1519,6 +1528,18 @@ export function ChartTerminal() {
         {ovOn && (
           <OptionVisionStrip underlying={ovU} unavailable={ovAvail.ok ? null : ovAvail.reason} data={optionVision.data} error={optionVision.error} loading={optionVision.loading}
             expiry={ovExpiry && ovExpiry.u === ovU ? ovExpiry.e : null} onExpiry={(e) => ovU && setOvExpiry({ u: ovU, e })} layers={ovLayers} onLayers={setOvLayers} onClose={() => setOvOn(false)} />
+        )}
+        {xio.available && (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <button type="button" data-testid="xintel-overlays-toggle" className="rounded border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-violet-500 hover:border-violet-500"
+                aria-expanded={xioOpen} onClick={() => setXioOpen((v) => !v)}>
+                XIntelligence overlays {Object.values(xio.prefs).filter(Boolean).length ? `(${Object.values(xio.prefs).filter(Boolean).length} on)` : "(off)"}
+              </button>
+              {replay && Object.values(xio.prefs).some(Boolean) && <span className="text-muted">Hidden during replay.</span>}
+            </div>
+            {xioOpen && <XIntelOverlayPanel o={xio} replay={Boolean(replay)} onClose={() => setXioOpen(false)} />}
+          </div>
         )}
         {tvOn && (
           <TradeVisionStrip code={tvCode} unavailable={tvAvail.ok ? null : tvAvail.reason} data={tradeVision.data} error={tradeVision.error} loading={tradeVision.loading}
