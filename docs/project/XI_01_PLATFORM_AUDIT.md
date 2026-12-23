@@ -40,7 +40,7 @@ only visible as the raw table under *Alerts & setup → Last scan*.
   - qualification: conviction 80, unchanged;
   - notification: the owner's Telegram setting, unchanged.
 - Every scan row now gets one of four tiers, with its reason and the conditions it still lacks:
-  - **Qualified**: conviction 80+ with a priced contract or a defined-risk strategy.
+  - **Qualified**: conviction 80+ with a priced contract, or a defined-risk strategy whose own conviction is 80+.
   - **Awaiting confirmation**: a rule signal below 80, or a Claude WAIT.
   - **Developing (watchlist)**: |bias| 15–21.
   - **Rejected**: data error, no edge, no liquid contract, past the cutoff, or a Claude AVOID.
@@ -52,13 +52,14 @@ only visible as the raw table under *Alerts & setup → Last scan*.
 ## 2. Agent Health dashboard
 
 There is a new **Agent health** tab on `/agent`, served by `GET /api/agent/health`. It uses the same gate as every
-agent API: admins only, and only while `ACTIONABLE_RECOMMENDATIONS` is on. It shows:
+agent API: admins only, and only while `ACTIONABLE_RECOMMENDATIONS` is on. It always describes the agent owner's
+account, because scheduled scans and monitoring run for the owner. It shows:
 
 - **Scheduler**: last heartbeat, last completed scan, next scheduled scan.
 - **Research**: instruments selected, analysed and failed; the four tiers; rejection reasons with counts;
   opportunities awaiting confirmation; qualified recommendations.
 - **Connections and data**: broker connectivity (the owner's ICICI or Dhan session and its expiry), AI model status,
-  market-data freshness (the newest chain time the last scan recorded, never estimated).
+  the last chain retrieval time. The broker response carries no exchange quote time, so real market-data freshness is shown as unknown, never estimated.
 - **Monitoring**: open positions and their last check, the market session from the NSE calendar, the flag and the
   owner configuration.
 - **Administrator action required**: a list built from the problems above.

@@ -20,16 +20,18 @@ export const dynamic = "force-dynamic";
 export const GET = adminHandler(async ({ user }) => {
   const now = new Date();
   const flagOn = agentsEnabled();
-  const [s, owner, brokers, open] = await Promise.all([
-    getSettings(user.id),
-    ownerUserId().catch(() => null),
-    listConnections(user.id).catch(() => []),
-    listPositions(user.id, "OPEN").catch(() => []),
+  // Scheduled scans and monitoring run for the agent owner (cronRun), so the whole report describes the owner's
+  // account: heartbeat, settings, scans, broker connections and positions. Without an owner it falls back to you.
+  const owner = await ownerUserId().catch(() => null);
+  const acct = owner?.id ?? user.id;
+  const [s, brokers, open] = await Promise.all([
+    getSettings(acct),
+    listConnections(acct).catch(() => []),
+    listPositions(acct, "OPEN").catch(() => []),
   ]);
   const universe = await getUniverse().catch(() => ({ indices: [], sectors: [] }));
   const job = s.state.scanJob;
   const last = s.state.lastScanResult;
-  const ownerState = owner && owner.id !== user.id ? await getSettings(owner.id).catch(() => null) : null;
   const lastUpdate = open.map((p) => p.lastUpdate).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
   const report = buildHealth({
     now, flagOn,
@@ -37,8 +39,7 @@ export const GET = adminHandler(async ({ user }) => {
     model: process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5",
     owner: owner ? { email: owner.email } : null,
     cronSecret: Boolean(process.env.CRON_SECRET),
-    // The heartbeat is stored on the owner's state; an admin who is not the owner sees the owner's heartbeat.
-    lastCron: (ownerState ?? s).state.lastCron ?? null,
+    lastCron: s.state.lastCron ?? null,
     lastScan: flagOn && last ? { at: last.at, scheduled: last.scheduled, total: last.total, rows: last.rows as ResearchRowInput[] } : null,
     job: job ? { total: job.total, done: job.total - job.queue.length, startedAt: job.startedAt } : null,
     run: scanRunState(s.scan, istDate(now)),
@@ -49,5 +50,5 @@ export const GET = adminHandler(async ({ user }) => {
     brokers: brokers.map((b) => ({ broker: b.broker, status: b.status, expiresAt: b.expiresAt, lastError: b.lastError })),
     positions: { open: open.length, lastUpdate },
   });
-  return json({ ok: true, ...report });
+  return json({ ok: true, account: owner ? (owner.id === user.id ? "you (agent owner)" : `agent owner ${owner.email}`) : "you (no agent owner configured)", ...report });
 });

@@ -73,9 +73,9 @@ export function ResearchTiers({ items, onAnalyse }: { items: ResearchItem[]; onA
 
 /** The Agent Health tab. */
 export function HealthPanel({ onAnalyse }: { onAnalyse?: (symbol: string) => void }) {
-  const [h, setH] = useState<HealthReport | null>(null);
+  const [h, setH] = useState<(HealthReport & { account?: string }) | null>(null);
   const [err, setErr] = useState("");
-  const load = useCallback(() => api<HealthReport & { ok: true }>("/api/agent/health").then((r) => { setH(r); setErr(""); }).catch((e) => setErr((e as Error).message)), []);
+  const load = useCallback(() => api<HealthReport & { ok: true; account?: string }>("/api/agent/health").then((r) => { setH(r); setErr(""); }).catch((e) => setErr((e as Error).message)), []);
   useEffect(() => {
     load();
     const t = setInterval(load, 60_000);
@@ -94,7 +94,7 @@ export function HealthPanel({ onAnalyse }: { onAnalyse?: (symbol: string) => voi
       )}
       <Card>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="font-semibold">Agent health</h3>
+          <h3 className="font-semibold">Agent health {h.account && <span className="text-xs font-normal text-muted">· scheduler account: {h.account}</span>}</h3>
           <button type="button" onClick={load} className="rounded-lg border border-line px-3 py-1 text-xs hover:border-accent">Refresh</button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

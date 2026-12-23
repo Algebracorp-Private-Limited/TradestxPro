@@ -53,7 +53,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
 export type ResearchRowInput = {
   symbol: string; style: string; action: string; score: number; summary: string; claude: string | null; signal: boolean;
   conviction: number; error?: string; stage?: Stage; strength?: number;
-  ideas?: { contract: unknown | null; strategies: unknown[] } | null;
+  ideas?: { contract: unknown | null; strategies: { conviction?: number }[] } | null;
 };
 
 /** Rule strength without Claude (same formula as scanplan conviction() with no review). */
@@ -88,6 +88,10 @@ export function classifyRow(r: ResearchRowInput): Classified {
   const abs = Math.abs(r.score);
   const hasIdea = Boolean(r.ideas && (r.ideas.contract || r.ideas.strategies?.length));
   const q = AGENT_THRESHOLDS.qualify;
+  // A defined-risk strategy has its own conviction (60% directional + 40% rank) and is built independently of the
+  // single-option verdict, so it can qualify when the single option is below 80 or got WAIT / AVOID.
+  const best = Math.max(0, ...(r.ideas?.strategies ?? []).map((x) => x.conviction ?? 0));
+  if (stage !== "error" && best >= q) return { tier: "qualified", stage, reason: `Defined-risk strategy at conviction ${best}`, unmet: [], strength };
   switch (stage) {
     case "error":
       return { tier: "rejected", stage, reason: r.error || r.summary || "Analysis failed", unmet: [], strength };

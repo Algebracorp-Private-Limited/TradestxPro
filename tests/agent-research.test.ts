@@ -118,11 +118,12 @@ test("health: never empty without a reason, and all-failed scans ask for a broke
   assert.equal(item(f, "freshness").value, "Not recorded");
 });
 
-test("health: data freshness comes only from recorded chain times", () => {
+test("health: chain retrieval time is not presented as exchange freshness", () => {
   const asOf = new Date(NOW.getTime() - 3 * 60_000).toISOString();
   const h = buildHealth(base({ lastScan: { at: NOW.getTime(), scheduled: true, total: 1, rows: [{ ...row({ stage: "no_edge" }), asOf } as ResearchRowInput] } }));
-  assert.equal(item(h, "freshness").level, "ok");
-  assert.match(item(h, "freshness").value, /3 min ago/);
+  assert.equal(item(h, "freshness").level, "info");
+  assert.match(item(h, "freshness").value, /Retrieved 3 min ago/);
+  assert.match(item(h, "freshness").detail ?? "", /freshness is unknown/);
 });
 
 test("agent window uses the NSE calendar: weekends closed, weekday hours open, holidays reported unverified", () => {
@@ -149,4 +150,22 @@ test("minBiasFor is the exact rules-only bias for a conviction", async () => {
   const { minBiasFor } = await import("../lib/agent/research.ts");
   assert.equal(minBiasFor(80), 71);
   assert.equal(ruleStrength(minBiasFor(80) - 1) < 80, true);
+});
+
+test("a qualifying defined-risk strategy qualifies the row even when the single option did not", () => {
+  const strat = { contract: null, strategies: [{ conviction: 84 }] };
+  for (const stage of ["signal", "claude_wait", "claude_avoid", "no_edge"] as const) {
+    const c = classifyRow(row({ action: "BUY", score: 60, conviction: 40, stage, ideas: strat }));
+    assert.equal(c.tier, "qualified", stage);
+    assert.match(c.reason, /strategy at conviction 84/);
+  }
+  assert.equal(classifyRow(row({ stage: "error", error: "x", ideas: strat })).tier, "rejected");
+  assert.equal(classifyRow(row({ stage: "signal", signal: true, conviction: 40, ideas: { contract: null, strategies: [{ conviction: 70 }] } })).tier, "awaiting");
+});
+
+test("health report reads the agent owner's account for every part", () => {
+  const api = readFileSync("app/api/agent/health/route.ts", "utf8");
+  assert.match(api, /const acct = owner\?\.id \?\? user\.id/);
+  for (const call of ["getSettings(acct)", "listConnections(acct)", "listPositions(acct, \"OPEN\")"]) assert.ok(api.includes(call), call);
+  assert.ok(!/getSettings\(user\.id\)/.test(api));
 });

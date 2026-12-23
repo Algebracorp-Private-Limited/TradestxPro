@@ -105,13 +105,15 @@ export function buildHealth(i: HealthInput): HealthReport {
         detail: i.brokers.find((b) => b.lastError)?.lastError ?? "Live option chains and candles come from the owner's broker session." });
   if (!live.length) actions.push("Log in to ICICI Direct or Dhan on the Brokers page (once each trading morning).");
 
-  // Market-data freshness: the newest chain time the last scan recorded.
+  // Chain retrieval time. The chain response's asOf is set when the app builds it (lib/options/chain.ts), not an
+  // exchange quote time, so it shows how recently data was fetched; real market-data freshness stays unknown.
   const times = (i.lastScan?.rows ?? []).map((r) => (r as { asOf?: string | null }).asOf).filter((t): t is string => Boolean(t)).map((t) => Date.parse(t)).filter(Number.isFinite);
+  const exchangeNote = "Exchange quote time is not provided, so market-data freshness is unknown. The frozen-spot guard stops alerts when spot prices stop changing between scans.";
   if (times.length) {
     const t = Math.max(...times);
-    items.push({ key: "freshness", label: "Market-data freshness", level: mins(now, t) <= 20 || !open ? "ok" : "warn", value: `Chain data ${ago(now, t)}`, detail: `${ist(new Date(t))} IST, from the broker` });
+    items.push({ key: "freshness", label: "Market data (last chain retrieval)", level: mins(now, t) <= 20 || !open ? "info" : "warn", value: `Retrieved ${ago(now, t)}`, detail: `${ist(new Date(t))} IST. ${exchangeNote}` });
   } else {
-    items.push({ key: "freshness", label: "Market-data freshness", level: "warn", value: "Not recorded", detail: "The last scan has no chain timestamps (failed rows, or a scan from before this report existed)." });
+    items.push({ key: "freshness", label: "Market data (last chain retrieval)", level: "warn", value: "Not recorded", detail: `The last scan has no chain retrieval times (failed rows, or a scan from before this report existed). ${exchangeNote}` });
   }
 
   // AI model availability.
