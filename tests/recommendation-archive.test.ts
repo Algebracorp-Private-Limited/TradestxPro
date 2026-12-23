@@ -277,6 +277,8 @@ test("a same-day revision of levels is kept as an event; a historical purchase i
       { ...ev0.events[0], id: 901, version: 4, kind: "REAFFIRMED" as const, newLevels: { entry: 120 }, fills: null },
       { ...ev0.events[0], id: 902, version: 5, kind: "POSITION_CLOSED" as const, newLevels: null, fills: null, outcome: "profit" as const, details: { exitPrice: 110 } }];
     assert.equal(derive(ev0.rec, fake).pnlPct, 10);
+    const corr = { ...ev0.events[0], id: 903, version: 6, kind: "CORRECTION" as const, newLevels: null, fills: null, outcome: null, details: { exitPrice: 90 } };
+    assert.deepEqual([derive(ev0.rec, [...fake, corr]).outcome, derive(ev0.rec, [...fake, corr]).pnlPct], ["loss", -10], "a corrected exit price re-derives the outcome");
     const eqRec = rec({ agent: "equity", source: "scan_equity", assetClass: "equity", dedupeKey: "equity|INFY|3m#BUY", instrument: "NSE:INFY", underlying: "INFY", strategy: "equity_trend", horizon: "3m", entry: 1500 });
     const idea = await recordRecommendation(sql, u, eqRec, { at: at("15:40") });
     const owner = { ...eqRec, source: "owner_holding" as const, dedupeKey: "owner|eq:77", conviction: null };

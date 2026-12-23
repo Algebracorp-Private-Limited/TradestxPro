@@ -93,6 +93,7 @@ test("replay draws only archived records made before the cursor, nothing current
   const r = buildOverlays(only("historical", "history", "entries", "stops"), input({ archive: { recs: [arec()], focus: 42 } }));
   const cut = cutForReplay(r, Date.parse("2026-12-22T06:00:00Z") / 1000);
   assert.deepEqual(cut.markers.map((m) => m.short).sort(), ["R42", "R42 v2"], "the later EXIT and live position markers are hidden");
+  assert.ok(cut.markers.every((m) => !/Closed/.test(m.label)), "no later status in replay");
   assert.ok(cut.levels.every((l) => l.overlay === "historical"));
   assert.equal(cut.notes.length, 0);
   const day = 86_400, d0 = Date.parse("2026-12-21T00:00:00+05:30") / 1000;

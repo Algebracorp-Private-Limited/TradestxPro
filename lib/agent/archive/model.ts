@@ -133,9 +133,14 @@ export function derive(rec: Pick<StoredRec, "entry" | "stopLoss" | "targets" | "
     if (EXEC_RANK[e.execution] > EXEC_RANK[execution]) execution = e.execution;
     if (e.kind === "CORRECTION") {
       corrected = true;
-      if (e.outcome) outcome = e.outcome;
       const px = exitOf(e);
       if (px !== null) exitPrice = px;
+      // An explicit corrected outcome wins; a corrected exit price alone re-derives profit or loss from the entry.
+      if (e.outcome) outcome = e.outcome;
+      else if (px !== null && (outcome === "profit" || outcome === "loss" || outcome === "breakeven")) {
+        const base = filledAt ?? levels.entry ?? null;
+        if (base) outcome = exitOutcome(base, px);
+      }
       continue;
     }
     if (e.kind === "POSITION_LOGGED") {

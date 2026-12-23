@@ -165,8 +165,9 @@ export function buildOverlays(prefs: OverlayPrefs, i: OverlayInput): OverlayResu
     for (const a of arch.recs.filter((x) => x.underlying === sym)) {
       const priced = a.assetClass === "equity" ? i.chart.kind === "underlying" : contractKey !== null && a.instrument === contractKey;
       const short = `R${a.id}`;
+      // The marker carries only what was known when it was made: the current status would leak the future in replay.
       if (on("historical"))
-        add(r.markers, { overlay: "historical", t: sec(a.createdAt), price: priced ? a.entry : null, label: `${a.code} ${a.action} ${a.instrument}: original entry ${a.entry === null ? "n/a" : fmt(a.entry)}, SL ${a.stopLoss === null ? "n/a" : fmt(a.stopLoss)} (${a.status})`, short, color: "data", shape: a.action.includes("BEAR") ? "down" : "up" });
+        add(r.markers, { overlay: "historical", t: sec(a.createdAt), price: priced ? a.entry : null, label: `${a.code} ${a.action} ${a.instrument}: original entry ${a.entry === null ? "n/a" : fmt(a.entry)}, SL ${a.stopLoss === null ? "n/a" : fmt(a.stopLoss)}`, short, color: "data", shape: a.action.includes("BEAR") ? "down" : "up" });
       if (on("history")) for (const e of a.events.filter((x) => x.kind !== "ORIGINAL"))
         add(r.markers, {
           overlay: "history", t: sec(e.at), price: priced && e.kind === "TRAIL_SL" ? e.stopLoss : null, label: `${a.code} v${e.version} ${e.label}: ${e.reason}`, short: `${short} v${e.version}`,
