@@ -73,7 +73,9 @@ export type OverlayInput = { chart: ChartRef; positions: OverlayPosition[]; scan
 // ---------------------------------------------------------------- output
 
 export type OverlayColor = "up" | "down" | "warn" | "data" | "ai";
-export type OverlayMarker = { overlay: OverlayKey; t: number; price: number | null; label: string; /** Short on-chart text; `label` has the detail. */ short: string; color: OverlayColor; shape: "up" | "down" | "dot" };
+export type OverlayMarker = { overlay: OverlayKey; t: number; price: number | null; label: string; /** Short on-chart text; `label` has the detail. */ short: string; color: OverlayColor; shape: "up" | "down" | "dot";
+  /** Only the session date is known (no time of day): drawn on daily or coarser charts only, at that session's bar. */
+  sessionOnly?: boolean };
 export type OverlayLevel = { overlay: OverlayKey; price: number; label: string; short: string; color: OverlayColor; fromT?: number };
 export type OverlayRegion = { overlay: OverlayKey; fromT: number; low: number; high: number; color: "up" | "down" };
 export type OverlayNote = { overlay: OverlayKey; title: string; text: string };
@@ -142,7 +144,7 @@ export function buildOverlays(prefs: OverlayPrefs, i: OverlayInput): OverlayResu
     if (row.summary || ai) add(r.notes, { overlay: "reasoning", title: `Agent reasoning (${row.style})`, text: `${row.summary ?? ""}${ai}`.trim() });
   }
   if (on("simulated") && i.paperAvailable) for (const f of i.fills ?? [])
-    add(r.markers, { overlay: "simulated", t: sec(`${f.d}T10:00:00Z`), price: f.price, label: `Paper ${f.side} ${f.qty} @ ${fmt(f.price)} (${f.d})`, short: `Paper ${f.side === "BUY" ? "B" : "S"}`, color: "ai", shape: f.side === "BUY" ? "up" : "down" });
+    add(r.markers, { overlay: "simulated", sessionOnly: true, t: sec(`${f.d}T00:00:00Z`), price: f.price, label: `Paper ${f.side} ${f.qty} @ ${fmt(f.price)} (${f.d})`, short: `Paper ${f.side === "BUY" ? "B" : "S"}`, color: "ai", shape: f.side === "BUY" ? "up" : "down" });
 
   for (const def of OVERLAYS) {
     if (!on(def.key) || counts.get(def.key)) continue;
@@ -158,6 +160,27 @@ export function buildOverlays(prefs: OverlayPrefs, i: OverlayInput): OverlayResu
 }
 
 /** Parses the chart terminal's symbol for an underlying chart (NSEIDX:/BSEIDX:/NSE:), given the index map. */
+/**
+ * Index of the bar whose interval contains `t` (seconds), or -1. `step` is the chart's bar length in seconds; the last
+ * bar covers [t, t + step) only, so an event after the loaded data is not pinned to the final candle.
+ */
+export function barIndexFor(times: number[], t: number, step: number): number {
+  if (!times.length || t < times[0]) return -1;
+  let lo = 0, hi = times.length - 1, ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans === times.length - 1 && t >= times[ans] + step ? -1 : ans;
+}
+
+/** Typical bar length in seconds (the median gap), so weekends and holidays do not distort it. */
+export function barStep(times: number[]): number {
+  if (times.length < 2) return 86_400;
+  const gaps = times.slice(1).map((t, i) => t - times[i]).filter((g) => g > 0).sort((a, b) => a - b);
+  return gaps.length ? gaps[Math.floor(gaps.length / 2)] : 86_400;
+}
+
 export function underlyingOfChart(symbol: string, indexToUnderlying: Record<string, string>): string | null {
   const m = /^(NSEIDX|BSEIDX|NSE):(.{1,40})$/.exec(symbol);
   if (!m) return null;

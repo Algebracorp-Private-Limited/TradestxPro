@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EngineLayer, LayerApi } from "../engine";
 import {
-  DEFAULT_OVERLAYS, anyOverlayOn, type OverlayColor, type OverlayDef, type OverlayKey, type OverlayPrefs, type OverlayResult,
+  DEFAULT_OVERLAYS, anyOverlayOn, barIndexFor, barStep, type OverlayColor, type OverlayDef, type OverlayKey, type OverlayPrefs, type OverlayResult,
 } from "@/lib/xchart-pro/xintel-overlays";
 
 type Resp = { ok: true; ws: string; prefs: OverlayPrefs; overlays: OverlayDef[]; result: OverlayResult | null };
@@ -13,7 +13,7 @@ const PALETTE: Record<OverlayColor, (api: LayerApi) => string> = {
   up: (a) => a.theme.up, down: (a) => a.theme.down, warn: () => "#f59e0b", data: () => "#0ea5e9", ai: () => "#8b5cf6",
 };
 
-/** Index of the last bar at or before `t` (seconds); -1 when `t` is before the first bar. */
+/** Index of the last bar at or before `t`, for level and region start points (they extend to the right). */
 function barAt(times: number[], t: number): number {
   let lo = 0, hi = times.length - 1, ans = -1;
   while (lo <= hi) {
@@ -28,6 +28,8 @@ export function overlayLayer(result: OverlayResult | null, times: number[]): Eng
   return {
     pane: "main", z: "above",
     draw(api) {
+      const step = barStep(times);
+      const daily = step >= 0.9 * 86_400;
       const { ctx } = api;
       const right = api.pane.width;
       ctx.save();
@@ -59,8 +61,10 @@ export function overlayLayer(result: OverlayResult | null, times: number[]): Eng
         api.axisLabel(y, l.price.toFixed(2), c);
       }
       for (const m of result.markers) {
-        const i = barAt(times, m.t);
-        if (i < api.from || i > api.to) continue;
+        // Markers are drawn only inside a loaded candle's interval; session-only events (paper fills) only on daily charts.
+        if (m.sessionOnly && !daily) continue;
+        const i = barIndexFor(times, m.t, step);
+        if (i < 0 || i < api.from || i > api.to) continue;
         const b = api.bar(i);
         if (!b) continue;
         const x = api.xOfIndex(i);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { underlyingChartSymbol } from "../lib/options/chart-links.ts";
 import {
-  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, buildOverlays, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
+  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, buildOverlays, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
   type OverlayInput, type OverlayPosition, type OverlayPrefs,
 } from "../lib/xchart-pro/xintel-overlays.ts";
 
@@ -126,4 +126,28 @@ test("chart navigation keeps the workspace; replay withholds the panel notes", (
   const t = readFileSync("components/chart/chart-terminal.tsx", "utf8");
   assert.match(t, /if \(params\.get\("ws"\)\) q\.set\("ws", overlayWs\)/);
   assert.match(t, /<XIntelOverlayPanel o=\{xio\} replay=\{Boolean\(replay\)\}/);
+});
+
+test("markers are placed only inside a loaded candle's interval", () => {
+  const day = 86_400, d0 = Date.parse("2026-12-14T00:00:00Z") / 1000;
+  const times = [d0, d0 + day, d0 + 2 * day, d0 + 3 * day, d0 + 4 * day]; // Mon..Fri
+  assert.equal(barStep(times), day);
+  assert.equal(barIndexFor(times, d0 + 4 * day + 5 * 3600, day), 4); // Friday 05:00 UTC: Friday's bar
+  assert.equal(barIndexFor(times, d0 + 5 * day + 3600, day), -1); // after the loaded data: not pinned to Friday
+  assert.equal(barIndexFor(times, d0 - 1, day), -1);
+  assert.equal(barStep([d0, d0 + day, d0 + 4 * day, d0 + 5 * day]), day); // a weekend gap does not change the step
+});
+
+test("paper fills keep session precision: no invented time of day", () => {
+  const r = buildOverlays(only("simulated"), input({ fills: [{ side: "BUY", qty: 1, price: 10, d: "2026-12-22" }], paperAvailable: true }));
+  assert.equal(r.markers[0].sessionOnly, true);
+  assert.equal(r.markers[0].t, Date.parse("2026-12-22T00:00:00Z") / 1000);
+  assert.match(readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8"), /if \(m\.sessionOnly && !daily\) continue/);
+});
+
+test("overlay preferences belong to the signed-in admin; records to the agent owner", () => {
+  const api = readFileSync("app/api/agent/chart-overlays/route.ts", "utf8");
+  assert.match(api, /saveChartOverlays\(user\.id, ws, prefs\)/);
+  assert.match(api, /getSettings\(user\.id\)/);
+  assert.match(api, /listPositions\(acct\)/);
 });

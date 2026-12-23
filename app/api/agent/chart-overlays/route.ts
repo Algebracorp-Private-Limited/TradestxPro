@@ -36,9 +36,12 @@ export const GET = adminHandler(async ({ req, user }) => {
   const url = new URL(req.url);
   const ws = sanitizeWorkspace(url.searchParams.get("ws"));
   const symbol = (url.searchParams.get("symbol") ?? "").slice(0, 60);
+  // Display preferences belong to the signed-in admin; the records shown are the agent owner's (scheduled scans
+  // and positions run for the owner).
   const acct = await account(user.id);
-  const s = await getSettings(acct);
-  const prefs = sanitizeOverlayPrefs(s.state.chartOverlays?.[ws]);
+  const mineSettings = await getSettings(user.id);
+  const prefs = sanitizeOverlayPrefs(mineSettings.state.chartOverlays?.[ws]);
+  const s = acct === user.id ? mineSettings : await getSettings(acct);
   const base = { ok: true as const, ws, prefs, overlays: OVERLAYS };
   if (!Object.values(prefs).some(Boolean) || !symbol) return json({ ...base, result: null });
   const chart = await chartRef(symbol);
@@ -66,6 +69,6 @@ export const PUT = adminHandler(async ({ body, user }) => {
   const b = (body ?? {}) as { ws?: unknown; prefs?: unknown };
   const ws = sanitizeWorkspace(b.ws);
   const prefs = sanitizeOverlayPrefs(b.prefs);
-  await saveChartOverlays(await account(user.id), ws, prefs);
+  await saveChartOverlays(user.id, ws, prefs);
   return json({ ok: true, ws, prefs });
 });
