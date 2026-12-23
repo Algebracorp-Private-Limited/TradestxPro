@@ -81,28 +81,44 @@ export function overlayLayer(result: OverlayResult | null, times: number[]): Eng
   };
 }
 
+/** How often an open chart re-reads the agent's records while any overlay is on (positions, advice, scans change). */
+export const OVERLAY_REFRESH_MS = 60_000;
+
 /** Loads the owner's overlay settings and results for this chart. `available` is false for everyone else. */
 export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: string; times: number[] }) {
-  const [resp, setResp] = useState<Resp | null>(null);
+  const key = `${symbol}|${ws}`;
+  // Results are keyed to the instrument and workspace they were fetched for, so a previous chart's results are
+  // never drawn on another instrument while (or if) the new request is pending or fails.
+  const [got, setGot] = useState<{ key: string; resp: Resp } | null>(null);
   const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const resp = got && got.key === key ? got.resp : null;
+  const anyOn = resp ? anyOverlayOn(resp.prefs) : false;
   useEffect(() => {
     let live = true;
     fetch(`/api/agent/chart-overlays?ws=${encodeURIComponent(ws)}&symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" })
       .then(async (r) => {
         if (!live) return;
-        if (!r.ok) { setAvailable(false); setResp(null); return; }
+        if (!r.ok) { setAvailable(false); setGot(null); return; }
+        const body = (await r.json()) as Resp;
+        if (!live) return;
         setAvailable(true);
-        setResp((await r.json()) as Resp);
+        setGot({ key, resp: body });
       })
-      .catch(() => live && setAvailable(false));
+      .catch(() => { if (live) { setAvailable(false); setGot(null); } });
     return () => { live = false; };
-  }, [symbol, ws, tick]);
+  }, [symbol, ws, key, tick]);
+  // Re-read the records periodically while overlays are on, so a trailed stop or a closed position shows up.
+  useEffect(() => {
+    if (!anyOn) return;
+    const id = setInterval(() => { if (document.visibilityState === "visible") setTick((n) => n + 1); }, OVERLAY_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [anyOn, key]);
   const prefs = resp?.prefs ?? DEFAULT_OVERLAYS;
   const save = async (next: OverlayPrefs) => {
     setBusy(true);
-    setResp((r) => (r ? { ...r, prefs: next } : r));
+    setGot((g) => (g && g.key === key ? { key, resp: { ...g.resp, prefs: next } } : g));
     try {
       await fetch("/api/agent/chart-overlays", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ws, prefs: next }) });
     } finally {
@@ -110,7 +126,10 @@ export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: s
       setTick((n) => n + 1);
     }
   };
-  const layer = useMemo(() => (anyOverlayOn(prefs) ? overlayLayer(resp?.result ?? null, times) : null), [prefs, resp?.result, times]);
+  const layer = useMemo(
+    () => (available && resp && anyOverlayOn(resp.prefs) ? overlayLayer(resp.result, times) : null),
+    [available, resp, times],
+  );
   return { available, prefs, overlays: resp?.overlays ?? [], result: resp?.result ?? null, layer, save, busy };
 }
 

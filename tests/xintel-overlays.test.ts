@@ -102,3 +102,11 @@ test("the chart terminal hides overlays in replay and shows the control only to 
   const hook = readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8");
   assert.match(hook, /if \(!r\.ok\) \{ setAvailable\(false\)/);
 });
+
+test("overlay results are keyed to their instrument and refreshed while on", () => {
+  const hook = readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8");
+  assert.match(hook, /const resp = got && got\.key === key \? got\.resp : null/);
+  assert.match(hook, /\.catch\(\(\) => \{ if \(live\) \{ setAvailable\(false\); setGot\(null\); \} \}\)/);
+  assert.match(hook, /available && resp && anyOverlayOn\(resp\.prefs\) \? overlayLayer/);
+  assert.match(hook, /setInterval\(.*OVERLAY_REFRESH_MS\)/s);
+});
