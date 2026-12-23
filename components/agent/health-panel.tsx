@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { HealthReport, HealthLevel } from "@/lib/agent/health";
 import { AGENT_THRESHOLDS, summarizeItems, TIER_LABEL, TIER_MEANING, type ResearchItem, type Tier } from "@/lib/agent/research";
 import { api, Card } from "./ui";
+import { chartHref, underlyingChartSymbol } from "@/lib/options/chart-links";
 
 // XI.01 Agent Health and research tiers. Colours follow the platform system: green ok/bullish, red error/bearish,
 // amber warnings and pending confirmation, blue data and monitoring, purple AI.
@@ -58,7 +59,7 @@ export function ResearchTiers({ items, onAnalyse }: { items: ResearchItem[]; onA
                   <td className={`pr-2 font-mono ${c.score > 0 ? "text-up" : c.score < 0 ? "text-down" : ""}`}>{c.score > 0 ? "+" : ""}{c.score}</td>
                   <td className="pr-2 font-mono">{c.strength}</td>
                   <td className="pr-2 font-mono">{c.conviction || "–"}</td>
-                  <td className="pr-2">{c.reason}</td>
+                  <td className="pr-2">{c.reason} <a href={chartHref(underlyingChartSymbol(c.symbol), c.style === "intraday" ? "15m" : "1D", "agent:options")} className="whitespace-nowrap text-sky-500 hover:underline">XChart →</a></td>
                   <td>{c.unmet.length ? c.unmet.join("; ") : "–"}</td>
                 </tr>
               ))}

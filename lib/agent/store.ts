@@ -186,6 +186,8 @@ export type AgentSettings = {
     lastCron?: { at: number; note: string };
     scanJob?: ScanJob | null;
     lastScanResult?: { at: number; scheduled: boolean; total: number; rows: unknown[] } | null;
+    /** XI.03 XChart overlay preferences by workspace (all OFF unless set). Display only: never read by scans. */
+    chartOverlays?: Record<string, Record<string, boolean>>;
   };
 };
 
@@ -244,6 +246,17 @@ export async function patchState(userId: number, patch: Partial<AgentSettings["s
   await sql`INSERT INTO agent_settings (user_id, settings, updated_at) VALUES (${userId}, ${sql.json({ state: patch } as never)}, now())
             ON CONFLICT (user_id) DO UPDATE SET
               settings = jsonb_set(agent_settings.settings, '{state}', COALESCE(agent_settings.settings->'state', '{}'::jsonb) || ${sql.json(patch as never)}),
+              updated_at = now()`;
+}
+
+/** Saves one workspace's XChart overlay preferences without touching any other state key or workspace. */
+export async function saveChartOverlays(userId: number, ws: string, prefs: Record<string, boolean>) {
+  const sql = await db();
+  await sql`INSERT INTO agent_settings (user_id, settings, updated_at) VALUES (${userId}, ${sql.json({ state: { chartOverlays: { [ws]: prefs } } } as never)}, now())
+            ON CONFLICT (user_id) DO UPDATE SET
+              settings = jsonb_set(agent_settings.settings, '{state}',
+                COALESCE(agent_settings.settings->'state', '{}'::jsonb)
+                || jsonb_build_object('chartOverlays', COALESCE(agent_settings.settings->'state'->'chartOverlays', '{}'::jsonb) || jsonb_build_object(${ws}::text, ${sql.json(prefs as never)}::jsonb))),
               updated_at = now()`;
 }
 

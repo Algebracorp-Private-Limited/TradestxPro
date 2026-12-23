@@ -10,8 +10,9 @@ export function underlyingChartSymbol(underlying: string, exchange: string = "NF
   return `NSE:${underlying}`;
 }
 
-export function chartHref(symbol: string, tf?: string): string {
-  return `/charts?symbol=${encodeURIComponent(symbol)}${tf ? `&tf=${encodeURIComponent(tf)}` : ""}`;
+/** Full-XChart link. `ws` names the workspace the chart was opened from (overlay preferences are kept per workspace). */
+export function chartHref(symbol: string, tf?: string, ws?: string): string {
+  return `/charts?symbol=${encodeURIComponent(symbol)}${tf ? `&tf=${encodeURIComponent(tf)}` : ""}${ws ? `&ws=${encodeURIComponent(ws)}` : ""}`;
 }
 
 /** Chart link for one listed option contract, by its contract-master token; null when the token is unknown. */

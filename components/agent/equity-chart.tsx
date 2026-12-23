@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type { StockAnalysis } from "@/lib/agent/equity/service";
+import { chartHref } from "@/lib/options/chart-links";
 
 // Price chart for the Equity Agent: last ~12 months of closes with the 50/200-day averages, the buy
 // zone, stop-loss, targets and the 52-week high. Plain SVG (no chart library).
@@ -55,6 +57,7 @@ export function EquityChart({ a }: { a: StockAnalysis }) {
         <span><span className="mr-1 inline-block h-0.5 w-4 bg-accent align-middle" />200-day average</span>
         {p.entryLow && <span><span className="mr-1 inline-block h-2 w-4 bg-accent/25 align-middle" />Buy zone</span>}
         <span className="text-up">— Targets</span><span className="text-down">— Stop-loss</span>
+        <Link href={chartHref(`NSE:${a.symbol}`, "1D", "agent:equity")} className="ml-auto text-sky-500 hover:underline">Open in full XChart →</Link>
       </figcaption>
     </figure>
   );
