@@ -4,7 +4,8 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { listConnections } from "@/lib/brokers/store";
 import { ownerUserId } from "@/lib/agent/store";
-import { CLASS_LABEL, FIELDS, PROVIDERS, bestAvailable, platformGaps, type Cell, type DataClass } from "@/lib/intelligence/market-data/provider-matrix";
+import { db } from "@/lib/db";
+import { CLASS_LABEL, FIELDS, PROVIDERS, REQUIRED_TABLES, bestAvailable, platformGaps, type Cell, type DataClass } from "@/lib/intelligence/market-data/provider-matrix";
 
 /** Title and indexing hints only for administrators, so other users get no hint that the page exists. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +36,15 @@ export default async function DataCapabilities() {
   const acct = owner?.id ?? user!.id;
   const conns = await listConnections(acct).catch(() => []);
   const connected = conns.filter((c) => c.status === "connected").map((c) => c.broker as string);
-  const best = bestAvailable(connected);
+  // Tables created by migrations that may not be applied here (fo_futures: migration 004).
+  const tables = new Set<string>();
+  const sql = await db().catch(() => null);
+  for (const t of REQUIRED_TABLES) {
+    const [r] = sql ? await sql<{ t: string | null }[]>`SELECT to_regclass(${"public." + t})::text AS t`.catch(() => [{ t: null }]) : [{ t: null }];
+    if (r?.t) tables.add(t);
+  }
+  const missing = REQUIRED_TABLES.filter((t) => !tables.has(t));
+  const best = bestAvailable(connected, tables);
   const gaps = platformGaps();
   const name = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
   return (
@@ -65,6 +74,7 @@ export default async function DataCapabilities() {
             </div>
           ))}
         </div>
+        {missing.includes("fo_futures") && <p className="mt-3 text-xs text-gold">End-of-day futures prices need migration 004 (table fo_futures), which is not applied on this deployment.</p>}
         {gaps.length > 0 && <p className="mt-3 text-xs text-gold">Not supplied by any source in the platform yet: {gaps.map((g) => FIELDS.find((f) => f.id === g)!.label).join(", ")}.</p>}
       </section>
 

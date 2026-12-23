@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { FIELDS, PROVIDERS, bestAvailable, matrixMarkdown, platformGaps } from "../lib/intelligence/market-data/provider-matrix.ts";
+import { FIELDS, PROVIDERS, REQUIRED_TABLES, bestAvailable, matrixMarkdown, platformGaps } from "../lib/intelligence/market-data/provider-matrix.ts";
 
 test("every provider has a cell for every field", () => {
   for (const p of PROVIDERS) for (const f of FIELDS) assert.ok(p.cells[f.id], `${p.id}.${f.id}`);
@@ -65,4 +65,14 @@ test("the admin page is admin-only and linked from the admin hub and nav", () =>
 test("provider ids match broker ids so connected brokers are recognised", () => {
   const catalog = readFileSync("lib/brokers/catalog.ts", "utf8");
   for (const p of PROVIDERS.filter((x) => x.kind === "broker")) assert.ok(catalog.includes(`"${p.id}"`), p.id);
+});
+
+test("a source that needs an unapplied migration does not count as available on the deployment", () => {
+  assert.deepEqual(REQUIRED_TABLES, ["fo_futures"]);
+  assert.equal(bestAvailable([], new Set()).futures.class, "unavailable");
+  assert.equal(bestAvailable([], new Set(["fo_futures"])).futures.class, "eod");
+  assert.equal(bestAvailable(["dhan"], new Set()).futures.class, "real-time");
+  const page = readFileSync("app/(terminal)/admin/data-capabilities/page.tsx", "utf8");
+  assert.match(page, /bestAvailable\(connected, tables\)/);
+  assert.match(page, /to_regclass/);
 });

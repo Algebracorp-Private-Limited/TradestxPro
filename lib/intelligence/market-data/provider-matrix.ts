@@ -52,6 +52,8 @@ export type Cell = {
   /** Repository files that call the source (each must contain `marker`). Required when `integrated`. */
   files?: string[];
   marker?: string;
+  /** Database table the source needs on this deployment (e.g. one created by an unapplied migration). */
+  requiresTable?: string;
   note: string;
 };
 
@@ -162,7 +164,7 @@ export const PROVIDERS: Provider[] = [
       "open-interest": { status: "integrated", class: "eod", files: ["lib/eod.ts"], marker: "fo_activity", note: "End-of-day OI and OI change; history per underlying only." },
       iv: NO("End-of-day files carry no IV; the platform can compute model IV from closing premiums."),
       greeks: NO("End-of-day files carry no Greeks."),
-      futures: { status: "integrated", class: "eod", files: ["lib/eod.ts"], marker: "fo_futures", note: "Per-contract futures prices need migration 004 (not yet approved for production)." },
+      futures: { status: "integrated", class: "eod", files: ["lib/eod.ts"], marker: "fo_futures", requiresTable: "fo_futures", note: "Per-contract futures prices need migration 004 (not yet approved for production)." },
       commodities: NO("NSE files do not cover MCX."),
       forex: NO("Currency bhavcopies are not ingested."),
       crypto: NO(),
@@ -196,8 +198,12 @@ export const PROVIDERS: Provider[] = [
   },
 ];
 
-/** The best class each field can reach across the given connected providers (plus the always-on sources). */
-export function bestAvailable(connected: string[]): Record<Field, { class: DataClass; from: string[] }> {
+/**
+ * The best class each field can reach across the given connected providers (plus the always-on sources).
+ * `tables` lists the tables present on this deployment; a cell that needs a missing table does not count.
+ * Without `tables`, every cell's table is assumed present (the static, code-level view).
+ */
+export function bestAvailable(connected: string[], tables?: Set<string>): Record<Field, { class: DataClass; from: string[] }> {
   const always = new Set(["nse", "delta", "model"]);
   const rank: Record<DataClass, number> = { "real-time": 3, eod: 2, theoretical: 1, unavailable: 0 };
   const out = {} as Record<Field, { class: DataClass; from: string[] }>;
@@ -208,6 +214,7 @@ export function bestAvailable(connected: string[]): Record<Field, { class: DataC
       if (!always.has(p.id) && !connected.includes(p.id)) continue;
       const c = p.cells[f];
       if (c.status !== "integrated") continue;
+      if (tables && c.requiresTable && !tables.has(c.requiresTable)) continue;
       if (rank[c.class] > rank[best]) { best = c.class; from = [p.name]; }
       else if (rank[c.class] === rank[best] && best !== "unavailable") from.push(p.name);
     }
@@ -215,6 +222,9 @@ export function bestAvailable(connected: string[]): Record<Field, { class: DataC
   }
   return out;
 }
+
+/** Tables the matrix depends on (checked on the deployment by the admin page). */
+export const REQUIRED_TABLES = [...new Set(PROVIDERS.flatMap((p) => Object.values(p.cells).map((c) => c.requiresTable).filter((t): t is string => Boolean(t))))];
 
 /** Fields that no provider in the platform supplies today, whatever the owner connects. */
 export const platformGaps = (): Field[] =>
