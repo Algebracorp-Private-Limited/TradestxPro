@@ -18,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return isAdmin(await getSessionUser()) ? { title: "Recommendation archive", robots: { index: false, follow: false } } : {};
 }
 export const dynamic = "force-dynamic";
+const SHOWN = 300;
+const STATS_CAP = 20_000;
 
 // Colour system: green profit/bullish, red loss/exit, amber warnings and pending, blue data, purple AI, teal volume.
 const STATUS_STYLE: Record<RecStatus, string> = {
@@ -148,13 +150,17 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const monthFrom = `${f.month}-01`;
   const monthTo = new Date(Date.UTC(Number(f.month.slice(0, 4)), Number(f.month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const scoped: ArchiveFilter = f.date || f.from || f.to ? f : { ...f, from: monthFrom, to: monthTo };
-  const [entries, days, runs] = await Promise.all([
-    listArchive(sql, acct, scoped, 300),
+  // Statistics cover every matching recommendation (up to STATS_CAP); the list shows the newest SHOWN.
+  const [all, days, runs] = await Promise.all([
+    listArchive(sql, acct, scoped, STATS_CAP + 1),
     calendarDays(sql, acct, f.month),
     runsBetween(sql, acct, scoped.date ?? scoped.from ?? monthFrom, scoped.date ?? scoped.to ?? today),
   ]);
-  const perf = performance(entries.map((e) => e.d));
-  const summaries = daySummaries(runs, entries.map((e) => ({ researchDate: e.rec.researchDate, d: e.d })));
+  const capped = all.length > STATS_CAP;
+  const scope = capped ? all.slice(0, STATS_CAP) : all;
+  const entries = scope.slice(0, SHOWN);
+  const perf = performance(scope.map((e) => e.d));
+  const summaries = daySummaries(runs, scope.map((e) => ({ researchDate: e.rec.researchDate, d: e.d })));
   const card = (label: string, value: string | number, tone = "text-soft") => (
     <div className="rounded-lg border border-line bg-panel p-3"><div className="text-[11px] text-muted">{label}</div><div className={`text-lg font-semibold ${tone}`}>{value}</div></div>
   );
@@ -194,6 +200,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
         {card("Win rate (closed only)", perf.winRate === null ? "—" : `${perf.winRate}%`)}
         {card("Average P&L (closed)", perf.avgPnlPct === null ? "—" : `${perf.avgPnlPct}%`, (perf.avgPnlPct ?? 0) >= 0 ? "text-up" : "text-down")}
       </section>
+      {capped && <p className="rounded border border-gold/40 bg-gold/10 p-2 text-xs text-gold">More than {STATS_CAP.toLocaleString("en-IN")} recommendations match: statistics cover the newest {STATS_CAP.toLocaleString("en-IN")}. Narrow the date range for complete figures.</p>}
       <p className="text-[11px] text-muted">Every recommendation in scope is counted, including ideas that never triggered; untriggered ideas are never counted as trades, and P&amp;L uses only recorded exits.</p>
 
       <section className="rounded-xl border border-line bg-panel p-3">
@@ -219,7 +226,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="space-y-2" data-testid="archive-list">
-        <h2 className="text-sm font-semibold">Recommendations ({entries.length}{entries.length === 300 ? ", first 300" : ""})</h2>
+        <h2 className="text-sm font-semibold">Recommendations ({scope.length}{scope.length > SHOWN ? `, newest ${SHOWN} shown — narrow the filters to see others` : ""})</h2>
         {entries.length === 0 && <p className="rounded-xl border border-line bg-panel p-4 text-xs text-muted">No recommendations match these filters.</p>}
         {entries.map((e) => (
           <details key={e.rec.id} className="rounded-xl border border-line bg-panel" data-testid="archive-entry">

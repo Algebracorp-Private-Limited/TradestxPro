@@ -130,9 +130,14 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
       const list = evs.get(same.id) ?? [];
       const d = derive(same, list);
       const lastDay = list.at(-1)?.eventDate ?? same.researchDate;
-      if ((rec.conviction !== null && rec.conviction !== d.conviction) || lastDay !== today) {
+      // A later scan of the same setup with revised levels is kept as an event; the original row never changes.
+      const incoming: Levels = { entry: rec.entry, stopLoss: rec.stopLoss, targets: rec.targets, underlyingStop: rec.underlyingStop };
+      const revised = !sameLevels(d.levels, incoming);
+      if (revised || (rec.conviction !== null && rec.conviction !== d.conviction) || lastDay !== today) {
         await insertEvent(tx, userId, same.id, {
-          kind: "REAFFIRMED", reason: lastDay !== today ? `Re-affirmed by the ${today} scan.` : "Re-affirmed by a later scan with a different conviction.",
+          kind: "REAFFIRMED",
+          reason: `${lastDay !== today ? `Re-affirmed by the ${today} scan` : "Re-affirmed by a later scan"}${revised ? " with revised levels" : ""}${rec.conviction !== null && rec.conviction !== d.conviction ? `${revised ? " and" : " with"} a different conviction` : ""}.`,
+          prevLevels: revised ? d.levels : null, newLevels: revised ? incoming : null,
           prevConviction: d.conviction, newConviction: rec.conviction, marketDataAt: rec.marketDataAt ?? null, aiProvider: rec.aiProvider ?? null, aiModel: rec.aiModel ?? null,
           indicatorSnapshot: rec.indicatorSnapshot ?? null, notification: opts.notification ?? null,
         }, at);
@@ -163,6 +168,13 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
   }) as Promise<{ id: number; created: boolean }>;
 }
 
+const lvl = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null);
+function sameLevels(a: Levels, b: Levels): boolean {
+  const ta = (a.targets ?? []).map(lvl), tb = (b.targets ?? []).map(lvl);
+  return lvl(a.entry) === lvl(b.entry) && lvl(a.stopLoss) === lvl(b.stopLoss) && lvl(a.underlyingStop) === lvl(b.underlyingStop)
+    && ta.length === tb.length && ta.every((x, i) => x === tb[i]);
+}
+
 /** The recommendation a logged position or holding belongs to, if any. */
 export async function recForPosition(sql: Sql, userId: number, ref: string): Promise<number | null> {
   const [r] = await sql<{ rec_id: string }[]>`SELECT rec_id FROM agent_recommendation_events WHERE user_id = ${userId} AND position_ref = ${ref} ORDER BY id LIMIT 1`;
@@ -179,7 +191,8 @@ export async function linkPosition(sql: Sql, userId: number, p: { ref: string; i
   const existing = await recForPosition(sql, userId, p.ref);
   if (existing) return existing;
   const cands = (await sql`SELECT * FROM agent_recommendations WHERE user_id = ${userId} AND instrument = ${p.instrument}
-      AND source IN ('scan_signal', 'scan_equity') AND research_date >= (${istDay(at)}::date - ${days}::int) ORDER BY id DESC LIMIT 5`).map(toRec);
+      AND source IN ('scan_signal', 'scan_equity') AND research_date >= (${istDay(at)}::date - ${days}::int)
+      AND created_at <= ${at} ORDER BY id DESC LIMIT 5`).map(toRec);
   const evs = await eventsOf(sql, cands.map((c) => c.id));
   const open = cands.find((c) => !isTerminal(evs.get(c.id) ?? []) && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
   const recId = open ? open.id : (await recordRecommendation(sql, userId, p.owner, { at })).id;

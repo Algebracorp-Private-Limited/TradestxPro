@@ -243,3 +243,27 @@ test("the agents archive through best-effort hooks, and the page and correction 
   assert.match(api, /kind: "CORRECTION"/);
   assert.doesNotMatch(api, /user\.email/, "no email stored in the archive");
 });
+
+test("a same-day revision of levels is kept as an event; a historical purchase is not linked to a later idea", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_revise");
+  try {
+    const u = await makeUser(sql, "revise@example.test");
+    const first = await recordRecommendation(sql, u, rec(), { at: at("09:35") });
+    const again = await recordRecommendation(sql, u, rec({ entry: 104, stopLoss: 94, targets: [118, 128] }), { at: at("10:35") });
+    assert.equal(again.id, first.id);
+    const c = (await chronology(sql, u, first.id))!;
+    assert.deepEqual([c.rec.entry, c.rec.stopLoss, c.rec.targets], [100, 90, [115, 125]], "the original stays as recorded");
+    const ev = c.events.at(-1)!;
+    assert.equal(ev.kind, "REAFFIRMED");
+    assert.deepEqual([ev.prevLevels?.entry, ev.newLevels?.entry, ev.newLevels?.stopLoss], [100, 104, 94]);
+    assert.match(ev.reason, /revised levels/);
+    assert.deepEqual([c.d.levels.entry, c.d.levels.stopLoss], [104, 94], "the latest view follows the revision");
+    await recordRecommendation(sql, u, rec({ entry: 104, stopLoss: 94, targets: [118, 128] }), { at: at("11:35") });
+    assert.equal((await chronology(sql, u, first.id))!.events.length, 2, "an identical repeat adds nothing");
+    const eqRec = rec({ agent: "equity", source: "scan_equity", assetClass: "equity", dedupeKey: "equity|INFY|3m#BUY", instrument: "NSE:INFY", underlying: "INFY", strategy: "equity_trend", horizon: "3m", entry: 1500 });
+    const idea = await recordRecommendation(sql, u, eqRec, { at: at("15:40") });
+    const owner = { ...eqRec, source: "owner_holding" as const, dedupeKey: "owner|eq:77", conviction: null };
+    const linked = await linkPosition(sql, u, { ref: "eq:77", instrument: "NSE:INFY", owner, levels: { entry: 1490 }, qty: 10, price: 1490, at: at("10:00", "2026-12-22") }, 30);
+    assert.notEqual(linked, idea.id, "bought the day before the idea: an owner-recorded recommendation, not a trigger of the later one");
+  } finally { await sql.end(); }
+});
