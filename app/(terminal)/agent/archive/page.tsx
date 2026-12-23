@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
-import { archiveReady, calendarDays, listArchive, runsBetween, type ArchiveEntry } from "@/lib/agent/archive/store";
+import { archiveReady, calendarDays, listArchive, reaffirmedBetween, runsBetween, type ArchiveEntry } from "@/lib/agent/archive/store";
 import {
   ASSET_CLASSES, EVENT_LABEL, HORIZONS, STATUSES, STATUS_LABEL, daySummaries, istDay, modeOf, parseFilter, performance, recCode,
   type ArchiveFilter, type EventKind, type Levels, type RecStatus, type StoredEvent,
@@ -53,7 +53,7 @@ function evidenceHref(e: ArchiveEntry) {
   return `${chartHref(sym, e.rec.horizon === "intraday" ? "15m" : "1D", "archive")}&rec=${e.rec.id}&replayAt=${Math.floor(Date.parse(e.rec.createdAt) / 1000)}`;
 }
 
-function Calendar({ f, days }: { f: ArchiveFilter; days: Map<string, { runs: number; recs: number; failed: number }> }) {
+function Calendar({ f, days }: { f: ArchiveFilter; days: Map<string, { runs: number; recs: number; failed: number; reaffirmed: number }> }) {
   const [y, m] = f.month.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const lead = (first.getUTCDay() + 6) % 7;
@@ -73,16 +73,16 @@ function Calendar({ f, days }: { f: ArchiveFilter; days: Map<string, { runs: num
         {cells.map((d, i) => {
           if (!d) return <div key={`x${i}`} />;
           const c = days.get(d);
-          const tone = !c ? "border-line text-muted" : c.recs ? "border-up/50 bg-up/10 text-up" : c.failed && c.failed === c.runs ? "border-down/40 bg-down/10 text-down" : "border-sky-500/40 bg-sky-500/10 text-sky-500";
+          const tone = !c ? "border-line text-muted" : c.recs || c.reaffirmed ? "border-up/50 bg-up/10 text-up" : c.failed && c.failed === c.runs ? "border-down/40 bg-down/10 text-down" : "border-sky-500/40 bg-sky-500/10 text-sky-500";
           return (
-            <Link key={d} href={qs(f, { date: d, from: null, to: null })} title={c ? `${c.runs} run(s), ${c.recs} recommendation(s), ${c.failed} failed` : "No archived research"}
+            <Link key={d} href={qs(f, { date: d, from: null, to: null })} title={c ? `${c.runs} run(s), ${c.recs} new recommendation(s), ${c.reaffirmed} re-affirmed, ${c.failed} failed` : "No archived research"}
               className={`rounded border px-1 py-1 ${tone} ${f.date === d ? "ring-2 ring-sky-500" : ""}`}>
-              {Number(d.slice(8))}{c?.recs ? <span className="block text-[9px]">{c.recs} rec</span> : c ? <span className="block text-[9px]">{c.runs} run</span> : null}
+              {Number(d.slice(8))}{c?.recs ? <span className="block text-[9px]">{c.recs} rec</span> : c?.reaffirmed ? <span className="block text-[9px]">{c.reaffirmed} re-aff.</span> : c ? <span className="block text-[9px]">{c.runs} run</span> : null}
             </Link>
           );
         })}
       </div>
-      <p className="mt-2 text-[10px] text-muted"><span className="text-up">Green</span>: recommendations · <span className="text-sky-500">blue</span>: research with no opportunity · <span className="text-down">red</span>: failed runs only.</p>
+      <p className="mt-2 text-[10px] text-muted"><span className="text-up">Green</span>: new or re-affirmed recommendations · <span className="text-sky-500">blue</span>: research with no opportunity · <span className="text-down">red</span>: failed runs only.</p>
     </div>
   );
 }
@@ -151,16 +151,18 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const monthTo = new Date(Date.UTC(Number(f.month.slice(0, 4)), Number(f.month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const scoped: ArchiveFilter = f.date || f.from || f.to ? f : { ...f, from: monthFrom, to: monthTo };
   // Statistics cover every matching recommendation (up to STATS_CAP); the list shows the newest SHOWN.
-  const [all, days, runs] = await Promise.all([
+  const rangeFrom = scoped.date ?? scoped.from ?? monthFrom, rangeTo = scoped.date ?? scoped.to ?? today;
+  const [all, days, runs, reaff] = await Promise.all([
     listArchive(sql, acct, scoped, STATS_CAP + 1),
     calendarDays(sql, acct, f.month),
-    runsBetween(sql, acct, scoped.date ?? scoped.from ?? monthFrom, scoped.date ?? scoped.to ?? today),
+    runsBetween(sql, acct, rangeFrom, rangeTo),
+    reaffirmedBetween(sql, acct, rangeFrom, rangeTo),
   ]);
   const capped = all.length > STATS_CAP;
   const scope = capped ? all.slice(0, STATS_CAP) : all;
   const entries = scope.slice(0, SHOWN);
   const perf = performance(scope.map((e) => e.d));
-  const summaries = daySummaries(runs, scope.map((e) => ({ researchDate: e.rec.researchDate, d: e.d })));
+  const summaries = daySummaries(runs, scope.map((e) => ({ researchDate: e.rec.researchDate, d: e.d })), reaff);
   const card = (label: string, value: string | number, tone = "text-soft") => (
     <div className="rounded-lg border border-line bg-panel p-3"><div className="text-[11px] text-muted">{label}</div><div className={`text-lg font-semibold ${tone}`}>{value}</div></div>
   );
@@ -208,13 +210,13 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
         {summaries.length === 0 ? <p className="text-xs text-muted">No archived research in this range.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-xs" data-testid="archive-daily">
-              <thead className="text-muted"><tr><th className="p-1">Date</th><th className="p-1">Runs</th><th className="p-1">Failed</th><th className="p-1">Analysed</th><th className="p-1">Signals</th><th className="p-1">Recommendations</th><th className="p-1">Triggered</th><th className="p-1">Not triggered</th><th className="p-1">Profit / loss</th><th className="p-1" /></tr></thead>
+              <thead className="text-muted"><tr><th className="p-1">Date</th><th className="p-1">Runs</th><th className="p-1">Failed</th><th className="p-1">Analysed</th><th className="p-1">Signals</th><th className="p-1">New recommendations</th><th className="p-1">Re-affirmed</th><th className="p-1">Triggered</th><th className="p-1">Not triggered</th><th className="p-1">Profit / loss</th><th className="p-1" /></tr></thead>
               <tbody>
                 {summaries.map((s) => (
                   <tr key={s.date} className="border-t border-line">
                     <td className="p-1 font-mono"><Link className="text-sky-500" href={qs(f, { date: s.date, from: null, to: null })}>{s.date}</Link></td>
                     <td className="p-1">{s.runs}</td><td className={`p-1 ${s.failedRuns ? "text-down" : ""}`}>{s.failedRuns}</td><td className="p-1">{s.analysed}</td>
-                    <td className="p-1">{s.signals}</td><td className="p-1 text-sky-500">{s.recommendations}</td><td className="p-1 text-teal-500">{s.triggered}</td>
+                    <td className="p-1">{s.signals}</td><td className="p-1 text-sky-500">{s.recommendations}</td><td className="p-1 text-sky-500">{s.reaffirmed}</td><td className="p-1 text-teal-500">{s.triggered}</td>
                     <td className="p-1 text-muted">{s.notTriggered}</td><td className="p-1"><span className="text-up">{s.profit}</span> / <span className="text-down">{s.loss}</span></td>
                     <td className="p-1">{s.noOpportunity ? <span className="rounded border border-sky-500/40 px-1 text-sky-500">no opportunity</span> : s.failedRuns && s.failedRuns === s.runs ? <span className="rounded border border-down/40 px-1 text-down">failed</span> : null}</td>
                   </tr>

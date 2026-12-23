@@ -282,14 +282,23 @@ export async function runsBetween(sql: Sql, userId: number, from: string, to: st
 }
 
 /** Days of a month that have archived research (runs or recommendations), for the calendar. */
-export async function calendarDays(sql: Sql, userId: number, month: string): Promise<Map<string, { runs: number; recs: number; failed: number }>> {
+export async function calendarDays(sql: Sql, userId: number, month: string): Promise<Map<string, { runs: number; recs: number; failed: number; reaffirmed: number }>> {
   const from = `${month}-01`;
-  const rows = await sql`SELECT d, SUM(runs)::int AS runs, SUM(recs)::int AS recs, SUM(failed)::int AS failed FROM (
-      SELECT research_date AS d, 1 AS runs, 0 AS recs, (status <> 'completed')::int AS failed FROM agent_research_runs WHERE user_id = ${userId} AND research_date >= ${from}::date AND research_date < (${from}::date + interval '1 month')
+  const rows = await sql`SELECT d, SUM(runs)::int AS runs, SUM(recs)::int AS recs, SUM(failed)::int AS failed, SUM(re)::int AS re FROM (
+      SELECT research_date AS d, 1 AS runs, 0 AS recs, (status <> 'completed')::int AS failed, 0 AS re FROM agent_research_runs WHERE user_id = ${userId} AND research_date >= ${from}::date AND research_date < (${from}::date + interval '1 month')
       UNION ALL
-      SELECT research_date, 0, 1, 0 FROM agent_recommendations WHERE user_id = ${userId} AND research_date >= ${from}::date AND research_date < (${from}::date + interval '1 month')
+      SELECT research_date, 0, 1, 0, 0 FROM agent_recommendations WHERE user_id = ${userId} AND research_date >= ${from}::date AND research_date < (${from}::date + interval '1 month')
+      UNION ALL
+      SELECT event_date, 0, 0, 0, 1 FROM agent_recommendation_events WHERE user_id = ${userId} AND kind = 'REAFFIRMED' AND event_date >= ${from}::date AND event_date < (${from}::date + interval '1 month')
     ) x GROUP BY d`;
-  return new Map(rows.map((r) => [day(r.d), { runs: Number(r.runs), recs: Number(r.recs), failed: Number(r.failed) }]));
+  return new Map(rows.map((r) => [day(r.d), { runs: Number(r.runs), recs: Number(r.recs), failed: Number(r.failed), reaffirmed: Number(r.re) }]));
+}
+
+/** Per day, the setups re-affirmed by that day's scans (they keep their original research date). */
+export async function reaffirmedBetween(sql: Sql, userId: number, from: string, to: string): Promise<Map<string, number>> {
+  const rows = await sql`SELECT event_date AS d, COUNT(DISTINCT rec_id)::int AS n FROM agent_recommendation_events
+    WHERE user_id = ${userId} AND kind = 'REAFFIRMED' AND event_date >= ${from} AND event_date <= ${to} GROUP BY event_date`;
+  return new Map(rows.map((r) => [day(r.d), Number(r.n)]));
 }
 
 /** Archived recommendations on one underlying (for XChart's historical overlays), newest first. */

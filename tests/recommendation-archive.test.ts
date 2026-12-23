@@ -64,6 +64,9 @@ test("filters parse only known values; daily summary marks no-opportunity days",
   const s = daySummaries([{ researchDate: "2026-12-22", status: "completed", agent: "options", total: 40, errors: 1, signals: 0, recommendations: 0 }, { researchDate: "2026-12-23", status: "failed", agent: "options", total: 0, errors: 0, signals: 0, recommendations: 0 }], []);
   assert.equal(s.find((x) => x.date === "2026-12-22")!.noOpportunity, true);
   assert.equal(s.find((x) => x.date === "2026-12-23")!.noOpportunity, false, "a day with only failed runs is a failed day, not a no-opportunity day");
+  const run = { researchDate: "2026-12-24", status: "completed" as const, agent: "options" as const, total: 40, errors: 0, signals: 0, recommendations: 0 };
+  assert.equal(daySummaries([run], [], new Map([["2026-12-24", 2]]))[0].noOpportunity, false, "re-affirmed setups are opportunities");
+  assert.equal(daySummaries([{ ...run, signals: 1 }], [])[0].noOpportunity, false, "a day with signals is not a no-opportunity day");
 });
 
 // ---------------- database ----------------
@@ -187,7 +190,7 @@ test("sweep archives untriggered and expired setups; failed and no-opportunity d
     assert.equal(days.find((d) => d.date === "2026-12-18")!.noOpportunity, true);
     assert.equal(days.find((d) => d.date === "2026-12-19")!.failedRuns, 1);
     const cal = await calendarDays(sql, u, "2026-12");
-    assert.deepEqual(cal.get("2026-12-22"), { runs: 0, recs: 2, failed: 0 });
+    assert.deepEqual(cal.get("2026-12-22"), { runs: 0, recs: 2, failed: 0, reaffirmed: 0 });
     assert.equal((await listArchive(sql, u, parseFilter({ instrument: "BANKNIFTY" }, "2026-12-23"))).length, 1);
     assert.equal((await listArchive(sql, u, parseFilter({ status: "not_triggered" }, "2026-12-23"))).length, 1);
     assert.equal((await listArchive(sql, u, parseFilter({ date: "2026-12-21" }, "2026-12-23"))).length, 1);

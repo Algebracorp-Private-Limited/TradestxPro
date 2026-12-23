@@ -252,7 +252,7 @@ export function matchesDerived(f: ArchiveFilter, d: Derived): boolean {
 export type RunRow = { researchDate: string; status: "completed" | "failed" | "expired" | "cancelled"; agent: Agent; total: number; errors: number; signals: number; recommendations: number };
 
 export type DaySummary = {
-  date: string; runs: number; failedRuns: number; analysed: number; errors: number; signals: number; recommendations: number;
+  date: string; runs: number; failedRuns: number; analysed: number; errors: number; signals: number; recommendations: number; reaffirmed: number;
   noOpportunity: boolean; triggered: number; closed: number; profit: number; loss: number; notTriggered: number;
 };
 
@@ -260,11 +260,15 @@ export type DaySummary = {
  * Daily research summary from the day's runs and the recommendations researched that day (with derived state). A day
  * with completed runs and no recommendation is a no-opportunity day; it stays in the archive.
  */
-export function daySummaries(runs: readonly RunRow[], recs: readonly { researchDate: string; d: Derived }[]): DaySummary[] {
+/**
+ * `reaffirmed`: per day, how many active setups that day's scans re-affirmed (REAFFIRMED events). They are not new
+ * recommendations, but a day with them had opportunities.
+ */
+export function daySummaries(runs: readonly RunRow[], recs: readonly { researchDate: string; d: Derived }[], reaffirmed: ReadonlyMap<string, number> = new Map()): DaySummary[] {
   const by = new Map<string, DaySummary>();
   const get = (date: string) => {
     let s = by.get(date);
-    if (!s) by.set(date, (s = { date, runs: 0, failedRuns: 0, analysed: 0, errors: 0, signals: 0, recommendations: 0, noOpportunity: false, triggered: 0, closed: 0, profit: 0, loss: 0, notTriggered: 0 }));
+    if (!s) by.set(date, (s = { date, runs: 0, failedRuns: 0, analysed: 0, errors: 0, signals: 0, recommendations: 0, reaffirmed: 0, noOpportunity: false, triggered: 0, closed: 0, profit: 0, loss: 0, notTriggered: 0 }));
     return s;
   };
   for (const r of runs) {
@@ -284,7 +288,8 @@ export function daySummaries(runs: readonly RunRow[], recs: readonly { researchD
     if (r.d.outcome === "loss") s.loss++;
     if (r.d.status === "not_triggered" || r.d.status === "expired") s.notTriggered++;
   }
-  for (const s of by.values()) s.noOpportunity = s.runs > s.failedRuns && s.recommendations === 0;
+  for (const [d, n] of reaffirmed) if (by.has(d) || n) get(d).reaffirmed += n;
+  for (const s of by.values()) s.noOpportunity = s.runs > s.failedRuns && s.recommendations === 0 && s.reaffirmed === 0 && s.signals === 0;
   return [...by.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
