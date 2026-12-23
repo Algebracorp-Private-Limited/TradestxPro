@@ -150,7 +150,7 @@ test("multi-day idea keeps its original ID; positions link to it; closes record 
     const b = await recordRecommendation(sql, u, pos, { at: at("10:00", "2026-12-23") });
     assert.equal(b.id, a.id);
     assert.deepEqual((await chronology(sql, u, a.id))!.events.map((e) => e.kind), ["ORIGINAL", "REAFFIRMED"], "cross-day update linked to the original");
-    const owner = rec({ source: "owner_position", dedupeKey: "owner|opt:7#x", reason: "Owner logged" });
+    const owner = rec({ source: "owner_position", dedupeKey: "owner|opt:7#x", reason: "Owner logged", horizon: "positional" });
     const linked = await linkPosition(sql, u, { ref: "opt:7", instrument: pos.instrument, owner, levels: { entry: 101, stopLoss: 91, targets: [116, 126] }, qty: 75, price: 101 }, 10);
     assert.equal(linked, a.id);
     assert.equal(await linkPosition(sql, u, { ref: "opt:7", instrument: pos.instrument, owner, levels: {}, qty: 75, price: 101 }), a.id, "idempotent");
@@ -271,6 +271,15 @@ test("a same-day revision of levels is kept as an event; a historical purchase i
     const idea = await recordRecommendation(sql, u, eqRec, { at: at("15:40") });
     const owner = { ...eqRec, source: "owner_holding" as const, dedupeKey: "owner|eq:77", conviction: null };
     const linked = await linkPosition(sql, u, { ref: "eq:77", instrument: "NSE:INFY", owner, levels: { entry: 1490 }, qty: 10, price: 1490, at: at("10:00", "2026-12-22") }, 30);
-    assert.notEqual(linked, idea.id, "bought the day before the idea: an owner-recorded recommendation, not a trigger of the later one");
+    assert.notEqual(linked, idea.id, "bought before the idea: an owner-recorded recommendation, not a trigger of the later one");
+    const sameDay = await linkPosition(sql, u, { ref: "eq:78", instrument: "NSE:INFY", owner, levels: { entry: 1500 }, qty: 5, price: 1500, entryDate: "2026-12-23" }, 30);
+    assert.equal(sameDay, idea.id, "a date-only purchase on the research day links to that day's idea");
+    const fill = (await chronology(sql, u, idea.id))!.events.find((e) => e.kind === "POSITION_LOGGED")!.fills as { date?: string; at?: string }[];
+    assert.deepEqual([fill[0].date, fill[0].at], ["2026-12-23", undefined], "no invented time of day");
+    const pos = await recordRecommendation(sql, u, rec({ dedupeKey: "options|NIFTY|positional|signal#2026-12-29|25800|CE", horizon: "positional" }), { at: at("12:00") });
+    const ownerOpt = { ...rec(), source: "owner_position" as const, dedupeKey: "owner|opt:5", horizon: "intraday", conviction: null };
+    const intraLink = await linkPosition(sql, u, { ref: "opt:5", instrument: "OPT:NIFTY:2026-12-29:25800:CE", owner: ownerOpt, levels: { entry: 100 }, qty: 75, price: 100, at: at("12:30") });
+    assert.equal(intraLink, first.id, "an intraday position triggers the intraday idea, not the newer positional one");
+    assert.notEqual(intraLink, pos.id);
   } finally { await sql.end(); }
 });

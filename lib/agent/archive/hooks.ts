@@ -94,9 +94,10 @@ export function archiveTick(userId: number, before: StoredPosition, after: Store
   return safely("monitor decision", async () => {
     const sql = await db();
     const recId = await recForPosition(sql, userId, positionRef("options", before.id));
-    if (!recId || !after.advice) return;
-    const ev = followUp(before.advice ? { action: before.advice.action, stopLoss: before.stopLoss } : null, { action: after.advice.action, stopLoss: after.stopLoss }, reasons);
-    if (ev) await appendEvent(sql, userId, recId, { ...ev, positionRef: positionRef("options", before.id), indicatorSnapshot: { ltp: after.lastLtp, spot: after.lastSpot, iv: after.lastIv, pnlPct: after.advice.pnlPct, t1Hit: after.t1Hit }, marketDataAt: after.lastUpdate });
+    if (!recId) return;
+    // The AI review is recorded on its own; a monitor follow-up needs the monitor's advice.
+    const ev = after.advice && followUp(before.advice ? { action: before.advice.action, stopLoss: before.stopLoss } : null, { action: after.advice.action, stopLoss: after.stopLoss }, reasons);
+    if (ev) await appendEvent(sql, userId, recId, { ...ev, positionRef: positionRef("options", before.id), indicatorSnapshot: { ltp: after.lastLtp, spot: after.lastSpot, iv: after.lastIv, pnlPct: after.advice!.pnlPct, t1Hit: after.t1Hit }, marketDataAt: after.lastUpdate });
     if (llm) await appendEvent(sql, userId, recId, { kind: "AI_REVIEW", reason: `${llm.action.replace("_", " ")}: ${llm.headline}`, aiProvider: "anthropic", aiModel: model, positionRef: positionRef("options", before.id), details: { rationale: llm.rationale ?? [] } });
   });
 }
@@ -151,7 +152,9 @@ export function archiveBuyStock(userId: number, h: Holding) {
       original: { holdingId: h.id, qty: h.qty, entryDate: h.entryDate }, dataSnapshot: {},
       chartSnapshot: chart(instrument, [{ label: "Entry", price: h.entryPrice }, { label: "Stop", price: h.stopLoss }, { label: "T1", price: h.target1 }, { label: "T2", price: h.target2 }]),
     };
-    await linkPosition(await db(), userId, { ref: positionRef("equity", h.id), instrument, owner, levels: posLevels(h), qty: h.qty, price: h.entryPrice, at: new Date(`${h.entryDate}T10:00:00+05:30`) }, 30);
+    await linkPosition(await db(), userId, { ref: positionRef("equity", h.id), instrument, owner, levels: posLevels(h), qty: h.qty, price: h.entryPrice,
+      // Bought today: the logging time. An earlier date: the date only, with no invented time of day.
+      ...(h.entryDate === istDay(new Date()) ? { at: new Date() } : { entryDate: h.entryDate }) }, 30);
   });
 }
 

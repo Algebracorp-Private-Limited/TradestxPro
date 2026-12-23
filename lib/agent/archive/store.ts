@@ -186,13 +186,18 @@ export async function recForPosition(sql: Sql, userId: number, ref: string): Pro
  * instrument when there is one (researched in the last `days` days), else to a new owner-logged recommendation.
  * Execution is `owner_recorded`: the owner says they traded; no broker fill verifies it.
  */
-export async function linkPosition(sql: Sql, userId: number, p: { ref: string; instrument: string; owner: NewRecommendation; levels: Levels; qty: number; price: number; at?: Date }, days = 10) {
+export async function linkPosition(sql: Sql, userId: number, p: {
+  ref: string; instrument: string; owner: NewRecommendation; levels: Levels; qty: number; price: number; at?: Date;
+  /** A purchase known only by its date (an earlier entry the owner typed in): no fill time is invented. */
+  entryDate?: string;
+}, days = 10) {
   const at = p.at ?? new Date();
+  const anchor = p.entryDate ?? istDay(at);
   const existing = await recForPosition(sql, userId, p.ref);
   if (existing) return existing;
   const cands = (await sql`SELECT * FROM agent_recommendations WHERE user_id = ${userId} AND instrument = ${p.instrument}
-      AND source IN ('scan_signal', 'scan_equity') AND research_date >= (${istDay(at)}::date - ${days}::int)
-      AND created_at <= ${at} ORDER BY id DESC LIMIT 5`).map(toRec);
+      AND source IN ('scan_signal', 'scan_equity') AND horizon = ${p.owner.horizon} AND research_date >= (${anchor}::date - ${days}::int)
+      ${p.entryDate ? sql`AND research_date <= ${p.entryDate}` : sql`AND created_at <= ${at}`} ORDER BY id DESC LIMIT 5`).map(toRec);
   const evs = await eventsOf(sql, cands.map((c) => c.id));
   const open = cands.find((c) => !isTerminal(evs.get(c.id) ?? []) && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
   const recId = open ? open.id : (await recordRecommendation(sql, userId, p.owner, { at })).id;
@@ -200,7 +205,7 @@ export async function linkPosition(sql: Sql, userId: number, p: { ref: string; i
   await appendEvent(sql, userId, recId, {
     kind: "POSITION_LOGGED", reason: `Owner logged ${p.qty} @ ${p.price}${open ? "" : " (no agent recommendation matched this instrument)"}.`,
     prevLevels: base, newLevels: p.levels, execution: "owner_recorded", positionRef: p.ref,
-    fills: [{ side: "BUY", qty: p.qty, price: p.price, at: at.toISOString(), source: "owner_recorded" }],
+    fills: [{ side: "BUY", qty: p.qty, price: p.price, ...(p.entryDate ? { date: p.entryDate } : { at: at.toISOString() }), source: "owner_recorded" }],
   }, at);
   return recId;
 }
