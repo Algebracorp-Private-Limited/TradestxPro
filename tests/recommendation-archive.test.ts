@@ -260,6 +260,13 @@ test("a same-day revision of levels is kept as an event; a historical purchase i
     assert.deepEqual([c.d.levels.entry, c.d.levels.stopLoss], [104, 94], "the latest view follows the revision");
     await recordRecommendation(sql, u, rec({ entry: 104, stopLoss: 94, targets: [118, 128] }), { at: at("11:35") });
     assert.equal((await chronology(sql, u, first.id))!.events.length, 2, "an identical repeat adds nothing");
+    // Realised P&L is from the recorded fill (100), not the later research entry (104 → 120).
+    const ev0 = (await chronology(sql, u, first.id))!;
+    const fake = [...ev0.events,
+      { ...ev0.events[0], id: 900, version: 3, kind: "POSITION_LOGGED" as const, newLevels: { entry: 100 }, fills: [{ side: "BUY", qty: 75, price: 100 }], execution: "owner_recorded" as const },
+      { ...ev0.events[0], id: 901, version: 4, kind: "REAFFIRMED" as const, newLevels: { entry: 120 }, fills: null },
+      { ...ev0.events[0], id: 902, version: 5, kind: "POSITION_CLOSED" as const, newLevels: null, fills: null, outcome: "profit" as const, details: { exitPrice: 110 } }];
+    assert.equal(derive(ev0.rec, fake).pnlPct, 10);
     const eqRec = rec({ agent: "equity", source: "scan_equity", assetClass: "equity", dedupeKey: "equity|INFY|3m#BUY", instrument: "NSE:INFY", underlying: "INFY", strategy: "equity_trend", horizon: "3m", entry: 1500 });
     const idea = await recordRecommendation(sql, u, eqRec, { at: at("15:40") });
     const owner = { ...eqRec, source: "owner_holding" as const, dedupeKey: "owner|eq:77", conviction: null };

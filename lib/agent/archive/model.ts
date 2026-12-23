@@ -125,6 +125,8 @@ export function derive(rec: Pick<StoredRec, "entry" | "stopLoss" | "targets" | "
   let exitPrice: number | null = null;
   let status: RecStatus = "open";
   let corrected = false;
+  // Realised P&L is measured from the recorded fill, not from later research levels.
+  let filledAt: number | null = null;
   for (const e of evs) {
     if (e.newLevels) levels = { ...levels, ...e.newLevels };
     if (e.newConviction !== null && e.newConviction !== undefined) conviction = e.newConviction;
@@ -136,7 +138,11 @@ export function derive(rec: Pick<StoredRec, "entry" | "stopLoss" | "targets" | "
       if (px !== null) exitPrice = px;
       continue;
     }
-    if (e.kind === "POSITION_LOGGED") status = "triggered";
+    if (e.kind === "POSITION_LOGGED") {
+      status = "triggered";
+      const f = Array.isArray(e.fills) ? (e.fills as { price?: unknown }[]).find((x) => typeof x?.price === "number" && (x.price as number) > 0) : undefined;
+      if (filledAt === null) filledAt = f ? (f.price as number) : (e.newLevels?.entry ?? null);
+    }
     if (e.kind === "POSITION_CLOSED") { status = "closed"; exitPrice = exitOf(e); outcome = e.outcome; }
     if (e.kind === "NOT_TRIGGERED") { status = "not_triggered"; outcome = "not_triggered"; }
     if (e.kind === "EXPIRED") { status = "expired"; outcome = "expired"; }
@@ -145,7 +151,7 @@ export function derive(rec: Pick<StoredRec, "entry" | "stopLoss" | "targets" | "
     if (e.kind === "SUPERSEDED" && status === "open") status = "superseded";
   }
   const last = evs.at(-1);
-  const entry = levels.entry ?? null;
+  const entry = filledAt ?? levels.entry ?? null;
   const pnlPct = exitPrice !== null && entry ? Math.round((exitPrice / entry - 1) * 10_000) / 100 : null;
   return { status, latestKind: last?.kind ?? "ORIGINAL", latestAt: last?.at ?? rec.createdAt, version: last?.version ?? 1, levels, conviction, execution, outcome, exitPrice, pnlPct, corrected };
 }
