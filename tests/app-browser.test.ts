@@ -116,7 +116,7 @@ test(`[${ENGINE}] protected pages redirect signed-out visitors to login`, async 
   const browser = await open(t);
   if (!browser) return;
   try {
-    for (const path of ["/agent", "/admin", "/admin/readiness", "/admin/chart-reference", "/markets", "/ai-intelligence/equity"]) {
+    for (const path of ["/agent", "/admin", "/admin/readiness", "/admin/chart-reference", "/admin/data-capabilities", "/markets", "/ai-intelligence/equity"]) {
       const { page } = await visit(browser, path);
       assert.match(new URL(page.url()).pathname, /^\/login/, `${path} redirects to /login`);
       const body = await page.locator("body").innerText();
