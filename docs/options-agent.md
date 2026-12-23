@@ -26,6 +26,21 @@ What it does:
 It never places orders.
 
 
+## Research tiers and Agent health (XI.01)
+
+Every analysed instrument is shown after a scan, in one of four tiers, with its reason and what is still missing:
+
+- **Qualified**: conviction 80+ with a priced contract or defined-risk strategy.
+- **Awaiting confirmation**: a rule signal below 80, or a Claude WAIT.
+- **Developing**: |bias| 15–21.
+- **Rejected**: data or broker error, no edge, no liquid contract, past the cutoff, or a Claude AVOID.
+
+The thresholds are separate and none was lowered: research is always visible, qualification is conviction 80, and
+Telegram uses your own alert threshold. A rules-only signal needs |bias| ≥ 71 to reach 80, so most scans have research
+but no qualified idea. The **Agent health** tab shows the scheduler heartbeat, last and next scan, instruments
+selected, analysed and rejected (with reasons), broker connectivity, the AI model, market-data freshness, position
+monitoring, and any action you need to take. See `docs/project/XI_01_PLATFORM_AUDIT.md`.
+
 ## Conviction 80+ ideas after each scan
 
 After every scan the **Last scan** card, and a separate Telegram message, list the ideas that reached conviction 80:
@@ -89,7 +104,7 @@ The Vercel Hobby plan only runs crons once a day, so an external scheduler calls
 2. **URL:** `https://<your-site>/api/cron/agent`
 3. **Schedule:** custom, every minute, **Monday–Friday**, hours **9–15**, time zone **Asia/Kolkata**. The agent ignores calls outside 09:15–15:32 IST anyway.
 4. **Advanced → Headers:** add `Authorization` = `Bearer <your CRON_SECRET>`.
-5. Save, then **Test run**: the response should be `{"ok":true,"note":"started"}` (or `"market closed"` outside market hours). Within a minute, "Scheduler: x min ago" on `/agent` turns green.
+5. Save, then **Test run**: the response should be `{"ok":true,"note":"started"}` (or `"market closed (…)"` outside market hours; weekends come from the NSE trading calendar). Every authorised call records a heartbeat, so within a minute "Scheduler: x min ago" on `/agent` turns green and **Agent health** shows it, even outside market hours.
 
 The endpoint answers immediately and does the work in the background (up to 5 minutes), so cron-job.org's 30-second timeout never cuts a run short. The same job also drives the [Equity Agent](equity-agent.md). It refuses calls without the secret, and each agent holds a lock so overlapping calls never double-send alerts.
 
