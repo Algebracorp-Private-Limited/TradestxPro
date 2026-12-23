@@ -481,6 +481,8 @@ export function ChartTerminal() {
   const nav = (next: { symbol?: string; tf?: string }) => {
     const q = new URLSearchParams({ symbol: next.symbol ?? symbol, tf: next.tf ?? tf });
     if (next.symbol && next.symbol.startsWith("DELTA:") !== isLive) q.delete("tf");
+    // Keep the workspace the chart was opened from (XI.03 overlay preferences are saved per workspace).
+    if (params.get("ws")) q.set("ws", overlayWs);
     router.replace(`/charts?${q}`);
   };
 
@@ -1536,7 +1538,7 @@ export function ChartTerminal() {
               </button>
               {replay && Object.values(xio.prefs).some(Boolean) && <span className="text-muted">Hidden during replay.</span>}
             </div>
-            {xioOpen && <XIntelOverlayPanel o={xio} onClose={() => setXioOpen(false)} />}
+            {xioOpen && <XIntelOverlayPanel o={xio} replay={Boolean(replay)} onClose={() => setXioOpen(false)} />}
           </div>
         )}
         {tvOn && (

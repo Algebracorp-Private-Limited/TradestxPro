@@ -89,24 +89,29 @@ export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: s
   const key = `${symbol}|${ws}`;
   // Results are keyed to the instrument and workspace they were fetched for, so a previous chart's results are
   // never drawn on another instrument while (or if) the new request is pending or fails.
-  const [got, setGot] = useState<{ key: string; resp: Resp } | null>(null);
+  const [got, setGot] = useState<{ key: string; resp: Resp; stale: boolean } | null>(null);
   const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
-  const resp = got && got.key === key ? got.resp : null;
-  const anyOn = resp ? anyOverlayOn(resp.prefs) : false;
+  const mine = got && got.key === key ? got : null;
+  // A failed refresh keeps the saved preferences (so refresh keeps retrying) but never shows its old results.
+  const resp = useMemo(() => (mine ? (mine.stale ? { ...mine.resp, result: null } : mine.resp) : null), [mine]);
+  const anyOn = mine ? anyOverlayOn(mine.resp.prefs) : false;
   useEffect(() => {
     let live = true;
+    const transient = () => setGot((g) => (g && g.key === key ? { ...g, stale: true } : null));
     fetch(`/api/agent/chart-overlays?ws=${encodeURIComponent(ws)}&symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" })
       .then(async (r) => {
         if (!live) return;
-        if (!r.ok) { setAvailable(false); setGot(null); return; }
+        // 401 / 403 / 404: not the owner, or agents are off — hide the control entirely.
+        if (r.status === 401 || r.status === 403 || r.status === 404) { setAvailable(false); setGot(null); return; }
+        if (!r.ok) { transient(); return; }
         const body = (await r.json()) as Resp;
         if (!live) return;
         setAvailable(true);
-        setGot({ key, resp: body });
+        setGot({ key, resp: body, stale: false });
       })
-      .catch(() => { if (live) { setAvailable(false); setGot(null); } });
+      .catch(() => { if (live) transient(); });
     return () => { live = false; };
   }, [symbol, ws, key, tick]);
   // Re-read the records periodically while overlays are on, so a trailed stop or a closed position shows up.
@@ -118,7 +123,7 @@ export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: s
   const prefs = resp?.prefs ?? DEFAULT_OVERLAYS;
   const save = async (next: OverlayPrefs) => {
     setBusy(true);
-    setGot((g) => (g && g.key === key ? { key, resp: { ...g.resp, prefs: next } } : g));
+    setGot((g) => (g && g.key === key ? { ...g, resp: { ...g.resp, prefs: next } } : g));
     try {
       await fetch("/api/agent/chart-overlays", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ws, prefs: next }) });
     } finally {
@@ -130,7 +135,7 @@ export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: s
     () => (available && resp && anyOverlayOn(resp.prefs) ? overlayLayer(resp.result, times) : null),
     [available, resp, times],
   );
-  return { available, prefs, overlays: resp?.overlays ?? [], result: resp?.result ?? null, layer, save, busy };
+  return { available, prefs, overlays: resp?.overlays ?? [], result: resp?.result ?? null, stale: Boolean(mine?.stale), layer, save, busy };
 }
 
 const GROUP_COLOR: Partial<Record<OverlayKey, string>> = {
@@ -140,7 +145,7 @@ const GROUP_COLOR: Partial<Record<OverlayKey, string>> = {
 };
 
 /** Toggle panel plus the notes of the overlays that are on. */
-export function XIntelOverlayPanel({ o, onClose }: { o: ReturnType<typeof useXIntelOverlays>; onClose: () => void }) {
+export function XIntelOverlayPanel({ o, replay = false, onClose }: { o: ReturnType<typeof useXIntelOverlays>; replay?: boolean; onClose: () => void }) {
   const on = anyOverlayOn(o.prefs);
   const set = (k: OverlayKey, v: boolean) => o.save({ ...o.prefs, [k]: v });
   return (
@@ -165,7 +170,10 @@ export function XIntelOverlayPanel({ o, onClose }: { o: ReturnType<typeof useXIn
           </li>
         ))}
       </ul>
-      {o.result && (o.result.notes.length > 0 || o.result.empty.length > 0) && (
+      {o.stale && <p className="mt-2 text-gold">Could not refresh the agent&apos;s records; retrying. Nothing is shown until they load.</p>}
+      {/* During replay the notes (latest scan, advice, warnings) could postdate the cursor, so they are withheld too. */}
+      {replay && on && <p className="mt-2 text-muted">Overlays and their notes are hidden during replay.</p>}
+      {!replay && o.result && (o.result.notes.length > 0 || o.result.empty.length > 0) && (
         <div className="mt-3 space-y-1 border-t border-line pt-2">
           {o.result.notes.map((n, i) => (
             <p key={`n${i}`}><span className={`font-medium ${GROUP_COLOR[n.overlay] ?? ""}`}>{n.title}:</span> {n.text}</p>

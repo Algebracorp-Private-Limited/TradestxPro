@@ -101,13 +101,16 @@ test("the chart terminal hides overlays in replay and shows the control only to 
   assert.match(t, /replay \? null : xio\.layer/);
   assert.match(t, /\{xio\.available && \(/);
   const hook = readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8");
-  assert.match(hook, /if \(!r\.ok\) \{ setAvailable\(false\)/);
+  assert.match(hook, /setAvailable\(true\)/); // the control appears only after the owner-only API answered
 });
 
 test("overlay results are keyed to their instrument and refreshed while on", () => {
   const hook = readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8");
-  assert.match(hook, /const resp = got && got\.key === key \? got\.resp : null/);
-  assert.match(hook, /\.catch\(\(\) => \{ if \(live\) \{ setAvailable\(false\); setGot\(null\); \} \}\)/);
+  assert.match(hook, /const mine = got && got\.key === key \? got : null/);
+  assert.match(hook, /mine\.stale \? \{ \.\.\.mine\.resp, result: null \}/); // failed refresh: no old results
+  assert.match(hook, /const anyOn = mine \? anyOverlayOn\(mine\.resp\.prefs\)/); // ...but refresh keeps retrying
+  assert.match(hook, /r\.status === 401 \|\| r\.status === 403 \|\| r\.status === 404\) \{ setAvailable\(false\)/);
+  assert.match(hook, /\{!replay && o\.result &&/);
   assert.match(hook, /available && resp && anyOverlayOn\(resp\.prefs\) \? overlayLayer/);
   assert.match(hook, /setInterval\(.*OVERLAY_REFRESH_MS\)/s);
 });
@@ -117,4 +120,10 @@ test("research chart links keep BSE indices on their canonical BSE chart", () =>
   assert.equal(underlyingChartSymbol("SENSEX", "BFO"), "BSEIDX:SENSEX");
   assert.equal(underlyingChartSymbol("NIFTY"), "NSEIDX:NIFTY 50");
   assert.equal(underlyingChartSymbol("RELIANCE"), "NSE:RELIANCE");
+});
+
+test("chart navigation keeps the workspace; replay withholds the panel notes", () => {
+  const t = readFileSync("components/chart/chart-terminal.tsx", "utf8");
+  assert.match(t, /if \(params\.get\("ws"\)\) q\.set\("ws", overlayWs\)/);
+  assert.match(t, /<XIntelOverlayPanel o=\{xio\} replay=\{Boolean\(replay\)\}/);
 });
