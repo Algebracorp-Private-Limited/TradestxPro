@@ -46,7 +46,7 @@ Compact charts without a link are not price charts of one instrument. They are t
 | Drawings | Yes, when signed in and synced | Drawings are kept per symbol in the browser and synced to the server for signed-in users (B.16, `lib/xchart-pro/sync.ts`) where migration 010 is applied. The chart header shows "Drawings synced" or "Saved in this browser". |
 | Indicator configuration | Partly | Saved charts and templates restore it. A plain link opens the user's last layout. |
 | Workspace | **New** | `ws` (overlay preferences are kept per workspace). |
-| Active strategy, research context, recommendation ID | No | These need the immutable recommendation archive (XI.20), which gives each recommendation an ID to link to. |
+| Active strategy, research context, recommendation ID | Recommendation ID: yes (XI.20) | `rec=<id>` from the archive's XChart evidence link; with `replayAt` it opens replay at the recommendation time. Strategy and research context: not yet. |
 
 ## 2. Optional XIntelligence overlays
 
@@ -73,12 +73,12 @@ every agent API. Everyone else gets a 404 and sees nothing.
 | Partial-exit markers | Target 1 hit | The time of the hit is not recorded, so this is a note, not a time marker. |
 | Reversal warnings | Monitor rule alerts at warning or exit level | |
 | Follow-up recommendations | Monitor advice: trail, book partial, exit | |
-| Historical recommendations | **Needs XI.20** | Says so; no history is invented. |
+| Historical recommendations | **Archive (XI.20)** | Markers at each original recommendation; the opened one's original levels. Without migration 017 it says so. |
 | Recorded positions (actual) | Positions recorded in the Options Agent | These are not broker-confirmed fills, and the label says so. |
 | Simulated executions | Paper-trading fills for the instrument | Needs migration 007. Otherwise the panel says it is unavailable. |
 | Profit and loss regions | Entry to last price | Contract chart only. |
 | AI technical reasoning | The scan's rule summary and Claude's verdict | |
-| Recommendation history | **Needs XI.20** | Says so. |
+| Recommendation history | **Archive (XI.20)** | Markers at each later decision, by version. |
 
 Colours: sky blue for data (entries), green and red for profit and loss, amber for warnings and trailing, purple for AI
 and model output.

@@ -17,6 +17,8 @@ import { shadowAfter, shadowIndicators, shadowOptions } from "../quant/shadow.ts
 import { agentWindow, conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
 import { ruleStrength, type Stage } from "./research.ts";
 import { getUniverse } from "./universe";
+import { agentModel } from "./llm";
+import * as archive from "./archive/hooks.ts";
 
 // Orchestration for the Options Agent: live chain + candles from the user's broker, rule engine,
 // Claude review, position monitoring, the scheduled scan and alerts (dashboard + Telegram).
@@ -233,6 +235,7 @@ export async function openPosition(userId: number, inp: OpenInput): Promise<{ po
   });
   await addAlert(userId, position, "info", "opened", `Tracking ${symbol} ${inp.strike} ${inp.right} x${inp.qty} @ ${entryPrice} | SL ${position.stopLoss.toFixed(2)} T1 ${position.target1.toFixed(2)} T2 ${position.target2.toFixed(2)}`);
   await store.patchState(userId, { lastLogged: { id: position.id, at: Date.now() } });
+  await archive.archiveOpenPosition(userId, position);
   const warning = live && Math.abs(live / entryPrice - 1) > 0.25
     ? `Live price ${live.toFixed(2)} is far from your price ${entryPrice}. Check strike / CE-PE / expiry.`
     : undefined;
@@ -246,6 +249,7 @@ export async function closePosition(userId: number, id: number, exitPrice: numbe
   await store.updatePosition(userId, id, { status: "CLOSED", exitPrice: px, exitTime: new Date().toISOString() });
   const pnl = (px - p.entryPrice) * p.qty;
   await addAlert(userId, p, "info", "closed", `Closed ${p.symbol} ${p.strike} ${p.right} @ ${px} | P&L ₹${Math.round(pnl).toLocaleString("en-IN")}`);
+  await archive.archiveClosePosition(userId, p, px);
   return { ...p, status: "CLOSED" as const, exitPrice: px, pnl };
 }
 
@@ -290,6 +294,7 @@ export async function tick(userId: number, pos: store.StoredPosition, ctx: TickC
   await store.updatePosition(userId, pos.id, fields);
   const updated = (await store.getPosition(userId, pos.id))!;
   for (const a of fresh) await addAlert(userId, updated, a.level, a.code, a.message);
+  await archive.archiveTick(userId, pos, updated, adv.alerts.map((a) => a.message), llm && !isLlmError(llm) ? llm : null, agentModel());
   if (llm && !isLlmError(llm)) await addAlert(userId, updated, llm.action === "EXIT" ? "exit" : "warn", "claude", `Claude: ${llm.action.replace("_", " ")}. ${llm.headline}`, llm.rationale.slice(0, 4));
   return updated;
 }
@@ -325,6 +330,7 @@ export async function askClaude(userId: number, id: number) {
   const bars = await (ctx.bars.get(`${pos.symbol}|${pos.style}`) ?? Promise.resolve([])).catch(() => []);
   const res = await askClaudeRaw(pos, chain, bars);
   await store.updatePosition(userId, id, { lastLlm: res, lastLlmAt: new Date().toISOString() });
+  if (!isLlmError(res)) await archive.archiveTick(userId, pos, pos, [], res, agentModel());
   return { position: (await store.getPosition(userId, id))!, claude: res };
 }
 
@@ -389,6 +395,9 @@ export type ScanRow = {
   llmError?: string;
   /** Ideas at or above IDEA_MIN_CONVICTION: the contract to buy and defined-risk strategies, with Greeks in rupees. */
   ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] };
+  /** XI.20: the chain's expiry and, for signal rows, the picked contract and its levels (archived as the original). */
+  expiry?: string;
+  signalLevels?: { strike: number; right: Right; premium: number | null; stopLoss: number | null; target1: number | null; target2: number | null; underlyingStop: number | null; source: "Claude + rules" | "rules" };
 };
 
 /**
@@ -495,13 +504,19 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
           : null
       : null;
     const strat = strategies.get(i) ?? [];
+    const signalLevels: ScanRow["signalLevels"] = !signal ? undefined
+      : take
+        ? { strike: take.strike!, right: take.option_type as Right, premium: take.tradeMath?.premium ?? take.entry_high ?? null, stopLoss: take.stop_loss ?? null, target1: take.target1 ?? null, target2: take.target2 ?? null, underlyingStop: take.underlying_stop ?? null, source: "Claude + rules" }
+        : plan.contract
+          ? { strike: plan.contract.strike, right: plan.contract.right, premium: plan.tradeMath?.premium ?? plan.contract.ltp ?? null, stopLoss: plan.stopLoss ?? null, target1: plan.target1 ?? null, target2: plan.target2 ?? null, underlyingStop: plan.underlyingStop ?? null, source: "rules" }
+          : undefined;
     const stage: Stage = signal ? "signal"
       : plan.action === "BUY" ? (c?.verdict === "AVOID" ? "claude_avoid" : c?.verdict === "WAIT" ? "claude_wait" : "cutoff")
         : plan.summary.startsWith("Bias found") ? "no_contract" : "no_edge";
     return {
       stage, strength: ruleStrength(plan.biasScore), asOf: a.raw?.asOf ?? null, broker: a.raw?.broker ?? null,
       ...(claude && isLlmError(claude) ? { llmError: claude.error } : {}),
-      ideas: contract || strat.length ? { contract, strategies: strat } : undefined,
+      ideas: contract || strat.length ? { contract, strategies: strat } : undefined, expiry: a.chain.expiry, signalLevels,
       symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status, conviction: conv, pick,
       claude: c ? c.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear, support: plan.metrics.support, resistance: plan.metrics.resistance,
       dayChangePct: t.available ? t.dayChangePct : null, probProfit: signal && tm ? tm.probProfitExpiry : null,
@@ -550,6 +565,7 @@ export async function advanceScanJob(userId: number, deadline: number) {
   let job = settings.state.scanJob;
   if (job && scanJobStale(job)) {
     await store.patchState(userId, { scanJob: null }); // never send yesterday's (or hour-old) ideas
+    await archive.archiveFailedRun(userId, "options", "expired", job, `Scan expired with ${job.queue.length} of ${job.total} left; its ideas were not sent.`);
     return { expired: true, batches: 0 };
   }
   let batches = 0;
@@ -559,7 +575,10 @@ export async function advanceScanJob(userId: number, deadline: number) {
     const { rows, claudeUsed } = await analyseJobs(userId, batch, settings, { llm: true, claudeLeft: Math.max(0, settings.scan.maxClaude - job.claudeUsed), late: h * 60 + m > minutes(settings.scan.intradayCutoff) });
     job = { ...job, queue: job.queue.slice(batch.length), rows: [...job.rows, ...rows], claudeUsed: job.claudeUsed + claudeUsed };
     // Stop / Pause / Cancel during the batch cleared the job: don't bring it back.
-    if (!(await store.saveScanJobIfCurrent(userId, job))) return { cancelled: true, batches };
+    if (!(await store.saveScanJobIfCurrent(userId, job))) {
+      await archive.archiveFailedRun(userId, "options", "cancelled", job, "Scan stopped, paused or cancelled before it finished.");
+      return { cancelled: true, batches };
+    }
     settings = await store.getSettings(userId);
     batches++;
   }
@@ -586,6 +605,9 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
     .sort((a, b) => b.conviction - a.conviction);
   const sent = { ...(settings.state.sent ?? {}) };
   const repeatMs = settings.scan.repeatMin * 60_000;
+  const signalSent = new Map<string, boolean>();
+  let ideasDelivered: boolean | null = null;
+  let shownKeys: string[] = [];
   const ideasSent = Object.fromEntries(Object.entries(settings.state.ideasSent ?? {}).filter(([, at]) => now.getTime() - at < Math.max(repeatMs, 86_400_000)));
   if (job.send && telegramConfigured() && !frozen) {
     // Quiet mode skips scheduled digests with nothing new. Conviction-80 ideas (contracts or strategies)
@@ -603,16 +625,23 @@ async function finalizeScan(userId: number, settings: store.AgentSettings, job: 
         let ok = true;
         for (const part of chunkLines(ideasDigest(withIdeas))) ok = (await sendTelegram(part)).ok && ok;
         if (ok) for (const k of shown) ideasSent[k] = now.getTime(); // only what the digest showed
+        ideasDelivered = ok;
+        shownKeys = shown;
       }
     }
     // A signal counts as sent (muted for repeatMin) only once its message was delivered.
     for (const r of wanted) {
       const res = await sendTelegram((r.status === "🔄 FLIPPED" ? "🔄 <b>Signal flipped</b>\n" : "🆕 <b>New trade idea</b>\n") + (r.msg ?? ""));
       if (res.ok && r.sigKey) sent[`${r.symbol}|${r.style}`] = { at: Date.now(), key: r.sigKey };
+      signalSent.set(`${r.symbol}|${r.style}`, res.ok);
     }
   }
   const publicRows = rows.map(publicRow);
   await store.patchState(userId, { sent, ideasSent, lastSpots: spots, scanJob: null, lastScanResult: { at: Date.now(), scheduled: job.scheduled, total: job.total, rows: publicRows } });
+  // XI.20: archive the run and its recommendations (append-only). A frozen feed (holiday / stalled data) is archived as
+  // a run note only: its stale prices are not archived as recommendations.
+  if (frozen) await archive.archiveFailedRun(userId, "options", "failed", job, "Feed frozen: prices identical to the previous scheduled scan, so nothing was sent or archived as a recommendation.");
+  else await archive.archiveOptionsScan(userId, job, rows, { telegram: job.send && telegramConfigured(), signalSent, ideasSent: ideasDelivered, ideaKeys: new Set(shownKeys) }, agentModel());
 }
 
 async function digest(userId: number, rows: ScanRow[], settings: store.AgentSettings, late: boolean, now: Date) {
@@ -656,6 +685,8 @@ export async function cronRun(budgetMs = 50_000) {
   if (!(await agentLock())) return { ok: true, note: "previous run still in progress" };
   try {
     const deadline = Date.now() + budgetMs;
+    // XI.20: untriggered ideas past their entry window are archived as NOT_TRIGGERED / EXPIRED (never as trades).
+    await archive.archiveSweep(owner.id);
     // Open positions are always monitored, even when scans are stopped or paused.
     const monitor = await runMonitor(owner.id, deadline - 25_000).catch((e) => [{ id: 0, ok: false, note: (e as Error).message }]);
     const settings = await store.getSettings(owner.id);
@@ -664,13 +695,13 @@ export async function cronRun(budgetMs = 50_000) {
     if (settings.state.scanJob && settings.state.scanJob.scheduled && rs.state !== "running") {
       await store.patchState(owner.id, { scanJob: null }); // stopped / paused: drop a leftover scheduled scan
     } else if (settings.state.scanJob) {
-      scan = await advanceScanJob(owner.id, deadline).catch((e) => ({ error: (e as Error).message }));
+      scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", null, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
     } else if (rs.state === "running") {
       const slot = currentSlot(settings.scan, now);
       if (slot !== null && (settings.state.lastScanAt ?? 0) < slot) {
         await store.patchState(owner.id, { lastScanAt: Date.now() }); // claim this slot before the slow part
         await startScanJob(owner.id, { scheduled: true, send: true });
-        scan = await advanceScanJob(owner.id, deadline).catch((e) => ({ error: (e as Error).message }));
+        scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", null, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
       }
     }
     const note = `monitor ${monitor.length} position(s); scan ${typeof scan === "string" ? scan : JSON.stringify(scan)}`;

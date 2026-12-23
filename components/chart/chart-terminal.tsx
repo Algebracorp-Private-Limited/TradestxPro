@@ -69,8 +69,8 @@ import type { CompareSeries, DerivedInfo } from "./price-chart";
 import { XRiskStrip } from "./pro/xrisk-panel";
 import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
 import { useChartConsensus, useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
-import { XIntelOverlayPanel, useXIntelOverlays } from "./pro/xintel-overlays";
-import { sanitizeWorkspace } from "@/lib/xchart-pro/xintel-overlays";
+import { XIntelOverlayPanel, overlayLayer, useXIntelOverlays } from "./pro/xintel-overlays";
+import { anyOverlayOn, cutForReplay, lastBarEnd, replayCursorAt, sanitizeWorkspace } from "@/lib/xchart-pro/xintel-overlays";
 import { ConsensusStrip } from "./pro/consensus-panel";
 import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
@@ -236,8 +236,16 @@ export function ChartTerminal() {
   // XI.03: owner-only XIntelligence overlays, OFF by default and saved per workspace (`ws`); hidden during replay
   // (positions after the cursor would leak the future). Nothing here starts or stops agent research.
   const overlayWs = sanitizeWorkspace(params.get("ws"));
-  const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes, tf });
-  const [xioOpen, setXioOpen] = useState(false);
+  // XI.20: `rec` = a recommendation opened from the archive (its original levels are drawn when Historical is on).
+  const focusRec = /^\d{1,15}$/.test(params.get("rec") ?? "") ? Number(params.get("rec")) : null;
+  const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes, tf, rec: focusRec });
+  const [xioOpen, setXioOpen] = useState(focusRec !== null);
+  // During replay only archived recommendations and decisions recorded before the cursor's bar closed are drawn.
+  const xioCut = replayCursor !== null && loadedTimes.length ? (loadedTimes[replayCursor + 1] ?? lastBarEnd(loadedTimes, tf)) : null;
+  const xioReplayLayer = useMemo(
+    () => (xioCut !== null && xio.available && xio.result && anyOverlayOn(xio.prefs) ? overlayLayer(cutForReplay(xio.result, xioCut), loadedTimes, tf) : null),
+    [xioCut, xio.available, xio.result, xio.prefs, loadedTimes, tf],
+  );
   const replayPlaying = !!replay?.playing, replaySpeed = replay?.speed ?? 1, replayN = loaded.bars.length;
   useEffect(() => {
     if (!replayPlaying) return;
@@ -471,6 +479,23 @@ export function ChartTerminal() {
     setSim({ ...sim, orders: r.orders, cancels: r.cancels });
     if (r.dropped) note(`Replay moved back: ${r.dropped} simulated order(s) placed after this bar were removed.`);
   };
+  // XI.20 archive evidence: `replayAt` (unix seconds) opens replay on the last bar that had closed when the
+  // recommendation was made, so the chart shows what the agent could see; stepping forward shows what happened next.
+  const replayAt = /^\d{9,11}$/.test(params.get("replayAt") ?? "") ? Number(params.get("replayAt")) : null;
+  const replayAtApplied = useRef<string | null>(null);
+  useEffect(() => {
+    if (replayAt === null || loadedFor !== symbol || !loaded.bars.length) return;
+    const k = `${symbol}|${tf}|${replayAt}`;
+    if (replayAtApplied.current === k) return;
+    replayAtApplied.current = k;
+    const c = replayCursorAt(loaded.bars.map((b) => b.t), replayAt, tf);
+    // Deferred like the other one-shot restores in this file (state is set after the effect, not during it).
+    Promise.resolve().then(() => {
+      if (c < 0) { note("This chart has no bars before the recommendation time, so replay was not started."); return; }
+      setReplay({ key: `${symbol}|${tf}`, cursor: c, playing: false, speed: REPLAY_SPEEDS[0], anchor: c, pre: layout.drawings.map((d) => d.id) });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per symbol/timeframe/time; layout and note are read at that moment
+  }, [replayAt, loadedFor, symbol, tf, loaded.bars]);
   const replayTo = (i: number) => {
     const c = clampCursor(i, loaded.bars.length);
     simRewind(c);
@@ -715,7 +740,7 @@ export function ChartTerminal() {
   /** Module entries hidden from Auto Draw keep their module running; only the layer is withheld. */
   const adHidden = (m: AutoDrawModule) => { const it = AUTO_DRAW_ITEMS.find((i) => i.module === m)!; return adSet.selected.includes(it.id) && (adSet.hidden || adSet.hiddenItems.includes(it.id)); };
   const xvLayers = useMemo(() => {
-    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null, replay ? null : xio.layer].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null, replay ? xioReplayLayer : xio.layer].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed below
   }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer, replay, xio.layer]);
