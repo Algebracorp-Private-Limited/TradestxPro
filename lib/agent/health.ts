@@ -23,7 +23,8 @@ export type HealthInput = {
   /** NSE session from the shared trading calendar (lib/market/overview.ts sessionStatus). */
   session: { state: "pre" | "regular" | "post" | "closed"; label: string; day: "trading" | "non-trading" | "unknown"; dayNote: string; nextOpen: string | null };
   brokers: { broker: string; status: string; expiresAt: string | null; lastError: string | null }[];
-  positions: { open: number; lastUpdate: string | null };
+  /** Open positions; `oldestCheck` is the oldest successful check among them, `unchecked` those never checked. */
+  positions: { open: number; lastUpdate: string | null; oldestCheck?: string | null; unchecked?: number };
   /** Claude failures seen on the last scan's rows or reviews, if any (message only). */
   lastLlmError?: string | null;
 };
@@ -118,13 +119,31 @@ export function buildHealth(i: HealthInput): HealthReport {
 
   // AI model availability.
   items.push(i.claudeKey
-    ? { key: "ai", label: "AI model", level: i.lastLlmError ? "warn" : "ok", value: i.model, detail: i.lastLlmError ? `Last error: ${i.lastLlmError}` : "Rules-only research continues if Claude is unavailable." }
+    ? { key: "ai", label: "AI model", level: i.lastLlmError ? "warn" : "ok", value: i.model, detail: i.lastLlmError ? `Last observed error: ${i.lastLlmError}. Rules-only research continues.` : "Key configured and no Claude error observed in the last scan or position reviews. Rules-only research continues if Claude is unavailable." }
     : { key: "ai", label: "AI model", level: "warn", value: "Not configured", detail: "ANTHROPIC_API_KEY is not set: research is rules-only and conviction is discounted 10%." });
 
-  // Position monitoring.
-  items.push({ key: "monitor", label: "Position monitoring", level: i.positions.open ? (i.lastCron && mins(now, i.lastCron.at) <= 5 ? "ok" : open ? "error" : "info") : "info",
-    value: i.positions.open ? `${i.positions.open} open position${i.positions.open === 1 ? "" : "s"}` : "No open positions",
-    detail: i.positions.lastUpdate ? `Last check ${ago(now, Date.parse(i.positions.lastUpdate))}` : "Positions are checked on every scheduler call, even when scans are stopped." });
+  // Position monitoring, from each position's last SUCCESSFUL check (lastUpdate is written only after a check
+  // completes with live data), not from scheduler activity: a recent heartbeat does not mean the checks worked.
+  const p = i.positions;
+  let mLevel: HealthLevel = "info";
+  let mDetail = "Positions are checked on every scheduler call, even when scans are stopped.";
+  if (p.open) {
+    const unchecked = p.unchecked ?? 0;
+    const oldest = p.oldestCheck ? Date.parse(p.oldestCheck) : null;
+    const staleMin = oldest === null ? null : mins(now, oldest);
+    if (unchecked > 0) {
+      mLevel = open ? "error" : "warn";
+      mDetail = `${unchecked} open position${unchecked === 1 ? " has" : "s have"} never been checked successfully.`;
+    } else if (staleMin !== null && staleMin > 5) {
+      mLevel = open ? "error" : "info";
+      mDetail = `Oldest successful check ${ago(now, oldest!)}${open ? ": checks are failing or not running" : ""}.`;
+    } else {
+      mLevel = "ok";
+      mDetail = `Every open position checked successfully in the last ${Math.max(1, staleMin ?? 0)} min.`;
+    }
+    if (mLevel === "error") actions.push("Open positions are not being checked successfully during market hours: check the broker session and the scheduler.");
+  }
+  items.push({ key: "monitor", label: "Position monitoring", level: mLevel, value: p.open ? `${p.open} open position${p.open === 1 ? "" : "s"}` : "No open positions", detail: mDetail });
 
   let emptyReason: string | null = null;
   if (!rows.length) {

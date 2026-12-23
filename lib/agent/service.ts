@@ -385,6 +385,8 @@ export type ScanRow = {
   dayChangePct: number | null; probProfit: number | null; error?: string; msg?: string; sigKey?: string;
   /** XI.01: where the row stopped (lib/agent/research.ts), its rule strength, and the chain's data time and broker. */
   stage?: Stage; strength?: number; asOf?: string | null; broker?: string | null;
+  /** Claude's error for this row's review, when the review failed (shown in Agent Health). */
+  llmError?: string;
   /** Ideas at or above IDEA_MIN_CONVICTION: the contract to buy and defined-risk strategies, with Greeks in rupees. */
   ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] };
 };
@@ -498,6 +500,7 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
         : plan.summary.startsWith("Bias found") ? "no_contract" : "no_edge";
     return {
       stage, strength: ruleStrength(plan.biasScore), asOf: a.raw?.asOf ?? null, broker: a.raw?.broker ?? null,
+      ...(claude && isLlmError(claude) ? { llmError: claude.error } : {}),
       ideas: contract || strat.length ? { contract, strategies: strat } : undefined,
       symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status, conviction: conv, pick,
       claude: c ? c.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear, support: plan.metrics.support, resistance: plan.metrics.resistance,

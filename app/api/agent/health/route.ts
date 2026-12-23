@@ -32,7 +32,12 @@ export const GET = adminHandler(async ({ user }) => {
   const universe = await getUniverse().catch(() => ({ indices: [], sectors: [] }));
   const job = s.state.scanJob;
   const last = s.state.lastScanResult;
-  const lastUpdate = open.map((p) => p.lastUpdate).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
+  const checks = open.map((p) => p.lastUpdate).filter((t): t is string => Boolean(t)).sort();
+  // Observed Claude failures: the last scan's reviews, then the newest failed position review.
+  const scanLlm = ((last?.rows ?? []) as { llmError?: string }[]).find((r) => r.llmError)?.llmError ?? null;
+  const posLlm = open
+    .filter((p) => p.lastLlm && "error" in p.lastLlm)
+    .sort((a, b) => (b.lastLlmAt ?? "").localeCompare(a.lastLlmAt ?? ""))[0]?.lastLlm as { error: string } | undefined;
   const report = buildHealth({
     now, flagOn,
     claudeKey: claudeConfigured(),
@@ -48,7 +53,8 @@ export const GET = adminHandler(async ({ user }) => {
     styles: s.scan.styles.length,
     session: sessionStatus(now),
     brokers: brokers.map((b) => ({ broker: b.broker, status: b.status, expiresAt: b.expiresAt, lastError: b.lastError })),
-    positions: { open: open.length, lastUpdate },
+    positions: { open: open.length, lastUpdate: checks.at(-1) ?? null, oldestCheck: checks[0] ?? null, unchecked: open.length - checks.length },
+    lastLlmError: scanLlm ?? posLlm?.error ?? null,
   });
   return json({ ok: true, account: owner ? (owner.id === user.id ? "you (agent owner)" : `agent owner ${owner.email}`) : "you (no agent owner configured)", ...report });
 });

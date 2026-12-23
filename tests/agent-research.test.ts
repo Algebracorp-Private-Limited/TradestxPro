@@ -169,3 +169,23 @@ test("health report reads the agent owner's account for every part", () => {
   for (const call of ["getSettings(acct)", "listConnections(acct)", "listPositions(acct, \"OPEN\")"]) assert.ok(api.includes(call), call);
   assert.ok(!/getSettings\(user\.id\)/.test(api));
 });
+
+test("health: monitoring is judged by successful position checks, not the heartbeat", () => {
+  const fresh = new Date(NOW.getTime() - 60_000).toISOString();
+  const stale = new Date(NOW.getTime() - 40 * 60_000).toISOString();
+  assert.equal(item(buildHealth(base({ positions: { open: 2, lastUpdate: fresh, oldestCheck: fresh, unchecked: 0 } })), "monitor").level, "ok");
+  const bad = buildHealth(base({ positions: { open: 2, lastUpdate: fresh, oldestCheck: stale, unchecked: 0 } }));
+  assert.equal(item(bad, "monitor").level, "error"); // heartbeat is 1 min old, checks are failing
+  assert.ok(bad.actions.some((a) => a.includes("not being checked")));
+  assert.equal(item(buildHealth(base({ positions: { open: 1, lastUpdate: null, oldestCheck: null, unchecked: 1 } })), "monitor").level, "error");
+});
+
+test("health: observed Claude errors downgrade the AI item; the route supplies them", () => {
+  assert.equal(item(buildHealth(base()), "ai").level, "ok");
+  const h = buildHealth(base({ lastLlmError: "Invalid ANTHROPIC_API_KEY." }));
+  assert.equal(item(h, "ai").level, "warn");
+  assert.match(item(h, "ai").detail ?? "", /Invalid ANTHROPIC_API_KEY/);
+  const api = readFileSync("app/api/agent/health/route.ts", "utf8");
+  assert.match(api, /lastLlmError: scanLlm \?\? posLlm\?\.error \?\? null/);
+  assert.match(readFileSync("lib/agent/service.ts", "utf8"), /isLlmError\(claude\) \? \{ llmError: claude\.error \}/);
+});
