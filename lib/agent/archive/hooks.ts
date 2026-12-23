@@ -63,8 +63,10 @@ export function archiveFailedRun(userId: number, agent: "options" | "equity", st
   return safely(`${agent} run ${status}`, async () => {
     const sql = await db();
     // A failing batch is retried every minute: archive the same failure once per 30 minutes, not on every retry.
-    if (status === "failed") {
-      const [dup] = await sql`SELECT 1 FROM agent_research_runs WHERE user_id = ${userId} AND agent = ${agent} AND status = 'failed' AND note = ${note.slice(0, 500)} AND at > now() - interval '30 minutes' LIMIT 1`;
+    // A cancellation can be seen twice (the control that cleared the job and the batch that was running): once.
+    if (status === "failed" || status === "cancelled") {
+      const [dup] = await sql`SELECT 1 FROM agent_research_runs WHERE user_id = ${userId} AND agent = ${agent} AND status = ${status} AND note = ${note.slice(0, 500)}
+        AND at > now() - ${status === "failed" ? 30 : 5}::int * interval '1 minute' LIMIT 1`;
       if (dup) return;
     }
     await recordRun(sql, userId, { agent, status, scheduled: job?.scheduled ?? true, total: job?.total ?? 0, errors: 0, signals: 0, recommendations: 0, note: note.slice(0, 500) });
@@ -86,6 +88,21 @@ export function archiveOpenPosition(userId: number, p: StoredPosition) {
       chartSnapshot: chart(instrument, [{ label: "Entry", price: p.entryPrice }, { label: "Stop", price: p.stopLoss }, { label: "T1", price: p.target1 }, { label: "T2", price: p.target2 }]),
     };
     await linkPosition(await db(), userId, { ref: positionRef("options", p.id), instrument, owner, levels: posLevels(p), qty: p.qty, price: p.entryPrice, at: new Date(p.entryTime) });
+  });
+}
+
+/** The owner edited a logged option position's levels (PATCH /api/agent/positions/[id]). */
+export function archivePositionEdit(userId: number, before: StoredPosition, after: StoredPosition) {
+  return safely("position edited", async () => {
+    const a = posLevels(before), b = posLevels(after);
+    if (a.stopLoss === b.stopLoss && a.targets![0] === b.targets![0] && a.targets![1] === b.targets![1] && a.underlyingStop === b.underlyingStop && before.qty === after.qty) return;
+    const sql = await db();
+    const recId = await recForPosition(sql, userId, positionRef("options", before.id));
+    if (!recId) return;
+    await appendEvent(sql, userId, recId, {
+      kind: "LEVELS_EDITED", reason: `Owner edited the position${before.qty !== after.qty ? ` (quantity ${before.qty} → ${after.qty})` : ""}.`,
+      prevLevels: a, newLevels: b, positionRef: positionRef("options", before.id), details: before.qty !== after.qty ? { prevQty: before.qty, qty: after.qty } : null,
+    });
   });
 }
 

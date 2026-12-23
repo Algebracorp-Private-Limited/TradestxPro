@@ -560,6 +560,14 @@ export async function startScanJob(userId: number, opts: { scheduled: boolean; s
 export const scanJobStale = (job: store.ScanJob, now = new Date()) =>
   istDate(new Date(job.startedAt)) !== istDate(now) || now.getTime() - job.startedAt > 60 * 60_000;
 
+const CANCELLED_NOTE = "Scan stopped, paused or cancelled before it finished.";
+/** Clears the scan in progress (Stop, Pause, Cancel), archiving it as a cancelled run. */
+export async function cancelScanJob(userId: number): Promise<void> {
+  const job = (await store.getSettings(userId)).state.scanJob;
+  await store.patchState(userId, { scanJob: null });
+  if (job) await archive.archiveFailedRun(userId, "options", "cancelled", job, CANCELLED_NOTE);
+}
+
 export async function advanceScanJob(userId: number, deadline: number) {
   let settings = await store.getSettings(userId);
   let job = settings.state.scanJob;
@@ -576,7 +584,7 @@ export async function advanceScanJob(userId: number, deadline: number) {
     job = { ...job, queue: job.queue.slice(batch.length), rows: [...job.rows, ...rows], claudeUsed: job.claudeUsed + claudeUsed };
     // Stop / Pause / Cancel during the batch cleared the job: don't bring it back.
     if (!(await store.saveScanJobIfCurrent(userId, job))) {
-      await archive.archiveFailedRun(userId, "options", "cancelled", job, "Scan stopped, paused or cancelled before it finished.");
+      await archive.archiveFailedRun(userId, "options", "cancelled", job, CANCELLED_NOTE);
       return { cancelled: true, batches };
     }
     settings = await store.getSettings(userId);
@@ -693,7 +701,7 @@ export async function cronRun(budgetMs = 50_000) {
     const rs = scanRunState(settings.scan, istDate(now));
     let scan: unknown = rs.state === "running" ? "not due" : rs.label;
     if (settings.state.scanJob && settings.state.scanJob.scheduled && rs.state !== "running") {
-      await store.patchState(owner.id, { scanJob: null }); // stopped / paused: drop a leftover scheduled scan
+      await cancelScanJob(owner.id); // stopped / paused: drop a leftover scheduled scan
     } else if (settings.state.scanJob) {
       scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", null, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
     } else if (rs.state === "running") {

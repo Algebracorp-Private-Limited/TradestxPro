@@ -2,6 +2,7 @@ import { json } from "@/lib/api";
 import { adminHandler, numOrNull } from "@/lib/agent/http";
 import { deletePosition, getPosition, getSettings, updatePosition } from "@/lib/agent/store";
 import { askClaude, closePosition, newTickCtx, tick } from "@/lib/agent/service";
+import { archivePositionEdit } from "@/lib/agent/archive/hooks";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -22,8 +23,11 @@ export const PATCH = adminHandler<P>(async ({ user, body, params }) => {
     const v = numOrNull(b[k]);
     if (v !== null) fields[k] = k === "qty" ? Math.round(v) : v;
   }
+  const before = await getPosition(user.id, id);
   await updatePosition(user.id, id, fields);
-  return json({ ok: true, position: await getPosition(user.id, id) });
+  const after = await getPosition(user.id, id);
+  if (before && after) await archivePositionEdit(user.id, before, after);
+  return json({ ok: true, position: after });
 });
 
 /** Actions: close (log exit), refresh (live check now), ask (Claude's view). */

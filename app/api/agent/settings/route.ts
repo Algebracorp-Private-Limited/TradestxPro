@@ -1,7 +1,7 @@
 import { json } from "@/lib/api";
 import { adminHandler } from "@/lib/agent/http";
-import { getSettings, patchState, saveConfig, ownerUserId, type ScanSettings, type TelegramSettings } from "@/lib/agent/store";
-import { nextSlotLabel } from "@/lib/agent/service";
+import { getSettings, saveConfig, ownerUserId, type ScanSettings, type TelegramSettings } from "@/lib/agent/store";
+import { cancelScanJob, nextSlotLabel } from "@/lib/agent/service";
 import { getUniverse } from "@/lib/agent/universe";
 import { resolveSelection, scanEstimate, scanRunState } from "@/lib/agent/scanplan";
 import { istDate } from "@/lib/agent/payoff";
@@ -62,11 +62,11 @@ export const POST = adminHandler(async ({ user, body }) => {
     if (b.control === "start" || b.control === "resume") Object.assign(scan, { enabled: true, pausedUntil: null });
     else if (b.control === "stop") {
       scan.enabled = false;
-      await patchState(user.id, { scanJob: null }); // also cancel a scan in progress
+      await cancelScanJob(user.id); // also cancel a scan in progress
     } else if (b.control === "pause") {
       if (!b.until || !DATE.test(b.until) || b.until < today) throw new Error("Pick a pause end date from today onwards.");
       Object.assign(scan, { enabled: true, pausedUntil: b.until });
-      await patchState(user.id, { scanJob: null });
+      await cancelScanJob(user.id);
     } else throw new Error("Unknown control.");
     await saveConfig(user.id, { scan });
     return json(await view(user.id, user.email));

@@ -232,6 +232,13 @@ test("builders: a scan row becomes its original recommendations, keyed like the 
 test("the agents archive through best-effort hooks, and the page and correction API are owner only", () => {
   const svc = readFileSync("lib/agent/service.ts", "utf8");
   for (const h of ["archiveOptionsScan", "archiveFailedRun", "archiveOpenPosition", "archiveTick", "archiveClosePosition", "archiveSweep"]) assert.match(svc, new RegExp(`archive\\.${h}\\(`), h);
+  // Every path that clears a scan in progress archives it as cancelled; manual level edits are archived.
+  for (const f of ["app/api/agent/scan/route.ts", "app/api/agent/settings/route.ts"]) {
+    const src = readFileSync(f, "utf8");
+    assert.doesNotMatch(src, /scanJob: null/, f);
+    assert.match(src, /cancelScanJob\(/, f);
+  }
+  assert.match(readFileSync("app/api/agent/positions/[id]/route.ts", "utf8"), /archivePositionEdit\(user\.id, before, after\)/);
   const eq = readFileSync("lib/agent/equity/service.ts", "utf8");
   for (const h of ["archiveEquityScan", "archiveBuyStock", "archiveHoldingEdit", "archiveStockDecision", "archiveSellStock"]) assert.match(eq, new RegExp(`archive\\.${h}\\(`), h);
   const hooks = readFileSync("lib/agent/archive/hooks.ts", "utf8");
