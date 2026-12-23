@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { underlyingChartSymbol } from "../lib/options/chart-links.ts";
 import {
   DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, buildOverlays, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
   type OverlayInput, type OverlayPosition, type OverlayPrefs,
@@ -109,4 +110,11 @@ test("overlay results are keyed to their instrument and refreshed while on", () 
   assert.match(hook, /\.catch\(\(\) => \{ if \(live\) \{ setAvailable\(false\); setGot\(null\); \} \}\)/);
   assert.match(hook, /available && resp && anyOverlayOn\(resp\.prefs\) \? overlayLayer/);
   assert.match(hook, /setInterval\(.*OVERLAY_REFRESH_MS\)/s);
+});
+
+test("research chart links keep BSE indices on their canonical BSE chart", () => {
+  assert.equal(underlyingChartSymbol("SENSEX"), "BSEIDX:SENSEX");
+  assert.equal(underlyingChartSymbol("SENSEX", "BFO"), "BSEIDX:SENSEX");
+  assert.equal(underlyingChartSymbol("NIFTY"), "NSEIDX:NIFTY 50");
+  assert.equal(underlyingChartSymbol("RELIANCE"), "NSE:RELIANCE");
 });
