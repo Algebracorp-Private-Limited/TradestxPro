@@ -61,6 +61,17 @@ export async function listPositions(userId: number, status?: "OPEN" | "CLOSED"):
   return rows.map(toPos);
 }
 
+/**
+ * Positions on one underlying for chart overlays: every OPEN one (they are monitored, so never evicted by history),
+ * then the most recent closed ones.
+ */
+export async function listPositionsForSymbol(userId: number, symbol: string): Promise<StoredPosition[]> {
+  const sql = await db();
+  const open = await sql.unsafe(`SELECT ${COLS} FROM agent_positions WHERE user_id = $1 AND symbol = $2 AND status = 'OPEN' ORDER BY id DESC`, [userId, symbol]);
+  const closed = await sql.unsafe(`SELECT ${COLS} FROM agent_positions WHERE user_id = $1 AND symbol = $2 AND status <> 'OPEN' ORDER BY id DESC LIMIT 200`, [userId, symbol]);
+  return [...open, ...closed].map(toPos);
+}
+
 export async function getPosition(userId: number, id: number): Promise<StoredPosition | null> {
   const sql = await db();
   const [r] = await sql.unsafe(`SELECT ${COLS} FROM agent_positions WHERE user_id = $1 AND id = $2`, [userId, id]);

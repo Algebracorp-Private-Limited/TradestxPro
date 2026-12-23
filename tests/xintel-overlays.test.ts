@@ -161,5 +161,7 @@ test("overlay preferences belong to the signed-in admin; records to the agent ow
   const api = readFileSync("app/api/agent/chart-overlays/route.ts", "utf8");
   assert.match(api, /saveChartOverlays\(user\.id, ws, prefs\)/);
   assert.match(api, /getSettings\(user\.id\)/);
-  assert.match(api, /listPositions\(acct\)/);
+  assert.match(api, /listPositionsForSymbol\(acct, chart\.underlying\)/);
+  const store = readFileSync("lib/agent/store.ts", "utf8");
+  assert.match(store, /symbol = \$2 AND status = 'OPEN' ORDER BY id DESC`/); // open positions are never capped
 });

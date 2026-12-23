@@ -1,7 +1,7 @@
 import { json } from "@/lib/api";
 import { db } from "@/lib/db";
 import { adminHandler } from "@/lib/agent/http";
-import { getSettings, listPositions, ownerUserId, saveChartOverlays } from "@/lib/agent/store";
+import { getSettings, listPositionsForSymbol, ownerUserId, saveChartOverlays } from "@/lib/agent/store";
 import { paperAvailable } from "@/lib/intelligence/paper/store";
 import { UNDERLYING_INDEX } from "@/lib/options/underlyings";
 import {
@@ -45,7 +45,7 @@ export const GET = adminHandler(async ({ req, user }) => {
   const base = { ok: true as const, ws, prefs, overlays: OVERLAYS };
   if (!Object.values(prefs).some(Boolean) || !symbol) return json({ ...base, result: null });
   const chart = await chartRef(symbol);
-  const positions = chart.kind === "other" ? [] : (await listPositions(acct)).filter((p) => p.symbol === chart.underlying);
+  const positions = chart.kind === "other" ? [] : await listPositionsForSymbol(acct, chart.underlying);
   const last = s.state.lastScanResult;
   let fills: OverlayFill[] | null = null;
   const sql = await db();
