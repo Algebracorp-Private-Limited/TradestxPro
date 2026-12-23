@@ -61,6 +61,7 @@ export const ADMIN_LINKS: NavLink[] = [
   { href: "/agent", label: "Options Agent", icon: "◎" },
   { href: "/admin", label: "Admin", icon: "⚙" },
   { href: "/admin/chart-reference", label: "Chart reference", icon: "▣", sub: true },
+  { href: "/admin/data-capabilities", label: "Data capabilities", icon: "◫", sub: true },
   { href: "/admin/readiness", label: "Readiness", icon: "✓", sub: true },
   { href: "/admin/waitlist", label: "Algo waitlist", icon: "≣", sub: true },
 ];
