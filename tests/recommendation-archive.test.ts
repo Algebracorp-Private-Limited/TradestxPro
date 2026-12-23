@@ -295,3 +295,21 @@ test("a same-day revision of levels is kept as an event; a historical purchase i
     assert.notEqual(intraLink, pos.id);
   } finally { await sql.end(); }
 });
+
+test("concurrent re-affirmation and owner events never lose an event", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_race");
+  try {
+    const u = await makeUser(sql, "race@example.test");
+    const { id } = await recordRecommendation(sql, u, rec(), { at: at("09:35", "2026-12-21") });
+    const days = ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"];
+    const settled = await Promise.allSettled(days.flatMap((d, i) => [
+      recordRecommendation(sql, u, rec({ conviction: 80 + i }), { at: at("09:40", d) }),
+      appendEvent(sql, u, id, { kind: "AI_REVIEW", reason: `review ${i}` }, at("09:40", d)),
+    ]));
+    assert.deepEqual(settled.filter((r) => r.status === "rejected").map((r) => String((r as PromiseRejectedResult).reason)), [], "no writer lost its event");
+    const c = (await chronology(sql, u, id))!;
+    assert.equal(c.events.filter((e) => e.kind === "AI_REVIEW").length, 5);
+    assert.equal(c.events.filter((e) => e.kind === "REAFFIRMED").length, 5);
+    assert.deepEqual(c.events.map((e) => e.version), Array.from({ length: 11 }, (_, k) => k + 1));
+  } finally { await sql.end(); }
+});

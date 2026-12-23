@@ -122,7 +122,9 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${`${userId}|${slot}`}))`;
     const candidates = (await tx`SELECT * FROM agent_recommendations WHERE user_id = ${userId} AND (dedupe_key = ${rec.dedupeKey} OR dedupe_key LIKE ${slot + "#%"})
-        AND research_date >= ${today}::date - 45 ORDER BY id DESC LIMIT 20`).map(toRec);
+        AND research_date >= ${today}::date - 45 ORDER BY id DESC LIMIT 20 FOR UPDATE`).map(toRec);
+    // Row locks as appendEvent takes them: events are read, and REAFFIRMED or SUPERSEDED added, without a concurrent
+    // writer taking the same version.
     const evs = await eventsOf(tx, candidates.map((c) => c.id));
     const active = candidates.filter((c) => !isTerminal(evs.get(c.id) ?? []));
     const same = active.find((c) => c.dedupeKey === rec.dedupeKey);
