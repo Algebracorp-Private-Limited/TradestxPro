@@ -313,3 +313,17 @@ test("concurrent re-affirmation and owner events never lose an event", { skip: n
     assert.deepEqual(c.events.map((e) => e.version), Array.from({ length: 11 }, (_, k) => k + 1));
   } finally { await sql.end(); }
 });
+
+test("under the row lock: a traded idea is never swept, and one idea is claimed by one position", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_claim");
+  try {
+    const u = await makeUser(sql, "claim@example.test");
+    const { id } = await recordRecommendation(sql, u, rec(), { at: at("09:35") });
+    const owner = (ref: string) => ({ ...rec(), source: "owner_position" as const, dedupeKey: `owner|${ref}`, conviction: null });
+    const [a, b] = await Promise.all(["opt:1", "opt:2"].map((ref) => linkPosition(sql, u, { ref, instrument: rec().instrument, owner: owner(ref), levels: { entry: 100 }, qty: 75, price: 100, at: at("09:50") })));
+    assert.equal([a, b].filter((x) => x === id).length, 1, "exactly one position claims the agent idea");
+    assert.notEqual(a, b, "the other gets its own owner-recorded recommendation");
+    assert.equal(await appendEvent(sql, u, id, { kind: "NOT_TRIGGERED", reason: "late sweep" }), null, "a traded idea is not swept as untriggered");
+    assert.equal((await chronology(sql, u, id))!.d.status, "triggered");
+  } finally { await sql.end(); }
+});

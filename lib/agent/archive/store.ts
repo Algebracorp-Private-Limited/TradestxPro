@@ -104,6 +104,11 @@ export async function appendEvent(sql: Sql, userId: number, recId: number, e: Ne
     const evs = (await eventsOf(tx, [recId])).get(recId) ?? [];
     if (e.kind !== "CORRECTION" && isTerminal(evs)) return null;
     if (e.kind === "CORRECTION" && e.correctsEventId && !evs.some((x) => x.id === e.correctsEventId)) return null;
+    // Rechecked under the row lock, so concurrent writers cannot contradict each other:
+    // a traded idea is never swept as untriggered, and one recommendation is claimed by one logged position.
+    const logged = evs.filter((x) => x.kind === "POSITION_LOGGED");
+    if ((e.kind === "NOT_TRIGGERED" || e.kind === "EXPIRED") && logged.length) return null;
+    if (e.kind === "POSITION_LOGGED" && logged.some((x) => x.positionRef !== e.positionRef)) return null;
     return insertEvent(tx, userId, recId, e, at);
   }) as Promise<StoredEvent | null>;
 }
@@ -201,14 +206,18 @@ export async function linkPosition(sql: Sql, userId: number, p: {
       AND source IN ('scan_signal', 'scan_equity') AND horizon = ${p.owner.horizon} AND research_date >= (${anchor}::date - ${days}::int)
       ${p.entryDate ? sql`AND research_date <= ${p.entryDate}` : sql`AND created_at <= ${at}`} ORDER BY id DESC LIMIT 5`).map(toRec);
   const evs = await eventsOf(sql, cands.map((c) => c.id));
-  const open = cands.find((c) => !isTerminal(evs.get(c.id) ?? []) && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
-  const recId = open ? open.id : (await recordRecommendation(sql, userId, p.owner, { at })).id;
-  const base = open ? derive(open, evs.get(open.id) ?? []).levels : null;
-  await appendEvent(sql, userId, recId, {
-    kind: "POSITION_LOGGED", reason: `Owner logged ${p.qty} @ ${p.price}${open ? "" : " (no agent recommendation matched this instrument)"}.`,
+  const open = cands.filter((c) => !isTerminal(evs.get(c.id) ?? []) && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
+  const logged = (recId: number, base: Levels | null, matched: boolean): NewEvent => ({
+    kind: "POSITION_LOGGED", reason: `Owner logged ${p.qty} @ ${p.price}${matched ? "" : " (no agent recommendation matched this instrument)"}.`,
     prevLevels: base, newLevels: p.levels, execution: "owner_recorded", positionRef: p.ref,
     fills: [{ side: "BUY", qty: p.qty, price: p.price, ...(p.entryDate ? { date: p.entryDate } : { at: at.toISOString() }), source: "owner_recorded" }],
-  }, at);
+  });
+  // appendEvent refuses a recommendation another position claimed meanwhile, or one swept meanwhile: try the next.
+  for (const c of open) if (await appendEvent(sql, userId, c.id, logged(c.id, derive(c, evs.get(c.id) ?? []).levels, true), at)) return c.id;
+  const again = await recForPosition(sql, userId, p.ref);
+  if (again) return again;
+  const recId = (await recordRecommendation(sql, userId, p.owner, { at })).id;
+  await appendEvent(sql, userId, recId, logged(recId, null, false), at);
   return recId;
 }
 
