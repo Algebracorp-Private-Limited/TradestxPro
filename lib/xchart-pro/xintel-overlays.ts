@@ -160,18 +160,33 @@ export function buildOverlays(prefs: OverlayPrefs, i: OverlayInput): OverlayResu
 }
 
 /** Parses the chart terminal's symbol for an underlying chart (NSEIDX:/BSEIDX:/NSE:), given the index map. */
+const IST = 19_800; // seconds east of UTC
+
 /**
- * Index of the bar whose interval contains `t` (seconds), or -1. `step` is the chart's bar length in seconds; the last
- * bar covers [t, t + step) only, so an event after the loaded data is not pinned to the final candle.
+ * End (exclusive, seconds) of the last loaded bar. Weekly and monthly candles end at the next calendar week or month
+ * in IST (their timestamps are the first trading session, so gaps vary with holidays and month lengths); other
+ * timeframes end one typical bar later.
  */
-export function barIndexFor(times: number[], t: number, step: number): number {
-  if (!times.length || t < times[0]) return -1;
+export function lastBarEnd(times: number[], tf: string): number {
+  const last = times[times.length - 1];
+  const d = new Date((last + IST) * 1000); // IST wall clock, read with UTC getters
+  if (tf === "1M") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000 - IST;
+  if (tf === "1W") {
+    const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    return monday / 1000 + 7 * 86_400 - IST;
+  }
+  return last + barStep(times);
+}
+
+/** Index of the bar whose interval contains `t` (seconds), or -1; `end` is where the last loaded bar ends. */
+export function barIndexFor(times: number[], t: number, end: number): number {
+  if (!times.length || t < times[0] || t >= end) return -1;
   let lo = 0, hi = times.length - 1, ans = 0;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (times[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1;
   }
-  return ans === times.length - 1 && t >= times[ans] + step ? -1 : ans;
+  return ans;
 }
 
 /** Typical bar length in seconds (the median gap), so weekends and holidays do not distort it. */

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { underlyingChartSymbol } from "../lib/options/chart-links.ts";
 import {
-  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, buildOverlays, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
+  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, buildOverlays, lastBarEnd, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
   type OverlayInput, type OverlayPosition, type OverlayPrefs,
 } from "../lib/xchart-pro/xintel-overlays.ts";
 
@@ -132,9 +132,21 @@ test("markers are placed only inside a loaded candle's interval", () => {
   const day = 86_400, d0 = Date.parse("2026-12-14T00:00:00Z") / 1000;
   const times = [d0, d0 + day, d0 + 2 * day, d0 + 3 * day, d0 + 4 * day]; // Mon..Fri
   assert.equal(barStep(times), day);
-  assert.equal(barIndexFor(times, d0 + 4 * day + 5 * 3600, day), 4); // Friday 05:00 UTC: Friday's bar
-  assert.equal(barIndexFor(times, d0 + 5 * day + 3600, day), -1); // after the loaded data: not pinned to Friday
-  assert.equal(barIndexFor(times, d0 - 1, day), -1);
+  const end = lastBarEnd(times, "1D");
+  assert.equal(barIndexFor(times, d0 + 4 * day + 5 * 3600, end), 4); // Friday 05:00 UTC: Friday's bar
+  assert.equal(barIndexFor(times, d0 + 5 * day + 3600, end), -1); // after the loaded data: not pinned to Friday
+  assert.equal(barIndexFor(times, d0 - 1, end), -1);
+  // Monthly candles stamped at their first session (IST midnight): a 31 Dec event belongs to the December candle.
+  const ist = (d: string) => Date.parse(`${d}T00:00:00+05:30`) / 1000;
+  const months = [ist("2026-09-01"), ist("2026-10-01"), ist("2026-11-02"), ist("2026-12-01")];
+  const mEnd = lastBarEnd(months, "1M");
+  assert.equal(mEnd, ist("2027-01-01"));
+  assert.equal(barIndexFor(months, Date.parse("2026-12-31T09:00:00Z") / 1000, mEnd), 3);
+  assert.equal(barIndexFor(months, ist("2027-01-01"), mEnd), -1);
+  // Weekly: a Friday event is inside the week stamped on its Monday (or Tuesday after a holiday).
+  const weeks = [ist("2026-12-07"), ist("2026-12-15")];
+  assert.equal(lastBarEnd(weeks, "1W"), ist("2026-12-21"));
+  assert.equal(barIndexFor(weeks, ist("2026-12-18") + 3600, lastBarEnd(weeks, "1W")), 1);
   assert.equal(barStep([d0, d0 + day, d0 + 4 * day, d0 + 5 * day]), day); // a weekend gap does not change the step
 });
 

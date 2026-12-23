@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EngineLayer, LayerApi } from "../engine";
 import {
-  DEFAULT_OVERLAYS, anyOverlayOn, barIndexFor, barStep, type OverlayColor, type OverlayDef, type OverlayKey, type OverlayPrefs, type OverlayResult,
+  DEFAULT_OVERLAYS, anyOverlayOn, barIndexFor, barStep, lastBarEnd, type OverlayColor, type OverlayDef, type OverlayKey, type OverlayPrefs, type OverlayResult,
 } from "@/lib/xchart-pro/xintel-overlays";
 
 type Resp = { ok: true; ws: string; prefs: OverlayPrefs; overlays: OverlayDef[]; result: OverlayResult | null };
@@ -23,13 +23,14 @@ function barAt(times: number[], t: number): number {
   return ans;
 }
 
-export function overlayLayer(result: OverlayResult | null, times: number[]): EngineLayer | null {
+export function overlayLayer(result: OverlayResult | null, times: number[], tf = "1D"): EngineLayer | null {
   if (!result || (!result.markers.length && !result.levels.length && !result.regions.length) || !times.length) return null;
   return {
     pane: "main", z: "above",
     draw(api) {
       const step = barStep(times);
       const daily = step >= 0.9 * 86_400;
+      const end = times.length ? lastBarEnd(times, tf) : 0;
       const { ctx } = api;
       const right = api.pane.width;
       ctx.save();
@@ -63,7 +64,7 @@ export function overlayLayer(result: OverlayResult | null, times: number[]): Eng
       for (const m of result.markers) {
         // Markers are drawn only inside a loaded candle's interval; session-only events (paper fills) only on daily charts.
         if (m.sessionOnly && !daily) continue;
-        const i = barIndexFor(times, m.t, step);
+        const i = barIndexFor(times, m.t, end);
         if (i < 0 || i < api.from || i > api.to) continue;
         const b = api.bar(i);
         if (!b) continue;
@@ -89,7 +90,7 @@ export function overlayLayer(result: OverlayResult | null, times: number[]): Eng
 export const OVERLAY_REFRESH_MS = 60_000;
 
 /** Loads the owner's overlay settings and results for this chart. `available` is false for everyone else. */
-export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: string; times: number[] }) {
+export function useXIntelOverlays({ symbol, ws, times, tf }: { symbol: string; ws: string; times: number[]; tf: string }) {
   const key = `${symbol}|${ws}`;
   // Results are keyed to the instrument and workspace they were fetched for, so a previous chart's results are
   // never drawn on another instrument while (or if) the new request is pending or fails.
@@ -136,8 +137,8 @@ export function useXIntelOverlays({ symbol, ws, times }: { symbol: string; ws: s
     }
   };
   const layer = useMemo(
-    () => (available && resp && anyOverlayOn(resp.prefs) ? overlayLayer(resp.result, times) : null),
-    [available, resp, times],
+    () => (available && resp && anyOverlayOn(resp.prefs) ? overlayLayer(resp.result, times, tf) : null),
+    [available, resp, times, tf],
   );
   return { available, prefs, overlays: resp?.overlays ?? [], result: resp?.result ?? null, stale: Boolean(mine?.stale), layer, save, busy };
 }

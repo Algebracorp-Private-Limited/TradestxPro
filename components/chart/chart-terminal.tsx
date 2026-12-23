@@ -236,7 +236,7 @@ export function ChartTerminal() {
   // XI.03: owner-only XIntelligence overlays, OFF by default and saved per workspace (`ws`); hidden during replay
   // (positions after the cursor would leak the future). Nothing here starts or stops agent research.
   const overlayWs = sanitizeWorkspace(params.get("ws"));
-  const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes });
+  const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes, tf });
   const [xioOpen, setXioOpen] = useState(false);
   const replayPlaying = !!replay?.playing, replaySpeed = replay?.speed ?? 1, replayN = loaded.bars.length;
   useEffect(() => {
