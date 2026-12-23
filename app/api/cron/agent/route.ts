@@ -3,10 +3,10 @@ import { isDbConfigured } from "@/lib/db";
 import { fail, json } from "@/lib/api";
 import { cronDecision } from "@/lib/cron-auth";
 import { agentsEnabled } from "@/lib/agent/http";
-import { cronRun } from "@/lib/agent/service";
+import { cronRun, recordHeartbeat } from "@/lib/agent/service";
 import { ownerUserId } from "@/lib/agent/store";
 import { equityCron } from "@/lib/agent/equity/service";
-import { istHm } from "@/lib/agent/payoff";
+import { agentWindow } from "@/lib/agent/scanplan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -23,10 +23,16 @@ export async function GET(req: Request) {
   const gate = cronDecision("agent", req);
   if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
-  if (!agentsEnabled()) return json({ ok: true, note: "agents disabled (ACTIONABLE_RECOMMENDATIONS is off)" });
-  const { h, m, dow } = istHm(new Date());
-  const mins = h * 60 + m;
-  if (dow === 0 || dow === 6 || mins < 9 * 60 + 15 || mins > 15 * 60 + 32) return json({ ok: true, note: "market closed" });
+  if (!agentsEnabled()) {
+    await recordHeartbeat("agents disabled (ACTIONABLE_RECOMMENDATIONS is off)");
+    return json({ ok: true, note: "agents disabled (ACTIONABLE_RECOMMENDATIONS is off)" });
+  }
+  // NSE trading calendar (weekends and any loaded holiday list) and 09:15–15:32 IST.
+  const win = agentWindow(new Date());
+  if (!win.open) {
+    await recordHeartbeat(win.note);
+    return json({ ok: true, note: win.note });
+  }
   after(async () => {
     const owner = await ownerUserId().catch(() => null);
     await Promise.allSettled([

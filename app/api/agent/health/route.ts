@@ -1,0 +1,53 @@
+import { json } from "@/lib/api";
+import { adminHandler, agentsEnabled } from "@/lib/agent/http";
+import { getSettings, listPositions, ownerUserId } from "@/lib/agent/store";
+import { nextSlotLabel } from "@/lib/agent/service";
+import { getUniverse } from "@/lib/agent/universe";
+import { resolveSelection, scanRunState } from "@/lib/agent/scanplan";
+import { istDate } from "@/lib/agent/payoff";
+import { claudeConfigured } from "@/lib/agent/llm";
+import { buildHealth } from "@/lib/agent/health";
+import type { ResearchRowInput } from "@/lib/agent/research";
+import { listConnections } from "@/lib/brokers/store";
+import { sessionStatus } from "@/lib/market/overview";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * XI.01 Agent Health. Same gate as every agent API: admins only (everyone else gets 404) and only while
+ * ACTIONABLE_RECOMMENDATIONS is on (otherwise 403 with the "agents are switched off" message, which the page shows).
+ */
+export const GET = adminHandler(async ({ user }) => {
+  const now = new Date();
+  const flagOn = agentsEnabled();
+  const [s, owner, brokers, open] = await Promise.all([
+    getSettings(user.id),
+    ownerUserId().catch(() => null),
+    listConnections(user.id).catch(() => []),
+    listPositions(user.id, "OPEN").catch(() => []),
+  ]);
+  const universe = await getUniverse().catch(() => ({ indices: [], sectors: [] }));
+  const job = s.state.scanJob;
+  const last = s.state.lastScanResult;
+  const ownerState = owner && owner.id !== user.id ? await getSettings(owner.id).catch(() => null) : null;
+  const lastUpdate = open.map((p) => p.lastUpdate).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
+  const report = buildHealth({
+    now, flagOn,
+    claudeKey: claudeConfigured(),
+    model: process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5",
+    owner: owner ? { email: owner.email } : null,
+    cronSecret: Boolean(process.env.CRON_SECRET),
+    // The heartbeat is stored on the owner's state; an admin who is not the owner sees the owner's heartbeat.
+    lastCron: (ownerState ?? s).state.lastCron ?? null,
+    lastScan: flagOn && last ? { at: last.at, scheduled: last.scheduled, total: last.total, rows: last.rows as ResearchRowInput[] } : null,
+    job: job ? { total: job.total, done: job.total - job.queue.length, startedAt: job.startedAt } : null,
+    run: scanRunState(s.scan, istDate(now)),
+    nextScan: nextSlotLabel(s.scan),
+    selection: resolveSelection(s.scan, universe).length,
+    styles: s.scan.styles.length,
+    session: sessionStatus(now),
+    brokers: brokers.map((b) => ({ broker: b.broker, status: b.status, expiresAt: b.expiresAt, lastError: b.lastError })),
+    positions: { open: open.length, lastUpdate },
+  });
+  return json({ ok: true, ...report });
+});

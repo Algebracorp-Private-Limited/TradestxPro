@@ -8,9 +8,11 @@ import { TradeMathCard, rupee } from "./trade-math";
 import { api, post, fmt, big, tone, isErr, minsAgo, Badge, Card, Lv, input, btn, primary, type LlmError, type SettingsView } from "./ui";
 import { UniversePicker, ScanControls, SelectionBuilder, AlertSettings, ScanResults, useUniverse } from "./scan-panels";
 import { Opportunities } from "./opportunities";
+import { HealthPanel, ResearchTiers } from "./health-panel";
+import { classifyRows } from "@/lib/agent/research";
 import type { Universe } from "@/lib/agent/scanplan";
 
-type Tab = "analyse" | "positions" | "alerts";
+type Tab = "analyse" | "positions" | "alerts" | "health";
 
 type Prefill = { symbol: string; expiry: string; strike: number; right: "CE" | "PE"; style: string; entryPrice: number | null; stopLoss: number | null; target1: number | null; target2: number | null; underlyingStop: number | null; lot: number | null };
 
@@ -50,14 +52,15 @@ export function AgentApp() {
         )}
       </div>
       <nav className="flex gap-1 border-b border-line" role="tablist">
-        {(["analyse", "positions", "alerts"] as Tab[]).map((t) => (
+        {(["analyse", "positions", "alerts", "health"] as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-3 py-2 text-sm capitalize ${tab === t ? "border-accent text-soft" : "border-transparent text-muted hover:text-soft"}`}>
-            {t === "alerts" ? "Alerts & setup" : t}
+            {t === "alerts" ? "Alerts & setup" : t === "health" ? "Agent health" : t}
           </button>
         ))}
       </nav>
       <div hidden={tab !== "analyse"}><AnalyseTab universe={universe} universeError={universeError} pick={pick} onBought={(p) => { setPrefill(p); setTab("positions"); }} /></div>
       <div hidden={tab !== "positions"}><PositionsTab prefill={prefill} active={tab === "positions"} /></div>
+      <div hidden={tab !== "health"}>{tab === "health" && <HealthPanel onAnalyse={analyseSymbol} />}</div>
       <div hidden={tab !== "alerts"}><AlertsTab settings={settings} onSaved={setSettings} reload={loadSettings} universe={universe} onAnalyse={analyseSymbol} /></div>
     </div>
   );
@@ -486,11 +489,17 @@ function AlertsTab({ settings, onSaved, reload, universe, onAnalyse }: { setting
         <AlertSettings key={JSON.stringify(settings.telegram) + settings.monitor.autoClaude} view={settings} onSave={(telegram, monitor) => save({ telegram, ...(monitor ? { monitor } : {}) })} />
       </Card>
 
-      {last && last.rows.length > 0 && (
+      {last && last.rows.length > 0 ? (
         <Card>
           <h3 className="mb-3 font-semibold">Last scan <span className="text-xs font-normal text-muted">{new Date(last.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} · {last.total} checked · {last.scheduled ? "scheduled" : "manual"}</span></h3>
+          <ResearchTiers items={classifyRows(last.rows)} onAnalyse={onAnalyse} />
           <Opportunities rows={last.rows} />
           <ScanResults rows={last.rows} onAnalyse={onAnalyse} />
+        </Card>
+      ) : (
+        <Card>
+          <h3 className="mb-1 font-semibold">Last scan</h3>
+          <p className="text-sm text-gold">No scan has completed yet{st.lastCron ? "" : ", and the scheduler has never called the agent"}. Run a scan from the Scans card, or open Agent health to see what is missing.</p>
         </Card>
       )}
 

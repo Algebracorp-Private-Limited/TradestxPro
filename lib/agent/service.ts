@@ -14,7 +14,8 @@ import { attachAdvancedGreeks } from "./advanced-greeks.ts";
 import { analyseContractPure, buyPop, verdictFor, type ContractAnalysis, type Side } from "./contract.ts";
 import { router as quantRouter } from "../quant/router.ts";
 import { shadowAfter, shadowIndicators, shadowOptions } from "../quant/shadow.ts";
-import { conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
+import { agentWindow, conviction, resolveSelection, scanRunState, SCAN_BATCH } from "./scanplan.ts";
+import { ruleStrength, type Stage } from "./research.ts";
 import { getUniverse } from "./universe";
 
 // Orchestration for the Options Agent: live chain + candles from the user's broker, rule engine,
@@ -382,6 +383,8 @@ export type ScanRow = {
   symbol: string; style: Style; action: string; score: number; summary: string; claude: string | null; signal: boolean; status: string;
   conviction: number; pick: string | null; spot: number; pcr: number | null; support: number | null; resistance: number | null;
   dayChangePct: number | null; probProfit: number | null; error?: string; msg?: string; sigKey?: string;
+  /** XI.01: where the row stopped (lib/agent/research.ts), its rule strength, and the chain's data time and broker. */
+  stage?: Stage; strength?: number; asOf?: string | null; broker?: string | null;
   /** Ideas at or above IDEA_MIN_CONVICTION: the contract to buy and defined-risk strategies, with Greeks in rupees. */
   ideas?: { contract: ContractIdea | null; strategies: StrategyIdea[] };
 };
@@ -462,7 +465,7 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
   const sent = state.sent ?? {};
   const rows: ScanRow[] = analysed.map((a, i) => {
     if (!a.plan || !a.chain) {
-      return { symbol: a.sym, style: a.style, action: "ERROR", score: 0, summary: a.error ?? "failed", claude: null, signal: false, status: "", conviction: 0, pick: null, spot: 0, pcr: null, support: null, resistance: null, dayChangePct: null, probProfit: null, error: a.error ?? "failed" };
+      return { symbol: a.sym, style: a.style, action: "ERROR", score: 0, summary: a.error ?? "failed", claude: null, signal: false, status: "", conviction: 0, pick: null, spot: 0, pcr: null, support: null, resistance: null, dayChangePct: null, probProfit: null, error: a.error ?? "failed", stage: "error", strength: 0, asOf: null, broker: null };
     }
     const plan = a.plan;
     const claude = reviews.get(i) ?? null;
@@ -490,7 +493,11 @@ async function analyseJobs(userId: number, jobs: { sym: string; style: Style }[]
           : null
       : null;
     const strat = strategies.get(i) ?? [];
+    const stage: Stage = signal ? "signal"
+      : plan.action === "BUY" ? (c?.verdict === "AVOID" ? "claude_avoid" : c?.verdict === "WAIT" ? "claude_wait" : "cutoff")
+        : plan.summary.startsWith("Bias found") ? "no_contract" : "no_edge";
     return {
+      stage, strength: ruleStrength(plan.biasScore), asOf: a.raw?.asOf ?? null, broker: a.raw?.broker ?? null,
       ideas: contract || strat.length ? { contract, strategies: strat } : undefined,
       symbol: a.sym, style: a.style, action: plan.action, score: plan.biasScore, summary: plan.summary, signal, status, conviction: conv, pick,
       claude: c ? c.verdict : null, spot: plan.metrics.spot, pcr: plan.metrics.pcrNear, support: plan.metrics.support, resistance: plan.metrics.resistance,
@@ -641,9 +648,8 @@ export async function cronRun(budgetMs = 50_000) {
   const owner = await store.ownerUserId();
   if (!owner) return { ok: false, note: "No owner account: set AGENT_OWNER_EMAIL (or ADMIN_EMAILS) to your login email." };
   const now = new Date();
-  const { h, m, dow } = istHm(now);
-  const mins = h * 60 + m;
-  if (dow === 0 || dow === 6 || mins < 9 * 60 + 15 || mins > 15 * 60 + 32) return { ok: true, note: "market closed" };
+  const win = agentWindow(now);
+  if (!win.open) return { ok: true, note: win.note };
   if (!(await agentLock())) return { ok: true, note: "previous run still in progress" };
   try {
     const deadline = Date.now() + budgetMs;
@@ -670,6 +676,15 @@ export async function cronRun(budgetMs = 50_000) {
   } finally {
     await agentUnlock();
   }
+}
+
+/**
+ * XI.01: records that an authorised scheduler call arrived, inside or outside market hours, so Agent Health can
+ * tell "the scheduler is not calling" apart from "the market is closed". Best effort; never throws.
+ */
+export async function recordHeartbeat(note: string) {
+  const owner = await store.ownerUserId().catch(() => null);
+  if (owner) await store.patchState(owner.id, { lastCron: { at: Date.now(), note } }).catch(() => {});
 }
 
 /** One agent run at a time (scheduler, manual scans): overlapping runs would double-process and double-alert. */

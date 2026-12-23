@@ -1,4 +1,5 @@
 // Scan selection, conviction score and start/stop/pause state for the Options Agent scanner.
+import { TradingCalendar } from "../xchart-sdk/calendar/index.ts";
 // Pure functions; unit tested in tests/agent.test.ts.
 
 export type Universe = {
@@ -60,4 +61,21 @@ export const SCAN_BATCH = 6;
 export function scanEstimate(symbols: number, styles: number) {
   const jobs = symbols * styles;
   return { jobs, minutes: Math.max(1, Math.ceil(jobs / SCAN_BATCH)) };
+}
+
+/**
+ * XI.01: whether the agents' scheduler should work now, from the shared NSE trading calendar (weekends and any
+ * loaded holiday list) and 09:15–15:32 IST (two minutes past the close so the last check completes). No holiday
+ * list is loaded today, so a weekday holiday is reported as "unverified"; the stalled-feed guard in finalizeScan
+ * still stops alerts when spot prices are frozen.
+ */
+export function agentWindow(now: Date, cal = new TradingCalendar("NSE")): { open: boolean; note: string } {
+  const t = Math.floor(now.getTime() / 1000);
+  const day = cal.dayStatus(cal.localDate(t));
+  if (day.status === "non-trading") return { open: false, note: `market closed (${day.reason})` };
+  const hm = new Intl.DateTimeFormat("en-GB", { timeZone: cal.timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+  const [h, m] = hm.split(":").map(Number);
+  const mins = (h % 24) * 60 + m;
+  if (mins < 9 * 60 + 15 || mins > 15 * 60 + 32) return { open: false, note: `market closed (${hm} IST)` };
+  return { open: true, note: day.status === "unknown" ? "market hours (holidays unverified)" : "market hours" };
 }
