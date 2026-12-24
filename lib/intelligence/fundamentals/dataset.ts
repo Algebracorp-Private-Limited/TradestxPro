@@ -36,7 +36,12 @@ export type Company = {
   name: string;
   industry: string;
   periods: Period[];
-  shareholding?: { asOf: string; promoterPct: number; pledgedPct: number | null };
+  /** Shareholding pattern from the company's filing; institutional splits are optional. */
+  shareholding?: { asOf: string; promoterPct: number; pledgedPct: number | null; fiiPct?: number | null; diiPct?: number | null; publicPct?: number | null };
+  /** Shareholding history (oldest first), for changes in promoter and institutional holdings. */
+  shareholdingHistory?: { asOf: string; promoterPct: number; fiiPct?: number | null; diiPct?: number | null }[];
+  /** Corporate announcements imported with the dataset (exchange filings); there is no live announcements feed. */
+  announcements?: { date: string; category: string; title: string; source: string }[];
   governance?: { asOf: string; auditorObservations: string[]; contingentLiabilities: number | null };
   profile?: { description: string; source: string };
 };
@@ -86,6 +91,21 @@ export function parseFundamentals(input: unknown): FundamentalsDataset {
       for (const k of REQUIRED) if (typeof p[k] !== "number" || !Number.isFinite(p[k] as number)) err(`${sym} ${p.period}: ${k} must be a finite number`);
       if (p.sharesOutstanding <= 0) err(`${sym} ${p.period}: sharesOutstanding must be positive`);
       for (const k of ["dividendsPerShare", "currentAssets", "currentLiabilities", "taxRate"] as const) if (p[k] !== undefined && !Number.isFinite(p[k] as number)) err(`${sym} ${p.period}: ${k} must be a number`);
+    }
+    const pct = (v: unknown) => v === undefined || v === null || (typeof v === "number" && v >= 0 && v <= 100);
+    if (c.shareholding) {
+      const h = c.shareholding;
+      if (!DATE.test(h.asOf ?? "") || !pct(h.promoterPct) || h.promoterPct === null || !pct(h.pledgedPct) || !pct(h.fiiPct) || !pct(h.diiPct) || !pct(h.publicPct)) err(`${sym}: shareholding needs asOf and percentages between 0 and 100`);
+    }
+    if (c.shareholdingHistory !== undefined) {
+      if (!Array.isArray(c.shareholdingHistory)) err(`${sym}: shareholdingHistory must be an array`);
+      for (const h of c.shareholdingHistory) if (!h || !DATE.test(h.asOf ?? "") || typeof h.promoterPct !== "number" || !pct(h.promoterPct) || !pct(h.fiiPct) || !pct(h.diiPct)) err(`${sym}: shareholdingHistory entries need asOf and percentages between 0 and 100`);
+      c.shareholdingHistory.sort((a, b) => (a.asOf < b.asOf ? -1 : 1));
+    }
+    if (c.announcements !== undefined) {
+      if (!Array.isArray(c.announcements) || c.announcements.length > 500) err(`${sym}: announcements must be an array of at most 500`);
+      for (const a of c.announcements) if (!a || !DATE.test(a.date ?? "") || typeof a.category !== "string" || typeof a.title !== "string" || !a.title || typeof a.source !== "string" || !a.source) err(`${sym}: announcements need date, category, title and source`);
+      c.announcements.sort((a, b) => (a.date < b.date ? 1 : -1));
     }
     c.periods.sort((a, b) => (a.periodEnd < b.periodEnd ? -1 : 1));
   }

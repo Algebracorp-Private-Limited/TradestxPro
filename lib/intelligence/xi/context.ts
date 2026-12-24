@@ -48,6 +48,8 @@ export type ContextSources = {
   frameBars?(series: string, tf: Timeframe): Promise<FrameBars>;
   /** XI.06: chart-pattern detections of the Python quant engine on these bars, or why there are none. */
   patterns?(bars: Bar[], instrument: string, timeframe: Timeframe, publicEod: boolean): Promise<PatternEvidence>;
+  /** XI.07: imported companies in the same industry with their latest close (for relative valuation). */
+  peers?(symbol: string, industry: string): Promise<{ symbol: string; company: StoredCompany["company"]; price: number; provider: StoredCompany["provider"]; priceProvenance: Provenance }[]>;
 };
 
 /** Strategy ids of the protective structures (registry ids, e.g. protective-put-futures-w2, collar-futures-w2). */
@@ -221,6 +223,14 @@ export class ResearchContext {
     return this.once("fundamentals", async () => {
       const inst = await this.instrument();
       return inst?.assetClass === "equity" ? this.sources.fundamentals(inst.symbol) : null;
+    });
+  }
+
+  /** XI.07 peers of an equity with a stored dataset; empty when none. */
+  peers() {
+    return this.once("fundamentals peers", async () => {
+      const co = await this.fundamentals();
+      return co && this.sources.peers ? this.sources.peers(co.symbol, co.company.industry) : [];
     });
   }
 
