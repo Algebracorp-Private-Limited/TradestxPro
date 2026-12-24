@@ -24,6 +24,7 @@ import { verify } from "./master.ts";
 import type { ResearchContext } from "./context.ts";
 import { profileResearch, type TechnicalBrief } from "./mtf-research.ts";
 import { contractRows } from "./futures-positioning.ts";
+import { redactAll } from "./redact.ts";
 
 const r2 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
 const r4 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.round(v * 10000) / 10000);
@@ -326,7 +327,8 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     volNote: e.netGreeks ? (e.netGreeks.vega >= 0 ? "gains if IV rises" : "gains if IV falls") : "—",
     lots: personalized ? e.sizing?.lots ?? null : null,
     payoff: near?.spot ? payoffSeries(e.legs, near.spot, e.lotSize ?? 1, near.now ?? ctx.now, 0.08, 41, near.forward ?? null) : e.payoff.map((p) => ({ s: p.s, expiry: p.pnl, now: null })),
-    legs: e.legs.map(legText), reasons: e.reasons, autonomous: e.risk === "defined" && e.status === "OK",
+    // Legs are plan detail (strikes, sides, entry premiums): withheld with the levels, as present() removes `legs`.
+    legs: actionable ? e.legs.map(legText) : [], reasons: actionable ? e.reasons : redactAll(e.reasons), autonomous: e.risk === "defined" && e.status === "OK",
   }));
 
   const verification = verify([], ctx.provenance());
@@ -336,6 +338,9 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
       recommendationOut.unmet.unshift(`Verification blocks the data (${verification.blocking.length} issue${verification.blocking.length === 1 ? "" : "s"}).`);
     }
     if (!actionable || verification.blocking.length) {
+      recommendationOut.unmet = redactAll(recommendationOut.unmet);
+      recommendationOut.supporting = redactAll(recommendationOut.supporting);
+      recommendationOut.contradicting = redactAll(recommendationOut.contradicting);
       const u = recommendationOut.underlying, o = recommendationOut.option, qn = recommendationOut.quant;
       Object.assign(u, { entryTrigger: null, entryZone: null, invalidation: null, stop: null, t1: null, t2: null, t3: null });
       Object.assign(o, { entryPremium: null, premiumStop: null, t1: null, t2: null, trailing: "withheld", timeExit: "withheld" });
@@ -346,6 +351,7 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
       greeks = greeks.map((g) => ({ ...g, perPosition: null }));
     }
   }
+  if (!actionable || verification.blocking.length) for (const x of selling) x.reasons = redactAll(x.reasons);
   const fRows = fut && inst.underlying ? contractRows(inst.underlying, fut.value, fa?.spot ?? null, ctx.now.toISOString().slice(0, 10)) : [];
   return {
     underlying: inst.underlying, kind: inst.assetClass === "index" ? "index" : "stock", name: inst.name, horizon, spot: near?.spot ?? null, chainSource: src?.source ?? null, chainTime: near?.provenance.exchangeTime ?? null,

@@ -165,6 +165,8 @@ test("the research selects across expiries, hides levels unless actionable, and 
   assert.equal(off.recommendation!.quant.lossAtStopPerLot, null);
   assert.equal(off.recommendation!.underlying.invalidation, null, "the stop is not exposed under another name");
   assert.equal(off.recommendation!.option.trailing, "withheld"); assert.equal(off.recommendation!.option.timeExit, "withheld");
+  assert.ok(off.strategies.length > 0 && off.strategies.every((s) => s.legs.length === 0), "strategy legs are withheld with the levels");
+  for (const t of [...off.recommendation!.unmet, ...off.selling.flatMap((x) => x.reasons)]) assert.doesNotMatch(t, /\d\.\d{2}\b(?!%)/, `no level in "${t}"`);
   const np = await optionsResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources(), NOW), "positional", true, false);
   if ("error" in np) throw new Error(np.error);
   assert.equal(np.recommendation!.quant.lots, null); assert.equal(np.recommendation!.quant.capitalRequired, null);
