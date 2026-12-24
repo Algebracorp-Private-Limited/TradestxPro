@@ -13,6 +13,7 @@ import { datasetProvenance, usablePeers, valuation } from "./valuation.ts";
 import { verify } from "./master.ts";
 import { contractRows, rollover } from "./futures-positioning.ts";
 import { agentDef } from "./registry.ts";
+import { sourceGap } from "./asset-core.ts";
 import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
 import { MARKET_SERIES, VIX_SERIES, type ResearchContext } from "./context.ts";
@@ -216,6 +217,12 @@ const options: AgentRun = async (ctx) => {
   });
 };
 
+/** XI.11: the commodity engine is built; without an integrated MCX source it reports the register's gaps. */
+const commodity: AgentRun = async (ctx) => (await applies("commodity", ctx)) ?? (() => {
+  const g = sourceGap("commodities");
+  return finding("commodity", { status: "unavailable", summary: g.integrated.length ? `Commodity source: ${g.integrated.join(", ")}.` : "Commodity research engine built (XI.11); no MCX market-data source is integrated.", missing: g.gaps });
+})();
+
 const notBuilt = (id: AgentId): AgentRun => async (ctx) => (await applies(id, ctx)) ?? finding(id, { status: "unavailable", summary: "Not built yet." });
 
 const technical: AgentRun = async (ctx) => {
@@ -333,6 +340,6 @@ const monitoring: AgentRun = async (ctx) => {
 };
 
 export const SPECIALISTS: Partial<Record<AgentId, AgentRun>> = {
-  market, sector, equity, futures, options, commodity: notBuilt("commodity"), forex: notBuilt("forex"), crypto: notBuilt("crypto"),
+  market, sector, equity, futures, options, commodity, forex: notBuilt("forex"), crypto: notBuilt("crypto"),
   technical, quant, strategy, risk, monitoring,
 };

@@ -72,8 +72,8 @@ export const AGENTS: readonly AgentDef[] = [
   },
   {
     id: "commodity", name: "Commodity Intelligence", role: "Supply, demand, futures and macroeconomic research.", colour: "teal",
-    appliesTo: ["commodity"], dependsOn: [], uses: [], directional: true, wraps: [], wiring: "not_built", deepenedIn: "XI.11",
-    gaps: ["MCX instruments are catalogued, but no commodity market data entitlement or licensed feed is wired."],
+    appliesTo: ["commodity"], dependsOn: [], uses: [], directional: true, wraps: ["lib/intelligence/xi/commodity-research.ts", "lib/intelligence/xi/asset-core.ts"], wiring: "partial", deepenedIn: "XI.11",
+    gaps: ["The research engine is built (XI.11), but no MCX market-data source or instrument master is integrated, so it reports the gap instead of researching.", "Global benchmarks, inventories, the dollar index and rates each need a licensed source."],
   },
   {
     id: "forex", name: "Forex Intelligence", role: "Currency strength, policy and economic research.", colour: "teal",

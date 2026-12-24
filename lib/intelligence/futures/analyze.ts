@@ -32,6 +32,16 @@ export type FuturesAnalysis = {
   executionValidated: false; requiredMargin: null; provenance: Provenance;
 };
 
+/**
+ * The conditional ATR plan of the futures engine, shared with the XI.11–XI.13 asset agents: entry a quarter ATR
+ * beyond the last price, stop one ATR behind the entry, targets 1.5 and 2.5 ATR beyond it.
+ */
+export function atrPlan(price: number, atr: number, side: "LONG" | "SHORT"): { entry: number; stop: number; t1: number; t2: number; rr: number } {
+  const sg = side === "SHORT" ? -1 : 1;
+  const entry = price + sg * 0.25 * atr, stop = entry - sg * 1.0 * atr, t1 = entry + sg * 1.5 * atr, t2 = entry + sg * 2.5 * atr;
+  return { entry, stop, t1, t2, rr: Math.abs(t1 - entry) / Math.abs(entry - stop) };
+}
+
 /** Price/OI change pattern for the session, described neutrally. */
 export function priceOiPattern(priceChangePct: number | null, oiChange: number): { label: string; note: string } | null {
   if (priceChangePct === null) return null;
@@ -78,9 +88,7 @@ export function analyzeFutures(
   const d = ctx.direction!;
   const side = d >= 0.3 ? "LONG" : d <= -0.3 ? "SHORT" : null;
   const atrF = ctx.atr! * (n.close / spot!); // ATR scaled to the futures price
-  const sg = side === "SHORT" ? -1 : 1;
-  const entry = n.close + sg * 0.25 * atrF, stop = entry - sg * 1.0 * atrF, t1 = entry + sg * 1.5 * atrF, t2 = entry + sg * 2.5 * atrF;
-  const rr = Math.abs(t1 - entry) / Math.abs(entry - stop);
+  const { entry, stop, t1, t2, rr } = atrPlan(n.close, atrF, side ?? "LONG");
   const sizing = side ? sizePosition(entry, stop, constraints, n.lot) : null;
   const costs = side && sizing && sizing.quantity > 0
     ? estimateCosts([{ segment: "futures", side: side === "LONG" ? "BUY" : "SELL", price: entry, quantity: sizing.quantity }, { segment: "futures", side: side === "LONG" ? "SELL" : "BUY", price: t1, quantity: sizing.quantity }], { tradeDate: n.d })
