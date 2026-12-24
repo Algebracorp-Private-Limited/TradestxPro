@@ -109,6 +109,7 @@ test("levels are hidden when actionable output is off, and blocked data never qu
   const off = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources(), NOW), false);
   if ("error" in off) throw new Error(off.error);
   for (const o of off.opportunities) { assert.equal(o.entryZone, null); assert.equal(o.stop, null); assert.deepEqual(o.targets, []); assert.equal(o.entryTrigger, null); }
+  for (const o of off.opportunities.filter((x) => x.thesisKind === "technical")) for (const t of [o.thesis, ...o.unmet, ...o.supporting, ...o.contradicting]) assert.doesNotMatch(t, /\d\.\d{2}\b|(?<![\d-])\d{3,}(?![\d-])/, `no level in "${t}"`);
   const st = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ stale: true }), NOW), true);
   if ("error" in st) throw new Error(st.error);
   assert.ok(st.verification.blocking.length > 0);
@@ -157,4 +158,11 @@ test("synthetic statements withhold the fundamental verdict, and the personalise
   const st = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ stale: true }), NOW), true, false);
   if ("error" in st) throw new Error(st.error);
   for (const o of st.opportunities) assert.equal(o.risk?.costs ?? null, null, "sizing-based costs never survive the personalised gate");
+});
+
+test("level redaction removes prices from engine text and keeps dates, counts and percentages", async () => {
+  const { redactLevels } = await import("../lib/intelligence/xi/redact.ts");
+  assert.equal(redactLevels("wait for a pullback toward 2381.28"), "wait for a pullback toward [level withheld]");
+  assert.equal(redactLevels("stop ₹1,246 and target 25,800."), "stop [level withheld] and target [level withheld].");
+  assert.equal(redactLevels("as of 2026-12-18 (5 sessions, 20-day), RSI 72, up 3.5%"), "as of 2026-12-18 (5 sessions, 20-day), RSI 72, up 3.5%");
 });

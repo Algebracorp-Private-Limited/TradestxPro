@@ -14,6 +14,7 @@ import { closeOn } from "../fundamentals/load.ts";
 import { TIME_EXIT_SESSIONS, type EquitySetup, type Horizon as EngineHorizon, type Level } from "../equity/setup.ts";
 import type { Provenance } from "../core/types.ts";
 import { verify } from "./master.ts";
+import { redactAll, redactLevels } from "./redact.ts";
 import { MARKET_SERIES, type ResearchContext } from "./context.ts";
 import { SPECIALISTS } from "./agents.ts";
 import { profileResearch, type TechnicalBrief } from "./mtf-research.ts";
@@ -233,7 +234,11 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean, 
       // Withhold every level, including those inside the narratives: the trigger, the confirmation in the thesis,
       // the invalidation levels and the trailing and time-exit instructions.
       o.entryZone = null; o.stop = null; o.targets = []; o.entryTrigger = null;
-      if (o.thesisKind !== "fundamental") { o.thesis = `${o.thesis.split(": ")[0]} (levels withheld)`; o.invalidation = []; }
+      if (o.thesisKind !== "fundamental") {
+        // Engine reasons can restate levels ("wait for a pullback toward …"): redact them with the plan.
+        o.thesis = `${redactLevels(o.thesis.split(": ")[0])} (levels withheld)`; o.invalidation = [];
+        o.unmet = redactAll(o.unmet); o.supporting = redactAll(o.supporting); o.contradicting = redactAll(o.contradicting);
+      }
       if (o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, trailing: null, timeExit: null };
     }
     // Sizing-dependent figures (the costs are computed on the sized position) go whenever the personalised gate is off.
