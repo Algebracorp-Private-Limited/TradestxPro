@@ -32,7 +32,7 @@ function bars(n: number, drift: number, start = 1000): Bar[] {
 }
 
 type Calls = Record<string, number>;
-function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; staleVix?: boolean; invalid?: boolean; slowBreadth?: number; throwFutures?: boolean } = {}) {
+function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; staleVix?: boolean; invalid?: boolean; breadthAsOf?: string; slowBreadth?: number; throwFutures?: boolean } = {}) {
   const calls: Calls = {};
   const hit = (k: string) => (calls[k] = (calls[k] ?? 0) + 1);
   const s: ContextSources = {
@@ -52,7 +52,9 @@ function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?
     async breadth() {
       hit("breadth");
       if (o.slowBreadth) await new Promise((r) => setTimeout(r, o.slowBreadth));
-      return null;
+      if (!o.breadthAsOf) return null;
+      const pct = { above: 0, eligible: 0, pct: null };
+      return { asOf: o.breadthAsOf, counts: { advances: 600, declines: 400, unchanged: 0, above: { ema20: pct, ema50: pct, ema200: pct } }, sectors: [{ sector: "Information Technology", members: 20, advancePct: 70, avgChangePct: 1.2 }] } as never;
     },
     async sectorPerformance() {
       hit("sectorPerformance");
@@ -187,6 +189,15 @@ test("risk vetoes a futures plan that cannot be sized within the limits (index r
   assert.match(ok.summary, /futures plan stays within the risk limits/);
   const none = await SPECIALISTS.risk!(ctx(null), new Map());
   assert.match(none.summary, /No tradeable plan/);
+});
+
+test("an old breadth session is verified like any other source and blocks the view", async () => {
+  const fresh = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ breadthAsOf: "2026-12-23" }).s, { now: NOW });
+  assert.equal(byAgent(fresh.findings, "sector").stance, "bullish");
+  assert.ok(!fresh.master.blockers.some((b) => /market-breadth/.test(b)));
+  const old = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ breadthAsOf: "2026-11-01" }).s, { now: NOW });
+  assert.ok(old.master.blockers.some((b) => /Stale data from market-breadth/.test(b)), old.master.blockers.join(" | "));
+  assert.equal(old.master.view, "no_decision");
 });
 
 test("one failing or slow agent never stops the others", async () => {

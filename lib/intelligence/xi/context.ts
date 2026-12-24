@@ -17,6 +17,7 @@ import type { ChainInput, UnderlyingContext } from "../options/contract.ts";
 import { chainAnalytics } from "../options/chain-analytics.ts";
 import { detectRegime, type Regime } from "../technical/regime.ts";
 import { isInsufficient } from "../core/types.ts";
+import { provenance } from "../core/freshness.ts";
 import { analyzeEquity, type EquitySetup } from "../equity/setup.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
 import { analyzeFutures, type FuturesAnalysis } from "../futures/analyze.ts";
@@ -135,12 +136,25 @@ export class ResearchContext {
     });
   }
 
+  /** Session snapshots carry only their date; the context classifies their freshness so Verification sees it. */
+  private recordSession(source: string, asOf: string | null | undefined) {
+    if (asOf) this.record(provenance({ source, kind: "eod-file", exchangeTime: asOf, entitlement: "public-eod", now: this.now }));
+  }
+
   breadth() {
-    return this.once("market breadth", () => this.sources.breadth());
+    return this.once("market breadth", async () => {
+      const b = await this.sources.breadth();
+      this.recordSession("market-breadth (screener snapshot)", b?.asOf);
+      return b;
+    });
   }
 
   sectorPerformance() {
-    return this.once("sector performance", () => this.sources.sectorPerformance());
+    return this.once("sector performance", async () => {
+      const p = await this.sources.sectorPerformance();
+      this.recordSession("sector-index-performance", p?.asOf);
+      return p;
+    });
   }
 
   chain(): Promise<ChainSource | null> {
