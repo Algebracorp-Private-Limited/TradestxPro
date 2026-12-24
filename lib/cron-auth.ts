@@ -12,7 +12,7 @@ export function cronAuth(req: Request, secret = process.env.CRON_SECRET): "ok" |
   return a.length === b.length && timingSafeEqual(a, b) ? "ok" : "unauthorized";
 }
 
-export type CronRoute = "agent" | "intelligence" | "eod" | "instruments";
+export type CronRoute = "agent" | "monitor" | "intelligence" | "eod" | "instruments";
 export type CronDecision =
   | { action: "run" }
   /** Run only if the route's own duplicate guard allows it (instruments: not synced in the last 20 h). */
@@ -21,7 +21,7 @@ export type CronDecision =
 
 /**
  * One place for each scheduler route's authentication rule (4.1A.5.3):
- * - agent: can spend AI credit and send alerts; always needs the secret (503 until it is configured).
+ * - agent, monitor: can spend AI credit and send alerts; always need the secret (503 until it is configured).
  * - intelligence: can spend AI credit; needs the secret, and fails closed in production when it is unset.
  * - eod: needs the secret when one is configured; without one it stays callable (idempotent, DB-locked) so a
  *   first load can run after deploy. Readiness reports the missing secret.
@@ -33,7 +33,7 @@ export function cronDecision(route: CronRoute, req: Request, secret = process.en
   if (a === "ok") return { action: "run" };
   if (route === "instruments") return { action: "throttled" };
   if (a === "unauthorized") return { action: "reject", status: 401, message: "Unauthorized" };
-  if (route === "agent") return { action: "reject", status: 503, message: "Set CRON_SECRET to enable the agent scheduler." };
+  if (route === "agent" || route === "monitor") return { action: "reject", status: 503, message: "Set CRON_SECRET to enable the agent scheduler." };
   if (route === "intelligence" && production) return { action: "reject", status: 503, message: "CRON_SECRET is not configured." };
   return { action: "run" };
 }
