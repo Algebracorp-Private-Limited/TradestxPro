@@ -13,5 +13,6 @@ export async function futuresIntelligence(userId: number, symbol: string, now = 
   const sym = symbol.trim().toUpperCase();
   const assetClass = UNDERLYING_INDEX[sym] ? "index" : "equity";
   const ctx = new ResearchContext({ symbol: sym, assetClass }, serverSources(userId, now), now);
-  return futuresResearch(ctx, gate().actionable);
+  const g = gate();
+  return futuresResearch(ctx, g.actionable, g.personalized);
 }

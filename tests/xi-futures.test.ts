@@ -101,7 +101,10 @@ test("the research lists every contract, hides levels unless actionable, and nev
   assert.ok(b.opportunities.every((o) => o.status !== "qualified"), "end-of-day futures are watched at most");
   const off = await futuresResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ futures: fut }), NOW), false);
   if ("error" in off) throw new Error(off.error);
-  for (const o of off.opportunities) { assert.equal(o.entryTrigger, null); assert.equal(o.stop, null); assert.deepEqual(o.targets, []); assert.equal(o.perLot?.lossAtStop ?? null, null); }
+  for (const o of off.opportunities) { assert.equal(o.entryTrigger, null); assert.equal(o.stop, null); assert.deepEqual(o.targets, []); assert.equal(o.perLot?.lossAtStop ?? null, null); assert.ok(o.reversal.every((x) => !/\d{3,}/.test(x)), "no stop level in the reversal text"); }
+  const np = await futuresResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ futures: fut }), NOW), true, false);
+  if ("error" in np) throw new Error(np.error);
+  assert.ok(np.opportunities.every((o) => o.sizing === null), "the personalised gate hides sizing");
   const st = await futuresResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ futures: fut, stale: true }), NOW), true);
   if ("error" in st) throw new Error(st.error);
   assert.ok(st.verification.blocking.length > 0);
@@ -123,5 +126,5 @@ test("XI.09 reuses the futures engine, feeds the Equity and Options agents, and 
   assert.match(readFileSync("lib/intelligence/xi/equity-research.ts", "utf8"), /contractRows\(/, "the Equity agent reads the futures");
   assert.match(readFileSync("app/(terminal)/agent/xintelligence/futures/page.tsx", "utf8"), /if \(!isAdmin\(user\)\) notFound\(\)/);
   assert.match(readFileSync("app/api/agent/xintelligence/futures/route.ts", "utf8"), /adminHandler/);
-  assert.match(readFileSync("lib/intelligence/xi/futures-server.ts", "utf8"), /gate\(\)\.actionable/);
+  assert.match(readFileSync("lib/intelligence/xi/futures-server.ts", "utf8"), /futuresResearch\(ctx, g\.actionable, g\.personalized\)/);
 });

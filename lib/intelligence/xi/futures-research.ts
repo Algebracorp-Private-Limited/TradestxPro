@@ -145,7 +145,8 @@ const read = (b: TechnicalBrief | null, id: string): Reading | null => b?.frames
 const nums = (s: string) => [...s.matchAll(/(\d[\d,]*\.?\d*)/g)].map((m) => Number(m[1].replace(/,/g, ""))).filter((x) => Number.isFinite(x));
 
 /** Research the futures of one underlying. `actionable` false hides entry, stop, targets and per-lot plans. */
-export async function futuresResearch(ctx: ResearchContext, actionable: boolean): Promise<FuturesBrief | { error: string }> {
+/** `actionable` false hides levels; `personalized` false hides sizing, as `presentFutures` does. */
+export async function futuresResearch(ctx: ResearchContext, actionable: boolean, personalized = true): Promise<FuturesBrief | { error: string }> {
   const t0 = Date.now();
   const inst = await ctx.instrument();
   if (!inst || (inst.assetClass !== "equity" && inst.assetClass !== "index")) return { error: `${ctx.request.symbol} is not a known NSE stock or index.` };
@@ -181,7 +182,11 @@ export async function futuresResearch(ctx: ResearchContext, actionable: boolean)
   const ver = verify([], prov);
   for (const o of opportunities) {
     if (ver.blocking.length && (o.status === "qualified" || o.status === "watch")) { o.status = "not-qualified"; o.unmet.unshift(`Verification blocks the data (${ver.blocking.length} issue${ver.blocking.length === 1 ? "" : "s"}).`); }
-    if (!actionable || ver.blocking.length) { o.entryTrigger = null; o.entryZone = null; o.stop = null; o.targets = []; o.perLot = o.perLot ? { ...o.perLot, lossAtStop: null, profitT1: null, profitT2: null } : null; o.sizing = null; }
+    if (!actionable || ver.blocking.length) {
+      o.entryTrigger = null; o.entryZone = null; o.stop = null; o.targets = []; o.perLot = o.perLot ? { ...o.perLot, lossAtStop: null, profitT1: null, profitT2: null } : null; o.sizing = null;
+      // The level-bearing narrative goes with the structured levels.
+      if (o.side) o.reversal[0] = `A daily close ${o.side === "LONG" ? "below" : "above"} the stop (level withheld).`;
+    } else if (!personalized) o.sizing = null;
   }
   return {
     underlying: inst.underlying, name: inst.name, assetClass: inst.assetClass, series: inst.series, spot: r2(spot), spotTime: nearRow?.d ?? (bars.value.at(-1) ? new Date(bars.value.at(-1)!.t * 1000).toISOString().slice(0, 10) : null),
