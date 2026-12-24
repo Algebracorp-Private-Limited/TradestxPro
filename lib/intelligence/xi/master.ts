@@ -19,7 +19,11 @@ const DIRECTIONAL = new Set(AGENTS.filter((a) => a.directional).map((a) => a.id)
 const name = (id: AgentId) => agentDef(id).name;
 const day = (p: Provenance) => p.exchangeTime?.slice(0, 10) ?? null;
 
-export function verify(findings: AgentFinding[]): Omit<AgentFinding, "durationMs"> {
+/**
+ * `loaded` is every source the shared context loaded during the run, whether or not the agent that asked for it
+ * finished: a source is checked even when its agent failed or timed out.
+ */
+export function verify(findings: AgentFinding[], loaded: Provenance[] = []): Omit<AgentFinding, "durationMs"> {
   const blocking: string[] = [];
   const warnings: string[] = [];
   const directional = findings.filter((f) => f.status === "ok" && f.stance && DIRECTIONAL.has(f.agent));
@@ -36,9 +40,10 @@ export function verify(findings: AgentFinding[]): Omit<AgentFinding, "durationMs
   }
   // Every source behind the findings, once.
   const sources = new Map<string, Provenance>();
-  for (const f of findings) for (const p of f.provenance) sources.set(`${p.source}|${p.exchangeTime}`, p);
+  for (const p of [...loaded, ...findings.flatMap((f) => f.provenance)]) sources.set(`${p.source}|${p.exchangeTime}|${p.validation}|${p.freshness}`, p);
   for (const p of sources.values()) {
     if (p.entitlement === "synthetic" || p.source === "synthetic") blocking.push(`Synthetic data (${p.source}) must not drive research.`);
+    else if (p.validation === "invalid") blocking.push(`Data from ${p.source} failed validation${p.missing.length ? ` (${p.missing.join(", ")})` : ""}.`);
     else if (p.freshness === "stale") blocking.push(`Stale data from ${p.source}${p.exchangeTime ? ` (as of ${p.exchangeTime.slice(0, 10)})` : ""}.`);
     else if (p.freshness === "unknown") warnings.push(`The freshness of ${p.source} is unknown.`);
   }

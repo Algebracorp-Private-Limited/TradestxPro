@@ -30,7 +30,7 @@ function bars(n: number, drift: number, start = 1000): Bar[] {
 }
 
 type Calls = Record<string, number>;
-function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; slowBreadth?: number; throwFutures?: boolean } = {}) {
+function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; staleVix?: boolean; invalid?: boolean; slowBreadth?: number; throwFutures?: boolean } = {}) {
   const calls: Calls = {};
   const hit = (k: string) => (calls[k] = (calls[k] ?? 0) + 1);
   const s: ContextSources = {
@@ -41,7 +41,11 @@ function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?
     async dailyBars(series) {
       hit(`bars:${series}`);
       const drift = series === "NSE:TESTCO" ? (o.stockDrift ?? 0.003) : series === "NSEIDX:INDIA VIX" ? 0 : (o.marketDrift ?? 0.002);
-      return { value: bars(300, drift, series.includes("VIX") ? 14 : 1000), provenance: prov(o.stale && series === "NSE:TESTCO" ? { freshness: "stale" } : { source: `test-eod:${series}` }) };
+      const p = o.stale && series === "NSE:TESTCO" ? { freshness: "stale" as const }
+        : o.staleVix && series.includes("VIX") ? { source: "test-vix", freshness: "stale" as const }
+        : o.invalid && series === "NSE:TESTCO" ? { source: "test-invalid", validation: "invalid" as const }
+        : { source: `test-eod:${series}` };
+      return { value: bars(300, drift, series.includes("VIX") ? 14 : 1000), provenance: prov(p) };
     },
     async breadth() {
       hit("breadth");
@@ -150,6 +154,17 @@ test("stale or synthetic data blocks the view; the equity engine refuses stale b
   assert.equal(byAgent(r.findings, "equity").status, "insufficient_data");
   const syn = verify([{ agent: "technical", status: "ok", stance: "bullish", summary: "", evidence: [], warnings: [], blocking: [], missing: [], provenance: [prov({ entitlement: "synthetic", source: "synthetic" })], durationMs: 0 }]);
   assert.match(syn.blocking.join(" "), /Synthetic/);
+});
+
+test("sources an agent loaded are verified even when that agent fails; invalid data blocks the view", async () => {
+  const { s } = fakeSources({ staleVix: true, slowBreadth: 300 });
+  const r = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, s, { now: NOW, timeoutMs: 100 });
+  assert.equal(byAgent(r.findings, "market").status, "error");
+  assert.ok(r.master.blockers.some((b) => /Stale data from test-vix/.test(b)), "the stale VIX loaded by the failed market agent still blocks");
+  assert.equal(r.master.view, "no_decision");
+  const bad = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ invalid: true }).s, { now: NOW });
+  assert.ok(bad.master.blockers.some((b) => /test-invalid failed validation/.test(b)));
+  assert.equal(bad.master.view, "no_decision");
 });
 
 test("one failing or slow agent never stops the others", async () => {

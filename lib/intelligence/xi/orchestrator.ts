@@ -39,7 +39,7 @@ export async function runResearch(req: ResearchRequest, sources: ContextSources,
     }));
     if (level.includes("verification")) {
       const t0 = Date.now();
-      results.set("verification", { ...verify([...results.values()]), durationMs: Date.now() - t0 });
+      results.set("verification", { ...verify([...results.values()], ctx.provenance()), durationMs: Date.now() - t0 });
     }
   }
   const findings = [...results.values()];
