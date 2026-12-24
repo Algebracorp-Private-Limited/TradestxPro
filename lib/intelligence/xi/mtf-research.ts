@@ -42,12 +42,14 @@ export async function profileResearch(ctx: ResearchContext, horizon: Horizon, no
     return "insufficient" in a ? { tf, role, source: f.source, analysis: null, unavailable: a.insufficient } : { tf, role, source: f.source, analysis: a, unavailable: null };
   }));
   const exec = frames.find((f) => f.role === "execution")!;
-  const execBars = exec.analysis ? (await ctx.frame(exec.tf).catch(() => ({ bars: [] as Bar[] }))).bars : [];
+  const execFrame = exec.analysis ? await ctx.frame(exec.tf).catch(() => null) : null;
+  const execBars: Bar[] = execFrame?.bars ?? [];
+  const publicEod = execFrame?.provenance?.entitlement === "public-eod";
 
   // Optional inputs fail soft: a failing futures, chain, breadth or pattern source never stops the frames' research.
   const soft = <T,>(p: Promise<T>, onError: T) => p.catch(() => onError);
   const [pat, breadth, futures, chainA, fund] = await Promise.all([
-    execBars.length ? soft(ctx.patterns(exec.tf, execBars), { available: false as const, reason: "the pattern source failed" }) : Promise.resolve({ available: false as const, reason: "the execution timeframe has no bars" }),
+    execBars.length ? soft(ctx.patterns(exec.tf, execBars, publicEod), { available: false as const, reason: "the pattern source failed" }) : Promise.resolve({ available: false as const, reason: "the execution timeframe has no bars" }),
     inst?.assetClass === "index" && BREADTH_INDICES.has(inst.symbol) ? soft(ctx.breadth(), null) : Promise.resolve(null),
     inst?.underlying ? soft(ctx.futures(), null) : Promise.resolve(null),
     inst?.underlying ? soft(ctx.chainAnalytics(), null) : Promise.resolve(null),

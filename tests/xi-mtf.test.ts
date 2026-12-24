@@ -227,3 +227,18 @@ test("an end-of-day weekly or monthly bar is complete only once its final sessio
   assert.equal(completedBars([{ t: nov }, { t: dec }], "1M", new Date("2026-12-31T12:00:00Z"), "2026-12-30").bars.length, 1);
   assert.match(readFileSync("lib/intelligence/xi/sources.ts", "utf8"), /completedBars\(raw, tf, now, eod && \(tf === "1W" \|\| tf === "1M"\)/);
 });
+
+test("only public end-of-day daily bars reach the shared pattern cache; broker bars are never cached as public", async () => {
+  const seen: { tf: string; publicEod: boolean }[] = [];
+  const src = fakeSources();
+  const eodProv = { source: "x", exchangeTime: "2026-01-30", receivedAt: "", ageSeconds: 0, freshness: "eod" as const, entitlement: "public-eod" as const, missing: [], validation: "valid" as const };
+  const daily = series(300, 0.002);
+  src.patterns = async (_b, _i, tf, publicEod) => { seen.push({ tf, publicEod }); return { available: false, reason: "off" }; };
+  const now = new Date("2026-02-01T12:00:00Z");
+  src.frameBars = async (_s, tf) => (tf === "1D" ? { bars: daily, source: "eod", provenance: eodProv, unavailable: null } : { bars: [], source: null, provenance: null, unavailable: "none" });
+  await profileResearch(new ResearchContext({ symbol: "TESTCO", assetClass: "equity" }, src, now), "swing", now);
+  src.frameBars = async (_s, tf) => (tf === "1D" ? { bars: daily, source: "broker", provenance: { ...eodProv, entitlement: "user-broker-session" }, unavailable: null } : { bars: [], source: null, provenance: null, unavailable: "none" });
+  await profileResearch(new ResearchContext({ symbol: "TESTCO", assetClass: "equity" }, src, now), "swing", now);
+  assert.deepEqual(seen, [{ tf: "1D", publicEod: true }, { tf: "1D", publicEod: false }]);
+  assert.match(readFileSync("lib/intelligence/xi/sources.ts", "utf8"), /const cacheAs = tf === "1D" && publicEod \? instrument : undefined/);
+});

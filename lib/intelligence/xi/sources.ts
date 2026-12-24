@@ -81,11 +81,13 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
       const done = completedBars(raw, tf, now, eod && (tf === "1W" || tf === "1M") ? String(exchangeTime) : null);
       return { bars: done.bars, source: res.source, provenance: p, unavailable: done.bars.length ? null : "no completed bars yet" };
     },
-    async patterns(bars, instrument, tf) {
+    async patterns(bars, instrument, tf, publicEod) {
       const router = CalcRouter.fromEnv();
       const timeout = new Promise<{ available: false; reason: string }>((r) => setTimeout(() => r({ available: false, reason: `the pattern engine did not answer within ${PATTERN_BUDGET_MS / 1000} s` }), PATTERN_BUDGET_MS));
-      // The engine's cache key is daily; other frames are not cached.
-      return Promise.race([patternEvidence(router, bars, 20, tf === "1D" ? instrument : undefined, ["forming", "confirmed", "invalidated"]), timeout]).catch((e: Error) => ({ available: false as const, reason: e.message }));
+      // Only public end-of-day daily bars go to the shared engine cache (keyed as public EOD); broker-session bars and
+      // other frames are not cached, so a broker-derived result never reaches public research.
+      const cacheAs = tf === "1D" && publicEod ? instrument : undefined;
+      return Promise.race([patternEvidence(router, bars, 20, cacheAs, ["forming", "confirmed", "invalidated"]), timeout]).catch((e: Error) => ({ available: false as const, reason: e.message }));
     },
     async recommendations(underlying) {
       const sql = await sqlP;

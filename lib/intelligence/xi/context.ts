@@ -47,7 +47,7 @@ export type ContextSources = {
   /** XI.06: bars of one timeframe (broker intraday, or end-of-day daily / weekly / monthly), or why there are none. */
   frameBars?(series: string, tf: Timeframe): Promise<FrameBars>;
   /** XI.06: chart-pattern detections of the Python quant engine on these bars, or why there are none. */
-  patterns?(bars: Bar[], instrument: string, timeframe: Timeframe): Promise<PatternEvidence>;
+  patterns?(bars: Bar[], instrument: string, timeframe: Timeframe, publicEod: boolean): Promise<PatternEvidence>;
 };
 
 /** Strategy ids of the protective structures (registry ids, e.g. protective-put-futures-w2, collar-futures-w2). */
@@ -198,11 +198,12 @@ export class ResearchContext {
     });
   }
 
-  patterns(tf: Timeframe, bars: Bar[]): Promise<PatternEvidence> {
+  /** `publicEod`: the bars are public end-of-day data, so the engine result may go to the shared cache. */
+  patterns(tf: Timeframe, bars: Bar[], publicEod: boolean): Promise<PatternEvidence> {
     return this.once(`patterns:${tf}`, async () => {
       const inst = await this.instrument();
       if (!this.sources.patterns || !inst?.series) return { available: false, reason: "the pattern engine is not wired for this run" };
-      return this.sources.patterns(bars, inst.series, tf);
+      return this.sources.patterns(bars, inst.series, tf, publicEod);
     });
   }
 
