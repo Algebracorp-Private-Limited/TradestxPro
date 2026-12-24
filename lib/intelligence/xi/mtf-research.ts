@@ -8,7 +8,7 @@
  */
 import type { ResearchContext } from "./context.ts";
 import { verify } from "./master.ts";
-import { analyzeFrame, combineProfile, PROFILES, type ExternalVote, type FrameResult, type Horizon, type MtfResult } from "./mtf.ts";
+import { analyzeFrame, breadthLean, combineProfile, PROFILES, type ExternalVote, type FrameResult, type Horizon, type MtfResult } from "./mtf.ts";
 import type { Provenance } from "../core/types.ts";
 import type { Bar } from "../market-data/data.ts";
 import type { AssetClass } from "./types.ts";
@@ -70,9 +70,8 @@ export async function profileResearch(ctx: ResearchContext, horizon: Horizon, no
   }
   // Breadth: the backdrop of a broad index only.
   if (breadth?.asOf) {
-    const k = breadth.counts, ad = k.declines ? k.advances / k.declines : null;
-    const lean = ad === null ? "neutral" : ad >= 1.2 ? "bullish" : ad <= 0.8 ? "bearish" : "neutral";
-    external.push({ group: "breadth", lean, supporting: lean === "neutral" ? [] : [`Advance / decline ${k.advances} / ${k.declines} on ${breadth.asOf}`], contradicting: [], note: `A/D ratio ${ad === null ? "—" : ad.toFixed(2)} (1.2 / 0.8 thresholds), session ${breadth.asOf}.` });
+    const k = breadth.counts, { lean, ratio } = breadthLean(k.advances, k.declines);
+    external.push({ group: "breadth", lean, supporting: lean === null || lean === "neutral" ? [] : [`Advance / decline ${k.advances} / ${k.declines} on ${breadth.asOf}`], contradicting: [], note: lean === null ? `No advances or declines on ${breadth.asOf}.` : `A/D ratio ${ratio === null ? `${k.advances} / 0` : ratio.toFixed(2)} (1.2 / 0.8 thresholds), session ${breadth.asOf}.` });
   } else external.push({ group: "breadth", lean: null, supporting: [], contradicting: [], note: inst?.assetClass === "index" ? "No breadth snapshot for this index." : "Market breadth is a market-wide measure; it is not a vote for a single instrument." });
   // Derivatives: context only.
   const fut = futures?.value.filter((r) => r.inst === (inst?.assetClass === "index" ? "IDF" : "STF")).sort((a, b) => a.expiry.localeCompare(b.expiry))[0];

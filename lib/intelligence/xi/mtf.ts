@@ -326,6 +326,14 @@ export function groupVote(group: Group, tf: Timeframe | null, readings: readonly
   };
 }
 
+/** Breadth lean from advances and declines: A/D ≥ 1.2 bullish, ≤ 0.8 bearish; only advances is bullish, only declines bearish. */
+export function breadthLean(advances: number, declines: number): { lean: Lean | null; ratio: number | null } {
+  if (!advances && !declines) return { lean: null, ratio: null };
+  if (!declines) return { lean: "bullish", ratio: null };
+  const ratio = advances / declines;
+  return { lean: ratio >= 1.2 ? "bullish" : ratio <= 0.8 ? "bearish" : "neutral", ratio };
+}
+
 export type ExternalVote = { group: "derivatives" | "breadth" | "patterns"; lean: Lean | null; supporting: string[]; contradicting: string[]; note: string };
 
 export const MIN_GROUPS = 5;

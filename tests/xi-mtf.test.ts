@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  PROFILES, HORIZONS, completedBars, sessionDate, barCloseTime, analyzeFrame, groupVote, qualify, combineProfile, CONTEXT_GROUPS, INDICATORS, INDICATOR_CLASSES,
+  PROFILES, HORIZONS, completedBars, sessionDate, breadthLean, barCloseTime, analyzeFrame, groupVote, qualify, combineProfile, CONTEXT_GROUPS, INDICATORS, INDICATOR_CLASSES,
   type FrameAnalysis, type GroupVote, type Reading, type Group,
 } from "../lib/intelligence/xi/mtf.ts";
 import { ResearchContext, type ContextSources } from "../lib/intelligence/xi/context.ts";
@@ -206,4 +206,13 @@ test("daily and higher frames are judged by trading session, so a completed Frid
   const src = readFileSync("lib/intelligence/xi/sources.ts", "utf8");
   assert.match(src, /kind: bySession \? "eod-file" : "broker-quote"/);
   assert.match(src, /bySession = eod \|\| !isIntraday\(tf\)/);
+});
+
+test("breadth reads unanimous advances as bullish and unanimous declines as bearish; an empty session is not evaluated", () => {
+  assert.deepEqual(breadthLean(40, 0), { lean: "bullish", ratio: null });
+  assert.equal(breadthLean(0, 40).lean, "bearish");
+  assert.deepEqual(breadthLean(0, 0), { lean: null, ratio: null });
+  assert.equal(breadthLean(1350, 1723).lean, "bearish");
+  assert.equal(breadthLean(1100, 1000).lean, "neutral");
+  assert.equal(breadthLean(1300, 1000).lean, "bullish");
 });
