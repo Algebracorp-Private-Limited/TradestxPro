@@ -10,6 +10,7 @@
 import { isInsufficient, type Provenance } from "../core/types.ts";
 import { quality } from "../fundamentals/analysis.ts";
 import { agentDef } from "./registry.ts";
+import { classifyMarket } from "./market.ts";
 import { MARKET_SERIES, VIX_SERIES, type ResearchContext } from "./context.ts";
 import type { AgentFinding, AgentId, EvidenceLine, Stance } from "./types.ts";
 
@@ -48,8 +49,9 @@ const market: AgentRun = async (ctx) => {
   const prov: Provenance[] = [bars.provenance, vixBars.provenance];
   const warnings: string[] = [...agentDef("market").gaps];
   if (isInsufficient(reg)) return finding("market", { status: "insufficient_data", summary: "NIFTY 50 regime could not be classified.", missing: reg.missing, warnings: reg.reasons, provenance: prov });
+  const mc = classifyMarket(reg);
   const ev: EvidenceLine[] = [
-    { label: "NIFTY 50 regime", value: reg.primary, detail: `direction ${reg.direction.toFixed(2)} (−1…1), confidence ${reg.confidence}` },
+    { label: "Market regime", value: mc.regime, detail: `${mc.basis}; engine label ${reg.primary}, confidence ${reg.confidence}${mc.also.length > 1 ? `; also ${mc.also.slice(1).join(", ")}` : ""}` },
     { label: "NIFTY 50 ADX", value: fmt(reg.metrics.adx, 1) },
   ];
   const vix = vixBars.value.at(-1)?.c ?? null;
@@ -69,7 +71,7 @@ const market: AgentRun = async (ctx) => {
       warnings.push(`Breadth disagrees with the index trend: ${(advShare * 100).toFixed(0)}% of stocks advanced while NIFTY 50 is ${s}.`);
     }
   } else warnings.push("Market breadth is unavailable for the latest session.");
-  return finding("market", { status: "ok", stance: stanceOf(reg.direction), summary: `NIFTY 50: ${reg.primary}.`, evidence: ev, warnings, provenance: prov });
+  return finding("market", { status: "ok", stance: stanceOf(reg.direction), summary: `NIFTY 50: ${mc.regime} market.`, evidence: ev, warnings, provenance: prov });
 };
 
 const sector: AgentRun = async (ctx) => {
@@ -230,7 +232,7 @@ const strategy: AgentRun = async (ctx) => {
   }
   const r = inst?.underlying ? await ctx.strategyRanking() : null;
   if (r?.ranked.length) {
-    for (const e of r.ranked.slice(0, 3)) ev.push({ label: e.name, value: e.score, detail: `${e.view}, ${e.risk} risk, max loss ${e.maxLoss === null ? "—" : `₹${Math.round(e.maxLoss)}`} per lot; ${e.scoreNote}` });
+    for (const e of r.ranked.slice(0, 3)) ev.push({ label: e.name, value: e.score, detail: `${e.view}, ${e.risk} risk, max loss ${e.maxLoss === null ? "—" : `₹${Math.abs(Math.round(e.maxLoss)).toLocaleString("en-IN")}`} per lot; ${e.scoreNote}` });
   }
   if (!ev.length) return finding("strategy", { status: "insufficient_data", summary: "No strategy could be evaluated.", missing: r ? [`${r.insufficient} of ${r.evaluated} strategies lacked inputs`] : ["option chain"] });
   return finding("strategy", {
