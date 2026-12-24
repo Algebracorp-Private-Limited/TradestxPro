@@ -15,8 +15,8 @@ export const GET = adminHandler(async ({ user, req }) => {
   return json(await journal(await owner(user.id), days));
 });
 
-export const POST = adminHandler(async ({ user, req }) => {
-  const b = (await req.json().catch(() => null)) as { id?: unknown; status?: unknown; note?: unknown } | null;
+export const POST = adminHandler(async ({ user, body }) => {
+  const b = body as { id?: unknown; status?: unknown; note?: unknown } | null;
   if (typeof b?.id !== "string" || !/^[a-z]+(:[\w .&-]{1,80})?$/i.test(b.id)) return fail("Unknown proposal.");
   if (!STATUSES.includes(b.status as Review["status"])) return fail(`status must be one of: ${STATUSES.join(", ")}.`);
   const reviews = await saveReview(await owner(user.id), b.id, b.status as Review["status"], typeof b.note === "string" ? b.note : "");

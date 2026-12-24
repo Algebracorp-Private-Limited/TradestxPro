@@ -18,8 +18,7 @@ export const GET = adminHandler(async ({ user, req }) => {
   return "error" in v ? fail(v.error, 404) : json(v);
 });
 
-export const POST = adminHandler(async ({ user, req }) => {
-  const body = await req.json().catch(() => null);
+export const POST = adminHandler(async ({ user, body }) => {
   if (!body || typeof body !== "object") return fail("Send the risk budget as a JSON object.");
   return json({ config: await saveRiskConfig(await owner(user.id), body) });
 });

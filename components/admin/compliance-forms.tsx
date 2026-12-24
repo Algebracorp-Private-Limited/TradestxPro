@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const btn = "rounded border px-2 py-1 text-[11px]";
-const input = "rounded border border-line bg-white px-1.5 py-0.5 text-[11px]";
+const input = "rounded border border-line bg-panel px-1.5 py-0.5 text-[11px]";
 async function post(body: unknown) {
   const r = await fetch("/api/admin/compliance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;

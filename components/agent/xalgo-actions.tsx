@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const btn = "rounded border px-2 py-1 text-[11px]";
-const input = "rounded border border-line bg-white px-1.5 py-0.5 text-[11px]";
+const input = "rounded border border-line bg-panel px-1.5 py-0.5 text-[11px]";
 async function post(body: unknown) {
   const r = await fetch("/api/agent/xalgo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -63,7 +63,7 @@ export function RiskConfigForm({ config }: { config: Record<string, unknown> }) 
   };
   return (
     <div className="space-y-2">
-      <textarea aria-label="Risk configuration" className="h-80 w-full rounded border border-line bg-white p-2 font-mono text-[11px]" value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea aria-label="Risk configuration" className="h-80 w-full rounded border border-line bg-panel p-2 font-mono text-[11px]" value={text} onChange={(e) => setText(e.target.value)} />
       <button type="button" onClick={save} className={`${btn} border-purple-600 bg-purple-600 text-white`}>Save risk configuration</button>
       {msg && <p className="text-[11px] text-muted" role="status">{msg}</p>}
     </div>
@@ -118,7 +118,7 @@ export function ManualSignal() {
         <label>Mode <select className={input} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="paper">Paper</option><option value="assisted">Assisted</option></select></label>
         <button type="button" onClick={send} className={`${btn} border-sky-600 bg-sky-600 text-white`}>Run the pipeline</button>
       </div>
-      {res && <pre className="whitespace-pre-wrap rounded border border-line bg-white p-2 text-[11px]" data-testid="xalgo-pipeline-result">{res}</pre>}
+      {res && <pre className="whitespace-pre-wrap rounded border border-line bg-panel p-2 text-[11px]" data-testid="xalgo-pipeline-result">{res}</pre>}
     </div>
   );
 }
@@ -136,7 +136,7 @@ export function BrokerSync() {
   return (
     <div className="space-y-2">
       <button type="button" onClick={go} className={`${btn} border-sky-600 text-sky-800`}>Read Dhan funds, positions, holdings and orders (read-only)</button>
-      {r && <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded border border-line bg-white p-2 text-[11px]">{r.connected === false ? "Dhan is not connected (Brokers page). Nothing was read." : JSON.stringify(r, null, 2)}</pre>}
+      {r && <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded border border-line bg-panel p-2 text-[11px]">{r.connected === false ? "Dhan is not connected (Brokers page). Nothing was read." : JSON.stringify(r, null, 2)}</pre>}
     </div>
   );
 }

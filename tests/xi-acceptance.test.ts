@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MANDATORY_TESTS, STAGES } from "../lib/xi-acceptance.ts";
 import { isEnabled } from "../lib/flags.ts";
 
@@ -30,4 +31,10 @@ test("stages cover XI.01–XI.25 once each, and every package document exists", 
 test("live execution remains disabled throughout", () => {
   assert.equal(isEnabled("LIVE_EXECUTION", { TXP_FLAG_LIVE_EXECUTION: "1" }), false);
   assert.match(readFileSync("lib/migrations/018-xalgo-orders.ts", "utf8"), /CHECK \(live = false\)/);
+});
+
+test("handler routes use the parsed body: userHandler/adminHandler already consume req.json()", () => {
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name === "route.ts" ? [join(d, e.name)] : []));
+  const bad = walk("app/api").filter((f) => { const s = readFileSync(f, "utf8"); return /(userHandler|adminHandler)\(/.test(s) && /req\.json\(/.test(s); });
+  assert.deepEqual(bad, [], `these routes read the body a second time and always see null: ${bad.join(", ")}`);
 });

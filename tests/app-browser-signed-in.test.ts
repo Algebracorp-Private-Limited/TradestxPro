@@ -200,6 +200,7 @@ test(`[${ENGINE}] analytics pages render for a signed-in user without script err
       const { page, res, errors } = await visit(context, path);
       assert.equal(res.status(), 200, path);
       assert.equal(new URL(page.url()).pathname, path, `${path} redirected to ${page.url()}`);
+      await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 }).catch(() => {});
       assert.match(await page.locator("body").innerText(), text, path);
       assert.deepEqual(errors, [], path);
       await page.close();

@@ -59,6 +59,17 @@ The register `lib/xi-acceptance.ts` lists the stages and the evidence for every 
 - **Mobile and desktop interface:** owner and admin pages at 390×844 and 1440×900, with no script errors and no horizontal overflow. Runs in Chromium, Firefox and WebKit in the app-browser CI job.
   - The new test found two real overflows on mobile: the compliance enforcement table and the XIntelligence agents table. Both are fixed.
 
+### Defects found during acceptance (fixed in this PR)
+
+| Defect | Where | Effect before the fix | Fix |
+|---|---|---|---|
+| POST body read twice | XI.17 xrisk (already in production), XI.21 chat, XI.22 journal, XI.23 XAlgo, XI.24 compliance routes | `userHandler`/`adminHandler` already parse `req.json()`, so a second read gets nothing. Every POST action on these routes had an empty body: the chat said "Ask a question.", XRisk saves and XAlgo/compliance actions were refused. | Routes use the handler's `body`. A new test rejects any handler route that calls `req.json()`. |
+| Light-theme inversion | Compliance and XAlgo forms; a few stat tiles | `bg-white` and `text-ink` are remapped by the light theme, so inputs were black and some figures nearly invisible. | Theme tokens `bg-panel` and coloured text. |
+| Mobile overflow | Compliance enforcement table (193 px), XIntelligence agents table (329 px) | Horizontal page scroll at 390 px | Stacked list and scroll container |
+| Floating watchlist button | Every page under 1280 px | Covered the chat's Ask button | Bottom padding on the content and form |
+
+The earlier end-to-end checks called the server functions directly, not the HTTP routes, which is why the body defect was missed. XI.25 adds HTTP-level checks of each POST route against a production build.
+
 ## Operational readiness
 
 | Item | State | Owner action |
