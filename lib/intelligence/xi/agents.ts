@@ -10,6 +10,7 @@
 import { isInsufficient, type Provenance } from "../core/types.ts";
 import { quality } from "../fundamentals/analysis.ts";
 import { agentDef } from "./registry.ts";
+import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
 import { MARKET_SERIES, VIX_SERIES, type ResearchContext } from "./context.ts";
 import type { AgentFinding, AgentId, EvidenceLine, Stance } from "./types.ts";
@@ -194,9 +195,15 @@ const technical: AgentRun = async (ctx) => {
     { label: "RSI 14", value: m.rsi },
     { label: "Flags", value: reg.flags.join(", ") || "none" },
   ];
+  // XI.06: the swing profile (daily execution, weekly confirmation, monthly higher frame) over independent groups.
+  const mtf = await profileResearch(ctx, "swing", ctx.now);
+  const q = mtf.qualification;
+  ev.push({ label: "Multi-timeframe (swing profile)", value: q.status === "qualified" ? `qualified ${q.direction}` : q.status === "insufficient" ? "insufficient evidence" : "not qualified", detail: q.summary });
+  const warn: string[] = [];
+  if (q.status === "qualified" && stanceOf(reg.direction) !== "neutral" && q.direction !== stanceOf(reg.direction)) warn.push(`The swing-profile groups qualify ${q.direction}, against the regime's direction.`);
   return finding("technical", {
     status: "ok", stance: stanceOf(reg.direction), summary: `${inst.symbol}: ${reg.primary}.`, evidence: ev,
-    warnings: [...reg.limitations, ...agentDef("technical").gaps], missing: reg.missingInputs, provenance: [bars.provenance],
+    warnings: [...warn, ...reg.limitations, ...agentDef("technical").gaps], missing: reg.missingInputs, provenance: [bars.provenance],
   });
 };
 

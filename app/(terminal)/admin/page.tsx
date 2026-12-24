@@ -13,6 +13,7 @@ const TOOLS = [
   { href: "/admin/chart-reference", title: "Chart reference and status", text: "Every indicator, pattern, drawing tool and menu on the chart: what it is for, what it does, what it means, and whether it works, with the evidence." },
   { href: "/agent/xintelligence", title: "XIntelligence", text: "Fifteen research agents over one shared market context, with independent verification and a master research view. Research only." },
   { href: "/agent/xintelligence/market", title: "Market intelligence", text: "The market environment before any instrument: regime, indices, breadth, sector rotation, movers, volatility and opportunities by horizon, with unmet confirmations." },
+  { href: "/agent/xintelligence/technical", title: "Multi-timeframe technical intelligence", text: "Per-horizon execution, confirmation and higher timeframes; indicators grouped into independent evidence families, with at least five evaluated before a direction qualifies." },
   { href: "/agent/archive", title: "Recommendation archive", text: "Every agent recommendation exactly as first made, with the append-only history of each later decision, daily research summaries and XChart evidence." },
   { href: "/admin/data-capabilities", title: "Data capabilities", text: "Which market data each broker and source gives the platform (live, end of day, model or unavailable), and what your connected brokers give today." },
   { href: "/admin/readiness", title: "Production readiness", text: "Configuration, data sources, migrations and feature flags for this deployment." },

@@ -13,6 +13,15 @@ import { getCompany } from "../fundamentals/store.ts";
 import { dailyBars, eodFutures, resolveInstrument } from "../market-data/data.ts";
 import { chainFor } from "../options/server.ts";
 import type { ContextSources } from "./context.ts";
+import { getBars } from "../../chart-data";
+import { bucketMinutes } from "../../brokers/time.ts";
+import { EOD_FILES_SOURCE } from "../../xchart-pro/signals/ai-context.ts";
+import { CalcRouter } from "../../quant/router.ts";
+import { patternEvidence } from "../market-scan/patterns.ts";
+import { provenance } from "../core/freshness.ts";
+import { barCloseTime, completedBars, DERIVED_FROM, isIntraday, sessionDate, type Timeframe } from "./mtf.ts";
+
+const PATTERN_BUDGET_MS = 6000;
 import { resolveRequest } from "./resolve.ts";
 
 /** `now` is the research evaluation time: freshness is judged against it, the same clock as the ResearchContext. */
@@ -48,6 +57,37 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
     },
     async fundamentals(symbol) {
       return getCompany(await sqlP, symbol).catch(() => null);
+    },
+    async frameBars(series, tf) {
+      const fetchTf: Timeframe = DERIVED_FROM[tf]?.tf ?? tf;
+      const res = await getBars(series, fetchTf, userId).catch((e: Error) => ({ error: e.message }) as const);
+      if (!res || "error" in res) return { bars: [], source: null, provenance: null, unavailable: res && "error" in res ? res.error : "no bars for this instrument" };
+      // getBars falls back to end-of-day daily bars when no broker serves the frame: that is not the frame asked for.
+      if (res.tf !== fetchTf) return { bars: [], source: res.source, provenance: null, unavailable: isIntraday(tf) ? `${tf} bars need a connected broker (only end-of-day files are available)` : `${tf} bars are not available from ${res.source}` };
+      const raw = DERIVED_FROM[tf] ? bucketMinutes(res.bars, DERIVED_FROM[tf]!.minutes) : res.bars;
+      if (!raw.length) return { bars: [], source: res.source, provenance: null, unavailable: res.notice ?? "the source returned no bars" };
+      const eod = res.source === EOD_FILES_SOURCE;
+      const lastRaw = raw[raw.length - 1].t;
+      const lastClose = Math.min(Math.floor(now.getTime() / 1000), barCloseTime(lastRaw, tf));
+      // Daily and higher frames are judged by trading session (a completed Friday bar is current over the weekend),
+      // whether they come from the end-of-day files or the broker; intraday broker bars are judged as quotes.
+      const bySession = eod || !isIntraday(tf);
+      const exchangeTime = !bySession ? lastClose
+        : eod && tf === "1D" ? new Date(lastRaw * 1000).toISOString().slice(0, 10)
+        : eod ? await sqlP.then((sql) => sql<{ d: Date }[]>`SELECT max(d) AS d FROM candles WHERE series = ${series}`).then((r) => r[0]?.d?.toISOString().slice(0, 10) ?? sessionDate(lastClose))
+        : sessionDate(lastClose);
+      const p = provenance({ source: `${res.source} ${tf}`, kind: bySession ? "eod-file" : "broker-quote", exchangeTime, entitlement: eod ? "public-eod" : "user-broker-session", now });
+      // An end-of-day weekly or monthly bar is complete only once the period's final session is in the files.
+      const done = completedBars(raw, tf, now, eod && (tf === "1W" || tf === "1M") ? String(exchangeTime) : null);
+      return { bars: done.bars, source: res.source, provenance: p, unavailable: done.bars.length ? null : "no completed bars yet" };
+    },
+    async patterns(bars, instrument, tf, publicEod) {
+      const router = CalcRouter.fromEnv();
+      const timeout = new Promise<{ available: false; reason: string }>((r) => setTimeout(() => r({ available: false, reason: `the pattern engine did not answer within ${PATTERN_BUDGET_MS / 1000} s` }), PATTERN_BUDGET_MS));
+      // Only public end-of-day daily bars go to the shared engine cache (keyed as public EOD); broker-session bars and
+      // other frames are not cached, so a broker-derived result never reaches public research.
+      const cacheAs = tf === "1D" && publicEod ? instrument : undefined;
+      return Promise.race([patternEvidence(router, bars, 20, cacheAs, ["forming", "confirmed", "invalidated"]), timeout]).catch((e: Error) => ({ available: false as const, reason: e.message }));
     },
     async recommendations(underlying) {
       const sql = await sqlP;
