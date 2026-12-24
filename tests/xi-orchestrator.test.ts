@@ -32,7 +32,7 @@ function bars(n: number, drift: number, start = 1000): Bar[] {
 }
 
 type Calls = Record<string, number>;
-function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; staleVix?: boolean; invalid?: boolean; breadthAsOf?: string; slowBreadth?: number; throwFutures?: boolean } = {}) {
+function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?: boolean; stale?: boolean; staleVix?: boolean; invalid?: boolean; breadthAsOf?: string; staleNextChain?: boolean; slowBreadth?: number; throwFutures?: boolean } = {}) {
   const calls: Calls = {};
   const hit = (k: string) => (calls[k] = (calls[k] ?? 0) + 1);
   const s: ContextSources = {
@@ -62,7 +62,10 @@ function fakeSources(o: { stockDrift?: number; marketDrift?: number; foEligible?
     },
     async chain() {
       hit("chain");
-      return null;
+      if (!o.staleNextChain) return null;
+      const ch = (expiry: string, p: Provenance) => ({ underlying: "TESTCO", kind: "stock" as const, spot: 1000, expiry, lotSize: 100, rows: [], provenance: p });
+      const near = ch("2026-12-29", prov({ source: "broker:test", freshness: "real-time", entitlement: "broker-licensed" as never }));
+      return { chain: near, source: "broker" as const, eodChains: [ch("2027-01-26", prov({ source: "test-fo-eod-old", freshness: "stale", exchangeTime: "2026-11-30T10:00:00.000Z" }))], expiries: ["2026-12-29", "2027-01-26"] } as never;
     },
     async futures() {
       hit("futures");
@@ -198,6 +201,12 @@ test("an old breadth session is verified like any other source and blocks the vi
   const old = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ breadthAsOf: "2026-11-01" }).s, { now: NOW });
   assert.ok(old.master.blockers.some((b) => /Stale data from market-breadth/.test(b)), old.master.blockers.join(" | "));
   assert.equal(old.master.view, "no_decision");
+});
+
+test("the next-expiry chain used by strategy ranking is verified too", async () => {
+  const r = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ foEligible: true, staleNextChain: true }).s, { now: NOW });
+  assert.ok(r.shared.some((x) => x.key === "strategy ranking"));
+  assert.ok(r.master.blockers.some((b) => /Stale data from test-fo-eod-old/.test(b)), r.master.blockers.join(" | "));
 });
 
 test("one failing or slow agent never stops the others", async () => {

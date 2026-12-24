@@ -227,6 +227,8 @@ export class ResearchContext {
       if (!c) return null;
       const near = c.chain;
       const next = c.eodChains.filter((x) => x.expiry > near.expiry).sort((a, b) => (a.expiry < b.expiry ? -1 : 1))[0] ?? null;
+      // Every chain the ranking prices is verified, not only the near one (the next expiry may come from older EOD data).
+      this.record(next?.provenance);
       const fut = f?.value.find((r) => r.expiry === near.expiry) ?? f?.value.find((r) => r.expiry >= near.expiry) ?? null;
       const inputs: StrategyInputs = { near, next, futures: fut ? { price: fut.close, expiry: fut.expiry } : null };
       const defs = filterStrategies({ definedRiskOnly: true });
