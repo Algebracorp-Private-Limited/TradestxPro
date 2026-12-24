@@ -101,7 +101,7 @@ test("the research lists every contract, hides levels unless actionable, and nev
   assert.ok(b.opportunities.every((o) => o.status !== "qualified"), "end-of-day futures are watched at most");
   const off = await futuresResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ futures: fut }), NOW), false);
   if ("error" in off) throw new Error(off.error);
-  for (const o of off.opportunities) { assert.equal(o.entryTrigger, null); assert.equal(o.stop, null); assert.deepEqual(o.targets, []); assert.equal(o.perLot?.lossAtStop ?? null, null); assert.ok(o.reversal.every((x) => !/\d{3,}/.test(x)), "no stop level in the reversal text"); }
+  for (const o of off.opportunities) { assert.equal(o.entryTrigger, null); assert.equal(o.stop, null); assert.deepEqual(o.targets, []); assert.equal(o.perLot?.lossAtStop ?? null, null); assert.ok(o.reversal.every((x) => !/\d{3,}/.test(x)), "no stop level in the reversal text"); for (const t of [o.thesis, ...o.unmet, ...o.contradicting]) assert.doesNotMatch(t, /\d\.\d{2}\b/, `no level in "${t}"`); }
   const np = await futuresResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ futures: fut }), NOW), true, false);
   if ("error" in np) throw new Error(np.error);
   assert.ok(np.opportunities.every((o) => o.sizing === null), "the personalised gate hides sizing");

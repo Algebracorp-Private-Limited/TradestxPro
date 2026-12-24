@@ -10,6 +10,7 @@
  * Margin is not available from any configured source, so it is never estimated or shown as verified.
  */
 import type { Provenance } from "../core/types.ts";
+import { redactAll, redactLevels } from "./redact.ts";
 import type { FuturesAnalysis } from "../futures/analyze.ts";
 import { estimateCosts } from "../risk/costs.ts";
 import { verify } from "./master.ts";
@@ -186,6 +187,7 @@ export async function futuresResearch(ctx: ResearchContext, actionable: boolean,
       o.entryTrigger = null; o.entryZone = null; o.stop = null; o.targets = []; o.perLot = o.perLot ? { ...o.perLot, lossAtStop: null, profitT1: null, profitT2: null } : null; o.sizing = null;
       // The level-bearing narrative goes with the structured levels.
       if (o.side) o.reversal[0] = `A daily close ${o.side === "LONG" ? "below" : "above"} the stop (level withheld).`;
+      o.thesis = redactLevels(o.thesis); o.unmet = redactAll(o.unmet); o.supporting = redactAll(o.supporting); o.contradicting = redactAll(o.contradicting); o.reversal = redactAll(o.reversal);
     } else if (!personalized) o.sizing = null;
   }
   return {
