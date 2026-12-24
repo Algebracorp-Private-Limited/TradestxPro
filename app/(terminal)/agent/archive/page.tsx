@@ -98,7 +98,7 @@ function Chronology({ events }: { events: StoredEvent[] }) {
               <td className="p-1 font-mono">{e.version}</td>
               <td className="whitespace-nowrap p-1 font-mono">{e.eventDate} {ist(e.at)}</td>
               <td className={`whitespace-nowrap p-1 font-medium ${KIND_STYLE[e.kind] ?? ""}`}>{EVENT_LABEL[e.kind]}{e.correctsEventId ? <span className="text-muted"> (corrects event {e.correctsEventId})</span> : null}</td>
-              <td className="p-1">{e.prevLevels ? <span className="text-muted">{levelsText(e.prevLevels)} → </span> : null}{levelsText(e.newLevels)}{(e.details as { exitPrice?: number } | null)?.exitPrice ? ` exit ${fmt((e.details as { exitPrice: number }).exitPrice)}` : ""}</td>
+              <td className="p-1">{e.prevLevels ? <span className="text-muted">{levelsText(e.prevLevels)} → </span> : null}{levelsText(e.newLevels)}{typeof (e.details as { exitPrice?: unknown } | null)?.exitPrice === "number" ? ` exit ${fmt((e.details as { exitPrice: number }).exitPrice)}` : ""}</td>
               <td className="whitespace-nowrap p-1">{e.prevConviction != null && e.newConviction != null && e.prevConviction !== e.newConviction ? `${e.prevConviction} → ${e.newConviction}` : e.newConviction ?? ""}</td>
               <td className="p-1">{e.reason}{e.outcome ? <span className={`ml-1 font-medium ${OUTCOME_STYLE[e.outcome] ?? "text-muted"}`}>[{e.outcome.replace("_", " ")}]</span> : null}</td>
               <td className="whitespace-nowrap p-1">{e.aiModel ? <span className="text-violet-500">{e.aiProvider}: {e.aiModel}</span> : "rules"}{e.notification ? <span className="block text-muted">Telegram: {e.notification.replace("_", " ")}</span> : null}</td>

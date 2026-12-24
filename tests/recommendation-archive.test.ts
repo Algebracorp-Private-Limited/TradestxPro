@@ -239,6 +239,9 @@ test("the agents archive through best-effort hooks, and the page and correction 
     assert.match(src, /cancelScanJob\(/, f);
   }
   assert.match(readFileSync("app/api/agent/positions/[id]/route.ts", "utf8"), /archivePositionEdit\(user\.id, before, after\)/);
+  const eqSvc = readFileSync("lib/agent/equity/service.ts", "utf8");
+  assert.equal((eqSvc.match(/patchEquityState\(userId, \{ job: null \}\)/g) ?? []).length, 1, "only cancelEquityScan clears the equity job, so every cancel is archived");
+  assert.match(readFileSync("app/api/agent/archive/correct/route.ts", "utf8"), /exitPrice >= 0/, "an option that expired worthless can be corrected to 0");
   const eq = readFileSync("lib/agent/equity/service.ts", "utf8");
   for (const h of ["archiveEquityScan", "archiveBuyStock", "archiveHoldingEdit", "archiveStockDecision", "archiveSellStock"]) assert.match(eq, new RegExp(`archive\\.${h}\\(`), h);
   const hooks = readFileSync("lib/agent/archive/hooks.ts", "utf8");

@@ -21,7 +21,7 @@ export function ArchiveCorrection({ recId, events }: { recId: number; events: { 
     try {
       const r = await fetch("/api/agent/archive/correct", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recId, eventId: eventId || null, reason, exitPrice: exitPrice || null, outcome: outcome || null }),
+        body: JSON.stringify({ recId, eventId: eventId || null, reason, exitPrice: exitPrice.trim() === "" ? null : exitPrice, outcome: outcome || null }),
       });
       const b = (await r.json().catch(() => ({}))) as { error?: string; event?: { version: number } };
       if (!r.ok) setMsg(b.error ?? "The correction was not recorded.");

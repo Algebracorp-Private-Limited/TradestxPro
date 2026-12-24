@@ -554,7 +554,7 @@ export async function equityCron(userId: number, budgetMs = 240_000) {
     const rs = equityRunState(cfg.scan, today);
     let scan: unknown = rs.label;
     if (state.job) {
-      if (state.job.scheduled && rs.state !== "running") await patchEquityState(userId, { job: null });
+      if (state.job.scheduled && rs.state !== "running") await cancelEquityScan(userId); // disabled or paused: archived as cancelled
       else scan = await advanceEquityScan(userId, deadline);
     } else if (rs.state === "running" && hm >= cfg.scan.time && state.lastScanDate !== today) {
       await patchEquityState(userId, { lastScanDate: today });

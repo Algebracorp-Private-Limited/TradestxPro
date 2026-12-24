@@ -20,7 +20,8 @@ export const POST = adminHandler(async ({ user, body }) => {
   if (reason.length < 5) return fail("Give the reason for the correction (at least 5 characters).");
   const correctsEventId = b.eventId === undefined || b.eventId === null || b.eventId === "" ? null : Number(b.eventId);
   const exitPrice = numOrNull(b.exitPrice);
-  if (exitPrice !== null && !(exitPrice > 0)) return fail("Exit price must be positive.");
+  // Zero is a real exit: an option that expired worthless.
+  if (exitPrice !== null && !(Number.isFinite(exitPrice) && exitPrice >= 0)) return fail("Exit price must be zero or more.");
   const outcome = b.outcome ? (OUTCOMES.includes(b.outcome as Outcome) ? (b.outcome as Outcome) : null) : null;
   if (b.outcome && !outcome) return fail("Unknown outcome.");
   const owner = await ownerUserId();
