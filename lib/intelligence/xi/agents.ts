@@ -223,6 +223,12 @@ const commodity: AgentRun = async (ctx) => (await applies("commodity", ctx)) ?? 
   return finding("commodity", { status: "unavailable", summary: g.integrated.length ? `Commodity source: ${g.integrated.join(", ")}.` : "Commodity research engine built (XI.11); no MCX market-data source is integrated.", missing: g.gaps });
 })();
 
+/** XI.12: the forex engine is built; without an integrated CDS source it reports the register's gaps. */
+const forex: AgentRun = async (ctx) => (await applies("forex", ctx)) ?? (() => {
+  const g = sourceGap("forex");
+  return finding("forex", { status: "unavailable", summary: g.integrated.length ? `Forex source: ${g.integrated.join(", ")}.` : "Forex research engine built (XI.12); no currency-derivatives source is integrated.", missing: g.gaps });
+})();
+
 const notBuilt = (id: AgentId): AgentRun => async (ctx) => (await applies(id, ctx)) ?? finding(id, { status: "unavailable", summary: "Not built yet." });
 
 const technical: AgentRun = async (ctx) => {
@@ -340,6 +346,6 @@ const monitoring: AgentRun = async (ctx) => {
 };
 
 export const SPECIALISTS: Partial<Record<AgentId, AgentRun>> = {
-  market, sector, equity, futures, options, commodity, forex: notBuilt("forex"), crypto: notBuilt("crypto"),
+  market, sector, equity, futures, options, commodity, forex, crypto: notBuilt("crypto"),
   technical, quant, strategy, risk, monitoring,
 };

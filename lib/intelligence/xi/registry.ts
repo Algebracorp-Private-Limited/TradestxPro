@@ -77,8 +77,8 @@ export const AGENTS: readonly AgentDef[] = [
   },
   {
     id: "forex", name: "Forex Intelligence", role: "Currency strength, policy and economic research.", colour: "teal",
-    appliesTo: ["forex"], dependsOn: [], uses: [], directional: true, wraps: [], wiring: "not_built", deepenedIn: "XI.12",
-    gaps: ["No currency-derivatives data entitlement (CDS) or economic calendar is wired."],
+    appliesTo: ["forex"], dependsOn: [], uses: [], directional: true, wraps: ["lib/intelligence/xi/forex-research.ts", "lib/intelligence/xi/asset-core.ts"], wiring: "partial", deepenedIn: "XI.12",
+    gaps: ["The research engine is built (XI.12), but no currency-derivatives (CDS) source or instrument master is integrated, so it reports the gap instead of researching.", "Policy rates, inflation, growth, the economic calendar and the Dollar Index each need a source."],
   },
   {
     id: "crypto", name: "Crypto Intelligence", role: "Spot, derivatives, liquidity and available on-chain research.", colour: "teal",
