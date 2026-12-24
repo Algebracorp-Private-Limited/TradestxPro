@@ -82,8 +82,8 @@ export const AGENTS: readonly AgentDef[] = [
   },
   {
     id: "crypto", name: "Crypto Intelligence", role: "Spot, derivatives, liquidity and available on-chain research.", colour: "teal",
-    appliesTo: ["crypto"], dependsOn: [], uses: [], directional: true, wraps: ["lib/delta.ts (public candles, charts only)"], wiring: "not_built", deepenedIn: "XI.13",
-    gaps: ["Delta Exchange public candles reach charts only; on-chain, funding and liquidation data need a verified source.", "Crypto services need a separate legal review."],
+    appliesTo: ["crypto"], dependsOn: [], uses: [], directional: true, wraps: ["lib/delta.ts (public tickers, product specs, candles)", "lib/intelligence/xi/crypto-research.ts", "lib/intelligence/xi/asset-core.ts"], wiring: "partial", deepenedIn: "XI.13",
+    gaps: ["The research page uses Delta Exchange public data (funding, OI, basis, candles); the orchestrator's crypto agent does not load it yet.", "Liquidations, exchange flows, on-chain data, dominance and sentiment need verified sources.", "Crypto services need a separate legal review (CRYPTO_RECOMMENDATIONS)."],
   },
   {
     id: "technical", name: "Technical Intelligence", role: "Indicators, chart patterns and market structure.", colour: "blue",

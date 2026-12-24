@@ -6,8 +6,8 @@
 /** How current a piece of market data is. EOD and delayed data must never be presented as live. */
 export type Freshness = "real-time" | "delayed" | "eod" | "stale" | "unknown";
 
-/** Who may see it: the user's own broker session, a public EOD file, a licensed feed, or synthetic test data. */
-export type Entitlement = "user-broker-session" | "public-eod" | "licensed-feed" | "synthetic" | "none";
+/** Who may see it: the user's own broker session, a public EOD file, a public market-data API, a licensed feed, or synthetic test data. */
+export type Entitlement = "user-broker-session" | "public-eod" | "public-api" | "licensed-feed" | "synthetic" | "none";
 
 export type ValidationStatus = "valid" | "partial" | "invalid";
 
