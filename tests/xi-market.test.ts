@@ -88,6 +88,7 @@ test("the brief reuses the engines: one regime per stock shared by every horizon
   assert.match(src, /queryEquities\(sql, \{ filters: \{\}, category/);
   assert.match(src, /strategyRanking\("hedges"\)/);
   assert.match(src, /invalid: ohlcInconsistent\(b\)/, "each stock's bars keep the same OHLC validation as dailyBars");
+  assert.match(src, /\.\.\.eq\.prov\]\)/, "every stock's provenance reaches verification; none is filtered out first");
   assert.match(src, /verify\(\[\], /, "the brief runs the same verification as the orchestrator");
   assert.doesNotMatch(src, /placeOrder|\/orders/i);
   const page = readFileSync("app/(terminal)/agent/xintelligence/market/page.tsx", "utf8");
@@ -109,4 +110,13 @@ test("the shared OHLC check flags a bar whose open or close lies outside its ran
   assert.equal(ohlcInconsistent([{ t: 1, o: 10, h: 12, l: 9, c: 11, v: 1 }]), false);
   assert.equal(ohlcInconsistent([{ t: 1, o: 13, h: 12, l: 9, c: 11, v: 1 }]), true, "open above high");
   assert.equal(ohlcInconsistent([{ t: 1, o: 10, h: 12, l: 9, c: 8, v: 1 }]), true, "close below low");
+});
+
+test("one invalid stock among valid stocks of the same session still blocks the brief", async () => {
+  const { verify } = await import("../lib/intelligence/xi/master.ts");
+  const { provenance } = await import("../lib/intelligence/core/freshness.ts");
+  const now = new Date("2026-12-18T14:00:00Z");
+  const p = (invalid: boolean) => provenance({ source: "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: "2026-12-18", entitlement: "public-eod", now, invalid });
+  assert.equal(verify([], [p(false), p(false)]).blocking.length, 0);
+  assert.ok(verify([], [p(false), p(true), p(false)]).blocking.some((b) => /nse-equity-bhavcopy/.test(b)));
 });

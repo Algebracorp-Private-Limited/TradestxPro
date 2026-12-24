@@ -115,7 +115,7 @@ export async function marketBrief(userId: number, now = new Date()): Promise<Mar
       boards.push(strategyBoard(cls.id, "NIFTY", (r?.ranked ?? []).slice(0, 5).map(idea), r ? null : "no NIFTY option chain is available (no broker session and no bhavcopy chain)"));
     }
   }
-  const ver = verify([], [...ctx.provenance(), ...eq.prov.filter((p, i, a) => a.findIndex((q) => q.exchangeTime === p.exchangeTime && q.freshness === p.freshness) === i)]);
+  const ver = verify([], [...ctx.provenance(), ...eq.prov]); // verify() deduplicates on source, time, freshness and validation
   return {
     asOf: niftyBars.provenance.exchangeTime?.slice(0, 10) ?? mv.asOf ?? null,
     generatedAt: now.toISOString(),
