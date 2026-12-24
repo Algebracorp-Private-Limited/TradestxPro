@@ -6,7 +6,7 @@
  */
 import * as ta from "../../ta/indicators.ts";
 import { usableForEndOfDay, usableForIntraday } from "../core/freshness.ts";
-import { isInsufficient, type Evidence, type Provenance, type SetupStatus } from "../core/types.ts";
+import { isInsufficient, type Evidence, type InsufficientData, type Provenance, type SetupStatus } from "../core/types.ts";
 import { estimateCosts, type CostAssumptions, type CostEstimate, hasScheduleFor } from "../risk/costs.ts";
 import { sizePosition, type RiskConstraints, type Sizing } from "../risk/sizing.ts";
 import { score, type Score } from "../scoring.ts";
@@ -32,6 +32,12 @@ export type EquityInput = {
    *  "regime.statistical" for primary use (QUANT_PRIMARY_OPS); otherwise the classification is unchanged. */
   statistical?: NonNullable<NonNullable<Parameters<typeof detectRegime>[0]["context"]>["statistical"]> | null;
   today?: string;
+  /**
+   * A regime already classified from these same bars with the same context (event, minimum traded value,
+   * statistical evidence). The XIntelligence orchestrator passes it so the classification runs once per research
+   * run instead of once per agent. Omitted, the engine classifies the bars itself exactly as before.
+   */
+  regime?: Regime | InsufficientData;
 };
 
 export type Level = { price: number; label: string };
@@ -91,7 +97,7 @@ export function analyzeEquity(i: EquityInput): EquitySetup {
   if (!g.ok) return empty(i, "INSUFFICIENT DATA", [g.reason!], ["current end-of-day data"]);
 
   const h = i.bars.map((b) => b.h), l = i.bars.map((b) => b.l), c = i.bars.map((b) => b.c), v = i.bars.map((b) => b.v);
-  const reg = detectRegime({ high: h, low: l, close: c, volume: v, context: { event: i.event ?? null, minTradedValue: i.constraints.minLiquidity, statistical: i.statistical ?? null } });
+  const reg = i.regime ?? detectRegime({ high: h, low: l, close: c, volume: v, context: { event: i.event ?? null, minTradedValue: i.constraints.minLiquidity, statistical: i.statistical ?? null } });
   if (isInsufficient(reg)) return empty(i, "INSUFFICIENT DATA", reg.reasons, reg.missing);
   const n = c.length, close = c[n - 1];
   const atr = ta.atr(h, l, c, 14)[n - 1];
