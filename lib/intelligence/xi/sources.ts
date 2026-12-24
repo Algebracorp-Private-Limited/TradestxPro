@@ -9,7 +9,7 @@ import { archiveReady, recsForUnderlying } from "../../agent/archive/store";
 import { breadthSnapshot } from "../../market/breadth.ts";
 import { indexPerformance, perfAnchors, RS_BENCHMARK } from "../../market/indices.ts";
 import { SECTORAL_INDICES } from "../../index-groups.ts";
-import { getCompany } from "../fundamentals/store.ts";
+import { getCompany, peersOf } from "../fundamentals/store.ts";
 import { dailyBars, eodFutures, resolveInstrument } from "../market-data/data.ts";
 import { chainFor } from "../options/server.ts";
 import type { ContextSources } from "./context.ts";
@@ -57,6 +57,13 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
     },
     async fundamentals(symbol) {
       return getCompany(await sqlP, symbol).catch(() => null);
+    },
+    async peers(symbol, industry) {
+      const sql = await sqlP;
+      const cut = now.getTime() / 1000;
+      const rows = await peersOf(sql, symbol, industry).catch(() => []);
+      const out = await Promise.all(rows.map(async (x) => ({ symbol: x.symbol, company: x.company, price: (await dailyBars(sql, `NSE:${x.symbol}`, 10, now)).value.filter((b) => b.t <= cut).at(-1)?.c ?? NaN })));
+      return out.filter((x) => Number.isFinite(x.price));
     },
     async frameBars(series, tf) {
       const fetchTf: Timeframe = DERIVED_FROM[tf]?.tf ?? tf;

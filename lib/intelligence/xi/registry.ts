@@ -55,7 +55,7 @@ export const AGENTS: readonly AgentDef[] = [
   {
     id: "equity", name: "Equity Intelligence", role: "Fundamental and technical stock research.", colour: "green",
     appliesTo: ["equity"], dependsOn: [], uses: ["instrument", "daily bars", "regime", "fundamentals", "risk constraints"], directional: true,
-    wraps: ["lib/intelligence/equity/setup.ts", "lib/intelligence/fundamentals/analysis.ts"], wiring: "partial", deepenedIn: "XI.07, XI.08",
+    wraps: ["lib/intelligence/equity/setup.ts", "lib/intelligence/fundamentals/analysis.ts", "lib/intelligence/xi/valuation.ts"], wiring: "partial", deepenedIn: "XI.07, XI.08",
     gaps: ["Fundamentals are import-only: no licensed fundamentals feed."],
   },
   {

@@ -8,7 +8,8 @@
  * interest does not reveal who is long or short and a strategy rank is not a view.
  */
 import { isInsufficient, type Provenance } from "../core/types.ts";
-import { quality } from "../fundamentals/analysis.ts";
+import { analyzeInvestment, quality } from "../fundamentals/analysis.ts";
+import { valuation } from "./valuation.ts";
 import { agentDef } from "./registry.ts";
 import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
@@ -128,6 +129,19 @@ const equity: AgentRun = async (ctx) => {
       ev.push({ label: "ROE", value: pct(q.returns.roe === null ? null : q.returns.roe * 100), detail: `${q.period} (${co.provider.name})` });
       ev.push({ label: "Revenue growth (YoY)", value: pct(q.growth.revenueYoY === null ? null : q.growth.revenueYoY * 100) });
       ev.push({ label: "Debt / equity", value: fmt(q.balance.debtToEquity) });
+    }
+    // XI.07 valuation scenarios: context for the thesis; the stance stays the equity setup's.
+    const inst = await ctx.instrument();
+    const price = inst?.series ? (await ctx.bars(inst.series).catch(() => null))?.value.at(-1)?.c ?? null : null;
+    const asOf = ctx.now.toISOString().slice(0, 10);
+    if (price !== null) {
+      const peers = await ctx.peers().catch(() => []);
+      const a = analyzeInvestment({ symbol: co.symbol, company: co.company, price, priceDate: null, asOf, peers, historicalPrices: {} });
+      if (a.status === "ANALYSED") {
+        const v = valuation({ company: co.company, asOf, price, analysis: a, peers, historicalPrices: {} });
+        ev.push({ label: "Valuation (XI.07)", value: v.scenarios?.base ?? null, detail: v.scenarios ? `bear ${fmt(v.scenarios.bear)} / base ${fmt(v.scenarios.base)} / bull ${fmt(v.scenarios.bull)} per share; ${v.verdict.label}` : v.insufficientReason ?? undefined });
+        if (v.verdict.label === "above base value") warnings.push(v.verdict.note);
+      }
     }
   } else missing.push("fundamentals dataset (import-only; no licensed feed)");
   if (s.status === "INSUFFICIENT DATA") return finding("equity", { status: "insufficient_data", summary: `${s.symbol}: insufficient data.`, evidence: ev, missing, warnings });
