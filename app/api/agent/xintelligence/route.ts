@@ -4,6 +4,7 @@ import { ownerUserId } from "@/lib/agent/store";
 import { runResearch } from "@/lib/intelligence/xi/orchestrator";
 import { AGENTS } from "@/lib/intelligence/xi/registry";
 import { serverSources } from "@/lib/intelligence/xi/sources";
+import { xiReview } from "@/lib/intelligence/xi/ai-review-server";
 import { type AssetClass } from "@/lib/intelligence/xi/types";
 
 // XI.04 XIntelligence orchestrator (owner only). GET lists the agents; POST runs one research request through
@@ -21,5 +22,7 @@ export const POST = adminHandler(async ({ user, body }) => {
   if (!symbol) return fail("symbol is required.");
   if (!assetClass) return fail(`assetClass must be one of ${ASSETS.join(", ")}.`);
   const owner = await ownerUserId();
-  return json(await runResearch({ symbol, assetClass }, serverSources(owner?.id ?? user.id)));
+  const result = await runResearch({ symbol, assetClass }, serverSources(owner?.id ?? user.id));
+  // XI.15: optional, selective AI review shown beside (never replacing) the deterministic result.
+  return json(b.review === true ? { ...result, review: await xiReview(result, owner?.id ?? user.id) } : result);
 });

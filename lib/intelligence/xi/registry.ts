@@ -119,8 +119,8 @@ export const AGENTS: readonly AgentDef[] = [
     id: "verification", name: "Verification Intelligence", role: "Independent evidence verification and contradiction detection.", colour: "amber",
     appliesTo: ALL, dependsOn: ["market", "sector", "equity", "futures", "options", "technical", "quant", "strategy", "risk", "monitoring"],
     uses: ["research evidence"], directional: false,
-    wraps: ["lib/intelligence/core/freshness.ts", "lib/intelligence/validation/plans.ts"], wiring: "wired", deepenedIn: "XI.15",
-    gaps: ["Multi-AI cross-checking of the evidence is XI.15."],
+    wraps: ["lib/intelligence/core/freshness.ts", "lib/intelligence/validation/plans.ts", "lib/intelligence/xi/ai-review.ts"], wiring: "wired", deepenedIn: "XI.15",
+    gaps: ["The XI.15 multi-AI review runs on request (Independent AI review) and needs at least one configured AI provider; with two or more it compares independent verdicts."],
   },
   {
     id: "master", name: "Master Intelligence", role: "Consolidates findings into a final research decision.", colour: "purple",
