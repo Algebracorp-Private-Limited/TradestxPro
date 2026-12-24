@@ -367,3 +367,26 @@ export function datasetProvenance(stored: Pick<StoredCompany, "company" | "provi
     maxAgeSeconds: STATEMENTS_MAX_AGE_S, now, missing: last ? [] : ["published annual statements"],
   });
 }
+
+export type PeerInput = { symbol: string; company: Company; price: number; provider: StoredCompany["provider"]; priceProvenance: Provenance };
+
+/**
+ * Peers usable for relative valuation: their statements must not be synthetic, stale or invalid, and their close must
+ * not be stale or invalid. Unusable peers are left out (and listed with the reason) so they cannot move the thesis.
+ */
+export function usablePeers(peers: readonly PeerInput[], asOf: string, now: Date): { usable: PeerInput[]; excluded: { symbol: string; reason: string }[] } {
+  const usable: PeerInput[] = [], excluded: { symbol: string; reason: string }[] = [];
+  for (const p of peers) {
+    const d = datasetProvenance(p, asOf, now), q = p.priceProvenance;
+    const reason = d.entitlement === "synthetic" ? "synthetic statements"
+      : d.validation === "invalid" || d.missing.length ? "no published statements"
+        : d.freshness === "stale" ? `statements are stale (last published ${d.exchangeTime?.slice(0, 10) ?? "—"})`
+          : q.entitlement === "synthetic" || q.source === "synthetic" ? "synthetic price"
+            : q.validation === "invalid" ? `price failed validation (${q.source})`
+              : q.freshness === "stale" || q.freshness === "unknown" ? `price is ${q.freshness} (${q.exchangeTime?.slice(0, 10) ?? "—"})`
+                : !(Number.isFinite(p.price) && p.price > 0) ? "no close" : null;
+    if (reason) excluded.push({ symbol: p.symbol, reason });
+    else usable.push(p);
+  }
+  return { usable, excluded };
+}

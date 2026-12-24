@@ -147,7 +147,8 @@ function Brief({ b }: { b: FundamentalBrief }) {
                 <tr key={p.symbol} className={`border-t border-line ${p.isSubject ? "bg-sky-500/5 font-medium" : ""}`}><td className="py-0.5">{p.symbol}<span className="text-[10px] text-muted"> {p.period}</span></td><td className="text-right">{num(p.pe, 1)}</td><td className="text-right">{num(p.pb, 1)}</td><td className="text-right">{num(p.evEbitda, 1)}</td><td className="text-right">{pct(p.roe)}</td><td className={`text-right ${signCls(p.revenueGrowth)}`}>{pct(p.revenueGrowth)}</td><td className="text-right">{num(p.debtToEquity)}</td></tr>
               ))}</tbody>
             </table>
-          ) : <p className="text-amber-700">No imported peers in the same industry.</p>}
+          ) : <p className="text-amber-700">No usable imported peers in the same industry.</p>}
+          {b.excludedPeers.length > 0 && <p className="mt-1 text-amber-700" data-testid="xi-fund-excluded-peers">Left out of the comparison: {b.excludedPeers.map((x) => `${x.symbol} (${x.reason})`).join(", ")}.</p>}
           {b.industry_ && <p className="mt-2"><span className="font-medium">Industry growth ({b.industry_.industry}):</span> <span className={signCls(b.industry_.revenueGrowth)}>{pct(b.industry_.revenueGrowth)}</span> revenue, median 3-year CAGR {pct(b.industry_.medianRevenueCagr3y)}. <span className="text-muted">{b.industry_.note}</span></p>}
         </section>
         <div className="space-y-3">

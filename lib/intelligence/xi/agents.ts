@@ -9,7 +9,7 @@
  */
 import { isInsufficient, type Provenance } from "../core/types.ts";
 import { analyzeInvestment, quality } from "../fundamentals/analysis.ts";
-import { valuation } from "./valuation.ts";
+import { usablePeers, valuation } from "./valuation.ts";
 import { agentDef } from "./registry.ts";
 import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
@@ -135,7 +135,7 @@ const equity: AgentRun = async (ctx) => {
     const price = inst?.series ? (await ctx.bars(inst.series).catch(() => null))?.value.at(-1)?.c ?? null : null;
     const asOf = ctx.now.toISOString().slice(0, 10);
     if (price !== null) {
-      const peers = await ctx.peers().catch(() => []);
+      const peers = usablePeers(await ctx.peers().catch(() => []), asOf, ctx.now).usable;
       const a = analyzeInvestment({ symbol: co.symbol, company: co.company, price, priceDate: null, asOf, peers, historicalPrices: {} });
       if (a.status === "ANALYSED") {
         const v = valuation({ company: co.company, asOf, price, analysis: a, peers, historicalPrices: {} });

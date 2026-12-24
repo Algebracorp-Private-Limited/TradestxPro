@@ -14,7 +14,7 @@ import { gate } from "../present.ts";
 import { verify } from "./master.ts";
 import { technicalResearch, type TechnicalBrief } from "./mtf-server.ts";
 import {
-  announcements, combineWithTechnical, datasetProvenance, governance, industryGrowth, LIMITATIONS, ownership, peerTable, statements, valuation,
+  announcements, combineWithTechnical, datasetProvenance, governance, usablePeers, industryGrowth, LIMITATIONS, ownership, peerTable, statements, valuation,
   type Combined, type Indicator, type IndustryGrowth, type PeerRow, type StatementRow, type ValuationResult,
 } from "./valuation.ts";
 
@@ -31,6 +31,8 @@ export type FundamentalBrief = {
   statements: StatementRow[];
   valuation: ValuationResult | null;
   peers: PeerRow[];
+  /** Imported peers left out of the comparison, with the reason. */
+  excludedPeers: { symbol: string; reason: string }[];
   industry_: IndustryGrowth | null;
   ownership: { asOf: string | null; indicators: Indicator[] } | null;
   governance: Indicator[];
@@ -52,15 +54,17 @@ export async function fundamentalResearch(userId: number, symbol: string, now = 
   const asOf = now.toISOString().slice(0, 10);
   const inp = await loadInvestmentInputs(sql, symbol, now);
   const { stored } = inp;
+  // Peers with synthetic or stale statements, or a stale or invalid close, never feed the relative valuation.
+  const { usable: peers, excluded: excludedPeers } = usablePeers(inp.peers, asOf, now);
   const a = analyzeInvestment({
-    symbol, company: stored?.company ?? null, price: inp.price, priceDate: inp.priceDate, asOf, peers: inp.peers, historicalPrices: inp.historicalPrices,
+    symbol, company: stored?.company ?? null, price: inp.price, priceDate: inp.priceDate, asOf, peers, historicalPrices: inp.historicalPrices,
   });
   if (!inp.storage) a.missing.unshift("fundamentals storage (database migration pending)");
   const prov: Provenance[] = [inp.priceProvenance];
   const dataset = stored ? datasetProvenance(stored, asOf, now) : null;
   const periods = stored ? periodsKnownAt(stored.company, asOf) : [];
   const v = stored && a.status === "ANALYSED" && inp.price !== null
-    ? valuation({ company: stored.company, asOf, price: inp.price, analysis: a, peers: inp.peers, historicalPrices: inp.historicalPrices })
+    ? valuation({ company: stored.company, asOf, price: inp.price, analysis: a, peers, historicalPrices: inp.historicalPrices })
     : null;
   const technical = await technicalResearch(userId, { symbol, assetClass: "equity" }, "investment", now).catch(() => null);
   if (technical) prov.push(...technical.provenance);
@@ -81,8 +85,9 @@ export async function fundamentalResearch(userId: number, symbol: string, now = 
     dataset: stored ? { provider: stored.provider.name, source: stored.provider.source.name, revision: stored.revision, importedAt: stored.importedAt, license: stored.provider.license ?? null } : null,
     analysis: g.actionable && !ver.blocking.length ? a : { ...a, entryRange: null },
     statements: statements(periods), valuation: v,
-    peers: stored && inp.price !== null ? peerTable({ symbol, company: stored.company, price: inp.price }, inp.peers, asOf) : [],
-    industry_: stored ? industryGrowth(stored.company.industry, [stored.company, ...inp.peers.map((x) => x.company)], asOf) : null,
+    excludedPeers,
+    peers: stored && inp.price !== null ? peerTable({ symbol, company: stored.company, price: inp.price }, peers, asOf) : [],
+    industry_: stored ? industryGrowth(stored.company.industry, [stored.company, ...peers.map((x) => x.company)], asOf) : null,
     ownership: stored ? ownership(stored.company, asOf) : null,
     governance: stored ? governance(stored.company, periods) : [],
     announcements: stored ? announcements(stored.company, asOf) : { available: false, items: [], note: "No imported dataset covers this company." },

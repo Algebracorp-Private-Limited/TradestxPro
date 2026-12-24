@@ -62,7 +62,10 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
       const sql = await sqlP;
       const cut = now.getTime() / 1000;
       const rows = await peersOf(sql, symbol, industry).catch(() => []);
-      const out = await Promise.all(rows.map(async (x) => ({ symbol: x.symbol, company: x.company, price: (await dailyBars(sql, `NSE:${x.symbol}`, 10, now)).value.filter((b) => b.t <= cut).at(-1)?.c ?? NaN })));
+      const out = await Promise.all(rows.map(async (x) => {
+        const res = await dailyBars(sql, `NSE:${x.symbol}`, 10, now);
+        return { symbol: x.symbol, company: x.company, provider: x.provider, priceProvenance: res.provenance, price: res.value.filter((b) => b.t <= cut).at(-1)?.c ?? NaN };
+      }));
       return out.filter((x) => Number.isFinite(x.price));
     },
     async frameBars(series, tf) {

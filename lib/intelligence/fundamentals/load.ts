@@ -18,7 +18,8 @@ export type InvestmentInputs = {
   priceProvenance: Provenance;
   price: number | null;
   priceDate: string | null;
-  peers: { symbol: string; company: StoredCompany["company"]; price: number; provider: StoredCompany["provider"] }[];
+  /** Peers with their latest close and its provenance (callers screen them before valuing: `usablePeers`). */
+  peers: { symbol: string; company: StoredCompany["company"]; price: number; provider: StoredCompany["provider"]; priceProvenance: Provenance }[];
   historicalPrices: Record<string, number>;
 };
 
@@ -38,8 +39,9 @@ export async function loadInvestmentInputs(sql: Sql, symbol: string, now = new D
   const last = bars.at(-1);
   const peerRows = stored ? await peersOf(sql, symbol, stored.company.industry) : [];
   const peers = (await Promise.all(peerRows.map(async (x) => {
-    const pb = (await dailyBars(sql, `NSE:${x.symbol}`, 10, now)).value.filter((b) => b.t <= cut);
-    return { symbol: x.symbol, company: x.company, provider: x.provider, price: pb.at(-1)?.c ?? NaN };
+    const res = await dailyBars(sql, `NSE:${x.symbol}`, 10, now);
+    const pb = res.value.filter((b) => b.t <= cut);
+    return { symbol: x.symbol, company: x.company, provider: x.provider, price: pb.at(-1)?.c ?? NaN, priceProvenance: res.provenance };
   }))).filter((x) => Number.isFinite(x.price));
   const historicalPrices: Record<string, number> = {};
   if (stored) for (const p of stored.company.periods) {

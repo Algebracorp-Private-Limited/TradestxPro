@@ -5,7 +5,7 @@ import { analyzeInvestment } from "../lib/intelligence/fundamentals/analysis.ts"
 import { parseFundamentals, type Company, type Period } from "../lib/intelligence/fundamentals/dataset.ts";
 import {
   announcements, capitalise, combineWithTechnical, datasetProvenance, dividendMethod, gordon, governance, industryGrowth, ownership, peerTable,
-  quantile, statements, valuation, valueFromMultiple, COMBINE_RULE, MIN_METHODS,
+  quantile, statements, usablePeers, valuation, valueFromMultiple, COMBINE_RULE, MIN_METHODS,
 } from "../lib/intelligence/xi/valuation.ts";
 import { verify } from "../lib/intelligence/xi/master.ts";
 
@@ -177,4 +177,26 @@ test("XI.07 reuses the investment engine and keeps the owner-only, research-only
   assert.match(readFileSync("app/api/agent/xintelligence/fundamentals/route.ts", "utf8"), /adminHandler/);
   assert.match(readFileSync("lib/intelligence/xi/agents.ts", "utf8"), /Valuation \(XI\.07\)/);
   assert.ok(readFileSync("app/(terminal)/ai-intelligence/investment/page.tsx", "utf8").length > 0, "the existing Investment AI page is kept");
+});
+
+test("peers with synthetic or stale statements, or a stale close, are left out of the relative valuation", () => {
+  const now = new Date("2025-12-01T12:00:00Z");
+  const good = { source: "nse-equity-bhavcopy", exchangeTime: "2025-12-01", receivedAt: "", ageSeconds: 0, freshness: "eod" as const, entitlement: "public-eod" as const, missing: [], validation: "valid" as const };
+  const licensed = { id: "licensed", name: "Licensed", source: { name: "filings" }, retrievedAt: "2025-12-01" };
+  const peer = (symbol: string, over: Record<string, unknown> = {}) => ({ symbol, company: peerCo(1), price: 150, provider: licensed, priceProvenance: good, ...over });
+  const { usable, excluded } = usablePeers([
+    peer("OK1"), peer("OK2"),
+    peer("SYN", { provider: { ...licensed, id: "synthetic-x" } }),
+    peer("OLD", { company: { ...peerCo(1), periods: [period(2022, 1), period(2023, 1.1)] } }),
+    peer("STALEPX", { priceProvenance: { ...good, freshness: "stale" } }),
+    peer("BADPX", { priceProvenance: { ...good, validation: "invalid" } }),
+  ], ASOF, now);
+  assert.deepEqual(usable.map((p) => p.symbol), ["OK1", "OK2"]);
+  assert.deepEqual(excluded.map((p) => p.symbol), ["SYN", "OLD", "STALEPX", "BADPX"]);
+  assert.match(excluded[0].reason, /synthetic/);
+  assert.match(excluded[1].reason, /stale/);
+  const server = readFileSync("lib/intelligence/xi/valuation-server.ts", "utf8");
+  assert.match(server, /usablePeers\(inp\.peers, asOf, now\)/);
+  assert.doesNotMatch(server, /peers: inp\.peers/, "unscreened peers never reach the valuation");
+  assert.match(readFileSync("lib/intelligence/xi/agents.ts", "utf8"), /usablePeers\(await ctx\.peers\(\)/);
 });

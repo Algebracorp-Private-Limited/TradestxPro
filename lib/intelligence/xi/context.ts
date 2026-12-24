@@ -49,7 +49,7 @@ export type ContextSources = {
   /** XI.06: chart-pattern detections of the Python quant engine on these bars, or why there are none. */
   patterns?(bars: Bar[], instrument: string, timeframe: Timeframe, publicEod: boolean): Promise<PatternEvidence>;
   /** XI.07: imported companies in the same industry with their latest close (for relative valuation). */
-  peers?(symbol: string, industry: string): Promise<{ symbol: string; company: StoredCompany["company"]; price: number }[]>;
+  peers?(symbol: string, industry: string): Promise<{ symbol: string; company: StoredCompany["company"]; price: number; provider: StoredCompany["provider"]; priceProvenance: Provenance }[]>;
 };
 
 /** Strategy ids of the protective structures (registry ids, e.g. protective-put-futures-w2, collar-futures-w2). */
