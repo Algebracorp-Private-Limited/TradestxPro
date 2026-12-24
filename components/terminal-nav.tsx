@@ -69,6 +69,7 @@ export const ADMIN_LINKS: NavLink[] = [
   { href: "/agent/xintelligence/commodity", label: "Commodity intelligence", icon: "◆", sub: true },
   { href: "/agent/xintelligence/forex", label: "Forex intelligence", icon: "¤", sub: true },
   { href: "/agent/xintelligence/crypto", label: "Crypto intelligence", icon: "₿", sub: true },
+  { href: "/agent/xintelligence/cross-asset", label: "Cross-asset", icon: "⨯", sub: true },
   { href: "/agent/archive", label: "Recommendation archive", icon: "▤", sub: true },
   { href: "/admin", label: "Admin", icon: "⚙" },
   { href: "/admin/chart-reference", label: "Chart reference", icon: "▣", sub: true },
