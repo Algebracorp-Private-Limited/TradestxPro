@@ -111,8 +111,8 @@ function relative(key: MultipleKey, basis: "peers" | "history", sample: (number 
 /** Single-stage capitalisation of free cash flow to the firm, net of debt. */
 export function capitalise(fcf: number, r: number, g: number, netDebt: number, shares: number): number | null {
   if (!(r > g) || fcf <= 0 || shares <= 0) return null;
-  const v = (fcf * (1 + g) / (r - g) - netDebt) / shares;
-  return v > 0 ? v : null;
+  // Limited liability: when net debt exceeds the capitalised value the equity is worth nil, not a negative amount.
+  return Math.max(0, (fcf * (1 + g) / (r - g) - netDebt) / shares);
 }
 
 /** Gordon dividend discount value per share. */
@@ -180,13 +180,13 @@ export function valuation(i: ValuationInput): ValuationResult {
   const rate = dcf?.assumptions.discountRate ?? 0.12, tg = dcf?.assumptions.terminalGrowth ?? 0.05;
   const fcf = p.operatingCashFlow - p.capex, nd = p.totalDebt - p.cash;
   const cf: Scenario = { bear: r2(capitalise(fcf, rate, tg - 0.01, nd, p.sharesOutstanding)), base: r2(capitalise(fcf, rate, tg, nd, p.sharesOutstanding)), bull: r2(capitalise(fcf, rate, tg + 0.01, nd, p.sharesOutstanding)) };
-  methods.push(cf.base !== null
+  methods.push(cf.bear !== null && cf.base !== null && cf.bull !== null && cf.base > 0
     ? {
       id: "cash-flow", name: "Cash-flow capitalisation (single stage)", family: "intrinsic", applicable: true, values: cf,
       reason: `Free cash flow ₹${r2(fcf)} cr capitalised at ${pctTxt(rate)} with perpetual growth ${pctTxt(tg - 0.01)} / ${pctTxt(tg)} / ${pctTxt(tg + 0.01)}.`,
       assumptions: ["Assumes the latest free cash flow is sustainable and grows at the terminal rate from now on.", "Uses the same cash flow as the DCF, so it is counted with the DCF in the intrinsic family, not as separate evidence."],
     }
-    : { id: "cash-flow", name: "Cash-flow capitalisation (single stage)", family: "intrinsic", applicable: false, reason: "Free cash flow is not positive, or net debt exceeds the capitalised value.", values: null, assumptions: [] });
+    : { id: "cash-flow", name: "Cash-flow capitalisation (single stage)", family: "intrinsic", applicable: false, reason: "Free cash flow is not positive, or net debt exceeds the capitalised value at the base case.", values: null, assumptions: [] });
   methods.push(dividendMethod(periods, rate));
 
   const peerMs: Multiples[] = i.peers.flatMap((x) => {
@@ -200,6 +200,16 @@ export function valuation(i: ValuationInput): ValuationResult {
   for (const k of ["pe", "pb", "evEbitda"] as const) methods.push(relative(k, "peers", peerMs.map((m) => m[k]), p));
   for (const k of ["pe", "pb", "evEbitda"] as const) methods.push(relative(k, "history", histMs.map((m) => m[k]), p));
 
+  // Every method contributes a complete, ordered bear/base/bull triple, so all three scenarios use the same sample.
+  // Per-share equity values are floored at nil (an equity shortfall after net debt is not a negative price), and a
+  // method missing any scenario value is left out of all three.
+  for (const m of methods) {
+    if (!m.applicable || !m.values) continue;
+    const t = [m.values.bear, m.values.base, m.values.bull];
+    if (t.some((x) => x === null || !Number.isFinite(x))) { m.applicable = false; m.reason = `${m.reason} Left out: a scenario value is missing.`; m.values = null; continue; }
+    const [bear, base, bull] = (t as number[]).map((x) => Math.max(0, x)).sort((x, y) => x - y);
+    m.values = { bear: r2(bear), base: r2(base), bull: r2(bull) };
+  }
   const fam = (f: Family) => {
     const ms = methods.filter((m) => m.family === f && m.applicable && m.values);
     const pick = (k: keyof Scenario) => r2(quantile(ms.map((m) => m.values![k]), 0.5));
@@ -215,8 +225,11 @@ export function valuation(i: ValuationInput): ValuationResult {
   };
   const scenarios = sufficient ? { bear: avg("bear"), base: avg("base"), bull: avg("bull") } : null;
   const insufficientReason = sufficient ? null : `${applicable} valuation method${applicable === 1 ? "" : "s"} applied; at least ${MIN_METHODS} are needed for bear, base and bull scenarios.`;
-  const dev = scenarios?.base ? (i.price - scenarios.base) / scenarios.base : null;
-  const verdict: ValuationResult["verdict"] = dev === null
+  const nilBase = scenarios !== null && scenarios.base !== null && scenarios.base <= 0;
+  const dev = scenarios?.base && scenarios.base > 0 ? (i.price - scenarios.base) / scenarios.base : null;
+  const verdict: ValuationResult["verdict"] = nilBase
+    ? { label: "above base value", deviation: null, note: `The base case leaves no equity value after net debt; the price ₹${i.price} is above it.` }
+    : dev === null
     ? { label: "insufficient", deviation: null, note: insufficientReason ?? "No base value." }
     : dev <= -0.15 ? { label: "below base value", deviation: r2(dev, 4), note: `Price ₹${i.price} is ${pctTxt(-dev)} below the base value ₹${scenarios!.base}.` }
       : dev >= 0.15 ? { label: "above base value", deviation: r2(dev, 4), note: `Price ₹${i.price} is ${pctTxt(dev)} above the base value ₹${scenarios!.base}.` }

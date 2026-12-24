@@ -200,3 +200,20 @@ test("peers with synthetic or stale statements, or a stale close, are left out o
   assert.doesNotMatch(server, /peers: inp\.peers/, "unscreened peers never reach the valuation");
   assert.match(readFileSync("lib/intelligence/xi/agents.ts", "utf8"), /usablePeers\(await ctx\.peers\(\)/);
 });
+
+test("an equity-value shortfall is nil, never negative, and every scenario uses the same method sample", () => {
+  assert.equal(capitalise(1, 0.12, 0.05, 1000, 10), 0, "net debt above the capitalised value leaves nil equity");
+  const heavy = (y: number, k: number) => period(y, k, { operatingCashFlow: 41, capex: 40, totalDebt: 1100, cash: 100, sharesOutstanding: 10, dividendsPerShare: 4 });
+  const c = company({ periods: [heavy(2021, 1), heavy(2022, 1.1), heavy(2023, 1.21), heavy(2024, 1.331), heavy(2025, 1.4641)] });
+  const { v } = run(150, c, []);
+  for (const m of v.methods.filter((x) => x.applicable)) {
+    const t = m.values!;
+    assert.ok(t.bear! >= 0 && t.bear! <= t.base! && t.base! <= t.bull!, `${m.id} ordered and non-negative: ${JSON.stringify(t)}`);
+  }
+  for (const f of Object.values(v.families)) if (f.methods) assert.ok(f.bear! <= f.base! && f.base! <= f.bull!, JSON.stringify(f));
+  if (v.scenarios) assert.ok(v.scenarios.bear! <= v.scenarios.base! && v.scenarios.base! <= v.scenarios.bull!);
+  if (v.verdict.label === "below base value") assert.ok(v.scenarios!.base! > 150, "undervaluation needs a positive base above the price");
+  assert.ok(v.verdict.deviation === null || v.verdict.deviation > -1, "deviation can never exceed −100%");
+  const src = readFileSync("lib/intelligence/xi/valuation.ts", "utf8");
+  assert.match(src, /base case leaves no equity value/);
+});
