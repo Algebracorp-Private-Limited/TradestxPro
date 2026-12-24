@@ -77,7 +77,8 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
         : eod ? await sqlP.then((sql) => sql<{ d: Date }[]>`SELECT max(d) AS d FROM candles WHERE series = ${series}`).then((r) => r[0]?.d?.toISOString().slice(0, 10) ?? sessionDate(lastClose))
         : sessionDate(lastClose);
       const p = provenance({ source: `${res.source} ${tf}`, kind: bySession ? "eod-file" : "broker-quote", exchangeTime, entitlement: eod ? "public-eod" : "user-broker-session", now });
-      const done = completedBars(raw, tf, now);
+      // An end-of-day weekly or monthly bar is complete only once the period's final session is in the files.
+      const done = completedBars(raw, tf, now, eod && (tf === "1W" || tf === "1M") ? String(exchangeTime) : null);
       return { bars: done.bars, source: res.source, provenance: p, unavailable: done.bars.length ? null : "no completed bars yet" };
     },
     async patterns(bars, instrument, tf) {

@@ -78,11 +78,22 @@ export function sessionDate(at: number): string {
   return new Date(d * 1000).toISOString().slice(0, 10);
 }
 
-/** Completed bars only: a bar still forming at `now` is left out, so nothing is read from an unfinished candle. */
-export function completedBars<T extends { t: number }>(bars: readonly T[], tf: Timeframe, now: Date): { bars: T[]; dropped: number } {
+/**
+ * Completed bars only: a bar still forming at `now` is left out, so nothing is read from an unfinished candle.
+ * `dataThrough` (YYYY-MM-DD) is the latest daily session in the data behind an aggregated weekly or monthly bar: the
+ * last period counts as complete only once its final session is in the data (or a later period has begun), so a week
+ * resampled before Friday's file arrives is not read as the finished week.
+ */
+export function completedBars<T extends { t: number }>(bars: readonly T[], tf: Timeframe, now: Date, dataThrough?: string | null): { bars: T[]; dropped: number } {
   const n = now.getTime() / 1000;
   let end = bars.length;
-  while (end > 0 && barCloseTime(bars[end - 1].t, tf) > n) end--;
+  const done = (i: number) => {
+    const close = barCloseTime(bars[i].t, tf);
+    if (close > n) return false;
+    if (i < bars.length - 1 || !dataThrough || (tf !== "1W" && tf !== "1M")) return true;
+    return new Date(close * 1000).toISOString().slice(0, 10) <= dataThrough;
+  };
+  while (end > 0 && !done(end - 1)) end--;
   return { bars: bars.slice(0, end), dropped: bars.length - end };
 }
 

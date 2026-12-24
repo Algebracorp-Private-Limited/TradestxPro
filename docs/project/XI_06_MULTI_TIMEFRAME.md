@@ -38,7 +38,7 @@ Each reading shows indicator, value, timeframe, lean, why, classes (leading / la
 
 ## No repainting, no look-ahead
 
-- Only completed bars are read: an intraday bar closes at its end or at 15:30 IST; a daily bar at 15:30 IST; a week on Friday's close; a month on its last weekday's close.
+- Only completed bars are read: an intraday bar closes at its end or at 15:30 IST; a daily bar at 15:30 IST; a week on Friday's close; a month on its last weekday's close. An end-of-day weekly or monthly bar also needs its final session's file loaded (or a later period begun). Daily and higher broker frames are judged by trading session, so Friday's bars are current over the weekend.
 - Readings are taken at the last completed bar from bars up to it; swing pivots count only after their confirming bars. Tests check that a reading never changes when later bars arrive or change.
 
 ## Limitations

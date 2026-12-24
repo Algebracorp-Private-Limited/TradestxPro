@@ -169,7 +169,7 @@ test("XI.06 reuses the engines and keeps the owner-only, research-only boundarie
   assert.doesNotMatch(src, /function (ema|sma|rsi|macd|atr|adx)\(/, "no second indicator engine");
   const sources = readFileSync("lib/intelligence/xi/sources.ts", "utf8");
   assert.match(sources, /res\.tf !== fetchTf/, "an end-of-day fallback is never passed off as an intraday frame");
-  assert.match(sources, /completedBars\(raw, tf, now\)/);
+  assert.match(sources, /completedBars\(raw, tf, now/);
   const research = readFileSync("lib/intelligence/xi/mtf-research.ts", "utf8");
   for (const s of [src, sources, research]) assert.doesNotMatch(s, /placeOrder|\/orders/i);
   const page = readFileSync("app/(terminal)/agent/xintelligence/technical/page.tsx", "utf8");
@@ -215,4 +215,15 @@ test("breadth reads unanimous advances as bullish and unanimous declines as bear
   assert.equal(breadthLean(1350, 1723).lean, "bearish");
   assert.equal(breadthLean(1100, 1000).lean, "neutral");
   assert.equal(breadthLean(1300, 1000).lean, "bullish");
+});
+
+test("an end-of-day weekly or monthly bar is complete only once its final session's file is in", () => {
+  const mon = Date.parse("2026-12-14T00:00:00Z") / 1000, prev = mon - 7 * 86400;
+  const friEvening = new Date("2026-12-18T12:00:00Z");
+  assert.equal(completedBars([{ t: prev }, { t: mon }], "1W", friEvening, "2026-12-17").bars.length, 1, "Friday's file not loaded: the week stays open");
+  assert.equal(completedBars([{ t: prev }, { t: mon }], "1W", friEvening, "2026-12-18").bars.length, 2);
+  assert.equal(completedBars([{ t: prev }, { t: mon }], "1W", friEvening).bars.length, 2, "broker weekly bars are built by the broker");
+  const nov = Date.parse("2026-11-02T00:00:00Z") / 1000, dec = Date.parse("2026-12-01T00:00:00Z") / 1000;
+  assert.equal(completedBars([{ t: nov }, { t: dec }], "1M", new Date("2026-12-31T12:00:00Z"), "2026-12-30").bars.length, 1);
+  assert.match(readFileSync("lib/intelligence/xi/sources.ts", "utf8"), /completedBars\(raw, tf, now, eod && \(tf === "1W" \|\| tf === "1M"\)/);
 });
