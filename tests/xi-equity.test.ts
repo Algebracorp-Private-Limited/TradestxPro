@@ -139,3 +139,22 @@ test("XI.08 reuses the engines and keeps the owner-only, research-only boundarie
   assert.match(readFileSync("app/api/agent/xintelligence/equity/route.ts", "utf8"), /adminHandler/);
   assert.match(readFileSync("lib/intelligence/xi/equity-server.ts", "utf8"), /equityResearch\(ctx, g\.actionable, g\.personalized\)/, "both presentation gates apply");
 });
+
+test("synthetic statements withhold the fundamental verdict, and the personalised gate hides costs even on blocked data", async () => {
+  /** Fixture statements (not company data). */
+  const period = (year: number, k: number) => ({
+    period: `FY${year}`, periodEnd: `${year}-03-31`, reportedAt: `${year}-05-15`, type: "annual" as const, consolidated: true,
+    revenue: 1000 * k, ebitda: 200 * k, operatingProfit: 150 * k, netProfit: 100 * k, eps: 10 * k, operatingCashFlow: 120 * k, capex: 40 * k,
+    totalDebt: 200, cash: 100, equity: 800 * k, interestExpense: 10, sharesOutstanding: 10, dividendsPerShare: 4 * k, currentAssets: 500, currentLiabilities: 300,
+  });
+  const co = { symbol: "TESTCO", revision: 1, company: { name: "Test Co", industry: "Widgets", periods: [2022, 2023, 2024, 2025, 2026].map((y, i) => period(y, 1.1 ** i)) }, provider: { id: "synthetic-fixture", name: "Synthetic fixture", source: { name: "test" }, retrievedAt: "2026-12-01" } };
+  const src = { ...sources(), fundamentals: async () => co, peers: async () => [] } as unknown as ContextSources;
+  const b = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, src, NOW), true);
+  if ("error" in b) throw new Error(b.error);
+  assert.equal(b.fundamentals!.combined.thesis, "insufficient");
+  assert.match(b.fundamentals!.combined.thesisReason, /Verification blocks/);
+  assert.equal(b.analysis.find((x) => x.id === "fundamentals")!.lean, null, "no bullish fundamentals row from rejected statements");
+  const st = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ stale: true }), NOW), true, false);
+  if ("error" in st) throw new Error(st.error);
+  for (const o of st.opportunities) assert.equal(o.risk?.costs ?? null, null, "sizing-based costs never survive the personalised gate");
+});

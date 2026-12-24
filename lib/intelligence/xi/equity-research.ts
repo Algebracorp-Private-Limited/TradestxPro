@@ -162,10 +162,17 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean, 
     for (const p of co.company.periods) { const c = closeOn(bars.value, p.periodEnd); if (c !== undefined) hp[p.periodEnd] = c; }
     const a = analyzeInvestment({ symbol: inst.symbol, company: co.company, price: last.c, priceDate: null, asOf, peers, historicalPrices: hp });
     const v = a.status === "ANALYSED" ? valuation({ company: co.company, asOf, price: last.c, analysis: a, peers, historicalPrices: hp }) : null;
-    const combined = combineWithTechnical({ status: a.status, verdict: v?.verdict ?? { label: "insufficient", deviation: null, note: a.missing[0] ?? "Insufficient data." }, flags: a.quality?.flags ?? [] }, tq);
+    let combined = combineWithTechnical({ status: a.status, verdict: v?.verdict ?? { label: "insufficient", deviation: null, note: a.missing[0] ?? "Insufficient data." }, flags: a.quality?.flags ?? [] }, tq);
+    const dsProv = datasetProvenance(co, asOf, ctx.now);
+    // The thesis rests on the statements and the cash close (as in fundamentalResearch): when either fails
+    // verification the verdict is withheld; the raw valuation figures stay for review.
+    const thesisBlocked = [...verify([], [bars.provenance]).blocking, ...verify([], [dsProv]).blocking];
+    if (thesisBlocked.length && combined.thesis !== "insufficient") {
+      combined = { ...combined, thesis: "insufficient", thesisReason: `Verification blocks the data: ${thesisBlocked.join(" ")}`, summary: `Thesis withheld: verification blocks the data (${thesisBlocked.length} issue${thesisBlocked.length === 1 ? "" : "s"}).` };
+    }
     fund = { combined, valuation: v, dataset: `${co.provider.name} revision ${co.revision}` };
     entryRange = a.entryRange; invalidation = a.invalidation; flags = a.quality?.flags ?? [];
-    extraProv.push(datasetProvenance(co, asOf, ctx.now));
+    extraProv.push(dsProv);
   }
   const noFund: Combined = combineWithTechnical({ status: "INSUFFICIENT DATA", verdict: { label: "insufficient", deviation: null, note: "No imported fundamentals dataset covers this company." }, flags: [] }, tq);
 
@@ -228,7 +235,9 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean, 
       o.entryZone = null; o.stop = null; o.targets = []; o.entryTrigger = null;
       if (o.thesisKind !== "fundamental") { o.thesis = `${o.thesis.split(": ")[0]} (levels withheld)`; o.invalidation = []; }
       if (o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, trailing: null, timeExit: null };
-    } else if (!personalized && o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, costs: null };
+    }
+    // Sizing-dependent figures (the costs are computed on the sized position) go whenever the personalised gate is off.
+    if (!personalized && o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, costs: null };
   }
   return {
     symbol: inst.symbol, name: inst.name, exchange: "NSE", industry: inst.industry, price: last?.c ?? null, priceTime: bars.provenance.exchangeTime,
