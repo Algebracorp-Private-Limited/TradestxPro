@@ -229,7 +229,11 @@ const forex: AgentRun = async (ctx) => (await applies("forex", ctx)) ?? (() => {
   return finding("forex", { status: "unavailable", summary: g.integrated.length ? `Forex source: ${g.integrated.join(", ")}.` : "Forex research engine built (XI.12); no currency-derivatives source is integrated.", missing: g.gaps });
 })();
 
-const notBuilt = (id: AgentId): AgentRun => async (ctx) => (await applies(id, ctx)) ?? finding(id, { status: "unavailable", summary: "Not built yet." });
+/** XI.13: crypto research runs on its own page (Delta public data); the orchestrator does not load it yet. */
+const crypto: AgentRun = async (ctx) => (await applies("crypto", ctx)) ?? finding("crypto", {
+  status: "unavailable", summary: "Crypto research runs on the Crypto intelligence page (XI.13); the orchestrator does not load crypto data yet.",
+  missing: ["crypto data in the orchestrator's shared context"],
+});
 
 const technical: AgentRun = async (ctx) => {
   const skip = await applies("technical", ctx);
@@ -346,6 +350,6 @@ const monitoring: AgentRun = async (ctx) => {
 };
 
 export const SPECIALISTS: Partial<Record<AgentId, AgentRun>> = {
-  market, sector, equity, futures, options, commodity, forex, crypto: notBuilt("crypto"),
+  market, sector, equity, futures, options, commodity, forex, crypto,
   technical, quant, strategy, risk, monitoring,
 };

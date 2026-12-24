@@ -20,6 +20,11 @@ export const FLAGS = {
   ACTIONABLE_RECOMMENDATIONS: "Actionable recommendations",
   /** Recommendations personalised to a user's capital or positions. */
   PERSONALIZED_RECOMMENDATIONS: "Personalised recommendations",
+  /**
+   * Actionable crypto trade plans (XI.13). Separate from ACTIONABLE_RECOMMENDATIONS: securities-market approvals do
+   * not authorise crypto services, so crypto levels need their own legal review. Both flags must be on.
+   */
+  CRYPTO_RECOMMENDATIONS: "Actionable crypto recommendations",
   /** Simulated (paper) trade tracking. */
   PAPER_TRADING: "Paper trading",
   /** Order placement. Not implemented; cannot be enabled. */

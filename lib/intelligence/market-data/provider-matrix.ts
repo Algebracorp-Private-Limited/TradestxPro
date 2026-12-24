@@ -183,7 +183,7 @@ export const PROVIDERS: Provider[] = [
       greeks: NO("Not called."),
       futures: NO("Crypto perpetuals only, covered under Crypto."),
       commodities: NO(), forex: NO(),
-      crypto: { status: "integrated", class: "real-time", files: ["lib/delta.ts"], marker: "/v2/history/candles", note: "Crypto candles and product list from public endpoints." },
+      crypto: { status: "integrated", class: "real-time", files: ["lib/delta.ts"], marker: "/v2/history/candles", note: "Crypto candles, product list, tickers (funding, open interest, basis, best bid/ask) and product specifications from public endpoints." },
     },
   },
   {

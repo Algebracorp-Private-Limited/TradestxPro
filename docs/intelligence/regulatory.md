@@ -13,6 +13,7 @@ The official SEBI and exchange texts were **not** retrieved or verified for this
 | Research outputs: setups, scores, contract and strategy rankings, backtests, paper plans | **off** | `RESEARCH` |
 | Actionable levels: entry, stop, targets, strategy legs, futures plan levels | **off** | `ACTIONABLE_RECOMMENDATIONS` |
 | Personalised outputs: position size from the user's capital, cost of that size | **off** | `PERSONALIZED_RECOMMENDATIONS` |
+| Actionable crypto trade plans (XI.13): needs this flag **and** `ACTIONABLE_RECOMMENDATIONS`; securities-market approvals do not authorise crypto services | **off** | `CRYPTO_RECOMMENDATIONS` |
 | Paper trading (simulated orders on end-of-day data; never sent to a broker) | **off** | `PAPER_TRADING` |
 | Live execution | **can never be enabled**: `isEnabled("LIVE_EXECUTION")` always returns false (tested) | `LIVE_EXECUTION` |
 

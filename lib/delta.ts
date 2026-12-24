@@ -35,7 +35,7 @@ export async function deltaCandles(symbol: string, resolution: string, count = 1
   const end = Math.floor(Date.now() / 1000);
   const start = end - step * Math.min(count, 2000);
   const ttl = step <= 300 ? 15_000 : 60_000;
-  return cached(`c:${symbol}:${resolution}`, ttl, async () => {
+  return cached(`c:${symbol}:${resolution}:${count}`, ttl, async () => {
     const rows = await get<{ time: number; open: number; high: number; low: number; close: number; volume: number }[]>(
       `/v2/history/candles?resolution=${resolution}&symbol=${encodeURIComponent(symbol)}&start=${start}&end=${end}`,
     );
@@ -66,4 +66,27 @@ export async function deltaProducts(): Promise<DeltaProduct[]> {
     }
     return out;
   });
+}
+
+/** Raw public ticker of one product (perpetual or spot), as Delta Exchange publishes it. */
+export type DeltaTicker = {
+  symbol: string; contract_type: string; close: number | null; open: number | null; high: number | null; low: number | null;
+  mark_price: string | null; spot_price: string | null; funding_rate: string | null; oi: string | null; oi_value_usd: string | null;
+  oi_change_usd_6h: string | null; turnover_usd: number | null; volume: number | null; mark_basis: string | null; ltp_change_24h: string | null;
+  timestamp: number; quotes?: { best_bid: string | null; best_ask: string | null } | null;
+};
+
+export async function deltaTicker(symbol: string): Promise<DeltaTicker> {
+  return cached(`t:${symbol}`, 10_000, () => get<DeltaTicker>(`/v2/tickers/${encodeURIComponent(symbol)}`));
+}
+
+/** Raw public product specification (contract value, margins, fees, leverage limits). */
+export type DeltaProductSpec = {
+  symbol: string; contract_type: string; contract_value: string; contract_unit_currency: string; tick_size: string;
+  initial_margin: string; maintenance_margin: string; default_leverage: string; taker_commission_rate: string; maker_commission_rate: string;
+  position_size_limit: number | null; state: string;
+};
+
+export async function deltaProductSpec(symbol: string): Promise<DeltaProductSpec> {
+  return cached(`p:${symbol}`, 3600_000, () => get<DeltaProductSpec>(`/v2/products/${encodeURIComponent(symbol)}`));
 }

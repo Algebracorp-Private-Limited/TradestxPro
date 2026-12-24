@@ -198,7 +198,7 @@ Access: Public market-data endpoints, no account needed.
 | Index and stock futures | not-offered | unavailable |  | Crypto perpetuals only, covered under Crypto. |
 | Commodities (MCX) | not-offered | unavailable |  | Not offered by this provider. |
 | Currency derivatives (NSE CDS) | not-offered | unavailable |  | Not offered by this provider. |
-| Crypto | integrated | real-time | `lib/delta.ts` (`/v2/history/candles`) | Crypto candles and product list from public endpoints. |
+| Crypto | integrated | real-time | `lib/delta.ts` (`/v2/history/candles`) | Crypto candles, product list, tickers (funding, open interest, basis, best bid/ask) and product specifications from public endpoints. |
 
 ### TradestXPro models
 
