@@ -227,26 +227,32 @@ export async function linkPosition(sql: Sql, userId: number, p: {
  * Archives untriggered ideas whose entry window has passed as NOT_TRIGGERED, and ideas whose contract expired as
  * EXPIRED. Idempotent; runs from the agent's cron. Returns the number of events recorded.
  */
-export async function sweepUntriggered(sql: Sql, userId: number, now = new Date(), cal = new TradingCalendar("NSE")): Promise<number> {
+export async function sweepUntriggered(sql: Sql, userId: number, now = new Date(), cal = new TradingCalendar("NSE"), page = 500): Promise<number> {
   const today = istDay(now);
-  const recs = (await sql`SELECT r.* FROM agent_recommendations r WHERE r.user_id = ${userId} AND r.research_date < ${today}
-      AND r.research_date >= ${today}::date - 120
-      AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id
-        AND e.kind IN ('POSITION_LOGGED', 'POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED'))
-      ORDER BY r.id LIMIT 500`).map(toRec);
   let n = 0;
-  for (const r of recs) {
-    const expiry = /^(?:OPT|STRAT):[^:]+:(\d{4}-\d{2}-\d{2})/.exec(r.instrument)?.[1] ?? null;
-    const next = new Date(Date.parse(`${r.researchDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-    const sessions = next <= yesterday ? cal.tradingDaysBetween(next, yesterday) : 0;
-    const kind = sweepKind(r, expiry, today, sessions);
-    if (!kind) continue;
-    const ev = await appendEvent(sql, userId, r.id, {
-      kind, outcome: kind === "EXPIRED" ? "expired" : "not_triggered",
-      reason: kind === "EXPIRED" ? `The contract expired on ${expiry} with no position logged.` : `No position was logged within the entry window (research date ${r.researchDate}). Not counted as a trade.`,
-    }, now);
-    if (ev) n++;
+  // Pages through every open candidate (keyset on id): ideas still inside their window never hide later overdue ones.
+  for (let after = 0; ;) {
+    const recs = (await sql`SELECT r.* FROM agent_recommendations r WHERE r.user_id = ${userId} AND r.research_date < ${today}
+        AND r.research_date >= ${today}::date - 120 AND r.id > ${after}
+        AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id
+          AND e.kind IN ('POSITION_LOGGED', 'POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED'))
+        ORDER BY r.id LIMIT ${page}`).map(toRec);
+    if (!recs.length) break;
+    after = recs[recs.length - 1].id;
+    for (const r of recs) {
+      const expiry = /^(?:OPT|STRAT):[^:]+:(\d{4}-\d{2}-\d{2})/.exec(r.instrument)?.[1] ?? null;
+      const next = new Date(Date.parse(`${r.researchDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+      const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+      const sessions = next <= yesterday ? cal.tradingDaysBetween(next, yesterday) : 0;
+      const kind = sweepKind(r, expiry, today, sessions);
+      if (!kind) continue;
+      const ev = await appendEvent(sql, userId, r.id, {
+        kind, outcome: kind === "EXPIRED" ? "expired" : "not_triggered",
+        reason: kind === "EXPIRED" ? `The contract expired on ${expiry} with no position logged.` : `No position was logged within the entry window (research date ${r.researchDate}). Not counted as a trade.`,
+      }, now);
+      if (ev) n++;
+    }
+    if (recs.length < page) break;
   }
   return n;
 }

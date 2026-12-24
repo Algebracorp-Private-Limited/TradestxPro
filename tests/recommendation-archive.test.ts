@@ -327,3 +327,17 @@ test("under the row lock: a traded idea is never swept, and one idea is claimed 
     assert.equal((await chronology(sql, u, id))!.d.status, "triggered");
   } finally { await sql.end(); }
 });
+
+test("the sweep pages past ideas still inside their window", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_sweep_page");
+  try {
+    const u = await makeUser(sql, "sweep@example.test");
+    const { TradingCalendar } = await import("../lib/xchart-sdk/calendar/index.ts");
+    // Three equity ideas inside their 5-session window, then one intraday idea from yesterday that is overdue.
+    for (const s of ["A", "B", "C"]) await recordRecommendation(sql, u, rec({ agent: "equity", source: "scan_equity", assetClass: "equity", dedupeKey: `equity|${s}|3m#BUY`, instrument: `NSE:${s}`, underlying: s, horizon: "3m" }), { at: at("15:40", "2026-12-22") });
+    const late = await recordRecommendation(sql, u, rec({ dedupeKey: "options|NIFTY|intraday|signal#2026-12-31|26000|CE", instrument: "OPT:NIFTY:2026-12-31:26000:CE" }), { at: at("10:00", "2026-12-22") });
+    const n = await sweepUntriggered(sql, u, at("15:30", "2026-12-23"), new TradingCalendar("NSE"), 2);
+    assert.equal(n, 1);
+    assert.equal((await chronology(sql, u, late.id))!.d.status, "not_triggered", "found on the second page");
+  } finally { await sql.end(); }
+});
