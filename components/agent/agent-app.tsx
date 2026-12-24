@@ -36,7 +36,7 @@ export function AgentApp() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Options Agent</h1>
-          <p className="mt-1 text-sm text-muted">Private to admins. Option-chain analysis, recommendations with trade math, position monitoring and Telegram alerts. It never places orders.</p>
+          <p className="mt-1 text-sm text-muted">Private to admins. Option-chain analysis, recommendations with trade math, position monitoring and Telegram alerts. It never places orders. <a href="/agent/xintelligence/options" className="text-purple-700 underline" data-testid="agent-xi-options-link">Options intelligence (contract selection, Greeks, scenarios, payoff) →</a></p>
         </div>
         {st && (
           <div className="flex flex-wrap gap-2 text-xs">
