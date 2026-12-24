@@ -41,6 +41,9 @@ export type ContextSources = {
   recommendations(underlying: string): Promise<{ ready: boolean; recs: ArchivedRec[] }>;
 };
 
+/** Strategy ids of the protective structures (registry ids, e.g. protective-put-futures-w2, collar-futures-w2). */
+const HEDGE = /^(protective-|collar-)/;
+
 /** Benchmarks of the market agent. */
 export const MARKET_SERIES = "NSEIDX:NIFTY 50";
 export const VIX_SERIES = "NSEIDX:INDIA VIX";
@@ -220,9 +223,13 @@ export class ResearchContext {
     });
   }
 
-  /** Defined-risk strategies ranked on the shared chain, futures and context. Scores rank; they are not probabilities. */
-  strategyRanking(): Promise<{ ranked: Evaluation[]; evaluated: number; insufficient: number; inputs: StrategyInputs } | null> {
-    return this.once("strategy ranking", async () => {
+  /**
+   * Strategies ranked on the shared chain, futures and context. "defined-risk" is every defined-risk structure;
+   * "hedges" is the protective structures (protective puts and calls, collars) used to hedge an existing exposure.
+   * Scores rank; they are not probabilities.
+   */
+  strategyRanking(set: "defined-risk" | "hedges" = "defined-risk"): Promise<{ ranked: Evaluation[]; evaluated: number; insufficient: number; inputs: StrategyInputs } | null> {
+    return this.once(set === "hedges" ? "hedge ranking" : "strategy ranking", async () => {
       const [c, f, ctx] = await Promise.all([this.chain(), this.futures(), this.underlyingContext()]);
       if (!c) return null;
       const near = c.chain;
@@ -231,7 +238,7 @@ export class ResearchContext {
       this.record(next?.provenance);
       const fut = f?.value.find((r) => r.expiry === near.expiry) ?? f?.value.find((r) => r.expiry >= near.expiry) ?? null;
       const inputs: StrategyInputs = { near, next, futures: fut ? { price: fut.close, expiry: fut.expiry } : null };
-      const defs = filterStrategies({ definedRiskOnly: true });
+      const defs = set === "hedges" ? filterStrategies().filter((d) => HEDGE.test(d.id)) : filterStrategies({ definedRiskOnly: true });
       const r = rankStrategies(defs, inputs, ctx, { maxRiskPerTrade: this.constraints.maxRiskPerTrade, capital: this.constraints.capital }, { top: 5 });
       return { ranked: r.ranked, evaluated: r.evaluated, insufficient: r.insufficient, inputs };
     });

@@ -153,7 +153,7 @@ async function loadBars(sql: Sql, symbols: string[]): Promise<{ bars: Bars; last
   return { bars: new Map([...r.bars].map(([k, v]) => [k.slice(4), v])), last: new Map([...r.last].map(([k, v]) => [k.slice(4), v])) };
 }
 
-async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; last: Map<string, string> }> {
+export async function loadSeries(sql: Sql, series: string[]): Promise<{ bars: Bars; last: Map<string, string> }> {
   const rows = await sql<{ series: string; d: Date; o: number; h: number; l: number; c: number; v: number }[]>`
     SELECT series, d, o, h, l, c, v FROM candles WHERE series IN ${sql(series)} AND d >= (CURRENT_DATE - 600) ORDER BY series, d`;
   const bars: Bars = new Map();

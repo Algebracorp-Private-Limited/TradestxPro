@@ -15,7 +15,8 @@ import { chainFor } from "../options/server.ts";
 import type { ContextSources } from "./context.ts";
 import { resolveRequest } from "./resolve.ts";
 
-export function serverSources(userId: number): ContextSources {
+/** `now` is the research evaluation time: freshness is judged against it, the same clock as the ResearchContext. */
+export function serverSources(userId: number, now = new Date()): ContextSources {
   const sqlP = db();
   return {
     async instrument(req) {
@@ -26,7 +27,7 @@ export function serverSources(userId: number): ContextSources {
       });
     },
     async dailyBars(series) {
-      return dailyBars(await sqlP, series, 400);
+      return dailyBars(await sqlP, series, 400, now);
     },
     async breadth() {
       return breadthSnapshot(await sqlP, {}).catch(() => null);
@@ -43,7 +44,7 @@ export function serverSources(userId: number): ContextSources {
       return chainFor(userId, underlying);
     },
     async futures(underlying) {
-      return eodFutures(await sqlP, [underlying]);
+      return eodFutures(await sqlP, [underlying], now);
     },
     async fundamentals(symbol) {
       return getCompany(await sqlP, symbol).catch(() => null);
