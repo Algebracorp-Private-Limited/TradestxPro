@@ -23,7 +23,9 @@ export const RECOMMENDATION_ARCHIVE: Migration = {
 CREATE TABLE IF NOT EXISTS agent_recommendations (
   id                 BIGSERIAL PRIMARY KEY,
   user_id            BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  parent_id          BIGINT      REFERENCES agent_recommendations(id) ON DELETE CASCADE,
+  -- The recommendation this one superseded. A plain reference, not a foreign key: a retention purge of an old
+  -- recommendation must never cascade to newer ones outside the purge's scope (they keep their full history).
+  parent_id          BIGINT,
   research_date      DATE        NOT NULL,
   created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
   agent              TEXT        NOT NULL CHECK (agent IN ('options', 'equity')),
@@ -55,6 +57,7 @@ CREATE TABLE IF NOT EXISTS agent_recommendations (
 CREATE INDEX IF NOT EXISTS agent_recommendations_user_date ON agent_recommendations (user_id, research_date DESC, id DESC);
 CREATE INDEX IF NOT EXISTS agent_recommendations_user_key ON agent_recommendations (user_id, dedupe_key, id DESC);
 CREATE INDEX IF NOT EXISTS agent_recommendations_user_underlying ON agent_recommendations (user_id, underlying, id DESC);
+CREATE INDEX IF NOT EXISTS agent_recommendations_parent ON agent_recommendations (parent_id) WHERE parent_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS agent_recommendation_events (
   id                 BIGSERIAL PRIMARY KEY,

@@ -123,6 +123,10 @@ DELETE FROM agent_research_runs WHERE user_id = $1 AND research_date < $2;
 COMMIT;
 ```
 
+A purge deletes only the rows in its date scope. `parent_id` (the recommendation a newer one superseded) is a plain
+reference, not a cascading foreign key, so newer recommendations keep their full history and simply point at a purged
+parent.
+
 No automatic purge runs. The retention period is the owner's decision under the platform's privacy policy.
 
 ## Archive rules 1–15

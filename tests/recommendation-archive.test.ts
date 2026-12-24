@@ -341,3 +341,21 @@ test("the sweep pages past ideas still inside their window", { skip: noDbReason 
     assert.equal((await chronology(sql, u, late.id))!.d.status, "not_triggered", "found on the second page");
   } finally { await sql.end(); }
 });
+
+test("a retention purge of an old recommendation keeps the newer one that superseded it", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_purge_chain");
+  try {
+    const u = await makeUser(sql, "purge@example.test");
+    const old = await recordRecommendation(sql, u, rec(), { at: at("09:35", "2026-12-01") });
+    const next = await recordRecommendation(sql, u, rec({ dedupeKey: "options|NIFTY|intraday|signal#2026-12-29|25900|CE", instrument: "OPT:NIFTY:2026-12-29:25900:CE" }), { at: at("10:35", "2026-12-01") });
+    assert.equal((await chronology(sql, u, next.id))!.rec.parentId, old.id);
+    await sql.begin(async (tx) => {
+      await tx`SELECT set_config('txp.archive_purge', 'on', true)`;
+      await tx`DELETE FROM agent_recommendations WHERE id = ${old.id}`;
+    });
+    const kept = (await chronology(sql, u, next.id))!;
+    assert.equal(kept.rec.parentId, old.id, "the newer recommendation is untouched and still names its (purged) parent");
+    assert.equal(kept.events[0].kind, "ORIGINAL");
+    assert.equal(await chronology(sql, u, old.id), null);
+  } finally { await sql.end(); }
+});
