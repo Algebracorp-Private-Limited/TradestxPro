@@ -8,6 +8,8 @@ import { ownerUserId } from "@/lib/agent/store";
 import { runResearch } from "@/lib/intelligence/xi/orchestrator";
 import { AGENTS, agentDef, runLevels, type AgentColour } from "@/lib/intelligence/xi/registry";
 import { serverSources } from "@/lib/intelligence/xi/sources";
+import { xiReview } from "@/lib/intelligence/xi/ai-review-server";
+import { REVIEW_TASKS, type Review } from "@/lib/intelligence/xi/ai-review";
 import type { AgentFinding, AssetClass, MasterView, ResearchResult } from "@/lib/intelligence/xi/types";
 
 export const maxDuration = 60;
@@ -101,6 +103,41 @@ function Result({ r }: { r: ResearchResult }) {
   );
 }
 
+const VERDICT: Record<string, string> = { concur: "text-up", challenge: "text-amber-700", insufficient: "text-muted" };
+function ReviewBody({ v }: { v: Review }) {
+  const list = (xs: string[]) => (xs.length ? <ul className="list-disc pl-4">{xs.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="text-muted">None.</p>);
+  return (
+    <div className="space-y-1">
+      <p className={`font-semibold ${VERDICT[v.verdict]}`}>Verdict: {v.verdict}</p>
+      <p><span className="text-soft">{REVIEW_TASKS[0].label}:</span> {v.interpretation}</p>
+      <p><span className="text-soft">{REVIEW_TASKS[1].label}:</span> {v.technical}</p>
+      <p><span className="text-soft">{REVIEW_TASKS[2].label}:</span> {v.strategy}</p>
+      <div><span className="text-soft">{REVIEW_TASKS[3].label}:</span>{list(v.challenge)}</div>
+      <div><span className="text-soft">{REVIEW_TASKS[4].label}:</span>{list(v.contradictions)}</div>
+      <div><span className="text-soft">{REVIEW_TASKS[5].label}:</span>{list(v.risk)}</div>
+      <p><span className="text-soft">{REVIEW_TASKS[6].label}:</span> {v.explanation}</p>
+    </div>
+  );
+}
+
+function ReviewPanel({ rev }: { rev: Awaited<ReturnType<typeof xiReview>> }) {
+  const answered = rev.run?.members.filter((m) => m.status === "answered") ?? [];
+  return (
+    <section className="space-y-2 rounded-xl border border-purple-500/30 bg-purple-500/5 p-3 text-xs" data-testid="xi-review">
+      <h2 className="text-sm font-semibold text-purple-700">Independent AI review (XI.15)</h2>
+      <p className="text-muted">{rev.plan.reason} The review does not change the Master decision, a blocker or a risk veto. Deterministic engines remain the source of every price, level and risk limit.</p>
+      <p className="text-[11px] text-muted" data-testid="xi-review-roster">Providers: {rev.roster.map((p) => `${p.label} ${p.status === "configured" ? `(${p.model})` : `— ${p.reason}`}`).join(" · ")}</p>
+      {rev.agreement && <p className="font-medium">Agreement on the verdict: {rev.agreement.agreement} ({rev.agreement.answered} answered, {rev.agreement.abstained} abstained). A count of providers, not a probability.</p>}
+      <div className="grid gap-2 lg:grid-cols-2">
+        <div className="rounded-lg border border-line bg-panel p-2" data-testid="xi-review-rules"><h3 className="mb-1 font-semibold text-sky-700">Rules-based review</h3><ReviewBody v={rev.rules} /></div>
+        {answered.map((m) => <div key={m.provider} className="rounded-lg border border-purple-500/30 bg-panel p-2" data-testid={`xi-review-${m.provider}`}><h3 className="mb-1 font-semibold text-purple-700">{m.provider} · {m.model}{m.cached ? " (cached)" : ""}</h3><ReviewBody v={m.value!} /></div>)}
+      </div>
+      {rev.limitations.length > 0 && <ul className="list-disc pl-4 text-amber-700">{rev.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      <p className="text-[10px] text-muted">Cost: {rev.costUsd === null ? "unknown (no price for a model)" : `$${rev.costUsd.toFixed(4)}`}. Every answer passed the schema, numeric-grounding, status, contract and chart-pattern checks; an answer that fails abstains.</p>
+    </section>
+  );
+}
+
 /** XI.04 XIntelligence master orchestrator (owner only). Research only. */
 export default async function XIntelligencePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
@@ -109,12 +146,15 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
   const sp = await searchParams;
   const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().slice(0, 40) : "";
   const asset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
+  const wantReview = sp.review === "1";
   let result: ResearchResult | null = null;
+  let review: Awaited<ReturnType<typeof xiReview>> | null = null;
   let error: string | null = null;
   if (symbol) {
     const owner = await ownerUserId();
     try {
       result = await runResearch({ symbol, assetClass: asset }, serverSources(owner?.id ?? user!.id));
+      if (wantReview) review = await xiReview(result, owner?.id ?? user!.id);
     } catch (e) {
       error = (e as Error).message || "Research failed.";
     }
@@ -132,11 +172,13 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
       <form method="get" action="/agent/xintelligence" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-form">
         <label className="flex flex-col gap-1">Instrument<input name="symbol" defaultValue={symbol} placeholder="RELIANCE, NIFTY…" className={`${sel} w-40`} required /></label>
         <label className="flex flex-col gap-1">Asset class<select name="asset" defaultValue={asset} className={sel}>{ASSETS.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
+        <label className="flex items-center gap-1"><input type="checkbox" name="review" value="1" defaultChecked={wantReview} data-testid="xi-review-toggle" />Independent AI review</label>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Run research</button>
         {symbol && <Link href="/agent/xintelligence" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
       {result && <Result r={result} />}
+      {review && <ReviewPanel rev={review} />}
       <section className="rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-registry">
         <h2 className="text-sm font-semibold">Agents</h2>
         <p className="mt-1 text-muted">Run order: {levels.map((l, i) => `${i + 1}. ${l.map((id) => agentDef(id).name).join(", ")}`).join(" → ")}</p>
