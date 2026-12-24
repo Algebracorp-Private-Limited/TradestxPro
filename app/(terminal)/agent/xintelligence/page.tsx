@@ -182,7 +182,7 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
       <section className="rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-registry">
         <h2 className="text-sm font-semibold">Agents</h2>
         <p className="mt-1 text-muted">Run order: {levels.map((l, i) => `${i + 1}. ${l.map((id) => agentDef(id).name).join(", ")}`).join(" → ")}</p>
-        <table className="mt-2 w-full border-collapse">
+        <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[640px] border-collapse">
           <thead><tr className="text-left text-muted"><th className="py-1 pr-2">Agent</th><th className="pr-2">Role</th><th className="pr-2">Wraps</th><th className="pr-2">State</th><th>Gaps</th></tr></thead>
           <tbody>
             {AGENTS.map((a) => (
@@ -195,7 +195,7 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </div>
   );
