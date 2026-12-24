@@ -11,6 +11,7 @@ import { isInsufficient, type Provenance } from "../core/types.ts";
 import { analyzeInvestment, quality } from "../fundamentals/analysis.ts";
 import { datasetProvenance, usablePeers, valuation } from "./valuation.ts";
 import { verify } from "./master.ts";
+import { contractRows, rollover } from "./futures-positioning.ts";
 import { agentDef } from "./registry.ts";
 import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
@@ -170,6 +171,15 @@ const futures: AgentRun = async (ctx) => {
     { label: "Near future", value: a.near ? fmt(a.near.price) : null, detail: a.near ? `${a.near.expiry}, ${a.near.daysToExpiry} days` : undefined },
     { label: "Basis", value: pct(a.basisPct, 2), detail: a.annualisedCarryPct === null ? undefined : `annualised carry ${a.annualisedCarryPct.toFixed(2)}%` },
     { label: "Open interest change", value: a.near?.oiChange ?? null, detail: a.pattern?.label },
+    ...(() => {
+      // XI.09 positioning matrix per expiry and the rollover share, from the same futures rows.
+      const rows = contractRows(inst.underlying!, f?.value ?? [], a.spot, ctx.now.toISOString().slice(0, 10));
+      const ro = rollover(rows);
+      return [
+        { label: "Positioning (inference)", value: rows[0]?.positioning?.label ?? null, detail: rows.slice(1).map((r) => `${r.expiry}: ${r.positioning?.label ?? "—"}`).join("; ") || undefined },
+        { label: "Rollover", value: ro.pct === null ? null : `${ro.pct}%`, detail: "share of futures OI beyond the near month" },
+      ];
+    })(),
     { label: "Rank score", value: a.score, detail: a.scoreNote },
   ];
   const stance: Stance | null = a.status === "INSUFFICIENT DATA" ? null : a.plan.side === "LONG" ? "bullish" : a.plan.side === "SHORT" ? "bearish" : "neutral";
@@ -194,6 +204,12 @@ const options: AgentRun = async (ctx) => {
     { label: "Skew (OTM put − call IV)", value: a.skew.skewPts === null ? null : `${a.skew.skewPts} pts` },
     { label: "Largest call / put OI", value: `${a.concentration.calls[0]?.strike ?? "—"} / ${a.concentration.puts[0]?.strike ?? "—"}` },
   ];
+  // XI.09: the futures read of the same underlying (shared, computed once) sits beside the chain.
+  const [fr, fa] = await Promise.all([ctx.futures().catch(() => null), ctx.futuresAnalysis().catch(() => null)]);
+  if (fa?.near) {
+    const near = contractRows(inst.underlying, fr?.value ?? [], fa.spot, ctx.now.toISOString().slice(0, 10))[0];
+    ev.push({ label: "Futures basis and positioning", value: pct(fa.basisPct, 2), detail: `${fa.near.expiry} future; ${near?.positioning?.label ?? "no positioning"} (inference)` });
+  }
   return finding("options", {
     status: "ok", stance: null, summary: `${inst.underlying} ${a.expiry} chain, PCR ${a.totals.pcrOi ?? "—"}.`, evidence: ev,
     warnings: ["Open interest does not reveal who holds long or short positions, so no stance is taken from positioning."], provenance: [a.provenance],

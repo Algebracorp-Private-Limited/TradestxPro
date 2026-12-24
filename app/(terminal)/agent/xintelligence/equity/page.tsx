@@ -132,6 +132,13 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
               {" "}<Link href={`/agent/archive?instrument=${encodeURIComponent(`NSE:${b.symbol}`)}`} className="ml-2 text-sky-600 underline">archive</Link></p>
             <Link href={b.chartUrl} className="mt-1 inline-block text-xs text-sky-600 underline">Open in XChart →</Link>
           </section>
+          {b.futures && (
+            <section className="rounded-xl border border-teal-500/30 bg-teal-500/5 p-3 text-xs" data-testid="xi-eq-futures">
+              <span className="font-semibold text-teal-700">Futures ({b.futures.expiry})</span>{" "}
+              <span className="text-soft">{b.futures.status} · basis {b.futures.basisPct ?? "—"}% (carry {b.futures.carryPct ?? "—"}% a year) · positioning {b.futures.positioning ?? "—"} (inference) · rollover {b.futures.rolloverPct ?? "—"}%</span>{" "}
+              <Link href={b.futures.url} className="text-sky-600 underline">Futures research →</Link>
+            </section>
+          )}
           <section className="grid gap-3 lg:grid-cols-2" data-testid="xi-eq-opportunities">{b.opportunities.map((o) => <Card key={o.horizon} o={o} b={b!} />)}</section>
           <Analysis rows={b.analysis} />
           <p className="text-[10px] text-muted">Entry, stop and targets are conditional research levels; a stop is not a guaranteed fill. Rank and agreement counts are not probabilities. Generated {b.generatedAt} · {b.durationMs} ms · sources: {b.provenance.map((p) => `${p.source} (${p.freshness})`).join(", ")}</p>
