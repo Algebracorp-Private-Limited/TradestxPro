@@ -19,7 +19,7 @@ import { EOD_FILES_SOURCE } from "../../xchart-pro/signals/ai-context.ts";
 import { CalcRouter } from "../../quant/router.ts";
 import { patternEvidence } from "../market-scan/patterns.ts";
 import { provenance } from "../core/freshness.ts";
-import { barCloseTime, completedBars, DERIVED_FROM, isIntraday, type Timeframe } from "./mtf.ts";
+import { barCloseTime, completedBars, DERIVED_FROM, isIntraday, sessionDate, type Timeframe } from "./mtf.ts";
 
 const PATTERN_BUDGET_MS = 6000;
 import { resolveRequest } from "./resolve.ts";
@@ -68,10 +68,15 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
       if (!raw.length) return { bars: [], source: res.source, provenance: null, unavailable: res.notice ?? "the source returned no bars" };
       const eod = res.source === EOD_FILES_SOURCE;
       const lastRaw = raw[raw.length - 1].t;
-      const exchangeTime = eod ? new Date(lastRaw * 1000).toISOString().slice(0, 10) : Math.min(Math.floor(now.getTime() / 1000), barCloseTime(lastRaw, tf));
-      // For weekly and monthly EOD frames the freshness is the source's latest session, not the last completed period.
-      const dailyLast = eod && (tf === "1W" || tf === "1M") ? await sqlP.then((sql) => sql<{ d: Date }[]>`SELECT max(d) AS d FROM candles WHERE series = ${series}`).then((r) => r[0]?.d?.toISOString().slice(0, 10) ?? exchangeTime) : exchangeTime;
-      const p = provenance({ source: `${res.source} ${tf}`, kind: eod ? "eod-file" : "broker-quote", exchangeTime: dailyLast, entitlement: eod ? "public-eod" : "user-broker-session", now });
+      const lastClose = Math.min(Math.floor(now.getTime() / 1000), barCloseTime(lastRaw, tf));
+      // Daily and higher frames are judged by trading session (a completed Friday bar is current over the weekend),
+      // whether they come from the end-of-day files or the broker; intraday broker bars are judged as quotes.
+      const bySession = eod || !isIntraday(tf);
+      const exchangeTime = !bySession ? lastClose
+        : eod && tf === "1D" ? new Date(lastRaw * 1000).toISOString().slice(0, 10)
+        : eod ? await sqlP.then((sql) => sql<{ d: Date }[]>`SELECT max(d) AS d FROM candles WHERE series = ${series}`).then((r) => r[0]?.d?.toISOString().slice(0, 10) ?? sessionDate(lastClose))
+        : sessionDate(lastClose);
+      const p = provenance({ source: `${res.source} ${tf}`, kind: bySession ? "eod-file" : "broker-quote", exchangeTime, entitlement: eod ? "public-eod" : "user-broker-session", now });
       const done = completedBars(raw, tf, now);
       return { bars: done.bars, source: res.source, provenance: p, unavailable: done.bars.length ? null : "no completed bars yet" };
     },

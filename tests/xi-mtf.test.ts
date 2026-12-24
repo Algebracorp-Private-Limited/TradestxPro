@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  PROFILES, HORIZONS, completedBars, barCloseTime, analyzeFrame, groupVote, qualify, combineProfile, CONTEXT_GROUPS, INDICATORS, INDICATOR_CLASSES,
+  PROFILES, HORIZONS, completedBars, sessionDate, barCloseTime, analyzeFrame, groupVote, qualify, combineProfile, CONTEXT_GROUPS, INDICATORS, INDICATOR_CLASSES,
   type FrameAnalysis, type GroupVote, type Reading, type Group,
 } from "../lib/intelligence/xi/mtf.ts";
 import { ResearchContext, type ContextSources } from "../lib/intelligence/xi/context.ts";
@@ -193,4 +193,17 @@ test("blocked data never qualifies a direction: stale bars withhold the verdict 
   assert.equal(b.qualification.direction, null);
   assert.match(b.qualification.unmet[0], /Verification blocks the data/);
   assert.ok(b.frames[0].analysis && b.frames[0].analysis.readings.length > 20, "the readings are still shown");
+});
+
+test("daily and higher frames are judged by trading session, so a completed Friday bar is current over the weekend", async () => {
+  const sec = (iso: string) => Date.parse(iso) / 1000;
+  assert.equal(sessionDate(sec("2026-12-19T12:00:00Z")), "2026-12-18", "Saturday: Friday's session");
+  assert.equal(sessionDate(sec("2026-12-21T05:00:00Z")), "2026-12-18", "Monday before the close: still Friday");
+  assert.equal(sessionDate(sec("2026-12-21T10:00:00Z")), "2026-12-21", "Monday after the close");
+  const { provenance } = await import("../lib/intelligence/core/freshness.ts");
+  const p = provenance({ source: "broker 1D", kind: "eod-file", exchangeTime: sessionDate(sec("2026-12-18T10:00:00Z")), entitlement: "user-broker-session", now: new Date("2026-12-20T08:00:00Z") });
+  assert.equal(p.freshness, "eod", "Friday's completed bars on Sunday are not stale");
+  const src = readFileSync("lib/intelligence/xi/sources.ts", "utf8");
+  assert.match(src, /kind: bySession \? "eod-file" : "broker-quote"/);
+  assert.match(src, /bySession = eod \|\| !isIntraday\(tf\)/);
 });

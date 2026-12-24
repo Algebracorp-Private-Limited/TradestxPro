@@ -66,6 +66,18 @@ export function barCloseTime(t: number, tf: Timeframe): number {
   return lastDay.getTime() / 1000 + SESSION_CLOSE_UTC;
 }
 
+/**
+ * The latest trading session a daily-or-higher bar series includes, judged at `at` (seconds): that day if its session
+ * has closed, otherwise the previous weekday; weekends fall back to Friday. Used to judge broker daily, weekly and
+ * monthly history by session, like the end-of-day files.
+ */
+export function sessionDate(at: number): string {
+  let d = dayStart(at);
+  if (at < d + SESSION_CLOSE_UTC) d -= 86400;
+  while ([0, 6].includes(new Date(d * 1000).getUTCDay())) d -= 86400;
+  return new Date(d * 1000).toISOString().slice(0, 10);
+}
+
 /** Completed bars only: a bar still forming at `now` is left out, so nothing is read from an unfinished candle. */
 export function completedBars<T extends { t: number }>(bars: readonly T[], tf: Timeframe, now: Date): { bars: T[]; dropped: number } {
   const n = now.getTime() / 1000;
