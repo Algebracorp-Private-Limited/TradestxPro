@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  correctionConflict, daySummaries, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
+  correctionConflict, daySummaries, runStatus, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
   type NewRecommendation, type StoredEvent,
 } from "../lib/agent/archive/model.ts";
 import {
@@ -397,4 +397,13 @@ test("a correction cannot turn a logged trade into a non-trade, or the reverse",
   const hooks = readFileSync("lib/agent/archive/hooks.ts", "utf8");
   assert.match(hooks, /summary->>'jobId' = \$\{jobId\}/, "runs are deduplicated by job identity");
   assert.match(readFileSync("app/api/agent/archive/correct/route.ts", "utf8"), /correctionConflict\(outcome/);
+});
+
+test("a scan where every instrument failed is a failed run, not a day with no opportunity", () => {
+  assert.equal(runStatus(5, 5), "failed");
+  assert.equal(runStatus(5, 4), "completed");
+  assert.equal(runStatus(0, 0), "completed");
+  const days = daySummaries([{ researchDate: "2026-12-22", agent: "options", status: runStatus(3, 3), total: 3, errors: 3, signals: 0, recommendations: 0 }], []);
+  assert.equal(days[0].noOpportunity, false);
+  assert.equal(days[0].failedRuns, 1);
 });

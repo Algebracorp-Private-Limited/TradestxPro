@@ -329,3 +329,9 @@ export function performance(ds: readonly Derived[]) {
     avgPnlPct: pnl.length ? Math.round((pnl.reduce((a, b) => a + b, 0) / pnl.length) * 100) / 100 : null,
   };
 }
+
+/**
+ * A scan in which every instrument failed (an expired broker session, an outage) found nothing because it could not
+ * look: it is archived as failed, with its error count, never as a completed search with no opportunity.
+ */
+export const runStatus = (rows: number, errors: number): "completed" | "failed" => (rows > 0 && errors >= rows ? "failed" : "completed");

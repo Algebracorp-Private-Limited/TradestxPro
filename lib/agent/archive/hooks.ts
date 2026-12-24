@@ -8,7 +8,7 @@ import type { ScanRow } from "../service.ts";
 import type { StoredPosition } from "../store.ts";
 import { chart, equityRowRec, ideaKeyOf, optionsRowRecs, type EqRow } from "./build.ts";
 import {
-  EQUITY_RULES_VERSION, OPTIONS_RULES_VERSION, exitOutcome, followUp, istDay, optionInstrument, positionRef,
+  EQUITY_RULES_VERSION, OPTIONS_RULES_VERSION, exitOutcome, followUp, istDay, optionInstrument, positionRef, runStatus,
   type Levels, type NewRecommendation, type Notification,
 } from "./model.ts";
 import { appendEvent, archiveReady, linkPosition, recForPosition, recordRecommendation, recordRun, sweepUntriggered } from "./store.ts";
@@ -48,13 +48,16 @@ export function archiveOptionsScan(userId: number, job: { scheduled: boolean; to
         if (res.created) recs++;
       }
     }
+    const errors = rows.filter((r) => r.error).length;
     await recordRun(sql, userId, {
-      agent: "options", status: "completed", scheduled: job.scheduled, total: job.total, errors: rows.filter((r) => r.error).length,
-      signals: rows.filter((r) => r.signal).length, recommendations: recs, at,
+      agent: "options", status: runStatus(rows.length, errors), scheduled: job.scheduled, total: job.total, errors,
+      signals: rows.filter((r) => r.signal).length, recommendations: recs, at, note: runNote(rows.length, errors),
       summary: { durationMs: at.getTime() - job.startedAt, stages: countBy(rows.map((r) => r.stage ?? (r.error ? "error" : "unknown"))) },
     });
   });
 }
+
+const runNote = (rows: number, errors: number) => (rows > 0 && errors >= rows ? `All ${rows} instrument(s) failed to load; nothing was analysed.` : "");
 
 const countBy = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {});
 
@@ -155,9 +158,10 @@ export function archiveEquityScan(userId: number, job: { scheduled: boolean; tot
       const res = await recordRecommendation(sql, userId, rec, { notification: !telegram ? "disabled" : sentSymbols.has(x.symbol) ? "sent" : "not_sent", at });
       if (res.created) recs++;
     }
+    const errors = rows.filter((x) => x.action === "ERROR").length;
     await recordRun(sql, userId, {
-      agent: "equity", status: "completed", scheduled: job.scheduled, total: job.total, errors: 0, signals: rows.filter((x) => x.action === "BUY").length,
-      recommendations: recs, at, summary: { durationMs: at.getTime() - job.startedAt, actions: countBy(rows.map((x) => x.action)) },
+      agent: "equity", status: runStatus(rows.length, errors), scheduled: job.scheduled, total: job.total, errors, signals: rows.filter((x) => x.action === "BUY").length,
+      recommendations: recs, at, note: runNote(rows.length, errors), summary: { durationMs: at.getTime() - job.startedAt, actions: countBy(rows.map((x) => x.action)) },
     });
   });
 }
