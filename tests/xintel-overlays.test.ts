@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { underlyingChartSymbol } from "../lib/options/chart-links.ts";
 import {
-  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, buildOverlays, cutForReplay, lastBarEnd, replayCursorAt, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
+  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, barEndAt, buildOverlays, cutForReplay, lastBarEnd, replayCursorAt, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
   type OverlayArchiveRec, type OverlayInput, type OverlayPosition, type OverlayPrefs,
 } from "../lib/xchart-pro/xintel-overlays.ts";
 
@@ -100,6 +100,14 @@ test("replay draws only archived records made before the cursor, nothing current
   const times = [d0, d0 + day, d0 + 2 * day];
   assert.equal(replayCursorAt(times, Date.parse("2026-12-22T10:00:00+05:30") / 1000, "1D"), 0, "the research day's own daily bar is still forming");
   assert.equal(replayCursorAt(times, d0 - 10, "1D"), -1);
+  // 15m bars: Friday 15:00 and 15:15, then Monday 09:15. Friday's last candle closes at 15:30, not at Monday's open.
+  const fri = Date.parse("2026-12-18T15:00:00+05:30") / 1000, mon = Date.parse("2026-12-21T09:15:00+05:30") / 1000;
+  const m15 = [fri, fri + 900, mon];
+  assert.equal(barEndAt(m15, 1, "15m"), fri + 1800);
+  const friEvening = Date.parse("2026-12-18T18:00:00+05:30") / 1000;
+  assert.equal(replayCursorAt(m15, friEvening, "15m"), 1, "Friday's closed 15:15 candle is visible for an evening recommendation");
+  const ex = buildOverlays(only("history"), input({ positions: [], archive: { recs: [arec({ events: [{ version: 2, at: "2026-12-18T12:30:00Z", kind: "EXIT", label: "EXIT", reason: "evening exit", stopLoss: null }] })], focus: null } }));
+  assert.equal(cutForReplay(ex, barEndAt(m15, 1, "15m")).markers.length, 0, "an exit logged Friday evening is hidden while replaying Friday's last candle");
 });
 
 test("recommendations, reasoning and simulated fills are shown only from real records", () => {

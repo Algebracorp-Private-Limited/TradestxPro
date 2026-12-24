@@ -70,7 +70,7 @@ import { XRiskStrip } from "./pro/xrisk-panel";
 import { OptionVisionStrip, TradeVisionStrip } from "./pro/vision-panel";
 import { useChartConsensus, useChartOptionVision, useChartTradeVision } from "./pro/use-chart-vision";
 import { XIntelOverlayPanel, overlayLayer, useXIntelOverlays } from "./pro/xintel-overlays";
-import { anyOverlayOn, cutForReplay, lastBarEnd, replayCursorAt, sanitizeWorkspace } from "@/lib/xchart-pro/xintel-overlays";
+import { anyOverlayOn, barEndAt, cutForReplay, replayCursorAt, sanitizeWorkspace } from "@/lib/xchart-pro/xintel-overlays";
 import { ConsensusStrip } from "./pro/consensus-panel";
 import { DEFAULT_OPTIONVISION_LAYERS, optionVisionAvailability, tradeVisionAvailability, type OptionVisionLayers } from "@/lib/xchart-pro/vision";
 import { ReplayStrip, useReplayView } from "./pro/replay-panel";
@@ -241,7 +241,7 @@ export function ChartTerminal() {
   const xio = useXIntelOverlays({ symbol, ws: overlayWs, times: loadedTimes, tf, rec: focusRec });
   const [xioOpen, setXioOpen] = useState(focusRec !== null);
   // During replay only archived recommendations and decisions recorded before the cursor's bar closed are drawn.
-  const xioCut = replayCursor !== null && loadedTimes.length ? (loadedTimes[replayCursor + 1] ?? lastBarEnd(loadedTimes, tf)) : null;
+  const xioCut = replayCursor !== null && loadedTimes.length ? barEndAt(loadedTimes, replayCursor, tf) : null;
   const xioReplayLayer = useMemo(
     () => (xioCut !== null && xio.available && xio.result && anyOverlayOn(xio.prefs) ? overlayLayer(cutForReplay(xio.result, xioCut), loadedTimes, tf) : null),
     [xioCut, xio.available, xio.result, xio.prefs, loadedTimes, tf],

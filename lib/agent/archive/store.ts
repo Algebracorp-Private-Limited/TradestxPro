@@ -74,6 +74,8 @@ async function insertEvent(tx: Tx, userId: number, recId: number, e: NewEvent, a
   return toEvent(row);
 }
 
+const TERMINAL_KINDS = [...TERMINAL];
+
 async function lockRec(tx: Tx, userId: number, recId: number) {
   const [r] = await tx`SELECT * FROM agent_recommendations WHERE id = ${recId} AND user_id = ${userId} FOR UPDATE`;
   return r ? toRec(r) : null;
@@ -127,7 +129,9 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${`${userId}|${slot}`}))`;
     const candidates = (await tx`SELECT * FROM agent_recommendations WHERE user_id = ${userId} AND (dedupe_key = ${rec.dedupeKey} OR dedupe_key LIKE ${slot + "#%"})
-        AND research_date >= ${today}::date - 45 ORDER BY id DESC LIMIT 20 FOR UPDATE`).map(toRec);
+        AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = agent_recommendations.id AND e.kind IN ${tx(TERMINAL_KINDS)})
+        ORDER BY id DESC LIMIT 20 FOR UPDATE`).map(toRec);
+    // Active recommendations only, whatever their age: a long-running equity idea keeps one history.
     // Row locks as appendEvent takes them: events are read, and REAFFIRMED or SUPERSEDED added, without a concurrent
     // writer taking the same version.
     const evs = await eventsOf(tx, candidates.map((c) => c.id));

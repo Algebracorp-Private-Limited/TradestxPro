@@ -222,8 +222,7 @@ export function cutForReplay(r: OverlayResult, cutoff: number): OverlayResult {
 export function replayCursorAt(times: number[], at: number, tf: string): number {
   let c = -1;
   for (let i = 0; i < times.length; i++) {
-    const end = i + 1 < times.length ? times[i + 1] : lastBarEnd(times, tf);
-    if (end <= at) c = i;
+    if (barEndAt(times, i, tf) <= at) c = i;
     else break;
   }
   return c;
@@ -238,14 +237,25 @@ const IST = 19_800; // seconds east of UTC
  * timeframes end one typical bar later.
  */
 export function lastBarEnd(times: number[], tf: string): number {
-  const last = times[times.length - 1];
-  const d = new Date((last + IST) * 1000); // IST wall clock, read with UTC getters
-  if (tf === "1M") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000 - IST;
+  return barEndAt(times, times.length - 1, tf);
+}
+
+const TF_SECONDS: Record<string, number> = { "1m": 60, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800, "1h": 3_600, "2h": 7_200, "4h": 14_400, "1D": 86_400 };
+
+/**
+ * End (exclusive, seconds) of bar `i`: its own close, never the next bar's start, so a gap (overnight, weekend,
+ * holiday) is not counted as part of the bar. Weekly and monthly bars end at the next IST calendar week or month.
+ */
+export function barEndAt(times: number[], i: number, tf: string): number {
+  const t = times[i];
+  const next = i + 1 < times.length ? times[i + 1] : Infinity;
+  const d = new Date((t + IST) * 1000); // IST wall clock, read with UTC getters
+  if (tf === "1M") return Math.min(next, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000 - IST);
   if (tf === "1W") {
     const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-    return monday / 1000 + 7 * 86_400 - IST;
+    return Math.min(next, monday / 1000 + 7 * 86_400 - IST);
   }
-  return last + barStep(times);
+  return Math.min(next, t + (TF_SECONDS[tf] ?? barStep(times)));
 }
 
 /** Index of the bar whose interval contains `t` (seconds), or -1; `end` is where the last loaded bar ends. */

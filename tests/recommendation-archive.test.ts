@@ -362,3 +362,16 @@ test("a retention purge of an old recommendation keeps the newer one that supers
     assert.equal(await chronology(sql, u, old.id), null);
   } finally { await sql.end(); }
 });
+
+test("an active idea older than any window is re-affirmed, not duplicated", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_old_active");
+  try {
+    const u = await makeUser(sql, "old@example.test");
+    const eq = rec({ agent: "equity", source: "scan_equity", assetClass: "equity", dedupeKey: "equity|TCS|12m#BUY", instrument: "NSE:TCS", underlying: "TCS", horizon: "12m" });
+    const first = await recordRecommendation(sql, u, eq, { at: at("15:40", "2026-08-03") });
+    await linkPosition(sql, u, { ref: "eq:9", instrument: "NSE:TCS", owner: { ...eq, source: "owner_holding", dedupeKey: "owner|eq:9" }, levels: { entry: 100 }, qty: 1, price: 100, at: at("10:00", "2026-08-04") }, 30);
+    const later = await recordRecommendation(sql, u, eq, { at: at("15:40", "2026-12-23") });
+    assert.equal(later.id, first.id, "four months on, the same open setup keeps its one history");
+    assert.equal((await chronology(sql, u, first.id))!.events.at(-1)!.kind, "REAFFIRMED");
+  } finally { await sql.end(); }
+});
