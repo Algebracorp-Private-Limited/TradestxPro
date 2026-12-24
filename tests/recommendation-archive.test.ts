@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  daySummaries, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
+  correctionConflict, daySummaries, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
   type NewRecommendation, type StoredEvent,
 } from "../lib/agent/archive/model.ts";
 import {
@@ -374,4 +374,27 @@ test("an active idea older than any window is re-affirmed, not duplicated", { sk
     assert.equal(later.id, first.id, "four months on, the same open setup keeps its one history");
     assert.equal((await chronology(sql, u, first.id))!.events.at(-1)!.kind, "REAFFIRMED");
   } finally { await sql.end(); }
+});
+
+test("a correction cannot turn a logged trade into a non-trade, or the reverse", { skip: noDbReason }, async () => {
+  assert.equal(correctionConflict("not_triggered", true)?.includes("profit, loss or breakeven"), true);
+  assert.equal(correctionConflict("profit", false)?.includes("No position was logged"), true);
+  assert.equal(correctionConflict("loss", true), null);
+  assert.equal(correctionConflict(null, true), null);
+  const sql = await freshDb("archive_correction_conflict");
+  try {
+    const u = await makeUser(sql, "conflict@example.test");
+    const a = await recordRecommendation(sql, u, rec(), { at: at("09:35", "2026-12-22") });
+    await appendEvent(sql, u, a.id, { kind: "POSITION_LOGGED", reason: "Bought", positionRef: "opt:5", execution: "owner_recorded", fills: [{ price: 100, qty: 1 }] });
+    await appendEvent(sql, u, a.id, { kind: "POSITION_CLOSED", reason: "Sold", outcome: "profit", details: { exitPrice: 110 } });
+    assert.equal(await appendEvent(sql, u, a.id, { kind: "CORRECTION", reason: "Never traded", outcome: "not_triggered" }), null);
+    const kept = (await chronology(sql, u, a.id))!;
+    assert.equal(kept.d.status, "closed");
+    assert.equal(kept.d.outcome, "profit");
+    const b = await recordRecommendation(sql, u, rec({ dedupeKey: "options|BANKNIFTY|intraday|signal#2026-12-29|60000|CE", instrument: "OPT:BANKNIFTY:2026-12-29:60000:CE", underlying: "BANKNIFTY" }), { at: at("09:40", "2026-12-22") });
+    assert.equal(await appendEvent(sql, u, b.id, { kind: "CORRECTION", reason: "Made money", outcome: "profit" }), null, "no position, no profit");
+  } finally { await sql.end(); }
+  const hooks = readFileSync("lib/agent/archive/hooks.ts", "utf8");
+  assert.match(hooks, /summary->>'jobId' = \$\{jobId\}/, "runs are deduplicated by job identity");
+  assert.match(readFileSync("app/api/agent/archive/correct/route.ts", "utf8"), /correctionConflict\(outcome/);
 });

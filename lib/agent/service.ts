@@ -703,13 +703,14 @@ export async function cronRun(budgetMs = 50_000) {
     if (settings.state.scanJob && settings.state.scanJob.scheduled && rs.state !== "running") {
       await cancelScanJob(owner.id); // stopped / paused: drop a leftover scheduled scan
     } else if (settings.state.scanJob) {
-      scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", null, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
+      const job = settings.state.scanJob;
+      scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", job, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
     } else if (rs.state === "running") {
       const slot = currentSlot(settings.scan, now);
       if (slot !== null && (settings.state.lastScanAt ?? 0) < slot) {
         await store.patchState(owner.id, { lastScanAt: Date.now() }); // claim this slot before the slow part
-        await startScanJob(owner.id, { scheduled: true, send: true });
-        scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", null, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
+        const job = await startScanJob(owner.id, { scheduled: true, send: true });
+        scan = await advanceScanJob(owner.id, deadline).catch(async (e) => { await archive.archiveFailedRun(owner.id, "options", "failed", job, `Scan batch failed: ${(e as Error).message}`); return { error: (e as Error).message }; });
       }
     }
     const note = `monitor ${monitor.length} position(s); scan ${typeof scan === "string" ? scan : JSON.stringify(scan)}`;

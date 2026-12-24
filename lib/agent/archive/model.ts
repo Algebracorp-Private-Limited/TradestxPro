@@ -26,6 +26,18 @@ export type EventKind =
   | "SUPERSEDED" | "CORRECTION";
 export type Execution = "none" | "owner_recorded" | "simulated" | "verified";
 export type Outcome = "profit" | "loss" | "breakeven" | "not_triggered" | "expired" | "cancelled" | "failed";
+/** Outcomes of a trade (need a logged position) and of a non-trade (impossible once a position was logged). */
+export const TRADE_OUTCOMES: ReadonlySet<Outcome> = new Set(["profit", "loss", "breakeven"]);
+/**
+ * Why a corrected outcome contradicts the recorded execution, or null when it is consistent. A correction may fix a
+ * result, but it cannot turn a logged trade into a non-trade (or the reverse) and leave the statistics contradictory.
+ */
+export function correctionConflict(outcome: Outcome | null | undefined, positionLogged: boolean): string | null {
+  if (!outcome) return null;
+  if (positionLogged && !TRADE_OUTCOMES.has(outcome)) return "A position was logged for this recommendation, so its outcome must be profit, loss or breakeven.";
+  if (!positionLogged && TRADE_OUTCOMES.has(outcome)) return "No position was logged for this recommendation, so it cannot have a profit, loss or breakeven outcome.";
+  return null;
+}
 export type Notification = "sent" | "not_sent" | "failed" | "disabled";
 
 export const EVENT_LABEL: Record<EventKind, string> = {

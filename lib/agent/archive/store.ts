@@ -6,7 +6,7 @@
 import type postgres from "postgres";
 import { TradingCalendar } from "../../xchart-sdk/calendar/index.ts";
 import {
-  ARCHIVE_TABLES, TERMINAL, derive, istDay, matchesDerived, sweepKind,
+  ARCHIVE_TABLES, TERMINAL, correctionConflict, derive, istDay, matchesDerived, sweepKind,
   type ArchiveFilter, type Derived, type EventKind, type Levels, type NewEvent, type NewRecommendation, type RunRow, type StoredEvent, type StoredRec,
 } from "./model.ts";
 
@@ -111,6 +111,7 @@ export async function appendEvent(sql: Sql, userId: number, recId: number, e: Ne
     const logged = evs.filter((x) => x.kind === "POSITION_LOGGED");
     if ((e.kind === "NOT_TRIGGERED" || e.kind === "EXPIRED") && logged.length) return null;
     if (e.kind === "POSITION_LOGGED" && logged.some((x) => x.positionRef !== e.positionRef)) return null;
+    if (e.kind === "CORRECTION" && correctionConflict(e.outcome, logged.length > 0)) return null;
     return insertEvent(tx, userId, recId, e, at);
   }) as Promise<StoredEvent | null>;
 }

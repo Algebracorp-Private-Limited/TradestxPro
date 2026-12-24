@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { adminHandler, numOrNull, str } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { appendEvent, archiveReady, chronology } from "@/lib/agent/archive/store";
-import type { Outcome } from "@/lib/agent/archive/model";
+import { correctionConflict, type Outcome } from "@/lib/agent/archive/model";
 
 // XI.20 archive rule 13: corrections only through new CORRECTION events. The corrected event and the original
 // recommendation are never changed; the archive shows both, with the correction applied to the latest view.
@@ -29,6 +29,8 @@ export const POST = adminHandler(async ({ user, body }) => {
   const c = await chronology(sql, acct, recId);
   if (!c) return fail("No such recommendation.", 404);
   if (correctsEventId !== null && !c.events.some((e) => e.id === correctsEventId)) return fail("That event does not belong to this recommendation.");
+  const conflict = correctionConflict(outcome, c.events.some((e) => e.kind === "POSITION_LOGGED"));
+  if (conflict) return fail(conflict);
   const ev = await appendEvent(sql, acct, recId, {
     kind: "CORRECTION", reason, correctsEventId, outcome,
     details: { ...(exitPrice !== null ? { exitPrice } : {}), correctedByUserId: user.id },

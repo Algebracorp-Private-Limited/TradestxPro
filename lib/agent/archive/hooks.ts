@@ -59,17 +59,23 @@ export function archiveOptionsScan(userId: number, job: { scheduled: boolean; to
 const countBy = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {});
 
 /** A scan that did not finish (expired, cancelled or failed) is archived too. */
-export function archiveFailedRun(userId: number, agent: "options" | "equity", status: "failed" | "expired" | "cancelled", job: { scheduled: boolean; total: number } | null, note: string) {
+export function archiveFailedRun(userId: number, agent: "options" | "equity", status: "failed" | "expired" | "cancelled", job: { id?: number; scheduled: boolean; total: number } | null, note: string) {
   return safely(`${agent} run ${status}`, async () => {
     const sql = await db();
-    // A failing batch is retried every minute: archive the same failure once per 30 minutes, not on every retry.
-    // A cancellation can be seen twice (the control that cleared the job and the batch that was running): once.
-    if (status === "failed" || status === "cancelled") {
+    // Deduplicated by job identity: one job's retried failure, or a cancellation seen twice (the control that cleared
+    // it and the batch that was running), is archived once, while a separate job is always its own run.
+    const jobId = job?.id !== undefined ? String(job.id) : null;
+    if (jobId !== null && (status === "failed" || status === "cancelled")) {
+      const [dup] = await sql`SELECT 1 FROM agent_research_runs WHERE user_id = ${userId} AND agent = ${agent} AND status = ${status}
+        AND summary->>'jobId' = ${jobId} AND at > now() - interval '2 days' LIMIT 1`;
+      if (dup) return;
+    } else if (status === "failed" || status === "cancelled") {
+      // No job to identify it: a failing batch retried every minute is archived once per 30 minutes.
       const [dup] = await sql`SELECT 1 FROM agent_research_runs WHERE user_id = ${userId} AND agent = ${agent} AND status = ${status} AND note = ${note.slice(0, 500)}
         AND at > now() - ${status === "failed" ? 30 : 5}::int * interval '1 minute' LIMIT 1`;
       if (dup) return;
     }
-    await recordRun(sql, userId, { agent, status, scheduled: job?.scheduled ?? true, total: job?.total ?? 0, errors: 0, signals: 0, recommendations: 0, note: note.slice(0, 500) });
+    await recordRun(sql, userId, { agent, status, scheduled: job?.scheduled ?? true, total: job?.total ?? 0, errors: 0, signals: 0, recommendations: 0, note: note.slice(0, 500), summary: jobId !== null ? { jobId } : {} });
   });
 }
 
