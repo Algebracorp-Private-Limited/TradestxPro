@@ -224,7 +224,7 @@ export function assetOpportunity(i: OpportunityInput): AssetOpportunity {
   const posOpposes = !!i.positioning && !!want && (i.positioning.label === "long buildup" || i.positioning.label === "short buildup") && i.positioning.lean !== want;
   if (posOpposes) unmet.push(`Positioning: ${i.positioning!.label} opposes a ${side!.toLowerCase()}`);
   const status: AssetStatus = q.status === "insufficient" ? "insufficient" : !side ? "not-qualified" : q.status === "qualified" && i.live.ok && i.atr !== null && !posOpposes ? "qualified" : "watch";
-  if (!side || i.atr === null) return { ...base, status, contract, thesis: side ? `${side === "LONG" ? "Long" : "Short"} ${i.front.symbol}: ${q.summary}` : `No directional case: ${q.summary}`, supporting, contradicting, unmet };
+  if (!side || i.atr === null) return { ...base, status, contract, thesis: side ? `${side === "LONG" ? "Long" : "Short"} ${i.front.symbol}: ${q.summary}` : `No directional case: ${q.summary}`, risk: [...(i.extraRisk ?? [])], supporting, contradicting, unmet };
   const p = atrPlan(i.front.price, i.atr, side);
   const sg = side === "SHORT" ? -1 : 1;
   const zone = { low: r2(Math.min(p.entry, p.entry + sg * 0.25 * Math.abs(p.entry - p.stop)))!, high: r2(Math.max(p.entry, p.entry + sg * 0.25 * Math.abs(p.entry - p.stop)))! };
@@ -286,4 +286,62 @@ export function sourceGap(field: Field): { integrated: string[]; gaps: string[] 
   const integrated = PROVIDERS.filter((p) => p.cells[field].status === "integrated").map((p) => p.name);
   const gaps = PROVIDERS.filter((p) => p.cells[field].status === "not-integrated").map((p) => `${p.name}: ${p.cells[field].note}`);
   return { integrated, gaps: gaps.length ? gaps : [`No provider in the data-capability register offers ${field}.`] };
+}
+
+/** A market-data feed of one asset: contracts, bars per timeframe, an optional spot reference and verified margin. */
+export type AssetFeed = {
+  source: string; provenance: Provenance;
+  contracts: AssetContract[];
+  /** Front-contract (or spot / perpetual) bars per timeframe. */
+  frames: FrameSet;
+  spot: { price: number; source: string } | null;
+  margin: { perLot: number; source: string } | null;
+  /** Research drivers a configured source supplies; the rest stay not configured. */
+  drivers?: Driver[];
+};
+
+export type FeedResearch = {
+  front: AssetContract | null; price: number | null; priceTime: string | null;
+  curve: ReturnType<typeof curve>; positioning: ReturnType<typeof positionRows>;
+  volume: { front: number | null; total: number | null };
+  volatility: { realised20: number | null; atr: number | null; atrPct: number | null };
+  seasonality: Seasonality; live: { ok: boolean; reason: string };
+  opportunities: AssetOpportunity[]; verification: { blocking: string[]; warnings: string[] }; provenance: Provenance[];
+};
+
+/**
+ * The shared research of one feed (XI.11–XI.13): curve, positioning, volume, volatility, seasonality and one gated
+ * opportunity per horizon on the front contract. `front` picks the contract (default: nearest expiry).
+ */
+export function researchFeed(feed: AssetFeed, o: {
+  name: string; horizons: { h: Horizon; label: string; holding: string }[]; extraRisk: string[]; maxAgeSeconds: number; periodsPerYear?: number;
+  actionable: boolean; personalized: boolean; constraints: RiskConstraints | null; now: Date; verifyFn: (p: Provenance[]) => { blocking: string[]; warnings: string[] };
+  front?: (cs: AssetContract[]) => AssetContract | null; external?: ExternalVote[];
+}): FeedResearch {
+  const today = o.now.toISOString().slice(0, 10);
+  const contracts = feed.contracts.filter((c) => c.expiry === null || c.expiry >= today);
+  const front = o.front ? o.front(contracts) : [...contracts].filter((c) => c.expiry).sort((a, b) => (a.expiry! < b.expiry! ? -1 : 1))[0] ?? null;
+  const d1 = feed.frames["1D"] ?? [];
+  const cv = curve(contracts, feed.spot?.price ?? null, o.now);
+  const pos = positionRows(contracts);
+  const atr = lastAtr(d1);
+  const live = liveEnough(feed.provenance, o.maxAgeSeconds);
+  const posFront = pos.rows.find((r) => r.id === front?.id)?.positioning ?? null;
+  const prov = [feed.provenance];
+  const ver = o.verifyFn(prov);
+  const opportunities = o.horizons.map(({ h, label, holding }) => {
+    const mtf = technicalOnBars(h, feed.frames, feed.source, o.external);
+    const exec = mtf.frames.find((f) => f.role === "execution");
+    const opp = assetOpportunity({
+      horizon: h, label: `${label} (${o.name})`, holding, mtf, front, atr: lastAtr(exec ? feed.frames[exec.tf] ?? [] : []), live,
+      positioning: posFront, margin: feed.margin, constraints: o.personalized ? o.constraints : null, extraRisk: o.extraRisk,
+    });
+    return withholdOpportunity(opp, o.actionable, ver.blocking, o.personalized);
+  });
+  return {
+    front, price: r2(front?.price ?? null), priceTime: feed.provenance.exchangeTime, curve: cv, positioning: pos,
+    volume: { front: front?.volume ?? null, total: contracts.some((c) => c.volume !== null) ? contracts.reduce((s, c) => s + (c.volume ?? 0), 0) : null },
+    volatility: { realised20: realisedVol(d1, 20, o.periodsPerYear ?? 252), atr: r2(atr), atrPct: atr && front ? r2((atr / front.price) * 100) : null },
+    seasonality: seasonality(d1, o.now), live, opportunities, verification: ver, provenance: prov,
+  };
 }

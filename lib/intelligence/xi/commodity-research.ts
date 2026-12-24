@@ -10,10 +10,7 @@
 import type { Provenance } from "../core/types.ts";
 import type { RiskConstraints } from "../risk/sizing.ts";
 import { verify } from "./master.ts";
-import {
-  assetOpportunity, curve, lastAtr, liveEnough, notConfigured, positionRows, r2, realisedVol, seasonality, technicalOnBars, withholdOpportunity,
-  type AssetContract, type AssetOpportunity, type Driver, type FrameSet, type Seasonality,
-} from "./asset-core.ts";
+import { notConfigured, researchFeed, type AssetFeed, type AssetOpportunity, type curve, type Driver, type positionRows, type Seasonality } from "./asset-core.ts";
 import { POSITIONING_NOTE } from "./futures-positioning.ts";
 import type { Horizon } from "./mtf.ts";
 
@@ -48,16 +45,7 @@ const DRIVER_NEEDS: Record<string, [string, string]> = {
   events: ["Global events", "a news and event-calendar source"],
 };
 
-export type CommodityFeed = {
-  source: string; provenance: Provenance;
-  contracts: AssetContract[];
-  /** Front-month continuous bars per timeframe. */
-  frames: FrameSet;
-  spot: { price: number; source: string } | null;
-  margin: { perLot: number; source: string } | null;
-  /** Macro drivers a configured source supplies; the rest are listed as not configured. */
-  drivers?: Driver[];
-};
+export type CommodityFeed = AssetFeed;
 
 export type CommodityBrief = {
   symbol: string; name: string; group: CommodityGroup | null; quotedPer: string | null;
@@ -96,43 +84,25 @@ export function commodityResearch(symbol: string, feed: CommodityFeed | { unavai
     verification: { blocking: [], warnings: [] }, provenance: [], generatedAt: opts.now.toISOString(),
   };
   if ("unavailable" in feed) return { ...empty, unavailable: feed.unavailable };
-  const today = opts.now.toISOString().slice(0, 10);
-  const contracts = feed.contracts.filter((c) => c.expiry === null || c.expiry >= today);
-  const front = [...contracts].filter((c) => c.expiry).sort((a, b) => (a.expiry! < b.expiry! ? -1 : 1))[0] ?? null;
-  const d1 = feed.frames["1D"] ?? [];
-  const cv = curve(contracts, feed.spot?.price ?? null, opts.now);
-  const pos = positionRows(contracts.filter((c) => c.expiry));
-  const atr = lastAtr(d1);
-  const live = liveEnough(feed.provenance, 300);
-  const extraRisk = [
-    "Commodity futures can be physically settled or enter a tender period before expiry: check the contract specification before holding near expiry.",
-    "Commodity prices react to global markets outside Indian hours and can gap at the open.",
-    ...(cv.shape === "contango" ? ["Contango: rolling a long position costs the spread to the next expiry."] : cv.shape === "backwardation" ? ["Backwardation: rolling a short position costs the spread to the next expiry."] : []),
-  ];
   const drivers = drivers0.map((d) => feed.drivers?.find((x) => x.id === d.id) ?? d);
-  const opportunities = HORIZONS.map(({ h, label, holding }) => {
-    const mtf = technicalOnBars(h, feed.frames, feed.source);
-    const exec = mtf.frames.find((f) => f.role === "execution");
-    const execBars = exec ? feed.frames[exec.tf] ?? [] : [];
-    return assetOpportunity({
-      horizon: h, label: `${label} (${def?.name ?? symbol} futures)`, holding, mtf, front, atr: lastAtr(execBars), live,
-      positioning: pos.rows[0]?.positioning ?? null, margin: feed.margin, constraints: opts.personalized ? opts.constraints : null, extraRisk,
-    });
+  const r = researchFeed(feed, {
+    name: `${def?.name ?? symbol} futures`, horizons: HORIZONS, maxAgeSeconds: 300, verifyFn: (p) => verify([], p),
+    actionable: opts.actionable, personalized: opts.personalized, constraints: opts.constraints, now: opts.now,
+    extraRisk: [
+      "Commodity futures can be physically settled or enter a tender period before expiry: check the contract specification before holding near expiry.",
+      "Commodity prices react to global markets outside Indian hours and can gap at the open.",
+    ],
   });
-  const prov = [feed.provenance];
-  const ver = verify([], prov);
-  const out = opportunities.map((o) => withholdOpportunity(o, opts.actionable, ver.blocking, opts.personalized));
-  const lean = out.find((o) => o.side)?.side;
+  const cv = r.curve, pos = r.positioning;
+  const rollCost = cv.shape === "contango" ? "Contango: rolling a long position costs the spread to the next expiry." : cv.shape === "backwardation" ? "Backwardation: rolling a short position costs the spread to the next expiry." : null;
+  if (rollCost) for (const o of r.opportunities) o.risk.splice(Math.max(0, o.risk.length - 1), 0, rollCost);
+  const lean = r.opportunities.find((o) => o.side)?.side;
   const notCfg = drivers.filter((d) => d.status === "not-configured").length;
-  const thesis = !front ? "No listed futures in the feed."
+  const thesis = !r.front ? "No listed futures in the feed."
     : `${def?.name ?? symbol}: ${lean ? `${lean === "LONG" ? "bullish" : "bearish"} technical case` : "no directional technical case"}; curve ${cv.shape}${pos.rolloverPct !== null ? `, ${pos.rolloverPct}% of OI beyond the near month` : ""}.${notCfg ? ` ${notCfg} macro driver${notCfg === 1 ? " is" : "s are"} not configured, so the thesis rests on exchange data alone.` : ""}`;
   return {
-    ...empty, available: true, drivers, source: feed.source, price: r2(front?.price ?? null), priceTime: feed.provenance.exchangeTime,
-    curve: cv, positioning: pos,
-    volume: { front: front?.volume ?? null, total: contracts.some((c) => c.volume !== null) ? contracts.reduce((s, c) => s + (c.volume ?? 0), 0) : null },
-    volatility: { realised20: realisedVol(d1), atr: r2(atr), atrPct: atr && front ? r2((atr / front.price) * 100) : null },
-    seasonality: seasonality(d1, opts.now), opportunities: out, thesis,
-    monitoring: live.ok ? "Monitored on each refresh of the feed." : "Watch only: prices are not live enough to monitor a plan.",
-    verification: ver, provenance: prov,
-  };
-}
+    ...empty, available: true, drivers, source: feed.source, price: r.price, priceTime: r.priceTime,
+    curve: cv, positioning: pos, volume: r.volume, volatility: r.volatility, seasonality: r.seasonality, opportunities: r.opportunities, thesis,
+    monitoring: r.live.ok ? "Monitored on each refresh of the feed." : "Watch only: prices are not live enough to monitor a plan.",
+    verification: r.verification, provenance: r.provenance,
+  };}
