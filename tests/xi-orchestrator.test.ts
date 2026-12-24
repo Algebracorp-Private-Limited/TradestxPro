@@ -6,7 +6,9 @@ import type { Bar } from "../lib/intelligence/market-data/data.ts";
 import { AGENTS, runLevels, runOrder } from "../lib/intelligence/xi/registry.ts";
 import { runResearch } from "../lib/intelligence/xi/orchestrator.ts";
 import { consolidate, verify } from "../lib/intelligence/xi/master.ts";
-import { stanceOf, STANCE_THRESHOLD } from "../lib/intelligence/xi/agents.ts";
+import { SPECIALISTS, stanceOf, STANCE_THRESHOLD } from "../lib/intelligence/xi/agents.ts";
+import { DEFAULT_CONSTRAINTS } from "../lib/intelligence/xi/types.ts";
+import { sizePosition } from "../lib/intelligence/risk/sizing.ts";
 import { resolveRequest } from "../lib/intelligence/xi/resolve.ts";
 import type { ContextSources } from "../lib/intelligence/xi/context.ts";
 import type { AgentFinding, AgentId } from "../lib/intelligence/xi/types.ts";
@@ -165,6 +167,26 @@ test("sources an agent loaded are verified even when that agent fails; invalid d
   const bad = await runResearch({ symbol: "TESTCO", assetClass: "equity" }, fakeSources({ invalid: true }).s, { now: NOW });
   assert.ok(bad.master.blockers.some((b) => /test-invalid failed validation/.test(b)));
   assert.equal(bad.master.view, "no_decision");
+});
+
+test("risk vetoes a futures plan that cannot be sized within the limits (index research has no equity plan)", async () => {
+  const fut = (sizing: ReturnType<typeof sizePosition> | null, rr: number) => ({
+    status: "WATCHLIST", disclosures: ["Futures losses are not limited to the margin."], plan: { side: "LONG", sizing, rewardRisk: rr },
+  });
+  const ctx = (f: unknown) => ({ request: { symbol: "NIFTY", assetClass: "index" }, constraints: DEFAULT_CONSTRAINTS, equitySetup: async () => null, futuresAnalysis: async () => f }) as never;
+  // NIFTY future at 24,000, stop 300 points away, lot 75: one lot risks ₹22,500 and needs ₹18 lakh, beyond both limits.
+  const zero = sizePosition(24_000, 23_700, DEFAULT_CONSTRAINTS, 75);
+  assert.equal(zero.quantity, 0);
+  const r = await SPECIALISTS.risk!(ctx(fut(zero, 2)), new Map());
+  assert.ok(r.blocking.some((b) => /Futures: position size rounds to zero/.test(b)), r.blocking.join(" | "));
+  assert.doesNotMatch(r.summary, /within the risk limits/);
+  const lowRr = await SPECIALISTS.risk!(ctx(fut(sizePosition(240, 238, DEFAULT_CONSTRAINTS, 75), 1.1)), new Map());
+  assert.ok(lowRr.blocking.some((b) => /Futures: reward:risk 1\.10/.test(b)));
+  const ok = await SPECIALISTS.risk!(ctx(fut(sizePosition(240, 238, DEFAULT_CONSTRAINTS, 75), 2)), new Map());
+  assert.equal(ok.blocking.length, 0);
+  assert.match(ok.summary, /futures plan stays within the risk limits/);
+  const none = await SPECIALISTS.risk!(ctx(null), new Map());
+  assert.match(none.summary, /No tradeable plan/);
 });
 
 test("one failing or slow agent never stops the others", async () => {

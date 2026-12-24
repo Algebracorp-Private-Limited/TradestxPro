@@ -247,12 +247,19 @@ const risk: AgentRun = async (ctx) => {
   const ev: EvidenceLine[] = [{ label: "Constraints", value: `₹${c.maxRiskPerTrade} risk, ₹${c.maxCapitalPerTrade} capital per trade`, detail: `minimum reward:risk ${c.minRewardRisk}` }];
   const blocking: string[] = [];
   const warnings: string[] = [...agentDef("risk").gaps];
-  if (s && s.sizing) {
-    ev.push({ label: "Equity planned risk", value: `₹${Math.round(s.sizing.plannedRisk)}`, detail: `${s.sizing.quantity} shares, ₹${Math.round(s.sizing.capitalUsed)} capital, limited by ${s.sizing.limitedBy}` });
-    if (s.sizing.plannedRisk > c.maxRiskPerTrade + 1e-6) blocking.push(`Planned risk ₹${Math.round(s.sizing.plannedRisk)} exceeds the ₹${c.maxRiskPerTrade} limit.`);
-    if (s.sizing.quantity <= 0) blocking.push("The stop is too wide for the risk limit: position size rounds to zero.");
+  // The same checks for every plan an engine produced: the equity setup (shares) and the futures plan (lots).
+  const plans: { label: string; unit: string; sizing: import("../risk/sizing.ts").Sizing | null; rr: number | null }[] = [];
+  if (s && s.status !== "INSUFFICIENT DATA" && s.sizing) plans.push({ label: "Equity", unit: "shares", sizing: s.sizing, rr: s.rewardRisk });
+  if (fut && fut.status !== "INSUFFICIENT DATA" && fut.plan.side) plans.push({ label: "Futures", unit: "lots", sizing: fut.plan.sizing, rr: fut.plan.rewardRisk });
+  for (const p of plans) {
+    const z = p.sizing;
+    if (!z) { blocking.push(`${p.label}: the plan has no position size.`); continue; }
+    const qty = p.unit === "lots" ? (z.lots ?? z.quantity) : z.quantity;
+    ev.push({ label: `${p.label} planned risk`, value: `₹${Math.round(z.plannedRisk)}`, detail: `${qty} ${p.unit}, ₹${Math.round(z.capitalUsed)} capital, limited by ${z.limitedBy}` });
+    if (z.quantity <= 0) blocking.push(`${p.label}: position size rounds to zero within the limits${z.reasons.length ? ` (${z.reasons.join("; ")})` : ""}.`);
+    else if (z.plannedRisk > c.maxRiskPerTrade + 1e-6) blocking.push(`${p.label}: planned risk ₹${Math.round(z.plannedRisk)} exceeds the ₹${c.maxRiskPerTrade} limit.`);
+    if (p.rr !== null && p.rr < c.minRewardRisk) blocking.push(`${p.label}: reward:risk ${p.rr.toFixed(2)} is below the ${c.minRewardRisk} minimum.`);
   }
-  if (s && s.rewardRisk !== null && s.rewardRisk < c.minRewardRisk) blocking.push(`Reward:risk ${s.rewardRisk.toFixed(2)} is below the ${c.minRewardRisk} minimum.`);
   // Only a measured liquidity figure is assessed; a setup without one carries a placeholder, not a measurement.
   if (s && s.liquidity.medianTradedValue !== null && !s.liquidity.ok) blocking.push(`Liquidity: median traded value ₹${Math.round(s.liquidity.medianTradedValue).toLocaleString("en-IN")} is below the ₹${c.minLiquidity.toLocaleString("en-IN")} minimum.`);
   if (s?.volatility.atrPct !== null && s?.volatility.atrPct !== undefined && s.volatility.atrPct > 5) warnings.push(`High volatility: ATR is ${s.volatility.atrPct.toFixed(1)}% of price.`);
@@ -260,7 +267,7 @@ const risk: AgentRun = async (ctx) => {
   return finding("risk", {
     status: "ok", stance: null,
     summary: blocking.length ? `Not tradeable as planned: ${blocking.length} risk issue(s).`
-      : s?.sizing || fut?.plan.sizing ? "The engines' plans stay within the risk limits."
+      : plans.length ? `The ${plans.map((p) => p.label.toLowerCase()).join(" and ")} plan${plans.length > 1 ? "s stay" : " stays"} within the risk limits.`
       : "No tradeable plan to assess: the engines produced no entry and stop.",
     evidence: ev, blocking, warnings,
   });
