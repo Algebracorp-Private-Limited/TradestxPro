@@ -62,7 +62,7 @@ const runNote = (rows: number, errors: number) => (rows > 0 && errors >= rows ? 
 const countBy = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {});
 
 /** A scan that did not finish (expired, cancelled or failed) is archived too. */
-export function archiveFailedRun(userId: number, agent: "options" | "equity", status: "failed" | "expired" | "cancelled", job: { id?: number; scheduled: boolean; total: number } | null, note: string) {
+export function archiveFailedRun(userId: number, agent: "options" | "equity", status: "failed" | "expired" | "cancelled", job: { id?: number; scheduled: boolean; total: number; queue?: unknown[] } | null, note: string) {
   return safely(`${agent} run ${status}`, async () => {
     const sql = await db();
     // Deduplicated by job identity: one job's retried failure, or a cancellation seen twice (the control that cleared
@@ -78,7 +78,9 @@ export function archiveFailedRun(userId: number, agent: "options" | "equity", st
         AND at > now() - ${status === "failed" ? 30 : 5}::int * interval '1 minute' LIMIT 1`;
       if (dup) return;
     }
-    await recordRun(sql, userId, { agent, status, scheduled: job?.scheduled ?? true, total: job?.total ?? 0, errors: 0, signals: 0, recommendations: 0, note: note.slice(0, 500), summary: jobId !== null ? { jobId } : {} });
+    // Only instruments the job actually reached count as analysed; the rest of its selection was never looked at.
+    const analysed = job && Array.isArray(job.queue) ? Math.max(0, job.total - job.queue.length) : 0;
+    await recordRun(sql, userId, { agent, status, scheduled: job?.scheduled ?? true, total: job?.total ?? 0, analysed, errors: 0, signals: 0, recommendations: 0, note: note.slice(0, 500), summary: jobId !== null ? { jobId } : {} });
   });
 }
 

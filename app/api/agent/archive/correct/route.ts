@@ -29,7 +29,7 @@ export const POST = adminHandler(async ({ user, body }) => {
   const c = await chronology(sql, acct, recId);
   if (!c) return fail("No such recommendation.", 404);
   if (correctsEventId !== null && !c.events.some((e) => e.id === correctsEventId)) return fail("That event does not belong to this recommendation.");
-  const conflict = correctionConflict(outcome, c.events.some((e) => e.kind === "POSITION_LOGGED"));
+  const conflict = correctionConflict(outcome, exitPrice, { logged: c.events.some((e) => e.kind === "POSITION_LOGGED"), closed: c.events.some((e) => e.kind === "POSITION_CLOSED") });
   if (conflict) return fail(conflict);
   const ev = await appendEvent(sql, acct, recId, {
     kind: "CORRECTION", reason, correctsEventId, outcome,

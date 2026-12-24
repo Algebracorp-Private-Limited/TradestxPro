@@ -111,7 +111,10 @@ export async function appendEvent(sql: Sql, userId: number, recId: number, e: Ne
     const logged = evs.filter((x) => x.kind === "POSITION_LOGGED");
     if ((e.kind === "NOT_TRIGGERED" || e.kind === "EXPIRED") && logged.length) return null;
     if (e.kind === "POSITION_LOGGED" && logged.some((x) => x.positionRef !== e.positionRef)) return null;
-    if (e.kind === "CORRECTION" && correctionConflict(e.outcome, logged.length > 0)) return null;
+    if (e.kind === "CORRECTION") {
+      const px = (e.details as { exitPrice?: unknown } | null | undefined)?.exitPrice;
+      if (correctionConflict(e.outcome, typeof px === "number" ? px : null, { logged: logged.length > 0, closed: evs.some((x) => x.kind === "POSITION_CLOSED") })) return null;
+    }
     return insertEvent(tx, userId, recId, e, at);
   }) as Promise<StoredEvent | null>;
 }
@@ -298,9 +301,9 @@ export async function chronology(sql: Sql, userId: number, recId: number) {
 
 /** Scan runs in a date range (for the daily research summary). */
 export async function runsBetween(sql: Sql, userId: number, from: string, to: string): Promise<RunRow[]> {
-  const rows = await sql`SELECT research_date, status, agent, total, errors, signals, recommendations FROM agent_research_runs
+  const rows = await sql`SELECT research_date, status, agent, total, analysed, errors, signals, recommendations FROM agent_research_runs
       WHERE user_id = ${userId} AND research_date BETWEEN ${from} AND ${to} ORDER BY research_date DESC, id DESC LIMIT 5000`;
-  return rows.map((r) => ({ researchDate: day(r.research_date), status: r.status as RunRow["status"], agent: r.agent as RunRow["agent"], total: Number(r.total), errors: Number(r.errors), signals: Number(r.signals), recommendations: Number(r.recommendations) }));
+  return rows.map((r) => ({ researchDate: day(r.research_date), status: r.status as RunRow["status"], agent: r.agent as RunRow["agent"], total: Number(r.total), analysed: Number(r.analysed), errors: Number(r.errors), signals: Number(r.signals), recommendations: Number(r.recommendations) }));
 }
 
 /** Days of a month that have archived research (runs or recommendations), for the calendar. */

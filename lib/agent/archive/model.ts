@@ -29,13 +29,15 @@ export type Outcome = "profit" | "loss" | "breakeven" | "not_triggered" | "expir
 /** Outcomes of a trade (need a logged position) and of a non-trade (impossible once a position was logged). */
 export const TRADE_OUTCOMES: ReadonlySet<Outcome> = new Set(["profit", "loss", "breakeven"]);
 /**
- * Why a corrected outcome contradicts the recorded execution, or null when it is consistent. A correction may fix a
- * result, but it cannot turn a logged trade into a non-trade (or the reverse) and leave the statistics contradictory.
+ * Why a correction contradicts the recorded execution, or null when it is consistent. A correction may fix a result,
+ * but it cannot turn a logged trade into a non-trade (or the reverse), and it cannot give a position that has not been
+ * closed a realised result or exit price: the statistics would contradict each other.
  */
-export function correctionConflict(outcome: Outcome | null | undefined, positionLogged: boolean): string | null {
-  if (!outcome) return null;
-  if (positionLogged && !TRADE_OUTCOMES.has(outcome)) return "A position was logged for this recommendation, so its outcome must be profit, loss or breakeven.";
-  if (!positionLogged && TRADE_OUTCOMES.has(outcome)) return "No position was logged for this recommendation, so it cannot have a profit, loss or breakeven outcome.";
+export function correctionConflict(outcome: Outcome | null | undefined, exitPrice: number | null | undefined, x: { logged: boolean; closed: boolean }): string | null {
+  if (outcome && x.logged && !TRADE_OUTCOMES.has(outcome)) return "A position was logged for this recommendation, so its outcome must be profit, loss or breakeven.";
+  if (outcome && !x.logged && TRADE_OUTCOMES.has(outcome)) return "No position was logged for this recommendation, so it cannot have a profit, loss or breakeven outcome.";
+  if (((outcome && TRADE_OUTCOMES.has(outcome)) || (exitPrice !== null && exitPrice !== undefined)) && !x.closed)
+    return "The position has not been closed. Close it first; a correction cannot give an open position a realised result or exit price.";
   return null;
 }
 export type Notification = "sent" | "not_sent" | "failed" | "disabled";
@@ -266,7 +268,9 @@ export function matchesDerived(f: ArchiveFilter, d: Derived): boolean {
   return true;
 }
 
-export type RunRow = { researchDate: string; status: "completed" | "failed" | "expired" | "cancelled"; agent: Agent; total: number; errors: number; signals: number; recommendations: number };
+export type RunRow = { researchDate: string; status: "completed" | "failed" | "expired" | "cancelled"; agent: Agent; total: number; errors: number; signals: number; recommendations: number;
+  /** Instruments actually analysed (selected minus failed or never reached); older callers fall back to total − errors. */
+  analysed?: number };
 
 export type DaySummary = {
   date: string; runs: number; failedRuns: number; analysed: number; errors: number; signals: number; recommendations: number; reaffirmed: number;
@@ -292,7 +296,7 @@ export function daySummaries(runs: readonly RunRow[], recs: readonly { researchD
     const s = get(r.researchDate);
     s.runs++;
     if (r.status !== "completed") s.failedRuns++;
-    s.analysed += r.total;
+    s.analysed += r.analysed ?? Math.max(0, r.total - r.errors);
     s.errors += r.errors;
     s.signals += r.signals;
   }

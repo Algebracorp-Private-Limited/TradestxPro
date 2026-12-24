@@ -377,10 +377,14 @@ test("an active idea older than any window is re-affirmed, not duplicated", { sk
 });
 
 test("a correction cannot turn a logged trade into a non-trade, or the reverse", { skip: noDbReason }, async () => {
-  assert.equal(correctionConflict("not_triggered", true)?.includes("profit, loss or breakeven"), true);
-  assert.equal(correctionConflict("profit", false)?.includes("No position was logged"), true);
-  assert.equal(correctionConflict("loss", true), null);
-  assert.equal(correctionConflict(null, true), null);
+  const open = { logged: true, closed: false }, closed = { logged: true, closed: true }, none = { logged: false, closed: false };
+  assert.equal(correctionConflict("not_triggered", null, closed)?.includes("profit, loss or breakeven"), true);
+  assert.equal(correctionConflict("profit", null, none)?.includes("No position was logged"), true);
+  assert.equal(correctionConflict("loss", null, closed), null);
+  assert.equal(correctionConflict(null, 95, closed), null);
+  assert.equal(correctionConflict(null, null, open), null, "a reason-only correction is always allowed");
+  assert.match(correctionConflict("profit", null, open) ?? "", /has not been closed/);
+  assert.match(correctionConflict(null, 110, open) ?? "", /has not been closed/, "no exit price on an open position");
   const sql = await freshDb("archive_correction_conflict");
   try {
     const u = await makeUser(sql, "conflict@example.test");
@@ -393,6 +397,9 @@ test("a correction cannot turn a logged trade into a non-trade, or the reverse",
     assert.equal(kept.d.outcome, "profit");
     const b = await recordRecommendation(sql, u, rec({ dedupeKey: "options|BANKNIFTY|intraday|signal#2026-12-29|60000|CE", instrument: "OPT:BANKNIFTY:2026-12-29:60000:CE", underlying: "BANKNIFTY" }), { at: at("09:40", "2026-12-22") });
     assert.equal(await appendEvent(sql, u, b.id, { kind: "CORRECTION", reason: "Made money", outcome: "profit" }), null, "no position, no profit");
+    await appendEvent(sql, u, b.id, { kind: "POSITION_LOGGED", reason: "Bought", positionRef: "opt:6", execution: "owner_recorded", fills: [{ price: 100, qty: 1 }] });
+    assert.equal(await appendEvent(sql, u, b.id, { kind: "CORRECTION", reason: "Sold at 110", outcome: "profit", details: { exitPrice: 110 } }), null, "an open position gets no realised result");
+    assert.equal((await chronology(sql, u, b.id))!.d.pnlPct, null);
   } finally { await sql.end(); }
   const hooks = readFileSync("lib/agent/archive/hooks.ts", "utf8");
   assert.match(hooks, /summary->>'jobId' = \$\{jobId\}/, "runs are deduplicated by job identity");
@@ -403,7 +410,9 @@ test("a scan where every instrument failed is a failed run, not a day with no op
   assert.equal(runStatus(5, 5), "failed");
   assert.equal(runStatus(5, 4), "completed");
   assert.equal(runStatus(0, 0), "completed");
-  const days = daySummaries([{ researchDate: "2026-12-22", agent: "options", status: runStatus(3, 3), total: 3, errors: 3, signals: 0, recommendations: 0 }], []);
+  const days = daySummaries([{ researchDate: "2026-12-22", agent: "options", status: runStatus(3, 3), total: 3, analysed: 0, errors: 3, signals: 0, recommendations: 0 },
+    { researchDate: "2026-12-22", agent: "options", status: "cancelled", total: 40, analysed: 10, errors: 0, signals: 0, recommendations: 0 }], []);
   assert.equal(days[0].noOpportunity, false);
-  assert.equal(days[0].failedRuns, 1);
+  assert.equal(days[0].analysed, 10, "failed and never-reached instruments are not counted as analysed");
+  assert.equal(days[0].failedRuns, 2);
 });
