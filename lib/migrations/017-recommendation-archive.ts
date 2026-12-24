@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS agent_recommendation_events (
   at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
   event_date         DATE        NOT NULL,
   kind               TEXT        NOT NULL CHECK (kind IN ('ORIGINAL', 'REAFFIRMED', 'HOLD', 'TRAIL_SL', 'PARTIAL_EXIT', 'EXIT', 'AI_REVIEW',
-                       'POSITION_LOGGED', 'LEVELS_EDITED', 'POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED',
+                       'POSITION_LOGGED', 'POSITION_RETRACTED', 'LEVELS_EDITED', 'POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED',
                        'SUPERSEDED', 'CORRECTION')),
   prev_levels        JSONB,
   new_levels         JSONB,

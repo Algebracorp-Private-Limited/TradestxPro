@@ -344,6 +344,8 @@ export async function sellStock(userId: number, id: number, exitPrice: number | 
 }
 
 export async function deleteHolding(userId: number, id: number) {
+  const h = await getHolding(userId, id);
+  if (h && h.status === "OPEN") await archive.archivePositionRetracted(userId, "equity", id, "deleted on the web");
   const sql = await db();
   await sql`DELETE FROM agent_stock_positions WHERE user_id = ${userId} AND id = ${id}`;
 }

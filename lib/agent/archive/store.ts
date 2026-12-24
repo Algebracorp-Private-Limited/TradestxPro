@@ -6,7 +6,7 @@
 import type postgres from "postgres";
 import { TradingCalendar } from "../../xchart-sdk/calendar/index.ts";
 import {
-  ARCHIVE_TABLES, TERMINAL, correctionConflict, derive, istDay, matchesDerived, sweepKind,
+  ARCHIVE_TABLES, TERMINAL, activeLogged, correctionConflict, derive, istDay, matchesDerived, sweepKind,
   type ArchiveFilter, type Derived, type EventKind, type Levels, type NewEvent, type NewRecommendation, type RunRow, type StoredEvent, type StoredRec,
 } from "./model.ts";
 
@@ -108,7 +108,9 @@ export async function appendEvent(sql: Sql, userId: number, recId: number, e: Ne
     if (e.kind === "CORRECTION" && e.correctsEventId && !evs.some((x) => x.id === e.correctsEventId)) return null;
     // Rechecked under the row lock, so concurrent writers cannot contradict each other:
     // a traded idea is never swept as untriggered, and one recommendation is claimed by one logged position.
-    const logged = evs.filter((x) => x.kind === "POSITION_LOGGED");
+    const logged = activeLogged(evs);
+    // A retraction must name a position that is logged here, still active, and not closed (a closed trade happened).
+    if (e.kind === "POSITION_RETRACTED" && (!logged.some((x) => x.positionRef === e.positionRef) || evs.some((x) => x.kind === "POSITION_CLOSED" && x.positionRef === e.positionRef))) return null;
     if ((e.kind === "NOT_TRIGGERED" || e.kind === "EXPIRED") && logged.length) return null;
     if (e.kind === "POSITION_LOGGED" && logged.some((x) => x.positionRef !== e.positionRef)) return null;
     if (e.kind === "CORRECTION") {
@@ -160,7 +162,7 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
       return { id: same.id, created: false };
     }
     // An untriggered idea in the same slot is superseded by the new one (a triggered one keeps being monitored).
-    const prior = active.find((c) => c.dedupeKey !== rec.dedupeKey && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
+    const prior = active.find((c) => c.dedupeKey !== rec.dedupeKey && !activeLogged(evs.get(c.id) ?? []).length);
     const [row] = await tx`INSERT INTO agent_recommendations (user_id, parent_id, research_date, created_at, agent, source, dedupe_key, asset_class, instrument, underlying,
         strategy, strategy_version, horizon, action, entry, stop_loss, targets, underlying_stop, conviction, reason, original, data_snapshot, indicator_snapshot,
         risk, chart_snapshot, market_data_at, ai_provider, ai_model, mode)
@@ -214,7 +216,7 @@ export async function linkPosition(sql: Sql, userId: number, p: {
       AND source IN ('scan_signal', 'scan_equity') AND horizon = ${p.owner.horizon} AND research_date >= (${anchor}::date - ${days}::int)
       ${p.entryDate ? sql`AND research_date <= ${p.entryDate}` : sql`AND created_at <= ${at}`} ORDER BY id DESC LIMIT 5`).map(toRec);
   const evs = await eventsOf(sql, cands.map((c) => c.id));
-  const open = cands.filter((c) => !isTerminal(evs.get(c.id) ?? []) && !(evs.get(c.id) ?? []).some((e) => e.kind === "POSITION_LOGGED"));
+  const open = cands.filter((c) => !isTerminal(evs.get(c.id) ?? []) && !activeLogged(evs.get(c.id) ?? []).length);
   const logged = (recId: number, base: Levels | null, matched: boolean): NewEvent => ({
     kind: "POSITION_LOGGED", reason: `Owner logged ${p.qty} @ ${p.price}${matched ? "" : " (no agent recommendation matched this instrument)"}.`,
     prevLevels: base, newLevels: p.levels, execution: "owner_recorded", positionRef: p.ref,
@@ -243,7 +245,10 @@ export async function sweepUntriggered(sql: Sql, userId: number, now = new Date(
     const recs = (await sql`SELECT r.* FROM agent_recommendations r WHERE r.user_id = ${userId} AND r.research_date < ${today}
         AND r.research_date >= ${today}::date - 120 AND r.id > ${after}
         AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id
-          AND e.kind IN ('POSITION_LOGGED', 'POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED'))
+          AND e.kind IN ('POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED'))
+        -- a traded idea is never swept; one whose only position was retracted (entered in error) is
+        AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind = 'POSITION_LOGGED'
+          AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events x WHERE x.rec_id = r.id AND x.kind = 'POSITION_RETRACTED' AND x.position_ref = e.position_ref))
         ORDER BY r.id LIMIT ${page}`).map(toRec);
     if (!recs.length) break;
     after = recs[recs.length - 1].id;

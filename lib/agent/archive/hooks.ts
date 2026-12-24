@@ -8,10 +8,10 @@ import type { ScanRow } from "../service.ts";
 import type { StoredPosition } from "../store.ts";
 import { chart, equityRowRec, ideaKeyOf, optionsRowRecs, type EqRow } from "./build.ts";
 import {
-  EQUITY_RULES_VERSION, OPTIONS_RULES_VERSION, exitOutcome, followUp, istDay, optionInstrument, positionRef, runStatus,
+  EQUITY_RULES_VERSION, OPTIONS_RULES_VERSION, activeLogged, exitOutcome, followUp, istDay, optionInstrument, positionRef, runStatus,
   type Levels, type NewRecommendation, type Notification,
 } from "./model.ts";
-import { appendEvent, archiveReady, linkPosition, recForPosition, recordRecommendation, recordRun, sweepUntriggered } from "./store.ts";
+import { appendEvent, archiveReady, chronology, linkPosition, recForPosition, recordRecommendation, recordRun, sweepUntriggered } from "./store.ts";
 
 let ready: { ok: boolean; at: number } | null = null;
 /** Migration 017 applied? Cached: a positive answer for the process lifetime, a negative one for five minutes. */
@@ -114,6 +114,26 @@ export function archivePositionEdit(userId: number, before: StoredPosition, afte
       kind: "LEVELS_EDITED", reason: `Owner edited the position${before.qty !== after.qty ? ` (quantity ${before.qty} → ${after.qty})` : ""}.`,
       prevLevels: a, newLevels: b, positionRef: positionRef("options", before.id), details: before.qty !== after.qty ? { prevQty: before.qty, qty: after.qty } : null,
     });
+  });
+}
+
+/**
+ * The owner deleted an open position or holding (web delete, Telegram /undo): it was entered in error. Recorded as an
+ * append-only POSITION_RETRACTED, so the recommendation is no longer counted as traded; a recommendation that existed
+ * only because of that entry is cancelled. A closed position is history and is never retracted.
+ */
+export function archivePositionRetracted(userId: number, agent: "options" | "equity", id: number, how: string) {
+  return safely("position retracted", async () => {
+    const sql = await db();
+    const ref = positionRef(agent, id);
+    const recId = await recForPosition(sql, userId, ref);
+    if (!recId) return;
+    const ev = await appendEvent(sql, userId, recId, { kind: "POSITION_RETRACTED", reason: `Owner deleted the logged position (${how}); it was entered in error and is not counted as a trade.`, positionRef: ref });
+    if (!ev) return;
+    const c = await chronology(sql, userId, recId);
+    if (c && c.rec.source.startsWith("owner_") && !activeLogged(c.events).length) {
+      await appendEvent(sql, userId, recId, { kind: "CANCELLED", outcome: "cancelled", reason: "This entry existed only because of the deleted position; it was not an agent recommendation or a trade." });
+    }
   });
 }
 

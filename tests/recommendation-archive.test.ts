@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  correctionConflict, daySummaries, runStatus, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
+  activeLogged, correctionConflict, daySummaries, runStatus, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
   type NewRecommendation, type StoredEvent,
 } from "../lib/agent/archive/model.ts";
 import {
@@ -238,7 +238,7 @@ test("the agents archive through best-effort hooks, and the page and correction 
     assert.doesNotMatch(src, /scanJob: null/, f);
     assert.match(src, /cancelScanJob\(/, f);
   }
-  assert.match(readFileSync("app/api/agent/positions/[id]/route.ts", "utf8"), /archivePositionEdit\(user\.id, before, after\)/);
+  assert.match(readFileSync("lib/agent/service.ts", "utf8"), /archive\.archivePositionEdit\(userId, before, after\)/, "web and Telegram edits share one archived helper");
   const eqSvc = readFileSync("lib/agent/equity/service.ts", "utf8");
   assert.equal((eqSvc.match(/patchEquityState\(userId, \{ job: null \}\)/g) ?? []).length, 1, "only cancelEquityScan clears the equity job, so every cancel is archived");
   assert.match(readFileSync("app/api/agent/archive/correct/route.ts", "utf8"), /exitPrice >= 0/, "an option that expired worthless can be corrected to 0");
@@ -415,4 +415,39 @@ test("a scan where every instrument failed is a failed run, not a day with no op
   assert.equal(days[0].noOpportunity, false);
   assert.equal(days[0].analysed, 10, "failed and never-reached instruments are not counted as analysed");
   assert.equal(days[0].failedRuns, 2);
+});
+
+test("a position deleted as entered in error is retracted: kept in history, no longer a trade, sweepable again", { skip: noDbReason }, async () => {
+  const sql = await freshDb("archive_retract");
+  try {
+    const u = await makeUser(sql, "retract@example.test");
+    const a = await recordRecommendation(sql, u, rec(), { at: at("09:35", "2026-12-22") });
+    await appendEvent(sql, u, a.id, { kind: "POSITION_LOGGED", reason: "Bought", positionRef: "opt:7", execution: "owner_recorded", fills: [{ price: 100, qty: 1 }] });
+    await appendEvent(sql, u, a.id, { kind: "TRAIL_SL", reason: "monitor", positionRef: "opt:7", newLevels: { stopLoss: 95 } });
+    assert.equal((await chronology(sql, u, a.id))!.d.status, "triggered");
+    assert.equal(await appendEvent(sql, u, a.id, { kind: "POSITION_RETRACTED", reason: "wrong", positionRef: "opt:99" }), null, "only a position logged here can be retracted");
+    assert.ok(await appendEvent(sql, u, a.id, { kind: "POSITION_RETRACTED", reason: "entered in error", positionRef: "opt:7" }));
+    const c = (await chronology(sql, u, a.id))!;
+    assert.deepEqual(c.events.map((e) => e.kind), ["ORIGINAL", "POSITION_LOGGED", "TRAIL_SL", "POSITION_RETRACTED"], "nothing is deleted from the history");
+    assert.equal(c.d.status, "open");
+    assert.equal(c.d.execution, "none");
+    assert.equal(c.d.levels.stopLoss, rec().stopLoss, "levels from the retracted position are not derived");
+    assert.equal(activeLogged(c.events).length, 0);
+    // Another position can now claim it, and an untriggered one is swept.
+    const n = await sweepUntriggered(sql, u, at("15:30", "2026-12-24"));
+    assert.equal(n, 1);
+    assert.equal((await chronology(sql, u, a.id))!.d.status, "not_triggered");
+    // A closed trade is never retracted.
+    const b = await recordRecommendation(sql, u, rec({ dedupeKey: "options|BANKNIFTY|intraday|signal#2026-12-29|60000|CE", instrument: "OPT:BANKNIFTY:2026-12-29:60000:CE", underlying: "BANKNIFTY" }), { at: at("09:40", "2026-12-23") });
+    await appendEvent(sql, u, b.id, { kind: "POSITION_LOGGED", reason: "Bought", positionRef: "opt:8", execution: "owner_recorded", fills: [{ price: 100, qty: 1 }] });
+    await appendEvent(sql, u, b.id, { kind: "POSITION_CLOSED", reason: "Sold", outcome: "profit", details: { exitPrice: 110 }, positionRef: "opt:8" });
+    assert.equal(await appendEvent(sql, u, b.id, { kind: "POSITION_RETRACTED", reason: "oops", positionRef: "opt:8" }), null);
+  } finally { await sql.end(); }
+  const bot = readFileSync("lib/agent/bot.ts", "utf8");
+  assert.doesNotMatch(bot, /store\.(updatePosition|deletePosition)\(/, "Telegram edits and /undo go through the archived service helpers");
+  assert.match(bot, /removePosition\(userId, last\.id/);
+  const route = readFileSync("app/api/agent/positions/[id]/route.ts", "utf8");
+  assert.match(route, /editPosition\(user\.id/);
+  assert.match(route, /removePosition\(user\.id/);
+  assert.match(readFileSync("lib/agent/equity/service.ts", "utf8"), /archivePositionRetracted\(userId, "equity"/);
 });

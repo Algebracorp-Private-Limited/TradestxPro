@@ -22,11 +22,21 @@ export type AssetClass = "equity" | "option" | "option_strategy" | "future" | "c
 export type Mode = "research" | "paper" | "live";
 export type EventKind =
   | "ORIGINAL" | "REAFFIRMED" | "HOLD" | "TRAIL_SL" | "PARTIAL_EXIT" | "EXIT" | "AI_REVIEW"
-  | "POSITION_LOGGED" | "LEVELS_EDITED" | "POSITION_CLOSED" | "NOT_TRIGGERED" | "EXPIRED" | "CANCELLED" | "FAILED"
+  | "POSITION_LOGGED" | "POSITION_RETRACTED" | "LEVELS_EDITED" | "POSITION_CLOSED" | "NOT_TRIGGERED" | "EXPIRED" | "CANCELLED" | "FAILED"
   | "SUPERSEDED" | "CORRECTION";
 export type Execution = "none" | "owner_recorded" | "simulated" | "verified";
 export type Outcome = "profit" | "loss" | "breakeven" | "not_triggered" | "expired" | "cancelled" | "failed";
 /** Outcomes of a trade (need a logged position) and of a non-trade (impossible once a position was logged). */
+/**
+ * Positions logged against a recommendation that the owner has not since retracted (deleted as entered in error).
+ * A retraction is itself an append-only event: the mistaken POSITION_LOGGED stays in the history, but it no longer
+ * makes the recommendation triggered, counts as a trade, or blocks the untriggered sweep.
+ */
+export function activeLogged<E extends Pick<StoredEvent, "kind" | "positionRef">>(evs: E[]): E[] {
+  const retracted = new Set(evs.filter((e) => e.kind === "POSITION_RETRACTED" && e.positionRef).map((e) => e.positionRef));
+  return evs.filter((e) => e.kind === "POSITION_LOGGED" && !retracted.has(e.positionRef));
+}
+
 export const TRADE_OUTCOMES: ReadonlySet<Outcome> = new Set(["profit", "loss", "breakeven"]);
 /**
  * Why a correction contradicts the recorded execution, or null when it is consistent. A correction may fix a result,
@@ -45,6 +55,7 @@ export type Notification = "sent" | "not_sent" | "failed" | "disabled";
 export const EVENT_LABEL: Record<EventKind, string> = {
   ORIGINAL: "Original recommendation", REAFFIRMED: "Re-affirmed by a later scan", HOLD: "HOLD", TRAIL_SL: "TRAIL SL",
   PARTIAL_EXIT: "PARTIAL EXIT", EXIT: "EXIT", AI_REVIEW: "AI review", POSITION_LOGGED: "Position logged by the owner",
+  POSITION_RETRACTED: "Logged position deleted by the owner (entered in error)",
   LEVELS_EDITED: "Levels edited by the owner", POSITION_CLOSED: "Position closed", NOT_TRIGGERED: "Not triggered",
   EXPIRED: "Expired", CANCELLED: "Cancelled", FAILED: "Failed", SUPERSEDED: "Superseded", CORRECTION: "Correction",
 };
@@ -141,7 +152,10 @@ export function derive(rec: Pick<StoredRec, "entry" | "stopLoss" | "targets" | "
   let corrected = false;
   // Realised P&L is measured from the recorded fill, not from later research levels.
   let filledAt: number | null = null;
+  // Everything recorded for a retracted (mistakenly logged) position is kept in the history but not derived from.
+  const retracted = new Set(evs.filter((e) => e.kind === "POSITION_RETRACTED" && e.positionRef).map((e) => e.positionRef));
   for (const e of evs) {
+    if (e.positionRef && retracted.has(e.positionRef)) continue;
     if (e.newLevels) levels = { ...levels, ...e.newLevels };
     if (e.newConviction !== null && e.newConviction !== undefined) conviction = e.newConviction;
     if (EXEC_RANK[e.execution] > EXEC_RANK[execution]) execution = e.execution;

@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<RecStatus, string> = {
 };
 const KIND_STYLE: Partial<Record<EventKind, string>> = {
   ORIGINAL: "text-sky-500", REAFFIRMED: "text-sky-500", HOLD: "text-up", TRAIL_SL: "text-gold", PARTIAL_EXIT: "text-up", EXIT: "text-down",
-  AI_REVIEW: "text-violet-500", POSITION_LOGGED: "text-teal-500", POSITION_CLOSED: "text-soft", CORRECTION: "text-gold", SUPERSEDED: "text-violet-500",
+  AI_REVIEW: "text-violet-500", POSITION_LOGGED: "text-teal-500", POSITION_RETRACTED: "text-amber-500", POSITION_CLOSED: "text-soft", CORRECTION: "text-gold", SUPERSEDED: "text-violet-500",
 };
 const OUTCOME_STYLE: Record<string, string> = { profit: "text-up", loss: "text-down", breakeven: "text-muted" };
 

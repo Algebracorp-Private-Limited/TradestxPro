@@ -87,6 +87,16 @@ Not archived: the dashboard's ad-hoc scans (`scanSymbols`), which are owner expe
 event it corrects, a corrected exit price and outcome. The page shows the corrected result and marks it "corrected".
 The original rows are unchanged. The correction stores the user ID, not the email.
 
+A correction must agree with the recorded execution: a trade result (profit, loss, breakeven) or an exit price needs a
+logged position that has been closed, and a logged trade cannot be corrected into a non-trade.
+
+**Positions entered in error.** When the owner deletes an open position or holding (web delete, Telegram `/undo`),
+the archive appends `POSITION_RETRACTED`. The mistaken `POSITION_LOGGED` and anything recorded for it stay in the
+history, but the recommendation is no longer derived as triggered, counted as a trade, or protected from the
+untriggered sweep. A recommendation that existed only because of that entry is cancelled. A closed position is history
+and is never retracted. Owner edits from the web and from Telegram (`/sl`, `/target`) go through the same archived
+helper and are recorded as `LEVELS_EDITED`.
+
 ## Archive interface: `/agent/archive` (owner only)
 
 - Filters: calendar day, date range, asset class, instrument, strategy, horizon, original recommendation, final

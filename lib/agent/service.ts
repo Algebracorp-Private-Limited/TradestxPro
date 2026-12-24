@@ -546,6 +546,22 @@ export async function scanSymbols(userId: number, symbols: string[], styles: Sty
 }
 
 /** Starts a (possibly multi-minute) scan job over the saved selection or an explicit symbol list. */
+/** Owner edit of a logged position's levels or quantity, from the web or Telegram: archived as LEVELS_EDITED. */
+export async function editPosition(userId: number, id: number, fields: Parameters<typeof store.updatePosition>[2]) {
+  const before = await store.getPosition(userId, id);
+  await store.updatePosition(userId, id, fields);
+  const after = await store.getPosition(userId, id);
+  if (before && after) await archive.archivePositionEdit(userId, before, after);
+  return after;
+}
+
+/** Owner deletes a logged position (web delete, Telegram /undo): an open one is archived as retracted first. */
+export async function removePosition(userId: number, id: number, how: string) {
+  const p = await store.getPosition(userId, id);
+  if (p && p.status === "OPEN") await archive.archivePositionRetracted(userId, "options", id, how);
+  await store.deletePosition(userId, id);
+}
+
 export async function startScanJob(userId: number, opts: { scheduled: boolean; send: boolean; symbols?: string[] }) {
   const settings = await store.getSettings(userId);
   const symbols = opts.symbols?.length ? opts.symbols.map((s) => s.toUpperCase()) : resolveSelection(settings.scan, await getUniverse());
