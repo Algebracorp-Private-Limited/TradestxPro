@@ -67,13 +67,21 @@ export async function fundamentalResearch(userId: number, symbol: string, now = 
     ? valuation({ company: stored.company, asOf, price: inp.price, analysis: a, peers, historicalPrices: inp.historicalPrices })
     : null;
   const technical = await technicalResearch(userId, { symbol, assetClass: "equity" }, "investment", now).catch(() => null);
+  // The thesis rests on the statements and the cash close; those are verified on their own (the statements apart from
+  // the price, because their publication date is not a trading session). Technical sources (frames, futures, chain)
+  // only set timing: their blockers withhold the timing, never the fundamental thesis.
+  const fv = verify([], [inp.priceProvenance]), ds = dataset ? verify([], [dataset]) : null;
+  const tv = technical ? verify([], technical.provenance) : null;
+  const thesisBlock = [...fv.blocking, ...(ds?.blocking ?? [])];
+  const timingBlock = (tv?.blocking ?? []).filter((x) => !fv.blocking.includes(x));
+  const ver = {
+    blocking: thesisBlock,
+    warnings: [...fv.warnings, ...(ds?.warnings ?? []), ...timingBlock.map((x) => `Timing only: ${x}`), ...(tv?.warnings ?? []).filter((x) => !fv.warnings.includes(x))],
+  };
   if (technical) prov.push(...technical.provenance);
-  // Market inputs are checked together (same session); the statements are checked on their own, because their
-  // publication date is not a trading session and must not be compared with the price sessions.
-  const mkt = verify([], prov), ds = dataset ? verify([], [dataset]) : null;
-  const ver = { blocking: [...mkt.blocking, ...(ds?.blocking ?? [])], warnings: [...mkt.warnings, ...(ds?.warnings ?? [])] };
   if (dataset) prov.push(dataset);
-  const tq = technical ? { status: technical.qualification.status, direction: technical.qualification.direction, summary: technical.qualification.summary } : null;
+  const tq = technical && !timingBlock.length ? { status: technical.qualification.status, direction: technical.qualification.direction, summary: technical.qualification.summary }
+    : technical ? { status: "insufficient" as const, direction: null, summary: `Timing withheld: verification blocks the technical data (${timingBlock.length} issue${timingBlock.length === 1 ? "" : "s"}).` } : null;
   let combined = combineWithTechnical({ status: a.status, verdict: v?.verdict ?? { label: "insufficient", deviation: null, note: a.missing[0] ?? "Insufficient data." }, flags: a.quality?.flags ?? [] }, tq);
   if (ver.blocking.length && combined.thesis !== "insufficient") {
     combined = { ...combined, thesis: "insufficient", thesisReason: `Verification blocks the data: ${ver.blocking.join(" ")}`, summary: `Thesis withheld: verification blocks the data (${ver.blocking.length} issue${ver.blocking.length === 1 ? "" : "s"}). The figures stay visible for review.` };

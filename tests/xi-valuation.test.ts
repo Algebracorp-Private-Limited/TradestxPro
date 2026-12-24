@@ -217,3 +217,14 @@ test("an equity-value shortfall is nil, never negative, and every scenario uses 
   const src = readFileSync("lib/intelligence/xi/valuation.ts", "utf8");
   assert.match(src, /base case leaves no equity value/);
 });
+
+test("technical-source blockers withhold only the timing, never the fundamental thesis", () => {
+  const server = readFileSync("lib/intelligence/xi/valuation-server.ts", "utf8");
+  assert.match(server, /verify\(\[\], \[inp\.priceProvenance\]\)/, "the thesis is verified on the cash close");
+  assert.match(server, /thesisBlock = \[\.\.\.fv\.blocking, \.\.\.\(ds\?\.blocking/);
+  assert.match(server, /Timing only: /);
+  assert.doesNotMatch(server, /verify\(\[\], prov\)/, "technical provenance is not merged into the thesis check");
+  const c = combineWithTechnical({ status: "ANALYSED", verdict: { label: "below base value", deviation: -0.3, note: "Price 30% below base." }, flags: [] }, { status: "insufficient", direction: null, summary: "Timing withheld." });
+  assert.equal(c.thesis, "supportive");
+  assert.equal(c.timing, "neutral");
+});
