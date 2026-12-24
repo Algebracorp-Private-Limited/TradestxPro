@@ -108,7 +108,7 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
             <p className="mt-1 flex flex-wrap gap-3 text-xs" data-testid="xi-opt-views">
               <Link href={b.views.underlying} className="text-sky-600 underline">1 · Underlying XChart</Link>
               <Link href={b.views.futures} className="text-sky-600 underline">2 · Futures</Link>
-              {b.views.contract && <Link href={b.views.contract} className="text-sky-600 underline">3 · Option contract chart</Link>}
+              {b.views.contract ? <Link href={b.views.contract} className="text-sky-600 underline">3 · Option contract chart</Link> : b.views.contractNote && <span className="text-amber-700">3 · Option contract chart: {b.views.contractNote}</span>}
               <a href="#payoff" className="text-sky-600 underline">4 · Payoff and scenarios</a>
               <Link href={b.views.manual} className="text-purple-700 underline">Manual Buy/Sell CE/PE analysis</Link>
               <span className="text-muted">Recommendation overlays on charts stay off until you turn them on.</span>

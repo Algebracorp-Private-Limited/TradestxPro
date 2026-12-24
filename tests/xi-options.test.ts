@@ -155,10 +155,14 @@ test("the research selects across expiries, hides levels unless actionable, and 
   assert.equal(off.recommendation!.option.premiumStop, null);
   assert.equal(off.recommendation!.underlying.t1, null);
   assert.equal(off.recommendation!.quant.lossAtStopPerLot, null);
+  assert.equal(off.recommendation!.underlying.invalidation, null, "the stop is not exposed under another name");
+  assert.equal(off.recommendation!.option.trailing, "withheld"); assert.equal(off.recommendation!.option.timeExit, "withheld");
   const np = await optionsResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources(), NOW), "positional", true, false);
   if ("error" in np) throw new Error(np.error);
   assert.equal(np.recommendation!.quant.lots, null); assert.equal(np.recommendation!.quant.capitalRequired, null);
   assert.ok(np.greeks.every((g) => g.perPosition === null), "the personalised gate hides position sizing");
+  assert.ok(np.strategies.every((s) => s.lots === null));
+  assert.equal(b.views.contract, null, "the pure research never guesses a contract chart; the server resolves the token");
   const st = await optionsResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ stale: true }), NOW), "intraday", true);
   if ("error" in st) throw new Error(st.error);
   assert.ok(st.verification.blocking.length > 0);
@@ -176,7 +180,9 @@ test("XI.10 upgrades the Options Agent on the existing engines and keeps the bou
   assert.match(src, /definedRiskOnly: true/);
   assert.match(readFileSync("app/(terminal)/agent/xintelligence/options/page.tsx", "utf8"), /if \(!isAdmin\(user\)\) notFound\(\)/);
   assert.match(readFileSync("app/api/agent/xintelligence/options/route.ts", "utf8"), /adminHandler/);
-  assert.match(readFileSync("lib/intelligence/xi/options-server.ts", "utf8"), /optionsResearch\(ctx, horizon, g\.actionable, g\.personalized\)/);
+  const server = readFileSync("lib/intelligence/xi/options-server.ts", "utf8");
+  assert.match(server, /optionsResearch\(ctx, horizon, g\.actionable, g\.personalized\)/);
+  assert.match(server, /contractChartHref\("NFO", rows\[0\]\?\.token\)/, "the contract chart uses the contract-master token");
   assert.match(readFileSync("components/agent/agent-app.tsx", "utf8"), /\/agent\/xintelligence\/options/, "the existing Options Agent links to the upgrade");
   assert.match(readFileSync("components/intelligence/fo-detail.tsx", "utf8"), /theoretical/, "the existing payoff chart draws the pre-expiry curve");
 });

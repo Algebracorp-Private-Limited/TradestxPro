@@ -259,7 +259,8 @@ export type OptionsBrief = {
   selling: { right: Right; strike: number; expiry: string; status: string; reasons: string[]; maxLoss: string; disclosures: string[] }[];
   strategies: StrategyRow[];
   strategyNote: string;
-  views: { underlying: string; futures: string; contract: string | null; manual: string };
+  /** `contract` is the selected contract's XChart link once the server resolves its contract-master token; null when unknown. */
+  views: { underlying: string; futures: string; contract: string | null; contractNote: string | null; manual: string };
   verification: { blocking: string[]; warnings: string[] };
   provenance: Provenance[];
   generatedAt: string; durationMs: number;
@@ -321,7 +322,7 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     rewardRisk: e.rewardRisk, breakevens: e.breakevens, netGreeks: e.netGreeks, worstSpreadPct: e.worstSpreadPct, minOi: e.minOi, score: e.score,
     thetaNote: e.netGreeks ? (e.netGreeks.theta >= 0 ? "earns time decay" : "pays time decay") : "—",
     volNote: e.netGreeks ? (e.netGreeks.vega >= 0 ? "gains if IV rises" : "gains if IV falls") : "—",
-    lots: e.sizing?.lots ?? null,
+    lots: personalized ? e.sizing?.lots ?? null : null,
     payoff: near?.spot ? payoffSeries(e.legs, near.spot, e.lotSize ?? 1, near.now ?? ctx.now, 0.08, 41, near.forward ?? null) : e.payoff.map((p) => ({ s: p.s, expiry: p.pnl, now: null })),
     legs: e.legs.map(legText), reasons: e.reasons, autonomous: e.risk === "defined" && e.status === "OK",
   }));
@@ -334,8 +335,8 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     }
     if (!actionable || verification.blocking.length) {
       const u = recommendationOut.underlying, o = recommendationOut.option, qn = recommendationOut.quant;
-      Object.assign(u, { entryTrigger: null, entryZone: null, stop: null, t1: null, t2: null, t3: null });
-      Object.assign(o, { entryPremium: null, premiumStop: null, t1: null, t2: null });
+      Object.assign(u, { entryTrigger: null, entryZone: null, invalidation: null, stop: null, t1: null, t2: null, t3: null });
+      Object.assign(o, { entryPremium: null, premiumStop: null, t1: null, t2: null, trailing: "withheld", timeExit: "withheld" });
       Object.assign(qn, { lossAtStopPerLot: null, profitT1PerLot: null, profitT2PerLot: null, lots: null, capitalRequired: null });
     }
     if (!personalized) {
@@ -359,7 +360,7 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     strategyNote: `Autonomous multi-leg research is limited to validated defined-risk structures (${ranking?.evaluated ?? 0} evaluated). Uncovered option selling is analysis only.`,
     views: {
       underlying: `/charts?symbol=${encodeURIComponent(inst.series)}`, futures: `/agent/xintelligence/futures?symbol=${encodeURIComponent(inst.underlying)}`,
-      contract: sel.selected ? `/derivatives/${encodeURIComponent(inst.underlying)}?expiry=${sel.selected.expiry}` : null,
+      contract: null, contractNote: sel.selected ? "The contract chart needs the contract's token from the broker contract master." : null,
       manual: `/agent/contract?${new URLSearchParams(sel.selected ? { symbol: inst.underlying, expiry: sel.selected.expiry, strike: String(sel.selected.strike), right: sel.selected.right, side: "BUY" } : { symbol: inst.underlying })}`,
     },
     verification, provenance: ctx.provenance(), generatedAt: ctx.now.toISOString(), durationMs: Date.now() - t0,
