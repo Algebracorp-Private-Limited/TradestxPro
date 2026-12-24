@@ -14,7 +14,7 @@ import { provenance } from "../core/freshness.ts";
 import { isInsufficient, type Provenance } from "../core/types.ts";
 import { analyzeEquity, type EquitySetup } from "../equity/setup.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
-import { resolveUniverse } from "../market-data/data.ts";
+import { ohlcInconsistent, resolveUniverse } from "../market-data/data.ts";
 import { loadSeries } from "../market-scan/jobs.ts";
 import { detectRegime } from "../technical/regime.ts";
 import { MARKET_SERIES, ResearchContext, VIX_SERIES } from "./context.ts";
@@ -74,7 +74,7 @@ async function equitySetups(sql: Awaited<ReturnType<typeof db>>, now: Date): Pro
   const c = DEFAULT_CONSTRAINTS;
   for (const sym of symbols) {
     const b = bars.get(`NSE:${sym}`) ?? [];
-    const p = provenance({ source: "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: last.get(`NSE:${sym}`) ?? null, entitlement: "public-eod", now, missing: b.length ? [] : ["daily bars"] });
+    const p = provenance({ source: "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: last.get(`NSE:${sym}`) ?? null, entitlement: "public-eod", now, missing: b.length ? [] : ["daily bars"], invalid: ohlcInconsistent(b) });
     prov.push(p);
     const regime = b.length >= 60 ? detectRegime({ high: b.map((x) => x.h), low: b.map((x) => x.l), close: b.map((x) => x.c), volume: b.map((x) => x.v), context: { event: null, minTradedValue: c.minLiquidity, statistical: null } }) : undefined;
     const m = meta.get(sym);

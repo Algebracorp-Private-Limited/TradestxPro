@@ -12,6 +12,9 @@ type Sql = postgres.Sql;
 export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number };
 const iso = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 
+/** True when any bar's open or close lies outside its high-low range (the bar cannot be trusted). */
+export const ohlcInconsistent = (bars: readonly Bar[]): boolean => bars.some((b) => !(b.l <= Math.min(b.o, b.c) && b.h >= Math.max(b.o, b.c)));
+
 /** Daily bars for a series ('NSE:<symbol>' or 'NSEIDX:<INDEX>'), oldest first. */
 export async function dailyBars(sql: Sql, series: string, limit = 400, now = new Date()): Promise<Sourced<Bar[]>> {
   const rows = await sql<{ d: Date; o: number; h: number; l: number; c: number; v: number }[]>`
@@ -19,7 +22,7 @@ export async function dailyBars(sql: Sql, series: string, limit = 400, now = new
   rows.reverse();
   const bars = rows.map((r) => ({ t: Date.parse(iso(r.d) + "T00:00:00Z") / 1000, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v }));
   const lastD = rows.length ? iso(rows[rows.length - 1].d) : null;
-  const bad = bars.some((b) => !(b.l <= Math.min(b.o, b.c) && b.h >= Math.max(b.o, b.c)));
+  const bad = ohlcInconsistent(bars);
   return {
     value: bars,
     provenance: provenance({ source: series.startsWith("NSEIDX:") ? "nse-index-bhavcopy" : "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: lastD, entitlement: "public-eod", now, missing: rows.length ? [] : ["daily bars"], invalid: bad }),

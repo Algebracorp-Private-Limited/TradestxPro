@@ -87,6 +87,7 @@ test("the brief reuses the engines: one regime per stock shared by every horizon
   assert.match(src, /new ResearchContext\(/);
   assert.match(src, /queryEquities\(sql, \{ filters: \{\}, category/);
   assert.match(src, /strategyRanking\("hedges"\)/);
+  assert.match(src, /invalid: ohlcInconsistent\(b\)/, "each stock's bars keep the same OHLC validation as dailyBars");
   assert.match(src, /verify\(\[\], /, "the brief runs the same verification as the orchestrator");
   assert.doesNotMatch(src, /placeOrder|\/orders/i);
   const page = readFileSync("app/(terminal)/agent/xintelligence/market/page.tsx", "utf8");
@@ -101,4 +102,11 @@ test("a board that repeats an earlier board's candidates says so instead of look
   assert.equal(swing.repeats, "investment");
   assert.match(swing.note, /Same candidates as Investment.*time exit \(10 sessions here\)/);
   assert.equal(pos.repeats, undefined);
+});
+
+test("the shared OHLC check flags a bar whose open or close lies outside its range", async () => {
+  const { ohlcInconsistent } = await import("../lib/intelligence/market-data/data.ts");
+  assert.equal(ohlcInconsistent([{ t: 1, o: 10, h: 12, l: 9, c: 11, v: 1 }]), false);
+  assert.equal(ohlcInconsistent([{ t: 1, o: 13, h: 12, l: 9, c: 11, v: 1 }]), true, "open above high");
+  assert.equal(ohlcInconsistent([{ t: 1, o: 10, h: 12, l: 9, c: 8, v: 1 }]), true, "close below low");
 });
