@@ -136,7 +136,8 @@ export type EquityBrief = {
 const ret = (bars: { t: number; c: number }[], n: number) => (bars.length > n ? bars[bars.length - 1].c / bars[bars.length - 1 - n].c - 1 : null);
 
 /** Research one NSE equity across every horizon. `actionable` false hides entry, stop and targets. */
-export async function equityResearch(ctx: ResearchContext, actionable: boolean): Promise<EquityBrief | { error: string }> {
+/** `actionable` false hides levels; `personalized` false hides sizing (quantity, capital, loss), as `presentEquity` does. */
+export async function equityResearch(ctx: ResearchContext, actionable: boolean, personalized = true): Promise<EquityBrief | { error: string }> {
   const t0 = Date.now();
   const inst = await ctx.instrument();
   if (!inst || inst.assetClass !== "equity") return { error: `${ctx.request.symbol} is not a known NSE equity.` };
@@ -202,7 +203,8 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean):
   // Live monitoring status from the XI.20 recommendation archive.
   const arch = await soft(ctx.recommendations());
   const mine = (arch?.recs ?? []).filter((r) => r.instrument === inst.id || r.instrument === `NSE:${inst.symbol}`);
-  const open = mine.filter((r) => !/closed|expired|invalidated|stopped|target/i.test(r.status));
+  // Only the archive's active statuses are open; closed, expired, cancelled, failed, superseded and not-triggered are terminal.
+  const open = mine.filter((r) => r.status === "open" || r.status === "triggered");
   const monitoring: EquityBrief["monitoring"] = !arch?.ready
     ? { status: "archive unavailable", detail: "The recommendation archive is not available (migration 017).", recs: [] }
     : open.length ? { status: "monitored", detail: `${open.length} archived recommendation${open.length === 1 ? "" : "s"} still open; the Monitoring agent reassesses them.`, recs: open.map((r) => ({ id: r.id, action: r.action, status: r.status, researchDate: r.researchDate })) }
@@ -220,7 +222,13 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean):
       o.status = "not-qualified";
       o.unmet.unshift(`Verification blocks the data: ${block.join(" ")}`);
     }
-    if (!actionable || block.length) { o.entryZone = null; o.stop = null; o.targets = []; if (!actionable) o.entryTrigger = null; if (o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null }; }
+    if (!actionable || block.length) {
+      // Withhold every level, including those inside the narratives: the trigger, the confirmation in the thesis,
+      // the invalidation levels and the trailing and time-exit instructions.
+      o.entryZone = null; o.stop = null; o.targets = []; o.entryTrigger = null;
+      if (o.thesisKind !== "fundamental") { o.thesis = `${o.thesis.split(": ")[0]} (levels withheld)`; o.invalidation = []; }
+      if (o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, trailing: null, timeExit: null };
+    } else if (!personalized && o.risk) o.risk = { ...o.risk, quantity: null, capital: null, maxLoss: null, costs: null };
   }
   return {
     symbol: inst.symbol, name: inst.name, exchange: "NSE", industry: inst.industry, price: last?.c ?? null, priceTime: bars.provenance.exchangeTime,

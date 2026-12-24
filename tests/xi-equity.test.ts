@@ -84,7 +84,7 @@ function sources(o: { stale?: boolean; recs?: { id: number; instrument: string; 
 }
 
 test("the research covers every horizon on one shared context and reports monitoring from the archive", async () => {
-  const ctx = new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ recs: [{ id: 7, instrument: "NSE:TESTCO", action: "BUY", researchDate: "2026-12-20", status: "ACTIVE", latestKind: "created", latestAt: "" }] }), NOW);
+  const ctx = new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ recs: [{ id: 7, instrument: "NSE:TESTCO", action: "BUY", researchDate: "2026-12-20", status: "open", latestKind: "created", latestAt: "" }] }), NOW);
   const b = await equityResearch(ctx, true);
   assert.ok(!("error" in b));
   if ("error" in b) return;
@@ -93,6 +93,11 @@ test("the research covers every horizon on one shared context and reports monito
   for (const h of ["intraday", "scalping", "positional"] as const) assert.notEqual(b.opportunities.find((o) => o.horizon === h)!.status, "qualified", `${h} needs intraday bars`);
   assert.equal(b.monitoring.status, "monitored");
   assert.equal(b.monitoring.recs[0].id, 7);
+  for (const status of ["superseded", "cancelled", "failed", "not_triggered", "closed", "expired"]) {
+    const t = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ recs: [{ id: 8, instrument: "NSE:TESTCO", action: "BUY", researchDate: "2026-12-20", status, latestKind: "created", latestAt: "" }] }), NOW), true);
+    if ("error" in t) throw new Error(t.error);
+    assert.equal(t.monitoring.status, "not monitored", `${status} is terminal`);
+  }
   assert.equal(b.chartUrl, "/charts?symbol=NSE:TESTCO");
   for (const id of ["fundamentals", "valuation", "structure", "breakout", "breakdown", "continuation", "sr", "volume", "demand-supply", "sector", "rs", "accumulation", "bos"]) assert.ok(b.analysis.some((x) => x.id === id), id);
   assert.match(b.analysis.find((x) => x.id === "rs")!.value, /3 months/);
@@ -108,6 +113,14 @@ test("levels are hidden when actionable output is off, and blocked data never qu
   if ("error" in st) throw new Error(st.error);
   assert.ok(st.verification.blocking.length > 0);
   assert.ok(st.opportunities.every((o) => o.status !== "qualified" && o.status !== "watch"));
+  for (const o of st.opportunities.filter((x) => x.thesisKind === "technical")) {
+    assert.equal(o.entryTrigger, null); assert.deepEqual(o.invalidation, []);
+    assert.equal(o.risk?.trailing ?? null, null); assert.equal(o.risk?.timeExit ?? null, null);
+    assert.doesNotMatch(o.thesis, /\d{3,}/, "no level inside the thesis");
+  }
+  const np = await equityResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources(), NOW), true, false);
+  if ("error" in np) throw new Error(np.error);
+  for (const o of np.opportunities) { assert.equal(o.risk?.quantity ?? null, null); assert.equal(o.risk?.capital ?? null, null); assert.equal(o.risk?.maxLoss ?? null, null); }
   const idx = await equityResearch(new ResearchContext({ symbol: "NIFTY 50", assetClass: "index" }, sources(), NOW), true);
   assert.ok("error" in idx);
 });
@@ -124,5 +137,5 @@ test("XI.08 reuses the engines and keeps the owner-only, research-only boundarie
   assert.doesNotMatch(src, /placeOrder|\/orders/i);
   assert.match(readFileSync("app/(terminal)/agent/xintelligence/equity/page.tsx", "utf8"), /if \(!isAdmin\(user\)\) notFound\(\)/);
   assert.match(readFileSync("app/api/agent/xintelligence/equity/route.ts", "utf8"), /adminHandler/);
-  assert.match(readFileSync("lib/intelligence/xi/equity-server.ts", "utf8"), /gate\(\)\.actionable/);
+  assert.match(readFileSync("lib/intelligence/xi/equity-server.ts", "utf8"), /equityResearch\(ctx, g\.actionable, g\.personalized\)/, "both presentation gates apply");
 });

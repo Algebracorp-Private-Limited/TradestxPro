@@ -9,5 +9,6 @@ export type { EquityBrief };
 
 export async function equityIntelligence(userId: number, symbol: string, now = new Date()): Promise<EquityBrief | { error: string }> {
   const ctx = new ResearchContext({ symbol, assetClass: "equity" }, serverSources(userId, now), now);
-  return equityResearch(ctx, gate().actionable);
+  const g = gate();
+  return equityResearch(ctx, g.actionable, g.personalized);
 }
