@@ -9,7 +9,8 @@
  */
 import { isInsufficient, type Provenance } from "../core/types.ts";
 import { analyzeInvestment, quality } from "../fundamentals/analysis.ts";
-import { usablePeers, valuation } from "./valuation.ts";
+import { datasetProvenance, usablePeers, valuation } from "./valuation.ts";
+import { verify } from "./master.ts";
 import { agentDef } from "./registry.ts";
 import { profileResearch } from "./mtf-research.ts";
 import { classifyMarket } from "./market.ts";
@@ -122,7 +123,15 @@ const equity: AgentRun = async (ctx) => {
   ];
   const missing = [...s.missing];
   const warnings = [...s.reasonsToAvoid];
-  if (co) {
+  const prov: Provenance[] = [];
+  const asOfDay = ctx.now.toISOString().slice(0, 10);
+  // The subject's statements are screened like the fundamentals page does: synthetic or stale statements give no
+  // quality or valuation evidence, and their provenance goes to the orchestrator's verification.
+  const ds = co ? datasetProvenance(co, asOfDay, ctx.now) : null;
+  if (ds) prov.push(ds);
+  const dsBlock = ds ? verify([], [ds]).blocking : [];
+  if (co && dsBlock.length) missing.push(...dsBlock.map((x) => `fundamentals withheld: ${x}`));
+  if (co && !dsBlock.length) {
     const q = quality(co.company.periods);
     if (isInsufficient(q)) missing.push(...q.missing);
     else {
@@ -133,7 +142,7 @@ const equity: AgentRun = async (ctx) => {
     // XI.07 valuation scenarios: context for the thesis; the stance stays the equity setup's.
     const inst = await ctx.instrument();
     const price = inst?.series ? (await ctx.bars(inst.series).catch(() => null))?.value.at(-1)?.c ?? null : null;
-    const asOf = ctx.now.toISOString().slice(0, 10);
+    const asOf = asOfDay;
     if (price !== null) {
       const peers = usablePeers(await ctx.peers().catch(() => []), asOf, ctx.now).usable;
       const a = analyzeInvestment({ symbol: co.symbol, company: co.company, price, priceDate: null, asOf, peers, historicalPrices: {} });
@@ -143,11 +152,11 @@ const equity: AgentRun = async (ctx) => {
         if (v.verdict.label === "above base value") warnings.push(v.verdict.note);
       }
     }
-  } else missing.push("fundamentals dataset (import-only; no licensed feed)");
-  if (s.status === "INSUFFICIENT DATA") return finding("equity", { status: "insufficient_data", summary: `${s.symbol}: insufficient data.`, evidence: ev, missing, warnings });
+  } else if (!co) missing.push("fundamentals dataset (import-only; no licensed feed)");
+  if (s.status === "INSUFFICIENT DATA") return finding("equity", { status: "insufficient_data", summary: `${s.symbol}: insufficient data.`, evidence: ev, missing, warnings, provenance: prov });
   const tradeable = s.status === "ENTER IF CONFIRMED" || s.status === "WAIT FOR CONFIRMATION" || s.status === "WATCHLIST";
   const stance: Stance = tradeable && s.direction === "long" ? "bullish" : tradeable && s.direction === "short" ? "bearish" : "neutral";
-  return finding("equity", { status: "ok", stance, summary: `${s.symbol}: ${s.status} — ${s.setup}.`, evidence: ev, missing, warnings });
+  return finding("equity", { status: "ok", stance, summary: `${s.symbol}: ${s.status} — ${s.setup}.`, evidence: ev, missing, warnings, provenance: prov });
 };
 
 const futures: AgentRun = async (ctx) => {

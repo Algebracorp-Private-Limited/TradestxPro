@@ -228,3 +228,25 @@ test("technical-source blockers withhold only the timing, never the fundamental 
   assert.equal(c.thesis, "supportive");
   assert.equal(c.timing, "neutral");
 });
+
+test("the XI.04 Equity agent screens the subject's statements before showing quality or valuation evidence", async () => {
+  const { ResearchContext } = await import("../lib/intelligence/xi/context.ts");
+  const { SPECIALISTS } = await import("../lib/intelligence/xi/agents.ts");
+  const now = new Date("2025-12-01T12:00:00Z");
+  const bars = Array.from({ length: 300 }, (_, i) => { const c = 150 * (1 + 0.001 * i); return { t: Date.UTC(2025, 0, 1) / 1000 + i * 86400 - 60 * 86400, o: c, h: c * 1.01, l: c * 0.99, c, v: 1e6 }; });
+  const src = (providerId: string) => ({
+    instrument: async () => ({ id: "NSE:FIX", assetClass: "equity", symbol: "FIX", name: "Fixture", industry: null, series: "NSE:FIX", underlying: null }),
+    dailyBars: async () => ({ value: bars, provenance: { source: "test-eod", exchangeTime: "2025-12-01", receivedAt: "", ageSeconds: 0, freshness: "eod", entitlement: "public-eod", missing: [], validation: "valid" } }),
+    fundamentals: async () => ({ symbol: "FIX", company: company(), provider: { id: providerId, name: providerId, source: { name: "test" }, retrievedAt: "2025-12-01" } }),
+    peers: async () => [], chain: async () => null, futures: async () => null, breadth: async () => null, sectorPerformance: async () => null,
+    recommendations: async () => ({ ready: false, recs: [] }),
+  }) as never;
+  const run = async (id: string) => SPECIALISTS.equity!(new ResearchContext({ symbol: "FIX", assetClass: "equity" }, src(id), now), new Map());
+  const syn = await run("synthetic-fixture");
+  assert.ok(!syn.evidence.some((e) => /Valuation \(XI\.07\)|ROE/.test(e.label)), "synthetic statements give no quality or valuation evidence");
+  assert.ok(syn.missing.some((m) => /fundamentals withheld: .*Synthetic/i.test(m)));
+  assert.ok(verify([{ ...syn, durationMs: 0 }]).blocking.length > 0, "the orchestrator sees the synthetic statements");
+  const ok = await run("licensed");
+  assert.ok(ok.evidence.some((e) => e.label === "ROE"), "verified statements are used");
+  assert.ok(ok.provenance.some((p) => p.entitlement !== "synthetic"));
+});
