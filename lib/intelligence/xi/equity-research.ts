@@ -17,6 +17,7 @@ import { verify } from "./master.ts";
 import { redactAll, redactLevels } from "./redact.ts";
 import { MARKET_SERIES, type ResearchContext } from "./context.ts";
 import { SPECIALISTS } from "./agents.ts";
+import { contractRows, rollover } from "./futures-positioning.ts";
 import { profileResearch, type TechnicalBrief } from "./mtf-research.ts";
 import type { Horizon as MtfHorizon, Reading } from "./mtf.ts";
 import { combineWithTechnical, datasetProvenance, usablePeers, valuation, type Combined, type ValuationResult } from "./valuation.ts";
@@ -128,6 +129,8 @@ export type EquityBrief = {
   fundamentals: { combined: Combined; valuation: ValuationResult | null; dataset: string | null } | null;
   monitoring: { status: "monitored" | "not monitored" | "archive unavailable"; detail: string; recs: { id: number; action: string; status: string; researchDate: string }[] };
   chartUrl: string;
+  /** XI.09 futures read for F&O stocks (positioning is an inference); null when the stock has no futures data. */
+  futures: { status: string; expiry: string; basisPct: number | null; carryPct: number | null; positioning: string | null; rolloverPct: number | null; url: string } | null;
   verification: { blocking: string[]; warnings: string[] };
   provenance: Provenance[];
   generatedAt: string;
@@ -218,6 +221,15 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean, 
     : open.length ? { status: "monitored", detail: `${open.length} archived recommendation${open.length === 1 ? "" : "s"} still open; the Monitoring agent reassesses them.`, recs: open.map((r) => ({ id: r.id, action: r.action, status: r.status, researchDate: r.researchDate })) }
       : { status: "not monitored", detail: mine.length ? "Earlier recommendations for this stock are closed." : "No archived recommendation for this stock.", recs: [] };
 
+  // XI.09: the futures read of the same stock, from the shared futures rows (computed once).
+  let futures: EquityBrief["futures"] = null;
+  if (inst.underlying) {
+    const [fr, fa] = await Promise.all([soft(ctx.futures()), soft(ctx.futuresAnalysis())]);
+    if (fa?.near) {
+      const rows = contractRows(inst.underlying, fr?.value ?? [], fa.spot, asOf);
+      futures = { status: fa.status, expiry: fa.near.expiry, basisPct: fa.basisPct, carryPct: fa.annualisedCarryPct, positioning: rows[0]?.positioning?.label ?? null, rolloverPct: rollover(rows).pct, url: `/agent/xintelligence/futures?symbol=${encodeURIComponent(inst.underlying)}` };
+    }
+  }
   const prov = ctx.provenance();
   const mkt = verify([], prov), ds = extraProv.length ? verify([], extraProv) : null;
   const ver = { blocking: [...mkt.blocking, ...(ds?.blocking ?? [])], warnings: [...mkt.warnings, ...(ds?.warnings ?? [])] };
@@ -246,7 +258,7 @@ export async function equityResearch(ctx: ResearchContext, actionable: boolean, 
   }
   return {
     symbol: inst.symbol, name: inst.name, exchange: "NSE", industry: inst.industry, price: last?.c ?? null, priceTime: bars.provenance.exchangeTime,
-    opportunities, analysis, fundamentals: fund, monitoring, chartUrl: `/charts?symbol=NSE:${encodeURIComponent(inst.symbol)}`,
+    opportunities, analysis, fundamentals: fund, monitoring, chartUrl: `/charts?symbol=NSE:${encodeURIComponent(inst.symbol)}`, futures,
     verification: ver, provenance: [...prov, ...extraProv], generatedAt: ctx.now.toISOString(), durationMs: Date.now() - t0,
   };
 }
