@@ -140,12 +140,14 @@ export function scenarioGrid(m: ContractMetrics, spot: number, lot: number, entr
     const v = forward ? modelPrice({ model: "black76", underlying: forward * (1 + move), K: m.strike, T, r, sigma, right: m.right }) : bsPrice({ S, K: m.strike, T, r, sigma, right: m.right });
     return { label, spot: r2(S)!, ivPts, days, value: r2(v)!, pnlPerUnit: r2(v - entry)!, pnlPerLot: r2((v - entry) * lot)! };
   };
-  const dte = Math.max(0, Math.floor(T0 * 365));
-  const d1 = Math.min(1, dte), d3 = Math.min(3, dte);
+  // Decay horizons keep the fractional time left: an option hours from expiry decays to its intrinsic value.
+  const left = Math.max(0, T0 * 365);
+  const d1 = Math.min(1, left), d3 = Math.min(3, left);
+  const dl = (d: number) => (d === 1 ? "1 day passes" : d === 3 ? "3 days pass" : `${r2(d)} days pass (to expiry)`);
   return [
     at("Now (model)", 0, 0, 0), at("Underlying +1%", 0.01, 0, 0), at("Underlying +2%", 0.02, 0, 0), at("Underlying −1%", -0.01, 0, 0), at("Underlying −2%", -0.02, 0, 0),
-    at("IV +5 pts", 0, 5, 0), at("IV −5 pts", 0, -5, 0), at(`${d1} day passes`, 0, 0, d1), at(`${d3} days pass`, 0, 0, d3),
-    at(`+1%, IV −3 pts, ${d1} day`, 0.01, -3, d1), at(`−1%, IV +3 pts, ${d1} day`, -0.01, 3, d1), at(`+2%, IV −5 pts, ${d3} days`, 0.02, -5, d3),
+    at("IV +5 pts", 0, 5, 0), at("IV −5 pts", 0, -5, 0), at(dl(d1), 0, 0, d1), at(dl(d3), 0, 0, d3),
+    at(`+1%, IV −3 pts, ${r2(d1)} day`, 0.01, -3, d1), at(`−1%, IV +3 pts, ${r2(d1)} day`, -0.01, 3, d1), at(`+2%, IV −5 pts, ${r2(d3)} days`, 0.02, -5, d3),
   ];
 }
 
@@ -266,7 +268,8 @@ export type OptionsBrief = {
 const legText = (l: Evaluation["legs"][number]) => `${l.side} ${l.ratio > 1 ? `${l.ratio}× ` : ""}${l.right === "FUT" ? "FUT" : `${l.strike} ${l.right}`} ${l.expiry} @ ${r2(l.premium)}`;
 
 /** Research the options of one underlying for a horizon. `actionable` false hides levels; blocked data never qualifies. */
-export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHorizon, actionable: boolean): Promise<OptionsBrief | { error: string }> {
+/** `actionable` false hides levels; `personalized` false hides sizing (lots, capital, per-position Greeks), as `present.ts` does for the other agents. */
+export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHorizon, actionable: boolean, personalized = true): Promise<OptionsBrief | { error: string }> {
   const t0 = Date.now();
   const inst = await ctx.instrument();
   if (!inst || (inst.assetClass !== "equity" && inst.assetClass !== "index")) return { error: `${ctx.request.symbol} is not a known NSE stock or index.` };
@@ -334,6 +337,10 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
       Object.assign(u, { entryTrigger: null, entryZone: null, stop: null, t1: null, t2: null, t3: null });
       Object.assign(o, { entryPremium: null, premiumStop: null, t1: null, t2: null });
       Object.assign(qn, { lossAtStopPerLot: null, profitT1PerLot: null, profitT2PerLot: null, lots: null, capitalRequired: null });
+    }
+    if (!personalized) {
+      Object.assign(recommendationOut.quant, { lots: null, capitalRequired: null });
+      greeks = greeks.map((g) => ({ ...g, perPosition: null }));
     }
   }
   const fRows = fut && inst.underlying ? contractRows(inst.underlying, fut.value, fa?.spot ?? null, ctx.now.toISOString().slice(0, 10)) : [];

@@ -83,6 +83,13 @@ test("scenarios reprice up, down, IV and decay, and the payoff separates expiry 
   assert.ok(by("IV +5 pts").pnlPerLot > 0 && by("IV −5 pts").pnlPerLot < 0);
   assert.ok(by("3 days pass").pnlPerLot < by("1 day passes").pnlPerLot && by("1 day passes").pnlPerLot < by("Now (model)").pnlPerLot, "time decay");
   assert.ok(sc.some((s) => /IV −3 pts/.test(s.label)), "combined scenarios");
+  // Hours before expiry, the decay rows reach expiry instead of repeating today's value.
+  const late = new Date("2027-01-26T06:00:00Z");
+  const ml = metrics({ ...c, now: late }, 1000, "CE")!;
+  const sl = scenarioGrid(ml, 1000, 250, ml.mid!, late);
+  const decay = sl.filter((s) => /pass/.test(s.label));
+  assert.ok(decay.length === 2 && decay.every((s) => s.days > 0 && s.value < sl[0].value), "fractional time left still decays");
+  assert.ok(decay.every((s) => s.value < 0.01), "an ATM option at expiry is worth its intrinsic value (zero)");
   const pf = payoffSeries([{ side: "BUY", right: "CE", strike: 1000, expiry: "2027-01-26", ratio: 1, premium: m.mid!, iv: m.iv }], 1000, 250, NOW);
   const top = pf.at(-1)!, bottom = pf[0];
   assert.ok(Math.abs(top.expiry - (top.s - 1000 - m.mid!) * 250) < 1, "expiry payoff is intrinsic minus premium");
@@ -148,6 +155,10 @@ test("the research selects across expiries, hides levels unless actionable, and 
   assert.equal(off.recommendation!.option.premiumStop, null);
   assert.equal(off.recommendation!.underlying.t1, null);
   assert.equal(off.recommendation!.quant.lossAtStopPerLot, null);
+  const np = await optionsResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources(), NOW), "positional", true, false);
+  if ("error" in np) throw new Error(np.error);
+  assert.equal(np.recommendation!.quant.lots, null); assert.equal(np.recommendation!.quant.capitalRequired, null);
+  assert.ok(np.greeks.every((g) => g.perPosition === null), "the personalised gate hides position sizing");
   const st = await optionsResearch(new ResearchContext({ symbol: "testco", assetClass: "equity" }, sources({ stale: true }), NOW), "intraday", true);
   if ("error" in st) throw new Error(st.error);
   assert.ok(st.verification.blocking.length > 0);
@@ -165,7 +176,7 @@ test("XI.10 upgrades the Options Agent on the existing engines and keeps the bou
   assert.match(src, /definedRiskOnly: true/);
   assert.match(readFileSync("app/(terminal)/agent/xintelligence/options/page.tsx", "utf8"), /if \(!isAdmin\(user\)\) notFound\(\)/);
   assert.match(readFileSync("app/api/agent/xintelligence/options/route.ts", "utf8"), /adminHandler/);
-  assert.match(readFileSync("lib/intelligence/xi/options-server.ts", "utf8"), /gate\(\)\.actionable/);
+  assert.match(readFileSync("lib/intelligence/xi/options-server.ts", "utf8"), /optionsResearch\(ctx, horizon, g\.actionable, g\.personalized\)/);
   assert.match(readFileSync("components/agent/agent-app.tsx", "utf8"), /\/agent\/xintelligence\/options/, "the existing Options Agent links to the upgrade");
   assert.match(readFileSync("components/intelligence/fo-detail.tsx", "utf8"), /theoretical/, "the existing payoff chart draws the pre-expiry curve");
 });

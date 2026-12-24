@@ -12,5 +12,6 @@ export type { OptionsBrief, OptionsHorizon };
 export async function optionsIntelligence(userId: number, symbol: string, horizon: OptionsHorizon, now = new Date()): Promise<OptionsBrief | { error: string }> {
   const sym = symbol.trim().toUpperCase();
   const ctx = new ResearchContext({ symbol: sym, assetClass: UNDERLYING_INDEX[sym] ? "index" : "equity" }, serverSources(userId, now), now);
-  return optionsResearch(ctx, horizon, gate().actionable);
+  const g = gate();
+  return optionsResearch(ctx, horizon, g.actionable, g.personalized);
 }
