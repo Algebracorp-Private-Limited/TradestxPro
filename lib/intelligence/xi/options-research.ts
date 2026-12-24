@@ -157,8 +157,10 @@ export type PayoffPoint = { s: number; expiry: number; now: number | null };
 export function payoffSeries(legs: readonly { side: "BUY" | "SELL"; right: Right | "FUT"; strike: number | null; expiry: string; ratio: number; premium: number; iv: number | null }[], spot: number, lot: number, now: Date, width = 0.08, n = 41, forward: number | null = null): PayoffPoint[] {
   const near = legs.reduce((a, l) => (l.expiry < a ? l.expiry : a), legs[0]?.expiry ?? "");
   const out: PayoffPoint[] = [];
-  for (let i = 0; i < n; i++) {
-    const S = spot * (1 - width + (2 * width * i) / (n - 1));
+  // An even grid plus every leg strike inside it, so the payoff's corners (and narrow profit regions) are sampled.
+  const lo = spot * (1 - width), hi = spot * (1 + width);
+  const grid = [...Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1)), ...legs.flatMap((l) => (l.strike !== null && l.strike > lo && l.strike < hi ? [l.strike] : []))];
+  for (const S of [...new Set(grid)].sort((a, b) => a - b)) {
     let exp = 0, cur = 0, curOk = true;
     for (const l of legs) {
       const sg = (l.side === "BUY" ? 1 : -1) * l.ratio;

@@ -95,6 +95,14 @@ test("scenarios reprice up, down, IV and decay, and the payoff separates expiry 
   assert.ok(Math.abs(top.expiry - (top.s - 1000 - m.mid!) * 250) < 1, "expiry payoff is intrinsic minus premium");
   assert.ok(Math.abs(bottom.expiry + m.mid! * 250) < 1, "loss is capped at the premium");
   assert.ok(pf.every((p) => p.now !== null && p.now >= p.expiry - 1), "a long option is worth at least its expiry value before expiry");
+  // A narrow butterfly between grid points keeps its profit at the body.
+  const fly = payoffSeries([
+    { side: "BUY", right: "CE", strike: 24950, expiry: "2027-01-26", ratio: 1, premium: 100, iv: 0.15 },
+    { side: "SELL", right: "CE", strike: 25000, expiry: "2027-01-26", ratio: 2, premium: 80, iv: 0.15 },
+    { side: "BUY", right: "CE", strike: 25050, expiry: "2027-01-26", ratio: 1, premium: 90, iv: 0.15 },
+  ], 25025, 1, NOW);
+  assert.equal(Math.max(...fly.map((p) => p.expiry)), 20, "net debit 30, width 50: profit 20 at the body");
+  assert.ok(fly.some((p) => p.s === 25000));
 });
 
 const brief = (status: "qualified" | "not-qualified", direction: "bullish" | "bearish" | null): TechnicalBrief => ({
