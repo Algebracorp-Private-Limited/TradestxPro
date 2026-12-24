@@ -88,8 +88,8 @@ export const AGENTS: readonly AgentDef[] = [
   {
     id: "technical", name: "Technical Intelligence", role: "Indicators, chart patterns and market structure.", colour: "blue",
     appliesTo: ALL, dependsOn: [], uses: ["daily bars", "regime"], directional: true,
-    wraps: ["lib/intelligence/technical/regime.ts", "lib/ta/indicators.ts"], wiring: "partial", deepenedIn: "XI.06",
-    gaps: ["The 114 Python pattern detectors need the quant engine hosted (not hosted).", "Multi-timeframe analysis is XI.06; intraday bars are not stored."],
+    wraps: ["lib/intelligence/technical/regime.ts", "lib/intelligence/xi/mtf.ts (XI.06)", "lib/xchart-pro/strategy/indicators.ts", "lib/xchart-pro/analytics"], wiring: "partial", deepenedIn: "XI.06",
+    gaps: ["The 114 Python pattern detectors need the quant engine hosted (not hosted).", "Intraday profiles need a connected broker; intraday bars are not stored."],
   },
   {
     id: "quant", name: "Quantitative Intelligence", role: "Pricing, mathematical calculations and scenario modelling.", colour: "purple",

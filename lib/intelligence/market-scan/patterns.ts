@@ -10,12 +10,19 @@ export type PatternEvidence =
   | { available: true; source: "python-quant-engine"; lookbackBars: number; recent: { pattern: string; direction: string; status: string; date: string; confirmationLevel: unknown; invalidationLevel: unknown; target: unknown }[]; note: string }
   | { available: false; reason: string };
 
+/** A daily bar is stamped with its date; an intraday bar with its time. */
+const stamp = (bars: Bar[], i: number) => {
+  const iso = new Date(bars[i].t * 1000).toISOString();
+  return bars.length > 1 && bars[1].t - bars[0].t < 86400 ? iso.slice(0, 16) + "Z" : iso.slice(0, 10);
+};
+
 type Detection = { pattern: string; direction: string; status: string; detectedAt: number; confirmationLevel: unknown; invalidationLevel: unknown; target: unknown };
 
 /** `instrument` (e.g. "NSE:TCS") lets the result be cached for that instrument and bar set (daily EOD data,
  *  public): a rerun of the scan on unchanged bars reuses it instead of calling the engine again. The data
  *  version hashes every bar's OHLCV and time, so a corrected candle anywhere in the series is a new key. */
-export async function patternEvidence(router: CalcRouter, bars: Bar[], lookbackBars = 20, instrument?: string): Promise<PatternEvidence> {
+/** `statuses`: the detection states kept (the scan keeps forming and confirmed; XI.06 also shows failed ones). */
+export async function patternEvidence(router: CalcRouter, bars: Bar[], lookbackBars = 20, instrument?: string, statuses: readonly string[] = ["forming", "confirmed"]): Promise<PatternEvidence> {
   if (bars.length < 60) return { available: false, reason: "fewer than 60 daily bars" };
   const data = { time: bars.map((b) => b.t), open: bars.map((b) => b.o), high: bars.map((b) => b.h), low: bars.map((b) => b.l), close: bars.map((b) => b.c), volume: bars.map((b) => b.v) };
   const cacheAs = instrument ? { instrument, dataVersion: contentVersion(data), timeframe: "1D", source: "eod", scope: "public" as const, freshness: "eod" as const } : undefined;
@@ -23,8 +30,8 @@ export async function patternEvidence(router: CalcRouter, bars: Bar[], lookbackB
   if (!r.available) return r;
   const n = bars.length;
   const recent = (r.value.result.detections as Detection[])
-    .filter((d) => d.detectedAt >= n - lookbackBars && (d.status === "forming" || d.status === "confirmed"))
+    .filter((d) => d.detectedAt >= n - lookbackBars && statuses.includes(d.status))
     .slice(-5)
-    .map((d) => ({ pattern: d.pattern, direction: d.direction, status: d.status, date: new Date(bars[d.detectedAt].t * 1000).toISOString().slice(0, 10), confirmationLevel: d.confirmationLevel, invalidationLevel: d.invalidationLevel, target: d.target }));
+    .map((d) => ({ pattern: d.pattern, direction: d.direction, status: d.status, date: stamp(bars, d.detectedAt), confirmationLevel: d.confirmationLevel, invalidationLevel: d.invalidationLevel, target: d.target }));
   return { available: true, source: "python-quant-engine", lookbackBars, recent, note: "Rule-based chart patterns confirmed in the last trading weeks; supporting evidence only, not a trade signal." };
 }

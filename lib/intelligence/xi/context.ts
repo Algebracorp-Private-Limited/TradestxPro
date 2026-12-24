@@ -15,6 +15,11 @@ import type { Perf } from "../../market/indices.ts";
 import type { StoredCompany } from "../fundamentals/store.ts";
 import type { ChainInput, UnderlyingContext } from "../options/contract.ts";
 import { chainAnalytics } from "../options/chain-analytics.ts";
+import type { PatternEvidence } from "../market-scan/patterns.ts";
+import type { Timeframe } from "./mtf.ts";
+
+/** Bars of one research timeframe with their provenance; `unavailable` says why there are none. */
+export type FrameBars = { bars: Bar[]; source: string | null; provenance: Provenance | null; unavailable: string | null };
 import { detectRegime, type Regime } from "../technical/regime.ts";
 import { isInsufficient } from "../core/types.ts";
 import { provenance } from "../core/freshness.ts";
@@ -39,6 +44,10 @@ export type ContextSources = {
   futures(underlying: string): Promise<Sourced<EodFutureRow[]>>;
   fundamentals(symbol: string): Promise<StoredCompany | null>;
   recommendations(underlying: string): Promise<{ ready: boolean; recs: ArchivedRec[] }>;
+  /** XI.06: bars of one timeframe (broker intraday, or end-of-day daily / weekly / monthly), or why there are none. */
+  frameBars?(series: string, tf: Timeframe): Promise<FrameBars>;
+  /** XI.06: chart-pattern detections of the Python quant engine on these bars, or why there are none. */
+  patterns?(bars: Bar[], instrument: string, timeframe: Timeframe): Promise<PatternEvidence>;
 };
 
 /** Strategy ids of the protective structures (registry ids, e.g. protective-put-futures-w2, collar-futures-w2). */
@@ -174,6 +183,26 @@ export class ResearchContext {
     return this.once("chain analytics", async () => {
       const [c, ctx] = await Promise.all([this.chain(), this.underlyingContext()]);
       return c ? chainAnalytics(c.chain, ctx) : null;
+    });
+  }
+
+  /** One timeframe of the researched instrument, loaded once. */
+  frame(tf: Timeframe): Promise<FrameBars> {
+    return this.once(`frame:${tf}`, async () => {
+      const inst = await this.instrument();
+      if (!inst?.series) return { bars: [], source: null, provenance: null, unavailable: `no bar source for ${inst?.assetClass ?? "this"} research` };
+      if (!this.sources.frameBars) return { bars: [], source: null, provenance: null, unavailable: "timeframe bars are not wired for this run" };
+      const f = await this.sources.frameBars(inst.series, tf);
+      this.record(f.provenance);
+      return f;
+    });
+  }
+
+  patterns(tf: Timeframe, bars: Bar[]): Promise<PatternEvidence> {
+    return this.once(`patterns:${tf}`, async () => {
+      const inst = await this.instrument();
+      if (!this.sources.patterns || !inst?.series) return { available: false, reason: "the pattern engine is not wired for this run" };
+      return this.sources.patterns(bars, inst.series, tf);
     });
   }
 
