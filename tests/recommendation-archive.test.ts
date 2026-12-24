@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  activeLogged, correctionConflict, daySummaries, runStatus, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
+  activeLogged, archiveScope, correctionConflict, daySummaries, runStatus, derive, exitOutcome, followUp, parseFilter, parseRecCode, performance, recCode, sweepKind,
   type NewRecommendation, type StoredEvent,
 } from "../lib/agent/archive/model.ts";
 import {
@@ -450,4 +450,18 @@ test("a position deleted as entered in error is retracted: kept in history, no l
   assert.match(route, /editPosition\(user\.id/);
   assert.match(route, /removePosition\(user\.id/);
   assert.match(readFileSync("lib/agent/equity/service.ts", "utf8"), /archivePositionRetracted\(userId, "equity"/);
+});
+
+test("recommendations, runs and re-affirmations share one date scope, open-ended ranges included", () => {
+  const base = parseFilter({ month: "2026-12" }, "2026-12-24");
+  assert.deepEqual([archiveScope(base, "2026-12-24").from, archiveScope(base, "2026-12-24").to], ["2026-12-01", "2026-12-31"]);
+  const onlyTo = archiveScope({ ...base, to: "2026-10-15" }, "2026-12-24");
+  assert.equal(onlyTo.from, "2000-01-01", "no lower bound is never the calendar month's first day");
+  assert.equal(onlyTo.to, "2026-10-15");
+  assert.deepEqual([onlyTo.scoped.from, onlyTo.scoped.to], [onlyTo.from, onlyTo.to], "the recommendation query uses the same bounds");
+  const onlyFrom = archiveScope({ ...base, from: "2026-11-03" }, "2026-12-24");
+  assert.deepEqual([onlyFrom.from, onlyFrom.to], ["2026-11-03", "2026-12-24"]);
+  const one = archiveScope({ ...base, date: "2026-12-22" }, "2026-12-24");
+  assert.deepEqual([one.from, one.to], ["2026-12-22", "2026-12-22"]);
+  assert.match(readFileSync("app/(terminal)/agent/archive/page.tsx", "utf8"), /archiveScope\(f, today\)/);
 });

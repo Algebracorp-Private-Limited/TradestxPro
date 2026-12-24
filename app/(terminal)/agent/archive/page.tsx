@@ -8,7 +8,7 @@ import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { archiveReady, calendarDays, listArchive, reaffirmedBetween, runsBetween, type ArchiveEntry } from "@/lib/agent/archive/store";
 import {
-  ASSET_CLASSES, EVENT_LABEL, HORIZONS, STATUSES, STATUS_LABEL, daySummaries, istDay, modeOf, parseFilter, performance, recCode,
+  ASSET_CLASSES, EVENT_LABEL, HORIZONS, STATUSES, STATUS_LABEL, archiveScope, daySummaries, istDay, modeOf, parseFilter, performance, recCode,
   type ArchiveFilter, type EventKind, type Levels, type RecStatus, type StoredEvent,
 } from "@/lib/agent/archive/model";
 import { chartHref, underlyingChartSymbol } from "@/lib/options/chart-links";
@@ -147,11 +147,9 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   const f = parseFilter(await searchParams, today);
   const owner = await ownerUserId().catch(() => null);
   const acct = owner?.id ?? user!.id;
-  const monthFrom = `${f.month}-01`;
-  const monthTo = new Date(Date.UTC(Number(f.month.slice(0, 4)), Number(f.month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const scoped: ArchiveFilter = f.date || f.from || f.to ? f : { ...f, from: monthFrom, to: monthTo };
-  // Statistics cover every matching recommendation (up to STATS_CAP); the list shows the newest SHOWN.
-  const rangeFrom = scoped.date ?? scoped.from ?? monthFrom, rangeTo = scoped.date ?? scoped.to ?? today;
+  // One date scope for recommendations, runs and re-affirmations alike. Statistics cover every matching
+  // recommendation (up to STATS_CAP); the list shows the newest SHOWN.
+  const { scoped, from: rangeFrom, to: rangeTo } = archiveScope(f, today);
   const [all, days, runs, reaff] = await Promise.all([
     listArchive(sql, acct, scoped, STATS_CAP + 1),
     calendarDays(sql, acct, f.month),

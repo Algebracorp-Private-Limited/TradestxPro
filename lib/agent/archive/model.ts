@@ -353,3 +353,22 @@ export function performance(ds: readonly Derived[]) {
  * look: it is archived as failed, with its error count, never as a completed search with no opportunity.
  */
 export const runStatus = (rows: number, errors: number): "completed" | "failed" => (rows > 0 && errors >= rows ? "failed" : "completed");
+
+/** Before any archived record (the archive started with XI.20 in 2026). */
+const ARCHIVE_START = "2000-01-01";
+
+/**
+ * The one date scope used for recommendations, research runs and re-affirmations alike. A single date or a range
+ * wins; an open-ended range is closed here (no lower bound: from the archive's start; no upper bound: today), never
+ * filled in from the calendar month; with no dates at all, the calendar month is the scope.
+ */
+export function archiveScope(f: ArchiveFilter, today: string): { scoped: ArchiveFilter; from: string; to: string } {
+  if (f.date) return { scoped: f, from: f.date, to: f.date };
+  if (f.from || f.to) {
+    const from = f.from ?? ARCHIVE_START, to = f.to ?? today;
+    return { scoped: { ...f, from, to }, from, to };
+  }
+  const from = `${f.month}-01`;
+  const to = new Date(Date.UTC(Number(f.month.slice(0, 4)), Number(f.month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  return { scoped: { ...f, from, to }, from, to };
+}
