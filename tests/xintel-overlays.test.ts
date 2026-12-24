@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { underlyingChartSymbol } from "../lib/options/chart-links.ts";
 import {
-  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, buildOverlays, lastBarEnd, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
-  type OverlayInput, type OverlayPosition, type OverlayPrefs,
+  DEFAULT_OVERLAYS, OVERLAYS, OVERLAY_KEYS, barIndexFor, barStep, barEndAt, buildOverlays, cutForReplay, lastBarEnd, replayCursorAt, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
+  type OverlayArchiveRec, type OverlayInput, type OverlayPosition, type OverlayPrefs,
 } from "../lib/xchart-pro/xintel-overlays.ts";
 
 const all = (v: boolean) => Object.fromEntries(OVERLAY_KEYS.map((k) => [k, v])) as OverlayPrefs;
@@ -58,10 +58,56 @@ test("another contract or instrument gets nothing from this position", () => {
   assert.equal(buildOverlays(only("entries"), input({ chart: { kind: "other" } })).markers.length, 0);
 });
 
-test("archive overlays say they need XI.20 instead of inventing history", () => {
+test("archive overlays: without migration 017 they say so; never invented history", () => {
   const r = buildOverlays(only("historical", "history"), input());
   assert.deepEqual(r.empty.map((e) => e.overlay).sort(), ["historical", "history"]);
-  assert.ok(r.empty.every((e) => /XI\.20/.test(e.reason)));
+  assert.ok(r.empty.every((e) => /migration 017/.test(e.reason)));
+  const none = buildOverlays(only("historical", "history"), input({ archive: { recs: [], focus: null } }));
+  assert.ok(none.empty.every((e) => /No archived recommendations/.test(e.reason)));
+});
+
+const arec = (o: Partial<OverlayArchiveRec> = {}): OverlayArchiveRec => ({
+  id: 42, code: "R20261222-42", createdAt: "2026-12-22T04:05:00Z", underlying: "NIFTY", instrument: "OPT:NIFTY:2026-12-31:26000:CE", assetClass: "option",
+  action: "BUY", entry: 100, stopLoss: 90, targets: [115, 125], underlyingStop: 25650, status: "Closed", reason: "Initial confirmed technical setup.",
+  events: [
+    { version: 1, at: "2026-12-22T04:05:00Z", kind: "ORIGINAL", label: "Original recommendation", reason: "x", stopLoss: 90 },
+    { version: 2, at: "2026-12-22T05:15:00Z", kind: "TRAIL_SL", label: "TRAIL SL", reason: "Validated trailing stop rule.", stopLoss: 108 },
+    { version: 3, at: "2026-12-23T05:45:00Z", kind: "EXIT", label: "EXIT", reason: "Confirmed reversal.", stopLoss: null },
+  ], ...o,
+});
+
+test("historical and history overlays come from the archive; premium prices only on the contract's chart", () => {
+  const onContract = buildOverlays(only("historical", "history"), input({ positions: [], archive: { recs: [arec()], focus: 42 } }));
+  const orig = onContract.markers.find((m) => m.overlay === "historical")!;
+  assert.deepEqual([orig.price, orig.short], [100, "R42"]);
+  assert.deepEqual(onContract.markers.filter((m) => m.overlay === "history").map((m) => [m.short, m.price]), [["R42 v2", 108], ["R42 v3", null]]);
+  assert.deepEqual(onContract.levels.map((l) => l.price), [100, 90, 115, 125], "the focused recommendation's ORIGINAL levels");
+  const onIndex = buildOverlays(only("historical", "history"), input({ chart: { kind: "underlying", underlying: "NIFTY" }, positions: [], archive: { recs: [arec()], focus: 42 } }));
+  assert.equal(onIndex.markers.find((m) => m.overlay === "historical")!.price, null);
+  assert.deepEqual(onIndex.levels.map((l) => l.price), [25650], "only the underlying stop on the index chart");
+  const eq = buildOverlays(only("historical"), input({ chart: { kind: "underlying", underlying: "RELIANCE" }, positions: [], archive: { recs: [arec({ underlying: "RELIANCE", instrument: "NSE:RELIANCE", assetClass: "equity", entry: 1500, stopLoss: 1400, targets: [1700] })], focus: null } }));
+  assert.equal(eq.markers[0].price, 1500);
+});
+
+test("replay draws only archived records made before the cursor, nothing current", () => {
+  const r = buildOverlays(only("historical", "history", "entries", "stops"), input({ archive: { recs: [arec()], focus: 42 } }));
+  const cut = cutForReplay(r, Date.parse("2026-12-22T06:00:00Z") / 1000);
+  assert.deepEqual(cut.markers.map((m) => m.short).sort(), ["R42", "R42 v2"], "the later EXIT and live position markers are hidden");
+  assert.ok(cut.markers.every((m) => !/Closed/.test(m.label)), "no later status in replay");
+  assert.ok(cut.levels.every((l) => l.overlay === "historical"));
+  assert.equal(cut.notes.length, 0);
+  const day = 86_400, d0 = Date.parse("2026-12-21T00:00:00+05:30") / 1000;
+  const times = [d0, d0 + day, d0 + 2 * day];
+  assert.equal(replayCursorAt(times, Date.parse("2026-12-22T10:00:00+05:30") / 1000, "1D"), 0, "the research day's own daily bar is still forming");
+  assert.equal(replayCursorAt(times, d0 - 10, "1D"), -1);
+  // 15m bars: Friday 15:00 and 15:15, then Monday 09:15. Friday's last candle closes at 15:30, not at Monday's open.
+  const fri = Date.parse("2026-12-18T15:00:00+05:30") / 1000, mon = Date.parse("2026-12-21T09:15:00+05:30") / 1000;
+  const m15 = [fri, fri + 900, mon];
+  assert.equal(barEndAt(m15, 1, "15m"), fri + 1800);
+  const friEvening = Date.parse("2026-12-18T18:00:00+05:30") / 1000;
+  assert.equal(replayCursorAt(m15, friEvening, "15m"), 1, "Friday's closed 15:15 candle is visible for an evening recommendation");
+  const ex = buildOverlays(only("history"), input({ positions: [], archive: { recs: [arec({ events: [{ version: 2, at: "2026-12-18T12:30:00Z", kind: "EXIT", label: "EXIT", reason: "evening exit", stopLoss: null }] })], focus: null } }));
+  assert.equal(cutForReplay(ex, barEndAt(m15, 1, "15m")).markers.length, 0, "an exit logged Friday evening is hidden while replaying Friday's last candle");
 });
 
 test("recommendations, reasoning and simulated fills are shown only from real records", () => {
@@ -98,7 +144,8 @@ test("overlays are display only: agent research and monitoring never read them",
 
 test("the chart terminal hides overlays in replay and shows the control only to the owner", () => {
   const t = readFileSync("components/chart/chart-terminal.tsx", "utf8");
-  assert.match(t, /replay \? null : xio\.layer/);
+  assert.match(t, /replay \? xioReplayLayer : xio\.layer/);
+  assert.match(t, /overlayLayer\(cutForReplay\(xio\.result, xioCut\)/);
   assert.match(t, /\{xio\.available && \(/);
   const hook = readFileSync("components/chart/pro/xintel-overlays.tsx", "utf8");
   assert.match(hook, /setAvailable\(true\)/); // the control appears only after the owner-only API answered

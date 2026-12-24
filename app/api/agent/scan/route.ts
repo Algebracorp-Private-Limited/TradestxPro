@@ -1,7 +1,6 @@
 import { json } from "@/lib/api";
 import { adminHandler } from "@/lib/agent/http";
-import { patchState } from "@/lib/agent/store";
-import { runScanNow, scanSymbols } from "@/lib/agent/service";
+import { cancelScanJob, runScanNow, scanSymbols } from "@/lib/agent/service";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -25,7 +24,7 @@ export const POST = adminHandler(async ({ user, body }) => {
   }
   if (b.action === "run") return json({ ok: true, ...(await runScanNow(user.id, { send: b.send === true, symbols: symbols.length ? symbols : undefined })) });
   if (b.action === "cancel") {
-    await patchState(user.id, { scanJob: null });
+    await cancelScanJob(user.id);
     return json({ ok: true });
   }
   throw new Error("Unknown action.");

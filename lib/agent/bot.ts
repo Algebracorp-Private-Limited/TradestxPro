@@ -5,7 +5,7 @@ import { STYLES, type Style } from "./engine.ts";
 import { istDate } from "./payoff.ts";
 import * as store from "./store";
 import { claudeConfigured, isLlmError } from "./llm";
-import { actionable, analyse, askClaude, closePosition, nextSlotLabel, openPosition, recoMessage, runScanNow } from "./service";
+import { actionable, analyse, askClaude, closePosition, editPosition, nextSlotLabel, openPosition, recoMessage, removePosition, runScanNow } from "./service";
 import { getUniverse } from "./universe";
 import { resolveSelection, scanEstimate, scanRunState } from "./scanplan.ts";
 import { esc, tgApi } from "./telegram";
@@ -150,7 +150,7 @@ export async function handleCommand(userId: number, text: string): Promise<strin
       case "sl": {
         const p = await pid(userId, args[0]);
         const sl = n(args[1], "a stop loss, e.g. /sl 3 65");
-        await store.updatePosition(userId, p.id, { stopLoss: sl });
+        await editPosition(userId, p.id, { stopLoss: sl });
         return `🛑 #${p.id} stop loss set to ${sl.toFixed(2)}`;
       }
       case "target":
@@ -158,7 +158,7 @@ export async function handleCommand(userId: number, text: string): Promise<strin
         const p = await pid(userId, args[0]);
         const t1 = n(args[1], "targets, e.g. /target 3 95 120");
         const t2 = args[2] ? n(args[2], "target 2") : undefined;
-        await store.updatePosition(userId, p.id, { target1: t1, ...(t2 !== undefined ? { target2: t2 } : {}) });
+        await editPosition(userId, p.id, { target1: t1, ...(t2 !== undefined ? { target2: t2 } : {}) });
         return `🎯 #${p.id} targets: T1 ${t1.toFixed(2)}${t2 !== undefined ? ` · T2 ${t2.toFixed(2)}` : ""}`;
       }
       case "ask": {
@@ -170,7 +170,7 @@ export async function handleCommand(userId: number, text: string): Promise<strin
       case "undo": {
         const last = (await store.getSettings(userId)).state.lastLogged;
         if (!last || Date.now() - last.at > 15 * 60_000) return "Nothing to undo (only the position logged in the last 15 minutes).";
-        await store.deletePosition(userId, last.id);
+        await removePosition(userId, last.id, "Telegram /undo");
         await store.patchState(userId, { lastLogged: { id: 0, at: 0 } });
         return `↩️ Deleted position #${last.id}`;
       }

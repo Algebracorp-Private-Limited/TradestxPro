@@ -13,6 +13,8 @@ import {
 import { explainMetrics, planGuide, type GuideItem, type MetricNote } from "./explain.ts";
 import { claudeConfigured, llmError, research, reviewStock, type Research, type StockVerdict } from "./research";
 import { defaultStockLevels, evaluateStock, type StockAdvice, type StockAlert } from "./rules.ts";
+import * as archive from "../archive/hooks.ts";
+import { agentModel } from "../llm";
 
 // Equity Agent (admin-only): analyse a stock for a 3-month buy (12 months only at conviction ≥ 90),
 // track the stocks you bought and alert exits, and a daily scan of your chosen indices / sectors / stocks.
@@ -309,6 +311,7 @@ export async function buyStock(userId: number, inp: BuyInput): Promise<{ holding
   const holding = toHolding(r);
   const warning = horizon === "12m" ? "12-month holds are meant only for conviction ≥ 90 ideas; the agent will still alert stops and trend breaks." : undefined;
   await stockAlert(userId, holding, "info", "logged", `Tracking ${symbol}: ${inp.qty} @ ₹${price} · SL ₹${stop} · T1 ₹${t1} · T2 ₹${t2} · ${HORIZON_LABEL[horizon]}`);
+  await archive.archiveBuyStock(userId, holding);
   return { holding, warning };
 }
 
@@ -322,7 +325,9 @@ export async function updateHolding(userId: number, id: number, f: { stopLoss?: 
   const sql = await db();
   await sql`UPDATE agent_stock_positions SET stop_loss = ${stop}, target1 = ${t1}, target2 = ${t2},
               notes = ${f.notes ?? h.notes}, horizon = ${f.horizon ?? h.horizon} WHERE user_id = ${userId} AND id = ${id}`;
-  return (await getHolding(userId, id))!;
+  const after = (await getHolding(userId, id))!;
+  await archive.archiveHoldingEdit(userId, h, after);
+  return after;
 }
 
 export async function sellStock(userId: number, id: number, exitPrice: number | null) {
@@ -334,10 +339,13 @@ export async function sellStock(userId: number, id: number, exitPrice: number | 
   await sql`UPDATE agent_stock_positions SET status = 'CLOSED', exit_price = ${px}, exit_date = ${istDate(new Date())} WHERE user_id = ${userId} AND id = ${id}`;
   const pnl = (px - h.entryPrice) * h.qty;
   await stockAlert(userId, h, "info", "closed", `Closed ${h.symbol} #${id} at ₹${px}: P&L ₹${Math.round(pnl).toLocaleString("en-IN")} (${(((px / h.entryPrice) - 1) * 100).toFixed(1)}%).`);
+  await archive.archiveSellStock(userId, h, px);
   return { ...(await getHolding(userId, id))!, pnl: Math.round(pnl) };
 }
 
 export async function deleteHolding(userId: number, id: number) {
+  const h = await getHolding(userId, id);
+  if (h && h.status === "OPEN") await archive.archivePositionRetracted(userId, "equity", id, "deleted on the web");
   const sql = await db();
   await sql`DELETE FROM agent_stock_positions WHERE user_id = ${userId} AND id = ${id}`;
 }
@@ -388,6 +396,7 @@ export async function runStockMonitor(userId: number) {
     const price = r2(raw);
     const m = b.length >= 60 ? stockMetrics(b, nifty.value, live.prices[h.symbol] ?? null) : null;
     const adv = evaluateStock(h, price, m, today, niftyNow);
+    await archive.archiveStockDecision(userId, h, adv, price, adv.alerts.map((a) => a.message));
     const alerted = { ...h.alerted };
     const fresh: StockAlert[] = [];
     for (const a of adv.alerts) {
@@ -478,13 +487,14 @@ async function finishEquityScan(userId: number, job: EquityJob) {
      WHERE user_id = ${userId} AND settings->'equityState'->'job'->>'id' = ${String(job.id)}`;
   if (!r.count) return { done: true, note: "cancelled" };
   let sentN = 0;
+  const sentNow = new Set<string>();
   if (job.send && telegramConfigured()) {
     const sent = { ...(state.sent ?? {}) };
     const ideas = job.rows.filter((x) => x.action === "BUY" && x.conviction >= cfg.telegram.minConviction && !(x.claude && "verdict" in x.claude && x.claude.verdict !== "BUY"))
       .filter((x) => !sent[x.symbol] || Date.now() - sent[x.symbol] > 7 * 86400_000);
     if (cfg.telegram.ideas) {
       for (const x of ideas.slice(0, 5)) {
-        await sendTelegram(ideaMessage(x));
+        if ((await sendTelegram(ideaMessage(x))).ok) sentNow.add(x.symbol);
         sent[x.symbol] = Date.now();
         sentN++;
       }
@@ -492,6 +502,7 @@ async function finishEquityScan(userId: number, job: EquityJob) {
     if (cfg.telegram.digest) await sendTelegram(digestMessage(job, cfg));
     await patchEquityState(userId, { sent });
   }
+  await archive.archiveEquityScan(userId, job, job.rows, sentNow, job.send && telegramConfigured() && cfg.telegram.ideas, agentModel());
   return { done: true, rows: job.rows.length, buys: job.rows.filter((x) => x.action === "BUY").length, sent: sentN };
 }
 
@@ -545,7 +556,7 @@ export async function equityCron(userId: number, budgetMs = 240_000) {
     const rs = equityRunState(cfg.scan, today);
     let scan: unknown = rs.label;
     if (state.job) {
-      if (state.job.scheduled && rs.state !== "running") await patchEquityState(userId, { job: null });
+      if (state.job.scheduled && rs.state !== "running") await cancelEquityScan(userId); // disabled or paused: archived as cancelled
       else scan = await advanceEquityScan(userId, deadline);
     } else if (rs.state === "running" && hm >= cfg.scan.time && state.lastScanDate !== today) {
       await patchEquityState(userId, { lastScanDate: today });
@@ -571,7 +582,9 @@ export async function continueEquityScan(userId: number, budgetMs = 240_000) {
 }
 
 export async function cancelEquityScan(userId: number) {
+  const { state } = await getEquity(userId);
   await patchEquityState(userId, { job: null });
+  if (state.job) await archive.archiveFailedRun(userId, "equity", "cancelled", state.job, "Equity scan cancelled before it finished.");
 }
 
 export const fmtHolding = (h: StockHolding) => {

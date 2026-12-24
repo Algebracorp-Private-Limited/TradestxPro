@@ -90,8 +90,8 @@ export function overlayLayer(result: OverlayResult | null, times: number[], tf =
 export const OVERLAY_REFRESH_MS = 60_000;
 
 /** Loads the owner's overlay settings and results for this chart. `available` is false for everyone else. */
-export function useXIntelOverlays({ symbol, ws, times, tf }: { symbol: string; ws: string; times: number[]; tf: string }) {
-  const key = `${symbol}|${ws}`;
+export function useXIntelOverlays({ symbol, ws, times, tf, rec = null }: { symbol: string; ws: string; times: number[]; tf: string; rec?: number | null }) {
+  const key = `${symbol}|${ws}|${rec ?? ""}`;
   // Results are keyed to the instrument and workspace they were fetched for, so a previous chart's results are
   // never drawn on another instrument while (or if) the new request is pending or fails.
   const [got, setGot] = useState<{ key: string; resp: Resp; stale: boolean } | null>(null);
@@ -105,7 +105,7 @@ export function useXIntelOverlays({ symbol, ws, times, tf }: { symbol: string; w
   useEffect(() => {
     let live = true;
     const transient = () => setGot((g) => (g && g.key === key ? { ...g, stale: true } : null));
-    fetch(`/api/agent/chart-overlays?ws=${encodeURIComponent(ws)}&symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" })
+    fetch(`/api/agent/chart-overlays?ws=${encodeURIComponent(ws)}&symbol=${encodeURIComponent(symbol)}${rec ? `&rec=${rec}` : ""}`, { cache: "no-store" })
       .then(async (r) => {
         if (!live) return;
         // 401 / 403 / 404: not the owner, or agents are off — hide the control entirely.
@@ -118,7 +118,7 @@ export function useXIntelOverlays({ symbol, ws, times, tf }: { symbol: string; w
       })
       .catch(() => { if (live) transient(); });
     return () => { live = false; };
-  }, [symbol, ws, key, tick]);
+  }, [symbol, ws, rec, key, tick]);
   // Re-read the records periodically while overlays are on, so a trailed stop or a closed position shows up.
   useEffect(() => {
     if (!anyOn) return;

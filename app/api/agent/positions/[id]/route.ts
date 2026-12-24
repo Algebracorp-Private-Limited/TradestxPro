@@ -1,7 +1,7 @@
 import { json } from "@/lib/api";
 import { adminHandler, numOrNull } from "@/lib/agent/http";
-import { deletePosition, getPosition, getSettings, updatePosition } from "@/lib/agent/store";
-import { askClaude, closePosition, newTickCtx, tick } from "@/lib/agent/service";
+import { getPosition, getSettings } from "@/lib/agent/store";
+import { askClaude, closePosition, editPosition, newTickCtx, removePosition, tick } from "@/lib/agent/service";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -22,8 +22,7 @@ export const PATCH = adminHandler<P>(async ({ user, body, params }) => {
     const v = numOrNull(b[k]);
     if (v !== null) fields[k] = k === "qty" ? Math.round(v) : v;
   }
-  await updatePosition(user.id, id, fields);
-  return json({ ok: true, position: await getPosition(user.id, id) });
+  return json({ ok: true, position: await editPosition(user.id, id, fields) });
 });
 
 /** Actions: close (log exit), refresh (live check now), ask (Claude's view). */
@@ -41,6 +40,6 @@ export const POST = adminHandler<P>(async ({ user, body, params }) => {
 });
 
 export const DELETE = adminHandler<P>(async ({ user, params }) => {
-  await deletePosition(user.id, idOf(params));
+  await removePosition(user.id, idOf(params), "deleted on the web");
   return json({ ok: true });
 });

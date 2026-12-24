@@ -59,6 +59,7 @@ function writeState(v: NavState) {
 /** Admin-only tools: shown only when the server says the user is an admin (pages also 404 for others). */
 export const ADMIN_LINKS: NavLink[] = [
   { href: "/agent", label: "Options Agent", icon: "◎" },
+  { href: "/agent/archive", label: "Recommendation archive", icon: "▤", sub: true },
   { href: "/admin", label: "Admin", icon: "⚙" },
   { href: "/admin/chart-reference", label: "Chart reference", icon: "▣", sub: true },
   { href: "/admin/data-capabilities", label: "Data capabilities", icon: "◫", sub: true },

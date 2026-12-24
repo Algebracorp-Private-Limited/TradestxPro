@@ -147,6 +147,8 @@ export function reviewContract(context: { side: "BUY" | "SELL" } & Record<string
 
 export const claudeConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
 const model = () => process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5";
+/** The model the agent asks (recorded with archived recommendations, XI.20). */
+export const agentModel = model;
 
 let client: Anthropic | null = null;
 

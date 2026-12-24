@@ -4,9 +4,11 @@ import { adminHandler } from "@/lib/agent/http";
 import { getSettings, listPositionsForSymbol, ownerUserId, saveChartOverlays } from "@/lib/agent/store";
 import { paperAvailable } from "@/lib/intelligence/paper/store";
 import { UNDERLYING_INDEX } from "@/lib/options/underlyings";
+import { archiveReady, chronology, recsForUnderlying } from "@/lib/agent/archive/store";
+import { EVENT_LABEL, STATUS_LABEL, recCode } from "@/lib/agent/archive/model";
 import {
   OVERLAYS, buildOverlays, sanitizeOverlayPrefs, sanitizeWorkspace, underlyingOfChart,
-  type ChartRef, type OverlayFill, type OverlayPosition, type OverlayScanRow,
+  type ChartRef, type OverlayArchiveRec, type OverlayFill, type OverlayPosition, type OverlayScanRow,
 } from "@/lib/xchart-pro/xintel-overlays";
 
 // XI.03 XChart overlays. Owner-only (admin + ACTIONABLE_RECOMMENDATIONS, like every agent API) and read-only over
@@ -55,12 +57,32 @@ export const GET = adminHandler(async ({ req, user }) => {
     if (key) fills = (await sql<{ side: string; qty: number; price: number; d: string }[]>`
       SELECT side, qty, price, d::text AS d FROM paper_fills WHERE user_id = ${acct} AND instrument = ${key} AND kind = 'TRADE' ORDER BY d DESC, id DESC LIMIT 100`).map((f) => ({ ...f, price: Number(f.price) }));
   }
+  // XI.20: archived recommendations on this instrument, when the archive overlays are on and migration 017 is applied.
+  let archive: { recs: OverlayArchiveRec[]; focus: number | null } | null = null;
+  if ((prefs.historical || prefs.history) && chart.kind !== "other" && (await archiveReady(sql).catch(() => false))) {
+    const focusRaw = Number(url.searchParams.get("rec"));
+    const focus = Number.isInteger(focusRaw) && focusRaw > 0 ? focusRaw : null;
+    const recent = await recsForUnderlying(sql, acct, chart.underlying, 100);
+    // The recommendation opened from the archive may be older than the recent history: fetch it on its own.
+    if (focus !== null && !recent.some((x) => x.rec.id === focus)) {
+      const one = await chronology(sql, acct, focus);
+      if (one && one.rec.underlying === chart.underlying) recent.push(one);
+    }
+    const recs = recent.map(({ rec, events, d }) => ({
+      id: rec.id, code: recCode(rec.id, rec.researchDate), createdAt: rec.createdAt, underlying: rec.underlying, instrument: rec.instrument,
+      assetClass: rec.assetClass, action: rec.action, entry: rec.entry, stopLoss: rec.stopLoss, targets: rec.targets, underlyingStop: rec.underlyingStop,
+      status: STATUS_LABEL[d.status], reason: rec.reason,
+      events: events.map((e) => ({ version: e.version, at: e.at, kind: e.kind, label: EVENT_LABEL[e.kind], reason: e.reason, stopLoss: e.newLevels?.stopLoss ?? null })),
+    }));
+    archive = { recs, focus };
+  }
   const result = buildOverlays(prefs, {
     chart,
     positions: positions as unknown as OverlayPosition[],
     scan: last ? { at: last.at, rows: last.rows as OverlayScanRow[] } : null,
     fills,
     paperAvailable: paper,
+    archive,
   });
   return json({ ...base, chart, result });
 });
