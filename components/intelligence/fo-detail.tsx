@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 
 import { KV, Notice, StatusBadge, fmt, inr, pct } from "./ui";
 
@@ -20,25 +21,32 @@ export type FuturesView = {
 
 const CLASS: Record<StrategyView["classification"], string> = { BUY_ONLY: "BUY ONLY", SELL_ONLY: "SELL ONLY", MIXED: "Buy + sell" };
 
-/** Expiry payoff (₹ per lot) of a strategy; SVG, no chart library. */
-export function PayoffChart({ points, spot, breakevens, height = 140 }: { points: { s: number; pnl: number }[]; spot: number | null; breakevens: number[]; height?: number }) {
+/**
+ * Expiry payoff (₹ per lot) of a strategy; SVG, no chart library. Green profit and red loss regions belong to the
+ * expiry payoff; the optional `theoretical` series (pre-expiry, model) is drawn separately as a dashed purple line.
+ */
+export function PayoffChart({ points, spot, breakevens, height = 140, theoretical }: { points: { s: number; pnl: number }[]; spot: number | null; breakevens: number[]; height?: number; theoretical?: { s: number; pnl: number }[] }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (points.length < 2) return null;
   const W = 520, H = height, P = 6;
-  const xs = points.map((p) => p.s), ys = points.map((p) => p.pnl);
+  const th = theoretical?.filter((p) => Number.isFinite(p.pnl)) ?? [];
+  const xs = points.map((p) => p.s), ys = [...points.map((p) => p.pnl), ...th.map((p) => p.pnl)];
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys);
   const X = (v: number) => P + ((v - x0) / (x1 - x0 || 1)) * (W - 2 * P), Y = (v: number) => H - P - ((v - y0) / (y1 - y0 || 1)) * (H - 2 * P);
   const line = points.map((p) => `${X(p.s)},${Y(p.pnl)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Expiry payoff from ${fmt(x0, 0)} to ${fmt(x1, 0)}; breakevens ${breakevens.map((b) => fmt(b, 0)).join(", ") || "none"}`}>
-      <defs><clipPath id="above"><rect x="0" y="0" width={W} height={Y(0)} /></clipPath><clipPath id="below"><rect x="0" y={Y(0)} width={W} height={H} /></clipPath></defs>
-      <polygon points={`${X(x0)},${Y(0)} ${line} ${X(x1)},${Y(0)}`} className="fill-up/20" clipPath="url(#above)" />
-      <polygon points={`${X(x0)},${Y(0)} ${line} ${X(x1)},${Y(0)}`} className="fill-down/20" clipPath="url(#below)" />
+      <defs><clipPath id={`above${uid}`}><rect x="0" y="0" width={W} height={Y(0)} /></clipPath><clipPath id={`below${uid}`}><rect x="0" y={Y(0)} width={W} height={H} /></clipPath></defs>
+      <polygon points={`${X(x0)},${Y(0)} ${line} ${X(x1)},${Y(0)}`} className="fill-up/20" clipPath={`url(#above${uid})`} />
+      <polygon points={`${X(x0)},${Y(0)} ${line} ${X(x1)},${Y(0)}`} className="fill-down/20" clipPath={`url(#below${uid})`} />
       <line x1={P} x2={W - P} y1={Y(0)} y2={Y(0)} className="stroke-line" />
       <polyline points={line} fill="none" strokeWidth={1.6} className="stroke-white" />
+      {th.length > 1 && <polyline points={th.map((p) => `${X(p.s)},${Y(p.pnl)}`).join(" ")} fill="none" strokeWidth={1.3} stroke="#9333ea" strokeDasharray="5 3" />}
       {spot !== null && spot >= x0 && spot <= x1 && <line x1={X(spot)} x2={X(spot)} y1={P} y2={H - P} className="stroke-accent" strokeDasharray="3 3" />}
       {breakevens.filter((b) => b >= x0 && b <= x1).map((b) => <circle key={b} cx={X(b)} cy={Y(0)} r={2.5} className="fill-gold" />)}
       <text x={P} y={12} className="fill-muted text-[10px]">{inr(y1, 0)}</text>
       <text x={P} y={H - 8} className="fill-muted text-[10px]">{inr(y0, 0)}</text>
+      {th.length > 1 && <text x={W - P} y={12} textAnchor="end" className="text-[10px]" fill="#9333ea">– – today (theoretical)  ── at expiry</text>}
     </svg>
   );
 }
