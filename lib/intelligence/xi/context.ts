@@ -23,7 +23,7 @@ export type FrameBars = { bars: Bar[]; source: string | null; provenance: Proven
 import { detectRegime, type Regime } from "../technical/regime.ts";
 import { isInsufficient } from "../core/types.ts";
 import { provenance } from "../core/freshness.ts";
-import { analyzeEquity, type EquitySetup } from "../equity/setup.ts";
+import { analyzeEquity, type EquitySetup, type Horizon as EquityHorizon } from "../equity/setup.ts";
 import { applyEquityValidation } from "../validation/plans.ts";
 import { analyzeFutures, type FuturesAnalysis } from "../futures/analyze.ts";
 import { filterStrategies } from "../strategy/registry.ts";
@@ -243,13 +243,18 @@ export class ResearchContext {
 
   /** The validated equity setup: computed once, reported by the Equity agent and assessed by Risk and Strategy. */
   equitySetup(): Promise<EquitySetup | null> {
-    return this.once("equity setup", async () => {
+    return this.equitySetupFor(this.request.horizon ?? "swing");
+  }
+
+  /** The equity engine's setup for one horizon, computed once per horizon on the shared bars and regime (XI.08). */
+  equitySetupFor(horizon: EquityHorizon): Promise<EquitySetup | null> {
+    return this.once(horizon === (this.request.horizon ?? "swing") ? "equity setup" : `equity setup:${horizon}`, async () => {
       const inst = await this.instrument();
       if (inst?.assetClass !== "equity") return null;
       const [bars, reg] = await Promise.all([this.bars(inst.series), this.regime(inst.series)]);
       const s = analyzeEquity({
         symbol: inst.symbol, name: inst.name, sector: inst.industry, bars: bars.value, provenance: bars.provenance,
-        horizon: this.request.horizon ?? "swing", constraints: this.constraints, regime: reg, today: this.now.toISOString().slice(0, 10),
+        horizon, constraints: this.constraints, regime: reg, today: this.now.toISOString().slice(0, 10),
       });
       return applyEquityValidation(s, bars.provenance);
     });
