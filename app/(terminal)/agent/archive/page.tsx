@@ -6,6 +6,7 @@ import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
+import { monitorState } from "@/lib/intelligence/xi/monitor-server";
 import { archiveReady, calendarDays, listArchive, reaffirmedBetween, runsBetween, type ArchiveEntry } from "@/lib/agent/archive/store";
 import {
   ASSET_CLASSES, EVENT_LABEL, HORIZONS, STATUSES, STATUS_LABEL, archiveScope, daySummaries, istDay, modeOf, parseFilter, performance, recCode,
@@ -150,12 +151,15 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
   // One date scope for recommendations, runs and re-affirmations alike. Statistics cover every matching
   // recommendation (up to STATS_CAP); the list shows the newest SHOWN.
   const { scoped, from: rangeFrom, to: rangeTo } = archiveScope(f, today);
-  const [all, days, runs, reaff] = await Promise.all([
+  const [all, days, runs, reaff, mon] = await Promise.all([
     listArchive(sql, acct, scoped, STATS_CAP + 1),
     calendarDays(sql, acct, f.month),
     runsBetween(sql, acct, rangeFrom, rangeTo),
     reaffirmedBetween(sql, acct, rangeFrom, rangeTo),
+    monitorState(acct).catch(() => null),
   ]);
+  // XI.18 monitor days in range (kept in the monitor state, 60 days): monitored positions, alerts and failed runs.
+  const monDays = Object.entries(mon?.days ?? {}).filter(([d]) => d >= rangeFrom && d <= rangeTo).sort((a, b) => b[0].localeCompare(a[0]));
   const capped = all.length > STATS_CAP;
   const scope = capped ? all.slice(0, STATS_CAP) : all;
   const entries = scope.slice(0, SHOWN);
@@ -224,6 +228,15 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
           </div>
         )}
       </section>
+
+      {monDays.length > 0 && (
+        <section className="rounded-xl border border-line bg-panel p-3" data-testid="archive-monitor-days">
+          <h2 className="mb-2 text-sm font-semibold">Monitoring days (XI.18)</h2>
+          <table className="w-full text-left text-xs"><thead className="text-muted"><tr><th className="p-1">Date</th><th className="p-1">Summary</th><th className="p-1">Alerts</th><th className="p-1">Failed monitor runs</th></tr></thead>
+            <tbody>{monDays.map(([d, x]) => <tr key={d} className="border-t border-line"><td className="p-1 font-mono">{d}</td><td className="p-1">{x.note}</td><td className="p-1 text-amber-500">{x.alerts}</td><td className={`p-1 ${x.failures ? "text-down" : ""}`}>{x.failures}</td></tr>)}</tbody></table>
+          <p className="mt-1 text-[11px] text-muted">Monitor actions beyond hold, trail, partial exit and exit are shown here and in notifications. Adding them as archive events needs a migration (owner approval).</p>
+        </section>
+      )}
 
       <section className="space-y-2" data-testid="archive-list">
         <h2 className="text-sm font-semibold">Recommendations ({scope.length}{scope.length > SHOWN ? `, newest ${SHOWN} shown — narrow the filters to see others` : ""})</h2>
