@@ -9,7 +9,7 @@ The monitor page is owner-only, at `/agent/xintelligence/monitor`. The state API
 | `/api/cron/agent`: a cron-job.org heartbeat each minute. The options rules (`lib/agent/rules.ts`: HOLD / TRAIL_SL / BOOK_PARTIAL / EXIT) and the equity holding monitor refresh prices and archive follow-ups. | Kept unchanged. XI.18 reads the prices they store and does not duplicate their archive events. |
 | `lib/intelligence/monitoring/*`: user alerts, plan lifecycle, notifications. | Reused (`notify`). |
 | NSE `TradingCalendar` (holidays, sessions). | Reused for the schedule. |
-| Archive (XI.20) event kinds are a CHECK constraint. | The new actions are stored in monitor state and in notifications. Adding them as archive event kinds would need migration 018 (owner approval). |
+| Archive (XI.20) event kinds are a CHECK constraint. | The new actions are stored in monitor state and in notifications. Migration 018 became the XAlgo order store; the archive event kinds are added by **migration 019** (XI.25A.01, `lib/migrations/019-archive-multi-asset.ts`), which needs owner approval to apply. |
 
 ## Decision engine (`monitor-decision.ts`, pure)
 

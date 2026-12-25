@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
+import { db, isDbConfigured } from "@/lib/db";
+import { ownerUserId } from "@/lib/agent/store";
+import { auditDatabase, deploymentIdentity, type DatabaseAudit } from "@/lib/db-audit";
+import { ApplyMigrations } from "@/components/admin/database-actions";
+
+export const dynamic = "force-dynamic";
+export async function generateMetadata(): Promise<Metadata> {
+  return isAdmin(await getSessionUser()) ? { title: "Database and migrations", robots: { index: false, follow: false } } : {};
+}
+
+const card = "rounded-xl border border-line bg-panel p-3 text-xs";
+const STATE: Record<string, [string, string]> = {
+  applied: ["Applied", "border-emerald-500/40 bg-emerald-500/10 text-emerald-800"],
+  pending: ["Pending", "border-amber-500/40 bg-amber-500/10 text-amber-800"],
+  "applied-incomplete": ["Applied, objects missing", "border-rose-500/40 bg-rose-500/10 text-rose-800"],
+  "checksum-mismatch": ["Checksum mismatch", "border-rose-500/40 bg-rose-500/10 text-rose-800"],
+  "partial-unrecorded": ["Objects exist, not recorded", "border-orange-500/40 bg-orange-500/10 text-orange-800"],
+};
+const chip = (s: string) => <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium ${STATE[s]?.[1] ?? ""}`}>{STATE[s]?.[0] ?? s}</span>;
+const yes = (b: boolean | null, good = true) => b === null ? <span className="text-muted">—</span> : <span className={b === good ? "text-up" : "text-down"}>{b ? "yes" : "no"}</span>;
+
+/** XI.25A.01 database audit: this deployment's own database against every migration. Read-only; the owner can apply. */
+export default async function DatabasePage() {
+  const user = await getSessionUser();
+  if (!isAdmin(user)) notFound();
+  const id = deploymentIdentity();
+  let a: DatabaseAudit | null = null, error: string | null = null;
+  if (isDbConfigured()) a = await auditDatabase(await db()).catch((e) => { error = String((e as Error).message ?? e).slice(0, 300); return null; });
+  const owner = await ownerUserId().catch(() => null);
+  const isOwner = Boolean(owner && user && owner.id === user.id);
+  const problems = a ? a.migrations.filter((m) => m.state !== "applied" && m.state !== "pending") : [];
+  return (
+    <div className="space-y-4" data-testid="admin-database">
+      <header className="space-y-1">
+        <h1 className="text-xl font-semibold">Database and migrations</h1>
+        <p className="text-muted">What this deployment&apos;s own database contains, compared with every migration in the code. The audit runs in a read-only transaction and shows no credentials. Applying migrations is for the platform owner only, after review.</p>
+      </header>
+
+      <section className={`${card} ${id.production ? "border-emerald-500/40" : "border-amber-500/50"}`} data-testid="db-identity">
+        <h2 className="text-sm font-semibold">Which database is this?</h2>
+        <div className="mt-2 grid gap-2 sm:grid-cols-4">
+          <p><span className="block text-[10px] uppercase text-muted">Deployment</span><b className={id.production ? "text-emerald-700" : "text-amber-700"}>{id.vercelEnv ?? "not on Vercel (local)"}</b>{id.commit && <span className="text-muted"> · {id.commit}{id.branch ? ` (${id.branch})` : ""}</span>}</p>
+          <p><span className="block text-[10px] uppercase text-muted">Database endpoint</span><b className="break-all font-mono text-sky-700">{id.dbHostLabel ?? "not configured"}</b>{id.neon && <span className="text-muted"> · Neon{id.pooled ? ", pooled" : ""}</span>}</p>
+          <p><span className="block text-[10px] uppercase text-muted">Database</span><b className="font-mono text-purple-700">{a?.server.database ?? id.dbName ?? "—"}</b>{a && <span className="text-muted"> · Postgres {a.server.version}</span>}</p>
+          <p><span className="block text-[10px] uppercase text-muted">Connectivity</span>{a ? <b className={a.roundTripMs < 1500 ? "text-up" : "text-amber-700"}>{a.roundTripMs} ms round trip</b> : <b className="text-down">{error ? "failed" : "not configured"}</b>}</p>
+        </div>
+        <p className="mt-2 text-muted">{id.production ? "This is the production deployment. Compare the endpoint with the production branch's endpoint in the Neon console to confirm it is the production database (preview deployments use their own Neon branches)." : "This is NOT the production deployment: open this page on www.tradestxpro.com to audit production."}</p>
+        {error && <p className="mt-1 text-down">Audit failed: {error}</p>}
+      </section>
+
+      {a && <>
+        <section className="grid gap-2 sm:grid-cols-4">
+          {[["Applied", a.summary.applied, "text-emerald-700"], ["Pending", a.summary.pending, "text-amber-700"], ["Need attention", a.summary.problems, a.summary.problems ? "text-rose-700" : "text-muted"], ["Missing objects (applied)", a.summary.missingObjects, a.summary.missingObjects ? "text-rose-700" : "text-muted"]].map(([k, v, tone]) =>
+            <p key={k as string} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><b className={`text-lg ${tone}`}>{v}</b></p>)}
+        </section>
+
+        <section className={card} data-testid="db-migrations">
+          <h2 className="text-sm font-semibold">Migrations ({a.migrations.length})</h2>
+          <p className="text-muted">Tracking table schema_migrations: {a.plan.trackingTable ? "present" : "absent (no migration has been applied with the tool yet)"}. Checksums are SHA-256 of each migration&apos;s SQL.</p>
+          <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[640px]">
+            <thead className="text-left text-muted"><tr><th className="py-1 pr-2">Migration</th><th className="pr-2">State</th><th className="pr-2">Applied</th><th className="pr-2">Checksum</th><th>Objects</th></tr></thead>
+            <tbody>{a.migrations.map((m) => <tr key={m.id} className="border-t border-line align-top">
+              <td className="py-1 pr-2"><b className="font-mono">{m.id}</b><span className="block text-muted">{m.description}</span></td>
+              <td className="pr-2">{chip(m.state)}</td>
+              <td className="pr-2 whitespace-nowrap">{m.appliedAt ? m.appliedAt.slice(0, 16).replace("T", " ") : "—"}</td>
+              <td className="pr-2">{m.checksumOk === null ? <span className="text-muted">—</span> : yes(m.checksumOk)}</td>
+              <td>{m.checks.length - m.missing.length}/{m.checks.length} present{m.state !== "pending" && m.missing.length > 0 && <span className="block break-all text-down">Missing: {m.missing.map((c) => `${c.kind.slice(0, -1)} ${c.name}`).join(", ")}</span>}</td>
+            </tr>)}</tbody>
+          </table></div>
+        </section>
+
+        <section className={card} data-testid="db-permissions">
+          <h2 className="text-sm font-semibold">Permissions of the application&apos;s database role</h2>
+          <div className="mt-1 grid gap-1 sm:grid-cols-3">
+            <p>Role: <b className="font-mono">{a.server.user}</b></p>
+            <p>Superuser: {yes(a.permissions.superuser, false)}</p>
+            <p>Read-only replica: {yes(a.server.readOnlyReplica, false)}</p>
+            <p>CREATE on the database: {yes(a.permissions.createOnDatabase)}</p>
+            <p>CREATE in schema public: {yes(a.permissions.createOnPublic)}</p>
+            <p>Tables owned by another role: <b className={a.permissions.tablesNotOwned.length ? "text-down" : "text-up"}>{a.permissions.tablesNotOwned.length}</b></p>
+          </div>
+          {a.permissions.tablesNotOwned.length > 0 && <p className="mt-1 break-all text-down">Migrations that ALTER these tables will fail: {a.permissions.tablesNotOwned.join(", ")}.</p>}
+          <p className="mt-1 text-muted">{a.totals.tables} tables, {a.totals.indexes} indexes, {a.totals.constraints} constraints, {a.totals.triggers} triggers in schema public.</p>
+        </section>
+
+        <section className={`${card} border-amber-500/40`} data-testid="db-plan">
+          <h2 className="text-sm font-semibold">Migration plan</h2>
+          {problems.length > 0 && <p className="mt-1 text-down">Resolve first: {problems.map((m) => `${m.id} (${STATE[m.state]?.[0]})`).join("; ")}. The runner refuses to apply while an applied migration&apos;s checksum differs.</p>}
+          {a.plan.pending.length === 0 ? <p className="mt-1 text-up">Nothing to apply: every migration is recorded.</p> : <>
+            <p className="mt-1">Plan token <code className="rounded bg-amber-500/10 px-1 font-mono text-amber-800">{a.plan.token}</code>: {a.plan.pending.join(", ")}. The token changes if the plan changes, and the runner applies only the plan with this token.</p>
+            {isOwner ? <div className="mt-2"><ApplyMigrations token={a.plan.token} pending={a.plan.pending} /></div>
+              : <p className="mt-1 text-muted">Only the platform owner ({owner ? owner.email.replace(/^(.{2}).*(@.*)$/, "$1•••$2") : "not configured"}) can apply. From a terminal instead: <code>npm run db:migrate -- --database-url &lt;url&gt;</code>, then <code>--apply {a.plan.token}</code>.</p>}
+          </>}
+        </section>
+      </>}
+
+      <section className={card} data-testid="db-backup">
+        <h2 className="text-sm font-semibold">Backup and recovery</h2>
+        <ol className="mt-1 list-decimal space-y-1 pl-4">
+          <li><b>Before applying:</b> in the Neon console, create a branch from the production branch named <code>pre-migration-YYYYMMDD</code>. It is an instant copy-on-write snapshot; it counts towards the Neon branch limit, so delete it once the release is verified.</li>
+          <li><b>Point-in-time restore:</b> Neon keeps history for the plan&apos;s retention window; the production branch can be restored to a time before the migration (Neon console → Branches → Restore).</li>
+          <li><b>Migrations are forward-only:</b> there is no automatic down-migration. A failed migration rolls back its own transaction; the ones before it stay applied and are listed in the error and the audit log. Fix forward with a new migration, or restore the branch.</li>
+          <li><b>Verify:</b> reload this page; every migration should read Applied with all objects present.</li>
+        </ol>
+      </section>
+    </div>
+  );
+}

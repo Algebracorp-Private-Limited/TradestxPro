@@ -81,7 +81,7 @@ test("authorisation is enforced at all eight layers", () => {
   for (const l of LAYERS) for (const f of l.files) assert.ok(existsSync(f), `${l.layer}: ${f}`);
   const src = (f: string) => readFileSync(f, "utf8");
   assert.match(src("components/terminal-nav.tsx"), /ADMIN_LINKS/);
-  for (const p of ["app/(terminal)/agent/xalgo/page.tsx", "app/(terminal)/admin/compliance/page.tsx", "app/(terminal)/admin/monitor/page.tsx"]) assert.match(src(p), /if \(!isAdmin\(user\)\) notFound\(\)/, p);
+  for (const p of ["app/(terminal)/agent/xalgo/page.tsx", "app/(terminal)/admin/compliance/page.tsx", "app/(terminal)/admin/monitor/page.tsx", "app/(terminal)/admin/database/page.tsx"]) assert.match(src(p), /if \(!isAdmin\(user\)\) notFound\(\)/, p);
   assert.match(src("app/api/agent/xalgo/route.ts"), /adminHandler/);
   assert.match(src("app/api/admin/compliance/route.ts"), /if \(!isAdmin\(user\)\) return fail\("Not found\.", 404\)/);
   assert.match(src("lib/migrations/018-xalgo-orders.ts"), /CHECK \(live = false\)/);

@@ -55,7 +55,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
         <p className="text-sm text-muted">From {j.from} to {j.to}. Each kind of result is kept apart: backtests, forward tests, paper trading, owner-recorded and broker-verified execution are never added together. Every outcome is compared with the original recommendation and its follow-ups.</p>
         <p className="flex gap-2 text-xs">{[30, 90, 180, 365].map((d) => <Link key={d} href={`?days=${d}`} className={`rounded border px-2 py-0.5 ${d === days ? "border-sky-600 bg-sky-600 text-white" : "border-line text-soft"}`}>{d} days</Link>)}</p>
       </header>
-      {!j.archiveReady && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700">The recommendation archive (migration 017) is not set up on this database: only paper trading can be shown.</p>}
+      {!j.archiveReady && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700">The recommendation archive (migration 017) is not set up on this database: only paper trading can be shown. Review and apply the migration plan on Admin → Database.</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="journal-funnel">{funnel.map(([k, x, t]) => <p key={k} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><span className={`text-lg font-semibold ${t}`}>{x}</span></p>)}</div>
 
       <section className="grid gap-2 lg:grid-cols-5" data-testid="journal-categories">

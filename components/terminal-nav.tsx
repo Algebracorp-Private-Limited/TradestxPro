@@ -84,6 +84,7 @@ export const ADMIN_LINKS: NavLink[] = [
   { href: "/admin/readiness", label: "Readiness", icon: "✓", sub: true },
   { href: "/admin/compliance", label: "Compliance", icon: "§", sub: true },
   { href: "/admin/monitor", label: "Admin monitor", icon: "◉", sub: true },
+  { href: "/admin/database", label: "Database", icon: "⛁", sub: true },
   { href: "/admin/waitlist", label: "Algo waitlist", icon: "≣", sub: true },
 ];
 const ADMIN_GROUPS: { link: NavLink; children: NavLink[] }[] = [];

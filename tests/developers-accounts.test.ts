@@ -97,13 +97,21 @@ test("migration runner: dry run by default, applies once, refuses edited migrati
   const { sql, url } = await scratchDb("migrations", { migrate: false });
   const run = (...a: string[]) => execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(import.meta.dirname, "../scripts/migrate.ts"), "--database-url", url, ...a], { encoding: "utf8" });
   try {
-    assert.match(run(), /\+ 001-developer-accounts .*pending/);
-    assert.match(run(), /\+ 002-intelligence-core .*pending/);
+    const dry = run();
+    assert.match(dry, /\+ 001-developer-accounts .*pending/);
+    assert.match(dry, /\+ 002-intelligence-core .*pending/);
     assert.equal(await accountsAvailable(sql), false, "dry run changes nothing");
-    assert.match(run("--apply"), /✔ 001-developer-accounts applied/);
-    assert.match(run("--apply"), /= 001-developer-accounts \(applied\)/);
+    const [{ t }] = await sql<{ t: string | null }[]>`SELECT to_regclass('public.schema_migrations')::text AS t`;
+    assert.equal(t, null, "the dry run does not even create schema_migrations");
+    const token = /Plan token (\w+)/.exec(dry)![1];
+    assert.throws(() => run("--apply"), "--apply needs the reviewed plan token");
+    assert.throws(() => run("--apply", "0000000000000000"), "a token that does not match the plan applies nothing");
+    assert.equal(await accountsAvailable(sql), false);
+    assert.match(run("--apply", token), /✔ 001-developer-accounts applied/);
+    assert.match(run(), /= 001-developer-accounts .*\(applied\)/);
+    assert.match(run(), /Nothing to apply/);
     await sql`UPDATE schema_migrations SET checksum = 'tampered'`;
-    assert.throws(() => run("--apply"), /checksum mismatch/);
+    assert.throws(() => run("--apply", token), /changed in code|checksum mismatch/i);
     assert.throws(() => execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", join(import.meta.dirname, "../scripts/migrate.ts")], { encoding: "utf8", stdio: "pipe" }), "a URL must be given explicitly");
   } finally {
     await sql.end();
