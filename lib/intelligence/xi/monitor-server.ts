@@ -204,6 +204,9 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
     seen.add(it.key);
     const ev = (s.evidence[it.evidenceKey]?.items ?? []).map((e) => (it.invert ? flip(e) : e));
     const marketEv: Evidence[] = s.market?.lean ? [{ group: "breadth", lean: it.invert ? flip({ group: "", lean: s.market.lean, detail: "", completed: true }).lean : s.market.lean, detail: `Market regime: ${s.market.regime}`, completed: true }] : [];
+    // XI.25A.10: a discovery record whose instrument the paged evidence scan has not reached yet waits for it; writing
+    // DATA INTERRUPTED (an immutable event) before the first look would record a gap that does not exist.
+    if (it.recId && !s.evidence[it.evidenceKey]) continue;
     // Discovery recommendations take the price the evidence scan read (a completed bar); positions keep their own.
     const px = it.recId ? s.evidence[it.evidenceKey]?.price ?? null : null;
     const input = it.recId ? { ...it.input, price: px ? { value: px.value, high: px.high, low: px.low, at: px.at, completed: true } : null, dataAgeSeconds: px ? (now.getTime() - Date.parse(px.at)) / 1000 : null } : it.input;

@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
+import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import { equityIntelligence, type EquityBrief } from "@/lib/intelligence/xi/equity-server";
 import type { AnalysisItem, Opportunity, OpportunityStatus } from "@/lib/intelligence/xi/equity-research";
 
@@ -144,6 +145,7 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
           <p className="text-[10px] text-muted">Entry, stop and targets are conditional research levels; a stop is not a guaranteed fill. Rank and agreement counts are not probabilities. Generated {b.generatedAt} · {b.durationMs} ms · sources: {b.provenance.map((p) => `${p.source} (${p.freshness})`).join(", ")}</p>
         </div>
       )}
+      <AgentDiscoveryPanel agent="equity" />
     </div>
   );
 }

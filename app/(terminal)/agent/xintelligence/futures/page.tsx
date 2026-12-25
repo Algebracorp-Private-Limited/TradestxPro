@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
+import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import { futuresIntelligence, type FuturesBrief } from "@/lib/intelligence/xi/futures-server";
 import type { FuturesOpportunity, FuturesStatus } from "@/lib/intelligence/xi/futures-research";
 
@@ -133,6 +134,7 @@ export default async function FuturesIntelligencePage({ searchParams }: { search
           <p className="text-[10px] text-muted">Plans are conditional research levels on end-of-day or delayed prices unless a broker quote is connected. A stop is not a guaranteed fill. Rank scores are not probabilities. Generated {b.generatedAt} · {b.durationMs} ms · sources: {b.provenance.map((p) => `${p.source} (${p.freshness})`).join(", ")}</p>
         </div>
       )}
+      <AgentDiscoveryPanel agent="futures" />
     </div>
   );
 }
