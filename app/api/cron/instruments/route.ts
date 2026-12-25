@@ -1,7 +1,8 @@
 import { db, isDbConfigured } from "@/lib/db";
 import { syncInstruments } from "@/lib/instruments";
 import { fail, json } from "@/lib/api";
-import { cronDecision } from "@/lib/cron-auth";
+import { cronAuth, cronDecision } from "@/lib/cron-auth";
+import { renewBrokerSessions } from "@/lib/brokers/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -21,8 +22,10 @@ export async function GET(req: Request) {
           OR (status = 'running' AND started_at > now() - interval '10 minutes')`;
     if (recent.n > 0) return fail("Instrument master is already fresh.", 429);
   }
+  // XI.25A.06: renew broker sessions that support it (Dhan) while they are active; only on an authenticated call.
+  const renewals = cronAuth(req) === "ok" ? await renewBrokerSessions().catch((e) => [{ error: String(e).slice(0, 200) }]) : null;
   try {
-    return json({ ok: true, ...(await syncInstruments()) });
+    return json({ ok: true, ...(await syncInstruments()), renewals });
   } catch (e) {
     console.error("instrument sync failed", e);
     return fail("Instrument sync failed.", 502);

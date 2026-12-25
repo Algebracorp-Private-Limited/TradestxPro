@@ -6,6 +6,8 @@ import { open, seal } from "./vault";
 import { ADAPTERS, HISTORY_PREFERENCE } from "./adapters";
 import { BrokerAuthError, BrokerError, type Creds, type Instrument, type LoginResult, type Session, type Tf, lookbackDays } from "./common";
 import type { Bar } from "../ta/catalog";
+import { DHAN_RENEW_WITHIN_HOURS, dhanRenewDue } from "./dhan-auth";
+import { audit } from "../auth";
 
 export type ConnectionView = {
   broker: BrokerId;
@@ -199,4 +201,42 @@ export async function brokerHistory(userId: number, inst: Instrument, tf: Tf): P
     }
   }
   throw last;
+}
+
+export type RenewalResult = { userId: number; broker: BrokerId; result: "renewed" | "not-due" | "lapsed" | "failed" | "unknown-expiry"; expiresAt: string | null; note: string };
+
+/**
+ * XI.25A.06: extends every connected session whose broker supports renewal (Dhan RenewToken) while it is still
+ * active and less than `withinHours` is left. Called by the daily Vercel crons (instruments, eod) and the minute
+ * monitor, so a Dhan token is renewed well before it lapses and the owner does not have to log in every day.
+ * A refusal keeps the current token (it stays valid until its own expiry) and records why, so the connections page
+ * asks for a login in time. A lapsed token is never renewed: that needs the broker's own login with MFA.
+ */
+export async function renewBrokerSessions(now = new Date(), withinHours = DHAN_RENEW_WITHIN_HOURS): Promise<RenewalResult[]> {
+  const sql = await db();
+  const renewable = (Object.keys(ADAPTERS) as BrokerId[]).filter((b) => ADAPTERS[b].renew);
+  if (!renewable.length) return [];
+  const rows = await sql<(Row & { user_id: number })[]>`SELECT * FROM broker_connections WHERE status = 'connected' AND session_enc IS NOT NULL AND broker IN ${sql(renewable)}`;
+  const out: RenewalResult[] = [];
+  for (const r of rows) {
+    const due = dhanRenewDue(r.expires_at, now, withinHours);
+    const base = { userId: Number(r.user_id), broker: r.broker, expiresAt: r.expires_at?.toISOString() ?? null };
+    if (due !== "due") {
+      out.push({ ...base, result: due === "unknown" ? "unknown-expiry" : due, note: due === "lapsed" ? "The token has lapsed: log in again on Broker connections." : due === "unknown" ? "No expiry recorded." : "More than the renewal window is left." });
+      continue;
+    }
+    try {
+      const res = await ADAPTERS[r.broker].renew!({ session: open<Session>(r.session_enc!), creds: r.credentials_enc ? open<Creds>(r.credentials_enc) : {} });
+      // Compare-and-set on the old session, so a login made meanwhile is never overwritten by a renewal.
+      const u = await sql`UPDATE broker_connections SET session_enc = ${seal(res.session)}, expires_at = ${res.expiresAt}, last_error = NULL, updated_at = now()
+        WHERE user_id = ${r.user_id} AND broker = ${r.broker} AND session_enc = ${r.session_enc}`;
+      out.push({ ...base, result: u.count ? "renewed" : "not-due", expiresAt: res.expiresAt?.toISOString() ?? null, note: u.count ? "Renewed for another 24 hours." : "A new login happened meanwhile; kept it." });
+      if (u.count) await audit(Number(r.user_id), "broker.session.renewed", { broker: r.broker, expiresAt: res.expiresAt?.toISOString() ?? null });
+    } catch (e) {
+      const msg = `Automatic renewal failed (${((e as Error).message || "error").slice(0, 160)}). The current token stays valid until ${r.expires_at?.toISOString() ?? "its expiry"}; log in again before then.`;
+      await sql`UPDATE broker_connections SET last_error = ${msg.slice(0, 300)}, updated_at = now() WHERE user_id = ${r.user_id} AND broker = ${r.broker}`;
+      out.push({ ...base, result: "failed", note: msg });
+    }
+  }
+  return out;
 }
