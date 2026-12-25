@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
@@ -93,6 +94,7 @@ export default async function ForexIntelligencePage({ searchParams }: { searchPa
           <p className="text-[10px] text-muted">Plans are conditional research levels. A stop-loss is not a guarantee against a larger loss. Generated {b.generatedAt}{b.provenance.length ? ` · sources: ${b.provenance.map((p) => `${p.source} (${p.freshness})`).join(", ")}` : ""}</p>
         </div>
       )}
+      <AgentDiscoveryPanel agent="forex" />
     </div>
   );
 }

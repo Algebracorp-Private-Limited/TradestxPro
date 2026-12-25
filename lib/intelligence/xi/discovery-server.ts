@@ -19,7 +19,7 @@ import { cryptoIntelligence } from "./crypto-server.ts";
 import { COMMODITIES } from "./commodity-research.ts";
 import { PAIRS } from "./forex-research.ts";
 import { CRYPTO_ASSETS } from "./crypto-research.ts";
-import { fromAsset, fromEquity, fromFutures, fromOptions, instrumentOutcome, LANE_FAILURE_BREAK, LANE_IDS, LANE_PACE_MS, LANES, laneSchedule, outcome, toRecommendation, type Candidate, type Lane, type Outcome } from "./discovery.ts";
+import { asReplay, fromAsset, fromEquity, fromFutures, fromOptions, instrumentOutcome, LANE_FAILURE_BREAK, LANE_IDS, LANE_PACE_MS, LANES, laneSchedule, outcome, toRecommendation, type Candidate, type Lane, type Outcome } from "./discovery.ts";
 import { acquireLease, blockRun, claimItems, discoveryReady, legacyCover, failItem, finishItem, heartbeat, openRun, refreshCounts, releaseLease, type RunRow } from "./discovery-store.ts";
 
 const IST_DAY = (d: Date) => new Date(d.getTime() + 19_800_000).toISOString().slice(0, 10);
@@ -28,8 +28,12 @@ const IST_DAY = (d: Date) => new Date(d.getTime() + 19_800_000).toISOString().sl
 export async function laneUniverse(lane: Lane): Promise<{ instruments: string[]; source: string; note: string | null }> {
   const L = LANES[lane];
   if (lane === "equity" || lane === "investment") {
-    const c = await getConstituents("NIFTY 500").catch(() => []);
-    return { instruments: c.map((x) => x.symbol), source: L.universe, note: c.length ? null : "The NIFTY 500 constituent file is not loaded (Admin → Readiness)." };
+    // XI.25A.09: NIFTY Total Market (NIFTY 500 + Microcap 250) holds every member of every NIFTY index the platform
+    // lists; NIFTY 500 is the fallback when that file cannot be loaded.
+    const total = await getConstituents("NIFTY TOTAL MARKET").catch(() => []);
+    const c = total.length ? total : await getConstituents("NIFTY 500").catch(() => []);
+    const source = total.length ? L.universe : "NIFTY 500 constituents (the NIFTY Total Market file is not loaded)";
+    return { instruments: [...new Set(c.map((x) => x.symbol))], source, note: c.length ? null : "Neither the NIFTY Total Market nor the NIFTY 500 constituent file is loaded (Admin → Readiness)." };
   }
   if (lane === "index_option" || lane === "index_future" || lane === "stock_option" || lane === "stock_future") {
     // Every underlying with a current contract of the lane's type. The XI futures and options agents research NSE (NFO)
@@ -147,7 +151,8 @@ export async function discoveryTick(userId: number, holder: string, o: { lanes?:
             if (outcome(c).outcome !== "qualified") continue;
             const cover = await legacyCover(sql, userId, { agent: LANES[c.lane].agent, underlying: c.underlying, action: c.action }, day(r.lane));
             if (cover !== null) { recIds.push(cover); r.covered++; coverNote = ` Already recorded today by the legacy agent scan (#${cover}); not recorded twice.`; continue; }
-            const rec = await recordRecommendation(sql, userId, toRecommendation(c, c.priceAt), { at: now });
+            const base = toRecommendation(c, c.priceAt);
+            const rec = await recordRecommendation(sql, userId, o.role === "replay" ? asReplay(base, now) : base, { at: now });
             recIds.push(rec.id); if (rec.created) r.archived++;
           }
           const best: Outcome = candidates.length ? instrumentOutcome(candidates) : "insufficient";

@@ -18,8 +18,8 @@ import { TradingCalendar } from "../../xchart-sdk/calendar/index.ts";
 export const DISCOVERY_VERSION = "xi-discovery/2026-12 (XI.25A.03)";
 
 export const LANES = {
-  equity: { label: "Equity (swing and positional)", agent: "equity", assetClass: "equity", universe: "NIFTY 500 constituents" },
-  investment: { label: "Long- and medium-term investment", agent: "investment", assetClass: "equity", universe: "NIFTY 500 constituents" },
+  equity: { label: "Equity (swing and positional)", agent: "equity", assetClass: "equity", universe: "NIFTY Total Market constituents (every NIFTY index member)" },
+  investment: { label: "Long- and medium-term investment", agent: "investment", assetClass: "equity", universe: "NIFTY Total Market constituents (every NIFTY index member)" },
   index_option: { label: "Index options", agent: "options", assetClass: "option", universe: "Index option underlyings in the contract master" },
   stock_option: { label: "Stock options", agent: "options", assetClass: "option", universe: "Stock option underlyings in the contract master" },
   index_future: { label: "Index futures", agent: "futures", assetClass: "future", universe: "Index future underlyings in the contract master" },
@@ -120,6 +120,31 @@ export function toRecommendation(c: Candidate, marketDataAt: string | null): New
     chartSnapshot: c.chart ? { url: c.chart } : null,
     marketDataAt, mode: "research", expiry: c.contract?.expiry ?? null,
   };
+}
+
+/**
+ * XI.25A.10 historical replay. A replay runs only in a labelled test environment (XI_REPLAY_ENV=1) and only at a time
+ * after the newest stored session, because the engines read every stored bar: an earlier replay time would see future
+ * bars. Its records carry a separate dedupe key and an explicit label, so they can never be mistaken for, or collide
+ * with, a live recommendation.
+ */
+export const REPLAY_LABEL = "Historical replay (XI.25A.10): test environment, not a live recommendation";
+export function asReplay(r: NewRecommendation, at: Date): NewRecommendation {
+  return { ...r, dedupeKey: `replay|${r.dedupeKey}`, reason: `[REPLAY] ${r.reason}`, original: { ...(r.original as Record<string, unknown>), replay: { at: at.toISOString(), label: REPLAY_LABEL } } };
+}
+
+/** Lanes a replay can run: crypto prices come only from Delta's live endpoints, so a past replay time has no crypto data. */
+export const REPLAYABLE_LANES: Lane[] = (Object.keys(LANES) as Lane[]).filter((l) => l !== "crypto");
+
+/** Refuses a replay time that would let the engines see bars after it (the latest stored session must be before it). */
+export function replayRefusal(at: Date, latestSession: string | null, env: Record<string, string | undefined>): string | null {
+  if (env.XI_REPLAY_ENV !== "1") return "Historical replay runs only in a labelled test environment (XI_REPLAY_ENV=1), never in production.";
+  if (!Number.isFinite(at.getTime())) return "Give the replay time as an ISO timestamp.";
+  if (!latestSession) return "No stored session to replay.";
+  // The session's end-of-day files exist from 15:30 IST (10:00 UTC); a replay before that would read the closing bar early.
+  const close = Date.parse(`${latestSession}T10:00:00Z`);
+  if (at.getTime() < close) return `The replay time must be after the close of the newest stored session (${latestSession} 15:30 IST): the engines read every stored bar, so an earlier time would see the future.`;
+  return null;
 }
 
 // ---------- specialists → candidates ----------

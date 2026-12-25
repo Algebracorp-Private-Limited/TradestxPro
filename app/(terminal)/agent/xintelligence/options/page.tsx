@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
+import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import { optionsIntelligence, type OptionsBrief, type OptionsHorizon } from "@/lib/intelligence/xi/options-server";
 import type { Candidate, OptionsStatus } from "@/lib/intelligence/xi/options-research";
 import { PayoffChart } from "@/components/intelligence/fo-detail";
@@ -206,6 +207,7 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
           <p className="text-[10px] text-muted">Generated {b.generatedAt} · {b.durationMs} ms · sources: {b.provenance.map((p) => `${p.source} (${p.freshness})`).join(", ")}. Margin for option selling is not available from any configured source.</p>
         </div>
       )}
+      <AgentDiscoveryPanel agent="options" />
     </div>
   );
 }
