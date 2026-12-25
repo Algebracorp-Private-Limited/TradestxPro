@@ -105,7 +105,8 @@ test("entry windows: discovery ideas get windows that fit their horizon", () => 
 
 test("the monitor follows discovery recommendations and records its decisions in the archive", () => {
   const src = readFileSync("lib/intelligence/xi/monitor-server.ts", "utf8");
-  assert.match(src, /source = 'xi_discovery'/, "openItems includes archived recommendations");
+  assert.match(src, /activeDiscoveryRecs\(sql, userId, now\)/, "openItems includes archived recommendations");
+  assert.match(readFileSync("lib/intelligence/xi/discovery-store.ts", "utf8"), /source = .xi_discovery./);
   assert.match(src, /discoveryTick\(/, "the wider scan runs discovery");
   assert.match(src, /appendEvent\(sql, userId, it\.recId/, "decisions are appended to the archive");
   assert.doesNotMatch(src, /events: \[\], qualifiedSetup: false/, "qualifiedSetup and events are no longer constant");
@@ -204,7 +205,7 @@ test("database: archive verification runs the real code and keeps nothing", { sk
     const uid = await makeUser(sql, "owner@example.test");
     const v = await verifyArchive(sql, uid);
     assert.equal(v.ok, true, JSON.stringify(v.checks.filter((c) => c.ok === false)));
-    assert.deepEqual(v.checks.map((c) => c.id), ["insert", "retrieve", "dedupe", "append", "no-update", "no-delete", "no-event-edit", "centre", "multi-asset", "monitor-kinds", "once-per-day"]);
+    assert.deepEqual(v.checks.map((c) => c.id), ["insert", "retrieve", "dedupe", "append", "no-update", "no-delete", "no-event-edit", "centre", "agent-page", "multi-asset", "monitor-kinds", "monitor", "once-per-day"]);
     const [{ n }] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM agent_recommendations`;
     assert.equal(n, 0, "rolled back");
   } finally {

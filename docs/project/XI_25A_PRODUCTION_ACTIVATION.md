@@ -11,7 +11,7 @@ owner's authorisation.
 | XI.25A.01 | Production database audit, migration plan, migrations 019 and 020 | Merged (PR 164). Production state to be read by the owner on `/admin/database`. |
 | XI.25A.02 | Archive activation and verification | **Built (this PR)**: rolled-back verification on `/admin/database`. Production run waits for the owner to apply 017/019/020. |
 | XI.25A.03–04 | Autonomous discovery pipeline for every asset class | **Built (this PR)**: `/agent/xintelligence/discovery`. Inactive in production until the migrations are applied and the scheduler (A.05) runs it. |
-| XI.25A.05 | Scheduler: durable jobs, leases, checkpoints, coverage | Next PR (tables in migration 020) |
+| XI.25A.05 | Scheduler: durable jobs, leases, checkpoints, coverage | **Built (this PR)**: `/api/cron/xi-discovery`, worker drives both endpoints, scheduler panel. Production scheduler needs the owner's choice of host and `CRON_SECRET`. |
 | XI.25A.06–08 | Market data, AI and quant, owner permission audits | Later PR |
 | XI.25A.09–10 | Agent dashboards, functional acceptance, final report | Later PR |
 
@@ -213,13 +213,88 @@ options were rejected for stale bhavcopy data (last session 18 Dec), commodity f
 qualified but withheld while the crypto gate is off. Zero recommendations were archived, which is correct: none was
 manufactured. The archive verification passed all 11 checks and left no rows.
 
+## XI.25A.05 Scheduler
+
+### What runs the agents in production today
+
+| Endpoint | Purpose | Called by | State in production |
+|---|---|---|---|
+| `/api/cron/instruments` | Contract master | Vercel cron, daily 03:15 UTC | Scheduled (`vercel.json`) |
+| `/api/cron/eod` | NSE end-of-day data | Vercel cron, daily 14:45 UTC | Scheduled (`vercel.json`) |
+| `/api/cron/agent` | Legacy Options Agent and Equity Agent: positions, exits, scheduled scans | External scheduler, every minute 09:15–15:30 IST | Not verifiable from here; the scheduler panel shows "never called" until it runs. Returns "agents disabled" while `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is off. |
+| `/api/cron/xi-monitor` | XI.18 monitor: archived recommendations and positions | Worker every minute | Same |
+| `/api/cron/xi-discovery` (new) | Autonomous discovery for all nine lanes | Worker every 5 minutes | Same |
+
+The Vercel Hobby plan allows only daily crons, so the minute-level endpoints need the persistent worker
+(`scripts/xi-monitor-worker.mjs`) on an always-on host, or an external scheduler such as cron-job.org. Every
+minute-level endpoint refuses to run without `Authorization: Bearer $CRON_SECRET` (503 when the secret is not set,
+401 when it is wrong). The secret is reported on the scheduler panel only as set or not set.
+
+### Durability, built on migration 020
+
+- **Durable job state and checkpoints:** one `xi_scan_runs` row per lane and session, and one `xi_scan_items` row per
+  instrument. A restarted worker resumes where the last one stopped.
+- **Distributed lock:** a lease per owner (`xi_job_leases`). Verified locally: while a 240 s tick held it, the second
+  worker's calls were refused with "Another discovery worker holds the lease".
+- **Retry and backoff:** a failed instrument retries after 1, 2 and 4 minutes, then counts as failed. The worker
+  backs off 5 s doubling to 5 min per endpoint.
+- **Recovery after restart:** a crashed worker's claims expire after 5 minutes and are retaken.
+  - Fixed here: the XI.18 monitor lock added milliseconds to a time in seconds. A tick killed mid-run therefore left
+    the monitor locked for about 3 days. It now expires in minutes, and any lock already written that way is
+    recovered.
+- **Rate limits:** options lanes wait 3 s between analyses (the broker's option-chain limit) and crypto 1 s. A lane
+  whose provider fails 3 times in a row is paused for the rest of the tick. Lanes take turns, one instrument each,
+  so every asset class advances in every tick.
+- **Market calendar:** NSE, MCX and CDS lanes run on trading days only, one run per session, and name the next
+  trading day. Crypto runs every day.
+
+### No overlap between the legacy cron and the XI crons
+
+- The XI monitor's wider scan runs discovery only as a fallback, when the dedicated discovery scheduler has not beaten
+  in 20 minutes.
+- Discovery does not archive an idea the legacy Options or Equity Agent scan already recorded that day (same agent,
+  underlying and direction). It counts it as "already recorded by the legacy scan".
+- The legacy Equity Agent does not archive an idea discovery already recorded that day, unless it sent it on Telegram.
+  This keeps every alert traceable.
+- Positions: the legacy cron manages exits and trailing stops. The XI monitor only records decisions; it places
+  nothing.
+
+### Status shown (Autonomous discovery → Scheduler)
+
+The panel shows:
+- whether `CRON_SECRET` is set;
+- for the discovery worker, the monitor worker and the legacy cron: health from their real heartbeats, the last
+  heartbeat, and the current lease or lock holder;
+- per lane: coverage (complete, partial, not started, blocked or closed), queued, scanned, qualified, rejected,
+  failed, the last complete scan and the next scan;
+- per monitor task: the last run, its result and failure reason, and when it is next due.
+
+A full-market scan is claimed only when every open lane reads complete.
+
+### Owner setup (needs your authorisation; nothing is configured from here)
+
+1. Generate a long random `CRON_SECRET` and add it in Vercel → Settings → Environment Variables (Production), then
+   redeploy.
+2. Choose one way to call the endpoints:
+   - **Worker (recommended):** on any always-on host, run
+     `XI_MONITOR_URL=https://www.tradestxpro.com CRON_SECRET=… node scripts/xi-monitor-worker.mjs`
+     under systemd, pm2 or Docker with restart always. It drives `/api/cron/xi-monitor` every 60 s and
+     `/api/cron/xi-discovery` every 300 s.
+   - **cron-job.org:** use the same header. Call `/api/cron/agent` and `/api/cron/xi-monitor` every minute and
+     `/api/cron/xi-discovery` every 5 minutes. Its roughly 30 s timeout cuts off long ticks, which resume from their
+     checkpoint on the next call.
+3. The agent endpoints stay idle until `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is on. Its owner-only plan is in
+   XI.25A.08.
+
+Local proof (scratch database, 25 Dec 2026):
+- the real worker against `next start` with a secret: no secret and a wrong secret were both refused with 401;
+- the monitor and discovery ticks ran, the lease prevented overlap, and the heartbeats were written;
+- 8 of 9 lanes reached complete coverage. Stock options were partial because of the 3 s option-chain pacing.
+
 ## Owner actions so far
 
 1. Open `/admin/database` on www.tradestxpro.com after this PR is deployed. Confirm the deployment and endpoint, and
    send the summary (pending list and plan token). No credentials are needed in chat.
 2. Approve the migration plan, take the Neon backup branch, and apply.
-3. Decisions for XI.25A.05, covered in that PR:
-   - the scheduler host: cron-job.org calling `/api/cron/agent` and `/api/cron/xi-monitor`, or the
-     `scripts/xi-monitor-worker.mjs` worker on an always-on host;
-   - `CRON_SECRET`;
-   - whether to switch `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` on for the owner.
+3. XI.25A.05: set `CRON_SECRET` and choose the worker or cron-job.org (see "Owner setup" above).
+4. XI.25A.08: approve or reject the owner-only research activation plan.

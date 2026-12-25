@@ -21,7 +21,7 @@ import { notify } from "../monitoring/alerts.ts";
 import { UNDERLYING_INDEX } from "../../options/underlyings.ts";
 import { appendEvent } from "../../agent/archive/store.ts";
 import type { EventKind } from "../../agent/archive/model.ts";
-import { discoveryReady } from "./discovery-store.ts";
+import { activeDiscoveryRecs, discoverySchedulerBeat, discoveryReady } from "./discovery-store.ts";
 import { discoveryTick } from "./discovery-server.ts";
 
 export type StoredDecision = MonitorDecision & { key: string; label: string; series: string; at: string; changedAt: string };
@@ -45,13 +45,19 @@ async function save(userId: number, s: MonitorState) {
   await sql`UPDATE agent_settings SET settings = jsonb_set(settings, '{xiMonitor}', ${sql.json(s as never)}), updated_at = now() WHERE user_id = ${userId}`;
 }
 
+/** Lock expiry in epoch seconds. `now` is in seconds and `ms` in milliseconds (XI.25A.05 fix: the expiry used to add
+ * milliseconds to seconds, so a tick killed mid-run left the monitor locked for days instead of minutes). */
+export const lockUntil = (now: number, ms: number) => now + Math.ceil(ms / 1000);
+
 /** Take the tick lock for `ms`; false when another tick holds it. */
 async function lock(userId: number, by: string, ms: number, now: number): Promise<boolean> {
   const sql = await db();
   await sql`INSERT INTO agent_settings (user_id, settings) VALUES (${userId}, '{}'::jsonb) ON CONFLICT (user_id) DO NOTHING`;
   await sql`UPDATE agent_settings SET settings = jsonb_set(settings, '{xiMonitor}', COALESCE(settings->'xiMonitor', '{}'::jsonb)) WHERE user_id = ${userId}`;
-  const r = await sql`UPDATE agent_settings SET settings = jsonb_set(settings, '{xiMonitor,lock}', ${sql.json({ until: now + ms, by } as never)})
-                       WHERE user_id = ${userId} AND COALESCE((settings->'xiMonitor'->'lock'->>'until')::bigint, 0) < ${now}`;
+  const r = await sql`UPDATE agent_settings SET settings = jsonb_set(settings, '{xiMonitor,lock}', ${sql.json({ until: lockUntil(now, ms), by } as never)})
+                       WHERE user_id = ${userId} AND (COALESCE((settings->'xiMonitor'->'lock'->>'until')::bigint, 0) < ${now}
+                         -- A lock written by the old unit bug expires days ahead; no real tick holds one beyond an hour.
+                         OR (settings->'xiMonitor'->'lock'->>'until')::bigint > ${now + 3600})`;
   return r.count > 0;
 }
 
@@ -98,13 +104,7 @@ const MONITORABLE = ["equity", "investment", "crypto"];
  */
 async function discoveryItems(userId: number, now: Date): Promise<{ items: Item[]; unmonitored: number }> {
   const sql = await db();
-  const rows = await sql<{ id: string; agent: string; instrument: string; underlying: string; horizon: string; action: string; entry: number | null; stop_loss: number | null; targets: number[]; original: { entryZone?: { low: number; high: number } | null; contract?: { expiry?: string | null } | null }; research_date: Date; kinds: string[] | null }[]>`
-    SELECT r.id, r.agent, r.instrument, r.underlying, r.horizon, r.action, r.entry, r.stop_loss, r.targets, r.original, r.research_date,
-           (SELECT array_agg(e.kind ORDER BY e.version) FROM agent_recommendation_events e WHERE e.rec_id = r.id) AS kinds
-      FROM agent_recommendations r
-     WHERE r.user_id = ${userId} AND r.source = 'xi_discovery' AND r.research_date >= ${new Date(now.getTime() - 45 * 86_400_000)}
-       AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind IN ('POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED', 'EXIT', 'STOP_HIT'))
-     ORDER BY r.id DESC LIMIT 200`.catch(() => []);
+  const rows = await activeDiscoveryRecs(sql, userId, now).catch(() => []);
   const today = IST_DAY(now);
   let unmonitored = 0;
   const items: Item[] = [];
@@ -169,7 +169,11 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
     if (task === "wider-scan") {
       // XI.25A.03: the wider scan is the autonomous discovery pass (bounded; resumes from its checkpoints).
       if (ready.missing.length) return `market ${reg ?? "unclassified"}; discovery waiting for migrations ${ready.missing.join(", ")}`;
-      const d = await discoveryTick(userId, `monitor-${process.pid}`, { budgetMs: 120_000, now });
+      // Fallback only: the dedicated discovery scheduler (/api/cron/xi-discovery) normally runs it. When that has
+      // beaten in the last 20 minutes the monitor leaves discovery to it, so the two never duplicate the work.
+      const sch = await discoverySchedulerBeat(sql);
+      if (sch !== null && now.getTime() - sch < 20 * 60_000) return `market ${reg ?? "unclassified"}; discovery runs on its own scheduler (last ${Math.round((now.getTime() - sch) / 60_000)} min ago)`;
+      const d = await discoveryTick(userId, `monitor-${process.pid}`, { budgetMs: 120_000, now, role: "monitor" });
       return `market ${reg ?? "unclassified"}; discovery ${d.skipped ?? d.lanes.map((l) => `${l.lane} ${l.note}`).join("; ")}`;
     }
     return `market ${reg ?? "unclassified"}`;

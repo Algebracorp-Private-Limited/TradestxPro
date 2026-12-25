@@ -13,6 +13,7 @@ import type { AssetOpportunity } from "./asset-core.ts";
 import type { EquityBrief, Opportunity as EquityOpportunity } from "./equity-research.ts";
 import type { FuturesBrief, FuturesOpportunity } from "./futures-research.ts";
 import type { OptionsBrief } from "./options-research.ts";
+import { TradingCalendar } from "../../xchart-sdk/calendar/index.ts";
 
 export const DISCOVERY_VERSION = "xi-discovery/2026-12 (XI.25A.03)";
 
@@ -29,6 +30,30 @@ export const LANES = {
 } as const satisfies Record<string, { label: string; agent: NewRecommendation["agent"]; assetClass: NewRecommendation["assetClass"]; universe: string }>;
 export type Lane = keyof typeof LANES;
 export const LANE_IDS = Object.keys(LANES) as Lane[];
+
+/**
+ * XI.25A.05 rate limits: the least time between two analyses in a lane. Options call the broker's option chain
+ * (Dhan allows one chain request every three seconds); crypto calls Delta Exchange's public API. Lanes on the
+ * platform's own stored data are not paced.
+ */
+export const LANE_PACE_MS: Record<Lane, number> = { equity: 0, investment: 0, index_option: 3_000, stock_option: 3_000, index_future: 0, stock_future: 0, commodity: 0, forex: 0, crypto: 1_000 };
+/** Consecutive failures after which a lane is paused for the rest of a tick (its provider is likely down). */
+export const LANE_FAILURE_BREAK = 3;
+
+/**
+ * When a lane runs. NSE, MCX and CDS lanes run on NSE trading days only, one run per session; on a closed day they
+ * do not open a run (a re-scan would only repeat the last session's data) and the next trading day is named.
+ * Crypto trades around the clock: one run per calendar day.
+ */
+export function laneSchedule(lane: Lane, now: Date, cal = new TradingCalendar("NSE")): { open: boolean; sessionDate: string; note: string | null; next: string | null } {
+  const t = Math.floor(now.getTime() / 1000), date = cal.localDate(t);
+  if (lane === "crypto") return { open: true, sessionDate: date, note: null, next: null };
+  if (cal.isTradingDay(date)) return { open: true, sessionDate: date, note: cal.dayStatus(date).status === "unknown" ? "Holiday list not loaded: a weekday holiday cannot be ruled out." : null, next: null };
+  let next: string | null = null;
+  for (let k = 1, d = t; k <= 15; k++) { d += 86_400; const x = cal.localDate(d); if (cal.isTradingDay(x)) { next = x; break; } }
+  const st = cal.dayStatus(date);
+  return { open: false, sessionDate: date, note: `Market closed on ${date}${st.reason ? ` (${st.reason})` : ""}; the lane resumes on ${next ?? "the next trading day"}.`, next };
+}
 
 export type Outcome = "qualified" | "withheld" | "watch" | "rejected" | "insufficient";
 

@@ -3,6 +3,7 @@
  * applied, or a write fails, the agent carries on exactly as before (the error is logged, never thrown). The archive
  * only records what the agent and the owner already did; it never changes a scan, a position or a notification.
  */
+import { legacyCover } from "../../intelligence/xi/discovery-store.ts";
 import { db } from "../../db";
 import type { ScanRow } from "../service.ts";
 import type { StoredPosition } from "../store.ts";
@@ -177,7 +178,11 @@ export function archiveEquityScan(userId: number, job: { scheduled: boolean; tot
     for (const x of rows) {
       const rec = equityRowRec(x, model);
       if (!rec) continue;
-      const res = await recordRecommendation(sql, userId, rec, { notification: !telegram ? "disabled" : sentSymbols.has(x.symbol) ? "sent" : "not_sent", at });
+      const sent = telegram && sentSymbols.has(x.symbol);
+      // XI.25A.05: autonomous discovery already archived the same idea today; record it again only when this scan
+      // alerted it on Telegram, so every alert stays traceable to an archived recommendation.
+      if (!sent && (await legacyCover(sql, userId, { agent: "equity", underlying: rec.underlying, action: rec.action }, istDay(at), ["xi_discovery"]).catch(() => null)) !== null) continue;
+      const res = await recordRecommendation(sql, userId, rec, { notification: !telegram ? "disabled" : sent ? "sent" : "not_sent", at });
       if (res.created) recs++;
     }
     const errors = rows.filter((x) => x.action === "ERROR").length;
