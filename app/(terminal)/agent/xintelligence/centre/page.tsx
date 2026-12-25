@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { agentGate } from "@/lib/agent/owner-gate";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { getSettings, ownerUserId } from "@/lib/agent/store";
 import { archiveReady, listArchive, type ArchiveEntry } from "@/lib/agent/archive/store";
 import { istDay, parseFilter, performance } from "@/lib/agent/archive/model";
 import { listConnections } from "@/lib/brokers/store";
 import { sessionStatus } from "@/lib/market/overview";
 import { providerStatus } from "@/lib/intelligence/ai-providers/config";
-import { gate } from "@/lib/intelligence/present";
 import { listWatch } from "@/lib/intelligence/monitoring/alerts";
 import { monitorState } from "@/lib/intelligence/xi/monitor-server";
 import { workerHealth } from "@/lib/intelligence/xi/monitor-schedule";
@@ -24,7 +24,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "XIntelligence — Opportunity Centre", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "XIntelligence — Opportunity Centre", robots: { index: false, follow: false } } : {};
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
@@ -73,7 +73,9 @@ function Table({ rows }: { rows: Row[] }) {
 export default async function OpportunityCentre({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   const f = parseFilters(sp);
   const now = new Date(), today = istDay(now);
@@ -106,7 +108,7 @@ export default async function OpportunityCentre({ searchParams }: { searchParams
   const session = sessionStatus(now);
   const health = workerHealth(mon?.beat ?? null, now);
   const ai = providerStatus();
-  const g = gate();
+  const g = agentGate();
   const lastScan = settings.state.lastScanResult?.at ?? null;
   const perf = performance(entries.map((e) => e.d));
   const prefs = sanitizeOverlayPrefs(mine.state.chartOverlays?.charts);

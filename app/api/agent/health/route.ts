@@ -1,5 +1,6 @@
 import { json } from "@/lib/api";
 import { adminHandler, agentsEnabled } from "@/lib/agent/http";
+import { agentMode } from "@/lib/agent/owner-gate";
 import { getSettings, listPositions, ownerUserId } from "@/lib/agent/store";
 import { nextSlotLabel } from "@/lib/agent/service";
 import { getUniverse } from "@/lib/agent/universe";
@@ -39,7 +40,7 @@ export const GET = adminHandler(async ({ user }) => {
     .filter((p) => p.lastLlm && "error" in p.lastLlm)
     .sort((a, b) => (b.lastLlmAt ?? "").localeCompare(a.lastLlmAt ?? ""))[0]?.lastLlm as { error: string } | undefined;
   const report = buildHealth({
-    now, flagOn,
+    now, flagOn, mode: agentMode(),
     claudeKey: claudeConfigured(),
     model: process.env.AGENT_MODEL || process.env.AI_MODEL_ANTHROPIC || "claude-opus-5-5",
     owner: owner ? { email: owner.email } : null,

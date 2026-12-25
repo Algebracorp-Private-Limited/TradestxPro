@@ -1,6 +1,6 @@
 import "server-only";
 /** XI.09 futures intelligence on the server's data sources (owner-only, research only). */
-import { gate } from "../present.ts";
+import { agentGate } from "../../agent/owner-gate.ts";
 import { ResearchContext } from "./context.ts";
 import { futuresResearch, type FuturesBrief } from "./futures-research.ts";
 import { serverSources } from "./sources.ts";
@@ -13,6 +13,6 @@ export async function futuresIntelligence(userId: number, symbol: string, now = 
   const sym = symbol.trim().toUpperCase();
   const assetClass = UNDERLYING_INDEX[sym] ? "index" : "equity";
   const ctx = new ResearchContext({ symbol: sym, assetClass }, serverSources(userId, now), now);
-  const g = gate();
+  const g = agentGate();
   return futuresResearch(ctx, g.actionable, g.personalized);
 }

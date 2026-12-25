@@ -6125,6 +6125,64 @@
    }
   },
   {
+   "id": "SEC-009",
+   "phase": "XI.25A",
+   "module": "Security",
+   "requirement": "Owner-only private research switch: private agents for the configured owner only, without widening the public presentation gate",
+   "status": "TESTED",
+   "sourceFiles": [
+    "lib/agent/owner-gate.ts",
+    "lib/agent/http.ts",
+    "app/(terminal)/layout.tsx",
+    "components/terminal-nav.tsx",
+    "lib/intelligence/xi/activation.ts",
+    "lib/agent/health.ts"
+   ],
+   "apiEndpoints": [
+    "/api/agent/*",
+    "/api/cron/agent",
+    "/api/cron/xi-monitor",
+    "/api/cron/xi-discovery"
+   ],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/owner-switch.test.ts",
+    "tests/feature-gates.test.ts",
+    "tests/xi-activation.test.ts",
+    "tests/xi-chat.test.ts",
+    "tests/xi-crypto.test.ts",
+    "tests/recommendation-archive.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "missingTests": "Production check with the owner account and a second administrator after the switch is set",
+   "financialValidation": "NOT_VALIDATED",
+   "productionVerification": "Not verified in production: needs TXP_OWNER_PRIVATE_RESEARCH=1, TXP_FLAG_ACTIONABLE_RECOMMENDATIONS=0 and a redeploy.",
+   "priority": "P0",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Owner sees agent pages, levels and APIs; every other administrator and user gets 404 with no agent menu links or titles and is audited; public routes keep withholding levels; crypto still needs CRYPTO_RECOMMENDATIONS; LIVE_EXECUTION hard-disabled.",
+   "evidence": [
+    "Local production build (txp_wp2) with TXP_OWNER_PRIVATE_RESEARCH=1: owner /agent pages 200 with levels and 21 agent menu links; second administrator: agent pages show the 404 page, no agent menu links or titles, /api/agent/health 404, two agent.owner_only.denied audit rows (page and API only); /api/intelligence/equity/analyze still gated; /api/cron/xi-discovery with the secret 200. Switch off: browser tests 7/7 and 3/3."
+   ],
+   "milestone": "XI.25A.08",
+   "blockingDependencies": [],
+   "finalStatus": "INTEGRATED",
+   "reconciliation": {},
+   "legacyFinalStatus": "IN_PROGRESS",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "DONE",
+    "financialValidation": "NOT_VALIDATED",
+    "automatedTesting": "7 test files incl. browser tests (switch off); missing: production check with the owner and a second administrator",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: needs TXP_OWNER_PRIVATE_RESEARCH=1, TXP_FLAG_ACTIONABLE_RECOMMENDATIONS=0 and a redeploy",
+    "pr": "#27",
+    "sha": "6d00413",
+    "remainingDependency": "—",
+    "ownerAction": "Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions)"
+   }
+  },
+  {
    "id": "PY-001",
    "phase": "Phase 4.1A.1",
    "module": "Quant engine",

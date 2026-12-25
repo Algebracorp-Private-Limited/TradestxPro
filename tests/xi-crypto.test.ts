@@ -62,7 +62,8 @@ test("crypto levels need both the actionable and the crypto flags; the crypto fl
   assert.deepEqual(cryptoGate({ TXP_FLAG_ACTIONABLE_RECOMMENDATIONS: "1" }), { actionable: false, personalized: false });
   assert.deepEqual(cryptoGate({ TXP_FLAG_CRYPTO_RECOMMENDATIONS: "1" }), { actionable: false, personalized: false });
   assert.deepEqual(cryptoGate({ TXP_FLAG_ACTIONABLE_RECOMMENDATIONS: "1", TXP_FLAG_CRYPTO_RECOMMENDATIONS: "1", TXP_FLAG_PERSONALIZED_RECOMMENDATIONS: "1" }), { actionable: true, personalized: true });
-  assert.match(readFileSync("lib/intelligence/xi/crypto-server.ts", "utf8"), /cryptoGate\(\)/);
+  assert.match(readFileSync("lib/intelligence/xi/crypto-server.ts", "utf8"), /agentCryptoGate\(\)/);
+  assert.match(readFileSync("lib/agent/owner-gate.ts", "utf8"), /actionable: g\.actionable && crypto/, "the owner switch does not bypass the crypto flag");
 });
 
 test("the research runs on the exchange data, with verified margin at the policy leverage, and withholds levels when gated", () => {
