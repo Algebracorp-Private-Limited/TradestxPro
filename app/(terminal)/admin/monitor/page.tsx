@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
-const stat = (k: string, v: string | number | null, tone = "text-ink") => <p key={k} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><span className={`text-lg font-semibold ${tone}`}>{v ?? "—"}</span></p>;
+const stat = (k: string, v: string | number | null, tone = "text-indigo-700") => <p key={k} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><span className={`text-lg font-semibold ${tone}`}>{v ?? "—"}</span></p>;
 const mask = (email: string) => email.replace(/^(.{2}).*(@.*)$/, "$1•••$2");
 
 /** XI.24 administrator monitoring panel. */
@@ -33,8 +33,8 @@ export default async function MonitorPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {stat("Users", m.users.total, "text-sky-700")}{stat("Email verified", m.users.verified, "text-up")}{stat("New (30 days)", m.users.new30, "text-purple-700")}{stat("Locked now", m.users.locked, m.users.locked ? "text-down" : "text-ink")}
-        {stat("AI calls (30 days)", m.ai?.calls30 ?? null, "text-purple-700")}{stat("AI tokens (30 days)", m.ai ? m.ai.tokens30.toLocaleString("en-IN") : null)}{stat("AI cost (30 days)", m.ai?.cost30 !== null && m.ai?.cost30 !== undefined ? `$${m.ai.cost30.toFixed(2)}` : null, "text-amber-700")}{stat("AI errors (30 days)", m.ai?.errors30 ?? null, m.ai?.errors30 ? "text-down" : "text-ink")}
+        {stat("Users", m.users.total, "text-sky-700")}{stat("Email verified", m.users.verified, "text-up")}{stat("New (30 days)", m.users.new30, "text-purple-700")}{stat("Locked now", m.users.locked, m.users.locked ? "text-down" : "text-indigo-700")}
+        {stat("AI calls (30 days)", m.ai?.calls30 ?? null, "text-purple-700")}{stat("AI tokens (30 days)", m.ai ? m.ai.tokens30.toLocaleString("en-IN") : null)}{stat("AI cost (30 days)", m.ai?.cost30 !== null && m.ai?.cost30 !== undefined ? `$${m.ai.cost30.toFixed(2)}` : null, "text-amber-700")}{stat("AI errors (30 days)", m.ai?.errors30 ?? null, m.ai?.errors30 ? "text-down" : "text-indigo-700")}
       </div>
 
       <section className={card}>

@@ -6,7 +6,7 @@ import {
   applyBrokerEvent, applyControl, clientOrderId, CONTROL_ACTIONS, DEFAULT_CONFIG, DEFAULT_CONTROLS, modeAvailable, newOrder, pipeline, reconcile, sanitizeConfig, SECTIONS, transition,
   type Context, type Order, type Signal,
 } from "../lib/xalgo/core.ts";
-import { BROKERS, capabilities, liveAdapter, LiveExecutionDisabled, SimBroker } from "../lib/xalgo/broker.ts";
+import { BROKERS, capabilities, liveAdapter, LiveExecutionDisabled, SimBroker, submitToAdapter } from "../lib/xalgo/broker.ts";
 import { MIGRATIONS } from "../lib/migrations/index.ts";
 import { makeUser, noDbReason, scratchDb } from "./helpers/test-db.ts";
 
@@ -149,6 +149,28 @@ test("out-of-band emergency endpoint: bearer secret, constant-time, stop only", 
   assert.match(s, /XALGO_EMERGENCY_SECRET/); assert.match(s, /timingSafeEqual/); assert.match(s, /secret\.length < 24/);
   assert.match(s, /"stop_all"/);
   assert.ok(!/resume_algorithms|allow_new_orders|allow_exposure|cancelPending/.test(s), "the endpoint can only stop activity");
+});
+
+test("broker disconnection: the order becomes UNKNOWN after one attempt and is never retried", async () => {
+  const b = new SimBroker(() => ({ disconnected: true }));
+  const o = await submitToAdapter(b, newOrder(sig(), "paper", "APPROVED", "simulation", "", NOW), NOW);
+  assert.equal(o.state, "UNKNOWN"); assert.match(o.events.at(-1)!.note, /connectivity failure.*reconcile before any retry/);
+  assert.equal(b.calls, 1);
+  const r = reconcile([o], await b.book());
+  assert.equal(r[0].action, "investigate", "nothing in the broker book: investigate, do not resubmit");
+  const live = await submitToAdapter(liveAdapter("dhan"), newOrder(sig(), "paper", "APPROVED", "dhan", "", NOW), NOW);
+  assert.equal(live.state, "REJECTED"); assert.match(live.events.at(-1)!.note, /Live order placement is disabled/);
+});
+
+test("worker restart: orders reloaded from the store resume by reconciliation, not by resubmission", async () => {
+  const b = new SimBroker((x) => (x.id === "late" ? { timeout: true } : { ack: true, fills: [{ qty: 4, price: 99 }] }));
+  const before = [await submitToAdapter(b, newOrder(sig({ id: "late" }), "paper", "APPROVED", "simulation", "", NOW), NOW), await submitToAdapter(b, newOrder(sig({ id: "part" }), "paper", "APPROVED", "simulation", "", NOW), NOW)];
+  const reloaded: Order[] = JSON.parse(JSON.stringify(before)); // what a restarted worker reads back
+  b.fillAtBroker(reloaded[0].clientOrderId, 10, 100);
+  const calls = b.calls;
+  const acts = reconcile(reloaded, await b.book());
+  assert.deepEqual(acts.map((a) => a.to), ["FILLED", "PARTIALLY_FILLED"]);
+  assert.equal(b.calls, calls, "reconciliation never places an order");
 });
 
 const db = { skip: noDbReason };

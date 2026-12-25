@@ -67,7 +67,7 @@ export default async function XAlgoPage({ searchParams }: { searchParams: Promis
       {section === "overview" && (
         <section className="space-y-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[["Algorithms", st.algorithms.length, "text-purple-700"], ["Open orders", open.length, "text-sky-700"], ["Orders recorded", orders.length, "text-ink"], ["Awaiting approval", orders.filter((o) => o.state === "AWAITING_APPROVAL").length, "text-purple-700"],
+            {[["Algorithms", st.algorithms.length, "text-purple-700"], ["Open orders", open.length, "text-sky-700"], ["Orders recorded", orders.length, "text-indigo-700"], ["Awaiting approval", orders.filter((o) => o.state === "AWAITING_APPROVAL").length, "text-purple-700"],
               ["Blocked", orders.filter((o) => o.state === "BLOCKED").length, "text-down"], ["Paper equity", inr(paper?.account.equity), "text-teal-700"], ["Paper P&L", inr(paper?.account.totalPnl), (paper?.account.totalPnl ?? 0) >= 0 ? "text-up" : "text-down"], ["Approved strategies", cfg.strategies.length, "text-purple-700"]].map(([k, v, t]) => (
               <p key={String(k)} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><span className={`text-lg font-semibold ${t}`}>{v}</span></p>
             ))}

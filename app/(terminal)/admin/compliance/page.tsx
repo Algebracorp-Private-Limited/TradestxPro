@@ -39,7 +39,7 @@ export default async function CompliancePage() {
         <div className="grid gap-2 sm:grid-cols-3">
           {FEATURE_GATES.map((g) => <div key={g.id} className={`rounded-lg border p-2 ${GATE_TONE[effectiveGate(g.id)]}`}><p className="font-medium">{g.label}</p><p className="text-[11px] font-semibold">{effectiveGate(g.id)}</p></div>)}
         </div>
-        <p className="mt-2 text-muted">Deployment flags: {flags.map((f) => `${f.flag} ${f.enabled ? "on" : "off"}`).join(" · ")}. LIVE_EXECUTION cannot be enabled. Actionable flags only open owner-only pages; they never make research public.</p>
+        <p className="mt-2 break-words text-muted">Deployment flags: {flags.map((f) => `${f.flag} ${f.enabled ? "on" : "off"}`).join(" · ")}. LIVE_EXECUTION cannot be enabled. Actionable flags only open owner-only pages; they never make research public.</p>
       </section>
 
       <section className={card}>
@@ -89,7 +89,7 @@ export default async function CompliancePage() {
 
       <section className={card}>
         <h2 className="mb-2 font-semibold">Where authorisation is enforced</h2>
-        <table className="w-full"><tbody>{LAYERS.map((l) => <tr key={l.layer} className="border-t border-line align-top"><td className="py-1 pr-2 font-medium text-sky-700">{l.layer}</td><td className="pr-2">{l.how}</td><td className="font-mono text-[10px] text-soft">{l.files.join(", ")}</td></tr>)}</tbody></table>
+        <ul>{LAYERS.map((l) => <li key={l.layer} className="border-t border-line py-1"><span className="font-medium text-sky-700">{l.layer}.</span> {l.how} <span className="block break-all font-mono text-[10px] text-soft">{l.files.join(", ")}</span></li>)}</ul>
         <p className="mt-2 text-muted">Administrator monitoring: <Link className="text-sky-700 underline" href="/admin/monitor">users, subscriptions, usage and security</Link>.</p>
       </section>
     </div>

@@ -106,8 +106,8 @@ function need(t: { skip: (m: string) => void }): Ctx | null {
 }
 
 /** A browser context signed in with `token` (or signed out when null). */
-async function as(c: Ctx, token: string | null) {
-  const context = await c.browser.newContext();
+async function as(c: Ctx, token: string | null, viewport?: { width: number; height: number }) {
+  const context = await c.browser.newContext(viewport ? { viewport } : {});
   if (token) await context.addCookies([{ name: "txp_session", value: token, url: BASE, httpOnly: true, sameSite: "Lax" }]);
   return context;
 }
@@ -200,12 +200,46 @@ test(`[${ENGINE}] analytics pages render for a signed-in user without script err
       const { page, res, errors } = await visit(context, path);
       assert.equal(res.status(), 200, path);
       assert.equal(new URL(page.url()).pathname, path, `${path} redirected to ${page.url()}`);
+      await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 }).catch(() => {});
       assert.match(await page.locator("body").innerText(), text, path);
       assert.deepEqual(errors, [], path);
       await page.close();
     }
   } finally {
     await context.close();
+  }
+});
+
+test(`[${ENGINE}] mobile and desktop: owner and admin pages render without script errors or horizontal overflow`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const context = await as(c, c.admin, viewport);
+    try {
+      for (const [path, text] of [
+        ["/admin/compliance", /Regulatory and compliance control panel/],
+        ["/admin/monitor", /Administrator monitor/],
+        ["/agent/xalgo", /XAlgo control centre|ACTIONABLE_RECOMMENDATIONS/],
+        ["/agent/xintelligence/journal", /performance and research journal|ACTIONABLE_RECOMMENDATIONS/i],
+        ["/agent/xintelligence/chat", /XIntelligence Chat|ACTIONABLE_RECOMMENDATIONS/],
+        ["/agent/xintelligence", /XIntelligence|ACTIONABLE_RECOMMENDATIONS/],
+        ["/agent/xintelligence/centre", /OPPORTUNITY CENTRE|ACTIONABLE_RECOMMENDATIONS/],
+        ["/dashboard", /Welcome/],
+      ] as const) {
+        const { page, res, errors } = await visit(context, path);
+        assert.equal(res.status(), 200, `${path} @${viewport.width}`);
+        // Streaming pages (the monitor runs the readiness checks) finish after the first paint.
+        await page.locator("h1, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
+        await page.waitForLoadState("networkidle").catch(() => {});
+        assert.match(await page.locator("body").innerText(), text, `${path} @${viewport.width}`);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        assert.ok(overflow <= 2, `${path} overflows horizontally by ${overflow}px at ${viewport.width}px`);
+        assert.deepEqual(errors, [], `${path} @${viewport.width}`);
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
   }
 });
 

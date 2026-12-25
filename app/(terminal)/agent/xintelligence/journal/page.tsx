@@ -46,7 +46,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   const days = Math.min(730, Math.max(7, Number(Array.isArray(sp.days) ? sp.days[0] : sp.days) || 180));
   const j = await journal((await ownerUserId().catch(() => null))?.id ?? user!.id, days);
   const fn = j.funnel;
-  const funnel = [["Instruments screened", fn.screened, "text-sky-700"], ["Scan runs", `${fn.runs} (${fn.failedRuns} failed)`, fn.failedRuns ? "text-amber-700" : "text-sky-700"], ["Qualified opportunities", fn.qualified, "text-purple-700"], ["Watchlist", fn.watchlist, "text-teal-700"], ["Entries triggered", fn.triggered, "text-up"], ["Never triggered", fn.neverTriggered, "text-soft"], ["Invalidated", fn.invalidated, "text-down"], ["Open / closed", `${fn.open} / ${fn.closed}`, "text-ink"]] as const;
+  const funnel = [["Instruments screened", fn.screened, "text-sky-700"], ["Scan runs", `${fn.runs} (${fn.failedRuns} failed)`, fn.failedRuns ? "text-amber-700" : "text-sky-700"], ["Qualified opportunities", fn.qualified, "text-purple-700"], ["Watchlist", fn.watchlist, "text-teal-700"], ["Entries triggered", fn.triggered, "text-up"], ["Never triggered", fn.neverTriggered, "text-soft"], ["Invalidated", fn.invalidated, "text-down"], ["Open / closed", `${fn.open} / ${fn.closed}`, "text-indigo-700"]] as const;
   const journalRows = j.categories.flatMap((c) => c.outcomes.map((o) => ({ ...o, label: c.label }))).sort((a, b) => (b.exitD ?? "").localeCompare(a.exitD ?? "")).slice(0, 60);
   return (
     <div className="space-y-4" data-testid="xi-journal">

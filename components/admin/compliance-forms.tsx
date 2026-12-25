@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const btn = "rounded border px-2 py-1 text-[11px]";
-const input = "rounded border border-line bg-white px-1.5 py-0.5 text-[11px]";
+const input = "max-w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px]";
 async function post(body: unknown) {
   const r = await fetch("/api/admin/compliance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
@@ -23,12 +23,12 @@ export function EntryForm({ kinds }: { kinds: { id: string; label: string }[] })
   return (
     <div className="space-y-2" data-testid="compliance-entry-form">
       <div className="flex flex-wrap items-end gap-2 text-[11px]">
-        <label>Item <select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
-        <label>Title <input className={input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={160} /></label>
-        <label>Reference / number <input className={input} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} maxLength={120} /></label>
-        <label>Issuer <input className={input} value={f.issuer} onChange={(e) => setF({ ...f, issuer: e.target.value })} maxLength={120} /></label>
-        <label>Issued <input type="date" className={input} value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></label>
-        <label>Valid until <input type="date" className={input} value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></label>
+        <label className="max-w-full">Item <select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+        <label className="max-w-full">Title <input className={input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={160} /></label>
+        <label className="max-w-full">Reference / number <input className={input} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} maxLength={120} /></label>
+        <label className="max-w-full">Issuer <input className={input} value={f.issuer} onChange={(e) => setF({ ...f, issuer: e.target.value })} maxLength={120} /></label>
+        <label className="max-w-full">Issued <input type="date" className={input} value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></label>
+        <label className="max-w-full">Valid until <input type="date" className={input} value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></label>
       </div>
       <label className="block text-[11px]">Notes <textarea className={`${input} h-14 w-full`} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={1000} /></label>
       <button type="button" onClick={save} className={`${btn} border-sky-600 bg-sky-600 text-white`}>Record entry</button>
@@ -78,9 +78,9 @@ export function ActivationForm({ gates }: { gates: { id: string; label: string }
   return (
     <div className="space-y-2" data-testid="compliance-activation-form">
       <div className="flex flex-wrap items-end gap-2 text-[11px]">
-        <label>Feature <select className={input} value={f.gate} onChange={(e) => setF({ ...f, gate: e.target.value })}>{gates.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
-        <label>Reason <input className={`${input} w-64`} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} maxLength={500} /></label>
-        <label>Password <input type="password" autoComplete="current-password" className={input} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <label className="max-w-full">Feature <select className={input} value={f.gate} onChange={(e) => setF({ ...f, gate: e.target.value })}>{gates.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select></label>
+        <label className="max-w-full">Reason <input className={`${input} w-64`} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} maxLength={500} /></label>
+        <label className="max-w-full">Password <input type="password" autoComplete="current-password" className={input} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
         <button type="button" onClick={go} className={`${btn} border-amber-600 text-amber-800`}>Request activation review</button>
       </div>
       {msg && <p className="text-[11px] text-muted" role="status">{msg}</p>}

@@ -7,8 +7,8 @@ import { chat } from "@/lib/intelligence/xi/chat-server";
 // engines. The same owner check and regulatory gates as every XIntelligence page apply; there is no order route.
 export const maxDuration = 60;
 
-export const POST = adminHandler(async ({ user, req }) => {
-  const body = (await req.json().catch(() => null)) as { question?: unknown } | null;
+export const POST = adminHandler(async ({ user, body: raw }) => {
+  const body = raw as { question?: unknown } | null;
   const q = typeof body?.question === "string" ? body.question.trim() : "";
   if (!q) return fail("Ask a question.");
   if (q.length > 500) return fail("Keep the question under 500 characters.");

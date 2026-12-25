@@ -32,7 +32,7 @@ export default async function TerminalLayout({ children }: { children: React.Rea
       <BrokerBanner userId={user.id} />
       <div className="flex flex-1">
         <TerminalNav admin={isAdmin(user)} />
-        <main className="min-w-0 flex-1 space-y-6 p-4 pb-24 sm:p-6 lg:pb-6">{children}</main>
+        <main className="min-w-0 flex-1 space-y-6 p-4 pb-36 sm:p-6 sm:pb-36 xl:pb-6">{children}</main>
         <Suspense>
           <MarketPanel />
         </Suspense>

@@ -22,8 +22,8 @@ export const GET = adminHandler(async ({ user, req }) => {
 
 type Body = { action?: string; config?: unknown; control?: string; reason?: string; password?: string; algorithm?: Record<string, unknown>; algoId?: string; orderId?: number; signal?: Partial<Signal>; mode?: string };
 
-export const POST = adminHandler(async ({ user, req }) => {
-  const b = ((await req.json().catch(() => null)) ?? {}) as Body;
+export const POST = adminHandler(async ({ user, body }) => {
+  const b = (body ?? {}) as Body;
   const id = await owner(user.id);
   switch (b.action) {
     case "config": return json({ config: await saveConfig(id, user.id, b.config) });

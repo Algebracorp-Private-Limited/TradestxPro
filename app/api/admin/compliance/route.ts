@@ -18,9 +18,9 @@ export const GET = userHandler(async ({ user }) => {
 
 type Body = { action?: string; entry?: unknown; id?: string; verifier?: string; evidence?: string; gate?: string; reason?: string; password?: string };
 
-export const POST = userHandler(async ({ user, req }) => {
+export const POST = userHandler(async ({ user, body }) => {
   if (!isAdmin(user)) return fail("Not found.", 404);
-  const b = ((await req.json().catch(() => null)) ?? {}) as Body;
+  const b = (body ?? {}) as Body;
   const ownerId = await owner(user.id);
   try {
     if (b.action === "record") return json({ entry: await recordEntry(ownerId, user.id, b.entry) });
