@@ -266,6 +266,8 @@ export class ChartEngine {
   private endIndex = 0;
   private mouse: { x: number; y: number } | null = null;
   private act: Interaction | null = null;
+  /** Pane separator under the pointer (index k), or -1. */
+  private hoverSep = -1;
   private frame = 0;
   /** Last full frame without the crosshair: pointer moves only blit it and redraw the crosshair. */
   private base: HTMLCanvasElement | null = null;
@@ -667,7 +669,8 @@ export class ChartEngine {
   private separatorAt(y: number) {
     // Opt-in: only hosts that persist sizes (onPaneResize) get draggable separators.
     if (!this.cb.onPaneResize) return -1;
-    for (let k = 1; k < this.layouts.length; k++) if (Math.abs(y - this.layouts[k].top) <= 4) return k;
+    // 6 px either side: easy to grab, like TradingView's pane borders.
+    for (let k = 1; k < this.layouts.length; k++) if (Math.abs(y - this.layouts[k].top) <= 6) return k;
     return -1;
   }
   private paneAt(y: number) {
@@ -826,7 +829,9 @@ export class ChartEngine {
     } else if (!a && this.tool === "none") {
       const hit = p.x < this.plotW() ? this.hitDrawing(p.x, p.y) : null;
       const custom = p.x < this.plotW() && this.delegate?.hover ? this.delegate.hover(this.pointer(e, p.x, p.y)) : null;
-      const sep = p.x < this.plotW() && this.separatorAt(p.y) > 0 && !this.layouts[this.separatorAt(p.y)].collapsed;
+      const sepK = p.x < this.plotW() ? this.separatorAt(p.y) : -1;
+      const sep = sepK > 0 && !this.layouts[sepK].collapsed;
+      if ((sep ? sepK : -1) !== this.hoverSep) { this.hoverSep = sep ? sepK : -1; this.invalidate(); }
       this.canvas.style.cursor = sep ? "row-resize" : p.x >= this.plotW() ? "ns-resize" : p.y > this.h - TIME_H ? "ew-resize" : custom ?? (hit ? (hit.part === "all" ? "move" : "pointer") : "crosshair");
       // Plain pointer movement only moves the crosshair.
       this.invalidateOverlay();
@@ -949,11 +954,19 @@ export class ChartEngine {
 
   private onLeave = () => {
     if (!this.act) this.mouse = null;
+    if (!this.act && this.hoverSep !== -1) { this.hoverSep = -1; this.invalidate(); }
     this.invalidateOverlay();
   };
 
   private onDbl = (e: MouseEvent) => {
     const p = this.local(e);
+    // Double-click a pane separator: back to the default pane heights.
+    if (p.x < this.plotW() && this.separatorAt(p.y) > 0 && this.data.paneSizes) {
+      this.data = { ...this.data, paneSizes: undefined };
+      this.cb.onPaneResize?.({});
+      this.invalidate();
+      return;
+    }
     if (p.x < this.plotW() && p.y > this.h - TIME_H) {
       this.fit();
       return;
@@ -1433,11 +1446,15 @@ export class ChartEngine {
       }
       ctx.restore();
       if (k > 0) {
-        ctx.strokeStyle = th.axis;
+        // The separator under the pointer (or being dragged) is highlighted, so it reads as a handle.
+        const hot = k === this.hoverSep || (this.act?.kind === "sep" && this.act.k === k);
+        ctx.strokeStyle = hot ? th.draw : th.axis;
+        ctx.lineWidth = hot ? 3 : 1;
         ctx.beginPath();
-        ctx.moveTo(0, L.top - 0.5);
-        ctx.lineTo(this.w, L.top - 0.5);
+        ctx.moveTo(0, L.top - (hot ? 1.5 : 0.5));
+        ctx.lineTo(this.w, L.top - (hot ? 1.5 : 0.5));
         ctx.stroke();
+        ctx.lineWidth = 1;
       }
       this.drawPriceAxis(L, ticks);
       const left = L.scales?.get("left");
