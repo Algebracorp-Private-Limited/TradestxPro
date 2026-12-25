@@ -5,7 +5,8 @@
  * Opportunity Centre's reading of the record, and (after migration 019) the other agents and the autonomous source.
  */
 import type { Sql } from "postgres";
-import { appendEvent, archiveReady, listArchive, recordRecommendation } from "./store.ts";
+import { appendEvent, archiveReady, listArchive, recordRecommendation, recsForUnderlying } from "./store.ts";
+import { activeDiscoveryRecs } from "../../intelligence/xi/discovery-store.ts";
 import type { NewRecommendation } from "./model.ts";
 import { toRow } from "../../intelligence/xi/opportunity-centre.ts";
 
@@ -48,12 +49,17 @@ export async function verifyArchive(sql: Sql, userId: number, now = new Date()):
         const after = (await listArchive(tx, userId, { from: null, to: null, date: null, assetClass: null, instrument: MARK, strategy: null, horizon: null, original: null, status: null, result: null, mode: null, month: now.toISOString().slice(0, 7) }, 10)).find((e) => e.rec.id === a.id)!;
         const row = toRow(after, null, null);
         add("centre", "The Opportunity Centre reads the same record", row.id === a.id && row.entry === 100 && row.stop === 95, `Centre row ${row.code}: ${row.asset}, ${row.horizon}, entry ${row.entry}, stop ${row.stop}, current action ${row.currentAction}.`);
+        const page = await recsForUnderlying(tx, userId, MARK, 50);
+        const pr = page.find((e) => e.rec.id === a.id);
+        add("agent-page", "The agent pages read the same record", Boolean(pr && pr.rec.entry === 100), pr ? `Agent page sees #${pr.rec.id} (${pr.rec.action}, status ${pr.d.status}).` : "Not visible to the agent pages.");
       }
       if (i) {
         const f = await recordRecommendation(tx, userId, rec({ agent: "futures", source: "xi_discovery", dedupeKey: `xi|index_future|NFO:${MARK}|swing#LONG`, assetClass: "future", instrument: `NFO:${MARK}` }), { at: now });
         add("multi-asset", "Other agents and the autonomous source can archive (migration 019)", f.created, f.created ? `Futures recommendation #${f.id} from xi_discovery created.` : "Not created.");
         const ev2 = await appendEvent(tx, userId, f.id, { kind: "TARGET_HIT", reason: "Verification event." }, now);
         add("monitor-kinds", "Monitor and lifecycle event kinds are accepted (migration 019)", Boolean(ev2), ev2 ? "TARGET_HIT appended." : "Refused.");
+        const mon = await activeDiscoveryRecs(tx, userId, now);
+        add("monitor", "Live Monitoring retrieves the active autonomous recommendation", mon.some((r) => Number(r.id) === f.id), mon.some((r) => Number(r.id) === f.id) ? `The monitor's query returns #${f.id}.` : "Not returned by the monitor's query.");
         const dupRefused = await refused((t) => t`INSERT INTO agent_recommendations (user_id, research_date, agent, source, dedupe_key, asset_class, instrument, underlying, strategy, strategy_version, horizon, action, reason, original, data_snapshot)
           SELECT user_id, research_date, agent, source, dedupe_key, asset_class, instrument, underlying, strategy, strategy_version, horizon, action, reason, original, data_snapshot FROM agent_recommendations WHERE id = ${f.id}`);
         add("once-per-day", "The database refuses a same-day duplicate (migration 019)", dupRefused, "A raw duplicate INSERT is refused by the unique index.");

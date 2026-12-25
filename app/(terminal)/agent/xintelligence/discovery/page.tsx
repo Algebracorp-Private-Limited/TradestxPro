@@ -10,6 +10,7 @@ import { isEnabled } from "@/lib/flags";
 import { LANE_IDS, LANES } from "@/lib/intelligence/xi/discovery";
 import { discoveryReady, heartbeats, itemsFor, runsFor, type RunRow } from "@/lib/intelligence/xi/discovery-store";
 import { RunDiscovery } from "@/components/agent/discovery-actions";
+import { schedulerStatus } from "@/lib/intelligence/xi/scheduler-status";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,6 +42,9 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
   const items = sel ? await itemsFor(sql, sel.id) : [];
   const beats = ready.jobs ? await heartbeats(sql) : [];
   const crypto = isEnabled("CRYPTO_RECOMMENDATIONS");
+  const st = await schedulerStatus(acct);
+  const tone = (l: string) => (l === "ok" ? "text-up" : l === "warn" ? "text-amber-700" : "text-down");
+  const COV: Record<string, string> = { complete: "text-up", partial: "text-sky-700", "not started": "text-muted", blocked: "text-amber-700", closed: "text-muted" };
   return (
     <div className="space-y-4" data-testid="xi-discovery">
       <header className="space-y-1">
@@ -50,6 +54,41 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
 
       {ready.missing.length > 0 && <p className={`${card} border-amber-500/50 text-amber-700`} data-testid="discovery-not-ready">Discovery is waiting for migrations {ready.missing.join(", ")}. Review and apply the plan on <Link href="/admin/database" className="underline">Admin → Database</Link>. Until then nothing is scanned or archived by this pipeline.</p>}
       <p className={`${card} text-muted`}><b>How levels are gated.</b> Each specialist keeps its own gate. While a gate is off, that agent&apos;s levels are withheld: such setups count as <i>withheld</i> (shown with watch) and are not archived, because a recommendation without levels is not actionable. Crypto levels also need the crypto flag ({crypto ? <span className="text-up">on</span> : <span className="text-amber-700">off</span>}).</p>
+
+      <section className={card} data-testid="scheduler-status">
+        <h2 className="text-sm font-semibold">Scheduler</h2>
+        <p className="text-muted">What the database shows about the workers that call the scheduler endpoints. Nothing here is assumed: a worker that never called reads as not running.</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div><div className="text-muted">CRON_SECRET</div>{st.cronSecret ? <b className="text-up">set on this deployment</b> : <b className="text-down">not set: every scheduler endpoint refuses to run</b>}</div>
+          <div><div className="text-muted">Discovery worker (/api/cron/xi-discovery)</div><b className={tone(st.discovery.health.level)}>{st.discovery.health.label}</b>{st.discovery.lease && <div className="text-muted">Running now: {st.discovery.lease.holder}</div>}</div>
+          <div><div className="text-muted">Monitor worker (/api/cron/xi-monitor)</div><b className={tone(st.monitor.health.level)}>{st.monitor.health.label}</b>{st.monitor.lock && <div className="text-muted">Locked by {st.monitor.lock}</div>}</div>
+          <div><div className="text-muted">Legacy agent cron (/api/cron/agent)</div>{st.legacy.at ? <b>{ist(st.legacy.at)}: {st.legacy.note}</b> : <b className="text-down">never called</b>}<div className="text-muted">Options and Equity Agent scans; discovery skips ideas they already recorded today.</div></div>
+        </div>
+        <p className="mt-2"><b>Coverage today:</b> {st.discovery.complete} of {st.discovery.lanes.length} lanes have analysed their whole universe{st.discovery.complete < st.discovery.lanes.length ? "; the others are partial, closed or blocked, as listed below. This is not a full-market scan until every open lane reads complete." : "."}</p>
+        <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[720px]">
+          <thead className="text-left text-muted"><tr><th className="py-1 pr-2">Lane</th><th className="pr-2">Coverage</th><th className="pr-2">Queued</th><th className="pr-2">Scanned</th><th className="pr-2">Qualified</th><th className="pr-2">Rejected</th><th className="pr-2">Failed</th><th className="pr-2">Last complete scan</th><th>Next scan</th></tr></thead>
+          <tbody>{st.discovery.lanes.map((l) => (
+            <tr key={l.lane} className="border-t border-line align-top">
+              <td className="py-1 pr-2">{l.label}</td>
+              <td className={`pr-2 ${COV[l.coverage]}`}>{l.coverage}</td>
+              <td className="pr-2">{l.run ? l.run.queued : "—"}</td>
+              <td className="pr-2">{l.run ? l.run.scanned : "—"}</td>
+              <td className="pr-2">{l.run ? l.run.qualified : "—"}</td>
+              <td className="pr-2">{l.run ? l.run.rejected : "—"}</td>
+              <td className="pr-2">{l.run ? l.run.failed : "—"}</td>
+              <td className="pr-2">{ist(l.lastCompleted)}</td>
+              <td>{l.next.replace(/\(about ([^)]+)\)/, (_m, t: string) => `(about ${ist(t)})`)}</td>
+            </tr>))}</tbody>
+        </table></div>
+        <details className="mt-2"><summary className="cursor-pointer text-muted">Monitor tasks: last and next run</summary>
+          <div className="overflow-x-auto"><table className="mt-1 w-full min-w-[640px]">
+            <thead className="text-left text-muted"><tr><th className="py-1 pr-2">Task</th><th className="pr-2">Schedule</th><th className="pr-2">Last run</th><th className="pr-2">Result</th><th>Next due</th></tr></thead>
+            <tbody>{st.monitor.tasks.map((t) => (
+              <tr key={t.id} className="border-t border-line align-top"><td className="py-1 pr-2">{t.label}</td><td className="pr-2 text-muted">{t.every}</td><td className="pr-2">{ist(t.last)}</td>
+                <td className={`pr-2 ${t.lastOk === false ? "text-down" : ""}`}>{t.lastOk === null ? "—" : `${t.lastOk ? "ok" : "failed"}${t.failures ? ` (${t.failures} in a row)` : ""}: ${t.lastNote ?? ""}`}</td><td>{ist(t.next)}</td></tr>))}</tbody>
+          </table></div>
+        </details>
+      </section>
 
       <section className={card} data-testid="discovery-lanes">
         <h2 className="text-sm font-semibold">Coverage by asset class (session {today})</h2>

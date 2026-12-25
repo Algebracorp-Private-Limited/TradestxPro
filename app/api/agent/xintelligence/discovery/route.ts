@@ -26,6 +26,6 @@ export const POST = adminHandler(async ({ user, body }) => {
   const owner = await ownerUserId();
   if (!owner || owner.id !== user.id) return fail("Only the platform owner can run discovery.", 403);
   const lanes = Array.isArray(b.lanes) ? b.lanes.filter((l): l is Lane => LANE_IDS.includes(l as Lane)) : undefined;
-  const r = await discoveryTick(owner.id, `manual-${user.id}`, { lanes: lanes?.length ? lanes : undefined, perLane: 2, budgetMs: 45_000 });
+  const r = await discoveryTick(owner.id, `manual-${user.id}`, { lanes: lanes?.length ? lanes : undefined, perLane: 2, budgetMs: 45_000, role: "manual" });
   return json(r);
 });

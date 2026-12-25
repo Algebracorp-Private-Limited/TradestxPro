@@ -58,3 +58,26 @@ export function workerHealth(lastBeat: number | null, now: Date): { level: "ok" 
   if (age <= 15) return { level: "warn", label: `Heartbeat ${Math.round(age)} min ago: the worker may be restarting.` };
   return { level: "error", label: `Heartbeat ${Math.round(age)} min ago: the worker is down.` };
 }
+
+/**
+ * XI.25A.05: when each task is next due, by probing the schedule forward (minute steps for the first hour, then
+ * five-minute steps, up to four days). A task due now reads `now`; null means not due within four days.
+ */
+export function nextDue(now: Date, last: Partial<Record<TaskId, number>>, cfg: ScheduleConfig = DEFAULT_SCHEDULE, cal = new TradingCalendar("NSE")): Record<TaskId, Date | null> {
+  const out = Object.fromEntries(TASKS.map((t) => [t.id, null])) as Record<TaskId, Date | null>;
+  let left = TASKS.length;
+  for (let m = 0; m <= 4 * 1440 && left > 0; m += m < 60 ? 1 : 5) {
+    const at = new Date(now.getTime() + m * 60_000);
+    for (const d of dueTasks(at, last, cfg, cal).due) if (out[d.id] === null) { out[d.id] = at; left--; }
+  }
+  return out;
+}
+
+/** Discovery scheduler health: it is called every few minutes, so the thresholds are wider than the monitor's. */
+export function discoveryHealth(lastBeat: number | null, now: Date, everyMinutes = 5): { level: "ok" | "warn" | "error"; label: string } {
+  if (lastBeat === null) return { level: "error", label: "No discovery scheduler heartbeat: /api/cron/xi-discovery has never been called by a worker or scheduler." };
+  const age = (now.getTime() - lastBeat) / 60_000;
+  if (age <= everyMinutes + 3) return { level: "ok", label: `Last discovery tick ${Math.max(0, Math.round(age))} min ago.` };
+  if (age <= 4 * everyMinutes) return { level: "warn", label: `Last discovery tick ${Math.round(age)} min ago: the scheduler may be late.` };
+  return { level: "error", label: `Last discovery tick ${Math.round(age)} min ago: the discovery scheduler is not running.` };
+}

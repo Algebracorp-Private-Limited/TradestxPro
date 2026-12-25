@@ -74,7 +74,7 @@ async function insertEvent(tx: Tx, userId: number, recId: number, e: NewEvent, a
   return toEvent(row);
 }
 
-const TERMINAL_KINDS = [...TERMINAL];
+export const TERMINAL_KINDS = [...TERMINAL];
 
 async function lockRec(tx: Tx, userId: number, recId: number) {
   const [r] = await tx`SELECT * FROM agent_recommendations WHERE id = ${recId} AND user_id = ${userId} FOR UPDATE`;

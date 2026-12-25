@@ -19,8 +19,8 @@ import { cryptoIntelligence } from "./crypto-server.ts";
 import { COMMODITIES } from "./commodity-research.ts";
 import { PAIRS } from "./forex-research.ts";
 import { CRYPTO_ASSETS } from "./crypto-research.ts";
-import { fromAsset, fromEquity, fromFutures, fromOptions, instrumentOutcome, LANE_IDS, LANES, outcome, toRecommendation, type Candidate, type Lane, type Outcome } from "./discovery.ts";
-import { acquireLease, blockRun, claimItems, releaseItem, discoveryReady, failItem, finishItem, heartbeat, openRun, refreshCounts, releaseLease, type RunRow } from "./discovery-store.ts";
+import { fromAsset, fromEquity, fromFutures, fromOptions, instrumentOutcome, LANE_FAILURE_BREAK, LANE_IDS, LANE_PACE_MS, LANES, laneSchedule, outcome, toRecommendation, type Candidate, type Lane, type Outcome } from "./discovery.ts";
+import { acquireLease, blockRun, claimItems, discoveryReady, legacyCover, failItem, finishItem, heartbeat, openRun, refreshCounts, releaseLease, type RunRow } from "./discovery-store.ts";
 
 const IST_DAY = (d: Date) => new Date(d.getTime() + 19_800_000).toISOString().slice(0, 10);
 
@@ -91,55 +91,86 @@ export async function analyse(userId: number, lane: Lane, instrument: string, no
   return { candidates: fromAsset("crypto", instrument, x.research.opportunities, x.verification.blocking, x.chart, x.price, x.priceTime), note: null };
 }
 
-export type LaneResult = { lane: Lane; run: RunRow | null; claimed: number; archived: number; failed: number; note: string };
+export type LaneResult = { lane: Lane; run: RunRow | null; claimed: number; archived: number; covered: number; failed: number; note: string };
 export type TickResult = { ok: boolean; missing: string[]; lanes: LaneResult[]; skipped: string | null };
+export type DiscoveryRole = "scheduler" | "monitor" | "manual" | "replay";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * One bounded discovery pass: for each lane, opens (or resumes) today's run, claims a page of due instruments and
- * analyses them. Qualified candidates are archived (deduplicated per day by the archive); every outcome is recorded
- * on its item. Stops when `budgetMs` is used; unclaimed items stay queued for the next tick.
+ * One bounded discovery pass (XI.25A.05). Lanes take turns, one instrument each per round, so every asset class
+ * advances in every tick; options and crypto are paced for their providers' rate limits, and a lane whose provider
+ * fails three times in a row is paused for the rest of the tick. NSE lanes run on trading days only.
+ * Qualified candidates are archived (deduplicated per day by the archive, and skipped when the legacy agent scan
+ * already recorded the same idea today); every outcome is recorded on its item. Stops when `budgetMs` is used or
+ * every lane is done; unclaimed items stay queued for the next tick. One worker at a time per owner (lease).
  */
-export async function discoveryTick(userId: number, holder: string, o: { lanes?: Lane[]; perLane?: number; budgetMs?: number; now?: Date } = {}): Promise<TickResult> {
+export async function discoveryTick(userId: number, holder: string, o: { lanes?: Lane[]; perLane?: number; budgetMs?: number; now?: Date; role?: DiscoveryRole } = {}): Promise<TickResult> {
   const sql = await db();
   const ready = await discoveryReady(sql);
   if (ready.missing.length) return { ok: false, missing: ready.missing, lanes: [], skipped: `Apply migrations first: ${ready.missing.join(", ")} (Admin → Database).` };
-  const now = o.now ?? new Date(), t0 = Date.now(), budget = o.budgetMs ?? 200_000, perLane = o.perLane ?? 4;
+  const now = o.now ?? new Date(), t0 = Date.now(), budget = o.budgetMs ?? 200_000, cap = o.perLane ?? Infinity;
   const lease = `xi-discovery:${userId}`;
   if (!(await acquireLease(sql, lease, holder, budget + 60_000, now))) return { ok: true, missing: [], lanes: [], skipped: "Another discovery worker holds the lease." };
-  const lanes: LaneResult[] = [];
+  const results = new Map<Lane, LaneResult & { runId: number | null; strikes: number; lastAt: number; done: boolean }>();
   try {
-    const day = IST_DAY(now);
     for (const lane of o.lanes ?? LANE_IDS) {
-      if (Date.now() - t0 > budget) break;
+      const sch = laneSchedule(lane, now);
+      if (!sch.open) { results.set(lane, { lane, run: null, runId: null, claimed: 0, archived: 0, covered: 0, failed: 0, note: sch.note ?? "Closed.", strikes: 0, lastAt: 0, done: true }); continue; }
       const u = await laneUniverse(lane);
-      if (!u.instruments.length) { lanes.push({ lane, run: await blockRun(sql, userId, lane, day, u.source, u.note ?? "Empty universe."), claimed: 0, archived: 0, failed: 0, note: u.note ?? "Empty universe." }); continue; }
-      let run = await openRun(sql, userId, lane, day, u.source, u.instruments, u.note ?? "");
-      const items = await claimItems(sql, run.id, holder, perLane, 300_000, now);
-      let archived = 0, failed = 0;
-      for (const it of items) {
-        if (Date.now() - t0 > budget) { await releaseItem(sql, run.id, it.instrument); continue; }
+      if (!u.instruments.length) {
+        const run = await blockRun(sql, userId, lane, sch.sessionDate, u.source, u.note ?? "Empty universe.");
+        results.set(lane, { lane, run, runId: run.id, claimed: 0, archived: 0, covered: 0, failed: 0, note: u.note ?? "Empty universe.", strikes: 0, lastAt: 0, done: true });
+        continue;
+      }
+      const run = await openRun(sql, userId, lane, sch.sessionDate, u.source, u.instruments, [u.note, sch.note].filter(Boolean).join(" "));
+      results.set(lane, { lane, run, runId: run.id, claimed: 0, archived: 0, covered: 0, failed: 0, note: "", strikes: 0, lastAt: 0, done: run.status !== "running" });
+    }
+    const day = (lane: Lane) => results.get(lane)!.run?.sessionDate ?? IST_DAY(now);
+    while (Date.now() - t0 < budget) {
+      const open = [...results.values()].filter((r) => !r.done && r.runId !== null);
+      if (!open.length) break;
+      let worked = false, wait = Infinity;
+      for (const r of open) {
+        if (Date.now() - t0 >= budget) break;
+        const gap = LANE_PACE_MS[r.lane] - (Date.now() - r.lastAt);
+        if (gap > 0) { wait = Math.min(wait, gap); continue; }
+        if (r.claimed >= cap) { r.done = true; continue; }
+        const [it] = await claimItems(sql, r.runId!, holder, 1, 300_000, now);
+        if (!it) { r.done = true; continue; }
+        r.claimed++; r.lastAt = Date.now(); worked = true;
         try {
-          const { candidates, note } = await analyse(userId, lane, it.instrument, now);
+          const { candidates, note } = await analyse(userId, r.lane, it.instrument, now);
           const recIds: number[] = [];
+          let coverNote = "";
           for (const c of candidates) {
             if (outcome(c).outcome !== "qualified") continue;
-            const r = await recordRecommendation(sql, userId, toRecommendation(c, c.priceAt), { at: now });
-            recIds.push(r.id); if (r.created) archived++;
+            const cover = await legacyCover(sql, userId, { agent: LANES[c.lane].agent, underlying: c.underlying, action: c.action }, day(r.lane));
+            if (cover !== null) { recIds.push(cover); r.covered++; coverNote = ` Already recorded today by the legacy agent scan (#${cover}); not recorded twice.`; continue; }
+            const rec = await recordRecommendation(sql, userId, toRecommendation(c, c.priceAt), { at: now });
+            recIds.push(rec.id); if (rec.created) r.archived++;
           }
           const best: Outcome = candidates.length ? instrumentOutcome(candidates) : "insufficient";
           const top = candidates.find((c) => outcome(c).outcome === best);
-          await finishItem(sql, run.id, it.instrument, { outcome: best, reason: top ? outcome(top).reason : note ?? "No candidate.", recIds, detail: { candidates: candidates.map((c) => ({ horizon: c.horizon, side: c.side, outcome: outcome(c).outcome, reason: outcome(c).reason })) } }, now);
+          await finishItem(sql, r.runId!, it.instrument, { outcome: best, reason: (top ? outcome(top).reason : note ?? "No candidate.") + (best === "qualified" ? coverNote : ""), recIds, detail: { candidates: candidates.map((c) => ({ horizon: c.horizon, side: c.side, outcome: outcome(c).outcome, reason: outcome(c).reason })) } }, now);
+          r.strikes = 0;
         } catch (e) {
-          failed++;
-          await failItem(sql, run.id, it.instrument, ((e as Error).message || "failed").slice(0, 300), now);
+          r.failed++; r.strikes++;
+          await failItem(sql, r.runId!, it.instrument, ((e as Error).message || "failed").slice(0, 300), now);
+          if (r.strikes >= LANE_FAILURE_BREAK) { r.done = true; r.note = `Paused for this tick after ${LANE_FAILURE_BREAK} consecutive failures (last: ${((e as Error).message || "failed").slice(0, 120)}).`; }
         }
       }
-      run = await refreshCounts(sql, run.id, now);
-      lanes.push({ lane, run, claimed: items.length, archived, failed, note: `${run.scanned}/${run.queued} scanned, ${run.qualified} qualified` });
+      if (!worked && wait !== Infinity) await sleep(Math.min(wait, Math.max(0, budget - (Date.now() - t0))));
     }
-    await heartbeat(sql, holder, { kind: "discovery", lanes: lanes.map((l) => ({ lane: l.lane, claimed: l.claimed, archived: l.archived, failed: l.failed })) }, now);
+    for (const r of results.values()) {
+      if (r.runId === null) continue;
+      r.run = await refreshCounts(sql, r.runId, now);
+      r.note = `${r.run.scanned}/${r.run.queued} scanned, ${r.run.qualified} qualified${r.covered ? `, ${r.covered} already recorded by the legacy scan` : ""}${r.note ? `. ${r.note}` : ""}`;
+    }
+    const lanes: LaneResult[] = [...results.values()].map((x) => ({ lane: x.lane, run: x.run, claimed: x.claimed, archived: x.archived, covered: x.covered, failed: x.failed, note: x.note }));
+    await heartbeat(sql, `discovery:${o.role ?? "scheduler"}`, { holder, lanes: lanes.map((l) => ({ lane: l.lane, claimed: l.claimed, archived: l.archived, covered: l.covered, failed: l.failed, note: l.note })), ms: Date.now() - t0 }, now);
+    return { ok: true, missing: [], lanes, skipped: null };
   } finally {
     await releaseLease(sql, lease, holder);
   }
-  return { ok: true, missing: [], lanes, skipped: null };
 }

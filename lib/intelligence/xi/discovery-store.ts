@@ -4,6 +4,7 @@
  * failures back off; a lease stops two workers running the same job.
  */
 import type { Sql } from "postgres";
+import { TERMINAL_KINDS } from "../../agent/archive/store.ts";
 import type { Lane, Outcome } from "./discovery.ts";
 
 export type Readiness = { archive: boolean; multiAsset: boolean; jobs: boolean; missing: string[] };
@@ -131,6 +132,46 @@ export async function runsFor(sql: Sql, userId: number, limit = 60): Promise<Run
 export async function itemsFor(sql: Sql, runId: number, limit = 500) {
   return sql<{ instrument: string; status: string; attempts: number; reason: string | null; rec_id: string | null; scanned_at: Date | null }[]>`
     SELECT instrument, status, attempts, reason, rec_id, scanned_at FROM xi_scan_items WHERE run_id = ${runId} ORDER BY status, instrument LIMIT ${limit}`;
+}
+
+export type ActiveRec = { id: string; agent: string; instrument: string; underlying: string; horizon: string; action: string; entry: number | null; stop_loss: number | null; targets: number[];
+  original: { entryZone?: { low: number; high: number } | null; contract?: { expiry?: string | null } | null }; research_date: Date; kinds: string[] | null };
+
+/**
+ * The archived discovery recommendations the live monitor follows: from the last 45 days and not closed. Shared by
+ * the monitor and the archive verification, so the verification checks the monitor's own query.
+ */
+export async function activeDiscoveryRecs(sql: Sql, userId: number, now = new Date()): Promise<ActiveRec[]> {
+  return sql<ActiveRec[]>`
+    SELECT r.id, r.agent, r.instrument, r.underlying, r.horizon, r.action, r.entry, r.stop_loss, r.targets, r.original, r.research_date,
+           (SELECT array_agg(e.kind ORDER BY e.version) FROM agent_recommendation_events e WHERE e.rec_id = r.id) AS kinds
+      FROM agent_recommendations r
+     WHERE r.user_id = ${userId} AND r.source = 'xi_discovery' AND r.research_date >= ${new Date(now.getTime() - 45 * 86_400_000)}
+       AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind IN ('POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED', 'EXIT', 'STOP_HIT'))
+     ORDER BY r.id DESC LIMIT 200`;
+}
+
+export const LEGACY_SOURCES = ["scan_signal", "scan_strategy", "scan_equity"];
+
+/**
+ * XI.25A.05: an active recommendation the legacy agent cron (the Options Agent and Equity Agent scans) already
+ * recorded today for the same agent, underlying and direction. Discovery does not record the idea a second time.
+ * With `sources: ["xi_discovery"]` the legacy Equity Agent asks the reverse question.
+ */
+export async function legacyCover(sql: Sql, userId: number, c: { agent: string; underlying: string; action: string }, day: string, sources: string[] = LEGACY_SOURCES): Promise<number | null> {
+  const verb = c.action.split(" ")[0];
+  const [r] = await sql<{ id: number }[]>`SELECT r.id FROM agent_recommendations r
+    WHERE r.user_id = ${userId} AND r.agent = ${c.agent} AND r.underlying = ${c.underlying} AND r.research_date = ${day}
+      AND r.source IN ${sql(sources)} AND split_part(r.action, ' ', 1) = ${verb}
+      AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind IN ${sql(TERMINAL_KINDS)})
+    ORDER BY r.id LIMIT 1`;
+  return r ? Number(r.id) : null;
+}
+
+/** Epoch ms of the dedicated discovery scheduler's last tick, or null when it has never run. */
+export async function discoverySchedulerBeat(sql: Sql): Promise<number | null> {
+  const [r] = await sql<{ at: Date }[]>`SELECT at FROM xi_worker_heartbeats WHERE worker = 'discovery:scheduler'`.catch(() => []);
+  return r ? new Date(r.at).getTime() : null;
 }
 
 export async function heartbeats(sql: Sql) {
