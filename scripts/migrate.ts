@@ -1,46 +1,39 @@
 // Applies Phase 4 migrations (lib/migrations) to a database chosen explicitly by the operator.
 //
-//   node --experimental-strip-types scripts/migrate.ts --database-url <url>            dry run: lists pending migrations
-//   node --experimental-strip-types scripts/migrate.ts --database-url <url> --apply    applies them in one transaction each
+//   node --experimental-strip-types scripts/migrate.ts --database-url <url>                 dry run (read-only): the plan and its token
+//   node --experimental-strip-types scripts/migrate.ts --database-url <url> --apply <token>   applies exactly the reviewed plan
 //
-// The URL is never read from the environment, so the production DATABASE_URL cannot be migrated
-// by accident. Applied migrations are recorded with a checksum; an edited applied migration aborts.
+// The URL is never read from the environment, so the production DATABASE_URL cannot be migrated by accident. The dry
+// run writes nothing (it no longer creates schema_migrations). --apply needs the token the dry run printed: if the plan
+// changed in between, nothing is applied. Applied migrations are recorded with a checksum; an edited one aborts.
 import postgres from "postgres";
-import { createHash } from "node:crypto";
-import { MIGRATIONS, MIGRATIONS_TABLE_SQL } from "../lib/migrations/index.ts";
+import { applyPending, migrationPlan } from "../lib/migrations/runner.ts";
 
 const args = process.argv.slice(2);
-const urlIdx = args.indexOf("--database-url");
-const url = urlIdx >= 0 ? args[urlIdx + 1] : undefined;
-const apply = args.includes("--apply");
-if (!url) {
-  console.error("Usage: scripts/migrate.ts --database-url <postgres-url> [--apply]");
+const at = (f: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
+const url = at("--database-url");
+const applyIdx = args.indexOf("--apply");
+const token = applyIdx >= 0 ? args[applyIdx + 1] : undefined;
+if (!url || (applyIdx >= 0 && (!token || token.startsWith("--")))) {
+  console.error("Usage: scripts/migrate.ts --database-url <postgres-url> [--apply <plan-token>]");
   process.exit(2);
 }
 const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
 const sql = postgres(url, { max: 1, ssl: local ? false : "require", prepare: false, onnotice: () => {} });
-const sum = (s: string) => createHash("sha256").update(s).digest("hex");
 
 try {
-  await sql.unsafe(MIGRATIONS_TABLE_SQL);
-  const applied = new Map((await sql<{ id: string; checksum: string }[]>`SELECT id, checksum FROM schema_migrations`).map((r) => [r.id, r.checksum]));
-  for (const m of MIGRATIONS) {
-    const c = sum(m.sql);
-    if (applied.has(m.id)) {
-      if (applied.get(m.id) !== c) throw new Error(`Migration ${m.id} was changed after it was applied (checksum mismatch)`);
-      console.log(`= ${m.id} (applied)`);
-      continue;
-    }
-    if (!apply) {
-      console.log(`+ ${m.id} — ${m.description} (pending; re-run with --apply)`);
-      continue;
-    }
-    await sql.begin(async (tx) => {
-      await tx.unsafe(m.sql);
-      await tx`INSERT INTO schema_migrations (id, description, checksum) VALUES (${m.id}, ${m.description}, ${c})`;
-    });
-    console.log(`✔ ${m.id} applied`);
+  if (applyIdx < 0) {
+    const plan = await migrationPlan(sql);
+    for (const r of plan.rows) console.log(`${r.state === "applied" ? "=" : r.state === "pending" ? "+" : "!"} ${r.id} — ${r.description} (${r.state})`);
+    console.log(plan.pending.length ? `\nPlan token ${plan.token}: re-run with --apply ${plan.token} to apply ${plan.pending.length} migration(s).` : "\nNothing to apply.");
+    if (plan.mismatched.length) { console.error(`Checksum mismatch: ${plan.mismatched.join(", ")}`); process.exitCode = 1; }
+  } else {
+    const r = await applyPending(sql, token!, undefined, (id) => console.log(`✔ ${id} applied`));
+    console.log(r.applied.length ? `${r.applied.length} migration(s) applied.` : "Nothing to apply.");
   }
+} catch (e) {
+  console.error((e as Error).message);
+  process.exitCode = 1;
 } finally {
   await sql.end();
 }

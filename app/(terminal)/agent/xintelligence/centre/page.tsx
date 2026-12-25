@@ -145,7 +145,7 @@ export default async function OpportunityCentre({ searchParams }: { searchParams
           <section className={card} data-testid={`oc-section-${f.section}`}>
             <div className="mb-2 flex flex-wrap items-baseline gap-3"><h2 className="text-sm font-semibold">{sectionLabel}</h2>
               {RESEARCH_LINKS[f.section] && <Link href={RESEARCH_LINKS[f.section]!} className="text-sky-600 underline">Run live {sectionLabel.split(" ")[0].toLowerCase()} research →</Link>}</div>
-            {!ready && <p className="mb-2 text-amber-700">The recommendation archive (migration 017) is not set up on this database, so no recorded recommendations can be listed.</p>}
+            {!ready && <p className="mb-2 text-amber-700">The recommendation archive (migration 017) is not set up on this database, so no recorded recommendations can be listed. Review and apply the migration plan on Admin → Database.</p>}
             {f.section === "watchlist" ? (
               watch.length ? <table className="w-full"><tbody>{watch.map((w) => <tr key={w.id} className="border-t border-line"><td className="py-0.5 pr-2 font-medium">{w.symbol}</td><td className="pr-2">{w.horizon}</td><td className="pr-2 text-amber-700">{w.status ?? "—"}</td><td className="pr-2 text-purple-700">{w.score ?? "—"}</td><td className="text-muted">{w.evaluatedOn ?? "—"}</td></tr>)}</tbody></table>
                 : <p className="text-muted">The watchlist is empty. <Link href="/ai-intelligence/monitor" className="text-sky-600 underline">Add instruments</Link>.</p>

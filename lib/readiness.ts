@@ -123,7 +123,7 @@ export async function runReadiness(sql: Sql, o: ReadinessOptions = {}): Promise<
       status: changed.length ? "degraded" : pending.length ? "not-configured" : "operational",
       detail: `${MIGRATIONS.length - pending.length}/${MIGRATIONS.length} applied${pending.length ? `; pending: ${pending.join(", ")}` : ""}${changed.length ? `; checksum differs from code: ${changed.join(", ")}` : ""}.`,
       lastVerified: iso(last),
-      action: changed.length ? "An applied migration was edited in code: restore the original or add a new migration." : pending.length ? "Apply the pending migrations after owner authorization (npm run db:migrate)." : null,
+      action: changed.length ? "An applied migration was edited in code: restore the original or add a new migration." : pending.length ? "Review the plan on /admin/database and apply it there (owner only) or with npm run db:migrate after owner authorization." : null,
     });
   });
 

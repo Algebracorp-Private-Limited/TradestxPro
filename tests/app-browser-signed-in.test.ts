@@ -162,7 +162,7 @@ test(`[${ENGINE}] admin-only pages: the admin sees them, a signed-in non-admin g
     assert.equal(a.res.status(), 200);
     // The agents are behind ACTIONABLE_RECOMMENDATIONS, off by default: the page says so instead of running.
     assert.match(await a.page.locator("body").innerText(), /ACTIONABLE_RECOMMENDATIONS feature flag is disabled/);
-    for (const path of ["/agent", "/agent/contract", "/admin", "/admin/readiness", "/admin/waitlist", "/admin/chart-reference", "/admin/data-capabilities", "/agent/archive", "/agent/xintelligence", "/agent/xintelligence/market", "/agent/xintelligence/technical", "/agent/xintelligence/fundamentals", "/agent/xintelligence/equity", "/agent/xintelligence/futures", "/agent/xintelligence/options", "/agent/xintelligence/commodity", "/agent/xintelligence/forex", "/agent/xintelligence/crypto", "/agent/xintelligence/cross-asset", "/agent/xintelligence/strategy", "/agent/xintelligence/xrisk", "/agent/xintelligence/monitor", "/agent/xintelligence/centre", "/agent/xintelligence/chat", "/agent/xintelligence/journal", "/agent/xalgo", "/admin/compliance", "/admin/monitor"]) {
+    for (const path of ["/agent", "/agent/contract", "/admin", "/admin/readiness", "/admin/database", "/admin/waitlist", "/admin/chart-reference", "/admin/data-capabilities", "/agent/archive", "/agent/xintelligence", "/agent/xintelligence/market", "/agent/xintelligence/technical", "/agent/xintelligence/fundamentals", "/agent/xintelligence/equity", "/agent/xintelligence/futures", "/agent/xintelligence/options", "/agent/xintelligence/commodity", "/agent/xintelligence/forex", "/agent/xintelligence/crypto", "/agent/xintelligence/cross-asset", "/agent/xintelligence/strategy", "/agent/xintelligence/xrisk", "/agent/xintelligence/monitor", "/agent/xintelligence/centre", "/agent/xintelligence/chat", "/agent/xintelligence/journal", "/agent/xalgo", "/admin/compliance", "/admin/monitor"]) {
       const v = await visit(alice, path);
       // The terminal's loading.tsx starts streaming before the page calls notFound(), so Next.js sends the
       // not-found page with status 200 (and a noindex robots tag). What matters is what the user receives:
@@ -219,6 +219,7 @@ test(`[${ENGINE}] mobile and desktop: owner and admin pages render without scrip
       for (const [path, text] of [
         ["/admin/compliance", /Regulatory and compliance control panel/],
         ["/admin/monitor", /Administrator monitor/],
+        ["/admin/database", /Database and migrations/],
         ["/agent/xalgo", /XAlgo control centre|ACTIONABLE_RECOMMENDATIONS/],
         ["/agent/xintelligence/journal", /performance and research journal|ACTIONABLE_RECOMMENDATIONS/i],
         ["/agent/xintelligence/chat", /XIntelligence Chat|ACTIONABLE_RECOMMENDATIONS/],
