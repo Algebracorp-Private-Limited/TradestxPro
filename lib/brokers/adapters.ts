@@ -9,7 +9,7 @@ import {
 } from "./common";
 import { ANGEL, angelCall, angelHeaders } from "./angel-market";
 import { ANGEL_LOGIN_PATH, angelLoginBody } from "./angel-format.ts";
-import { dhanAppHeaders, dhanConsentUrl, dhanConsumeUrl, dhanLoginUrl, dhanSessionFrom, type DhanConsumed } from "./dhan-auth";
+import { DHAN_RENEW_URL, dhanAppHeaders, dhanConsentUrl, dhanConsumeUrl, dhanLoginUrl, dhanRenewHeaders, dhanRenewedSession, dhanSessionFrom, type DhanConsumed, type DhanRenewed } from "./dhan-auth";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const need = (v: string | undefined, what: string) => {
@@ -118,6 +118,14 @@ const dhan: Adapter = {
     const res = dhanSessionFrom(r, clientId);
     if ("error" in res) throw new BrokerAuthError(res.error);
     return { session: { ...res.session }, label: res.label, expiresAt: res.expiresAt };
+  },
+  async renew({ session }) {
+    // XI.25A.06: Dhan's RenewToken (see ./dhan-auth.ts). Only the current token and client ID are sent.
+    const clientId = need(session.clientId, "Dhan Client ID");
+    const r = await httpJson<DhanRenewed>(DHAN_RENEW_URL, { headers: dhanRenewHeaders({ accessToken: need(session.accessToken, "Dhan access token"), clientId }) });
+    const res = dhanRenewedSession(r, clientId);
+    if ("error" in res) throw new BrokerAuthError(res.error);
+    return { session: { ...session, ...res.session }, label: clientId, expiresAt: res.expiresAt };
   },
   async history({ session, inst, tf, from, to }) {
     const s = { accessToken: session.accessToken, clientId: session.clientId };

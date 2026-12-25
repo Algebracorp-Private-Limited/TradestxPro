@@ -3,7 +3,8 @@ import { runMonitoring } from "@/lib/intelligence/monitoring/store";
 import { sendNotificationDigest } from "@/lib/mail";
 import { runEod } from "@/lib/eod";
 import { fail, json } from "@/lib/api";
-import { cronDecision } from "@/lib/cron-auth";
+import { cronAuth, cronDecision } from "@/lib/cron-auth";
+import { renewBrokerSessions } from "@/lib/brokers/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -18,12 +19,14 @@ export async function GET(req: Request) {
   const gate = cronDecision("eod", req);
   if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
+  // XI.25A.06: second daily renewal point, about 11.5 hours after the instruments cron (authenticated calls only).
+  const renewals = cronAuth(req) === "ok" ? await renewBrokerSessions().catch((e) => [{ error: String(e).slice(0, 200) }]) : null;
   try {
     const r = await runEod(150_000);
     if (r.locked) return fail("An end-of-day load is already running.", 409);
     // Trade-plan and alert monitoring runs on the freshly loaded end-of-day bars (needs migration 005).
     const monitoring = await runMonitoring(await db(), { deadlineMs: 60_000, email: (d) => sendNotificationDigest(d.email, d.name, d.items) }).catch((e) => ({ ok: false as const, note: String(e).slice(0, 200) }));
-    return json({ ok: true, ...r, monitoring });
+    return json({ ok: true, ...r, monitoring, renewals });
   } catch (e) {
     console.error("eod run failed", e);
     return fail(`End-of-day load failed: ${String(e).slice(0, 200)}`, 502);

@@ -32,6 +32,8 @@ export interface Adapter {
   complete?(args: { params: Record<string, string>; creds: Creds; redirectUri: string }): Promise<LoginResult>;
   /** Direct login with form fields (token / TOTP flows). */
   formLogin?(fields: Creds): Promise<LoginResult>;
+  /** Extend a still-active session without a new login, where the broker supports it (Dhan RenewToken). */
+  renew?(args: { session: Session; creds: Creds }): Promise<LoginResult>;
   /** Historical candles, oldest first; t in UTC seconds. */
   history?(args: { session: Session; creds: Creds; inst: Instrument; tf: Tf; from: Date; to: Date }): Promise<Bar[]>;
 }

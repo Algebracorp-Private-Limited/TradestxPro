@@ -4,6 +4,7 @@ import { cronDecision } from "@/lib/cron-auth";
 import { agentsEnabled } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { monitorTick } from "@/lib/intelligence/xi/monitor-server";
+import { renewBrokerSessions } from "@/lib/brokers/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -18,6 +19,9 @@ export async function GET(req: Request) {
   const gate = cronDecision("monitor", req);
   if (gate.action === "reject") return fail(gate.message, gate.status);
   if (!isDbConfigured()) return fail("Database not configured.", 503);
+  // XI.25A.06: renew broker sessions (Dhan) with less than three hours left. Kept here, outside lib/intelligence/xi,
+  // so the research code never imports broker credentials; it runs whether or not the agents are enabled.
+  await renewBrokerSessions(new Date(), 3).catch((e) => console.error("broker renewal", (e as Error).message));
   if (!agentsEnabled()) return json({ ok: true, note: "agents disabled (ACTIONABLE_RECOMMENDATIONS is off)" });
   const owner = await ownerUserId().catch(() => null);
   if (!owner) return fail("No platform owner is configured.", 503);

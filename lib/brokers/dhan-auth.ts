@@ -52,3 +52,35 @@ export function dhanSessionFrom(r: DhanConsumed | null | undefined, expectedClie
   const name = r?.dhanClientName?.trim();
   return { session: { clientId, accessToken }, label: name ? `${name} (${clientId})` : clientId, expiresAt: dhanExpiry(r?.expiryTime, now) } as const;
 }
+
+/**
+ * XI.25A.06 token renewal, as in Dhan's official SDK (dhanhq 2.3.0, DhanLogin.renew_token):
+ *   GET https://api.dhan.co/v2/RenewToken with headers access-token = the current, still active token, dhanClientId.
+ * It returns a new token valid for another 24 hours. No PIN, TOTP, password or browser login is involved, and it only
+ * works while the current token is active: once a token has lapsed the owner must log in again (MFA is never
+ * bypassed). Renewal is therefore attempted while time is left, never after expiry.
+ */
+export const DHAN_RENEW_URL = "https://api.dhan.co/v2/RenewToken";
+export const dhanRenewHeaders = (s: { accessToken: string; clientId: string }) => ({ "access-token": s.accessToken, dhanClientId: s.clientId, Accept: "application/json" });
+
+/** Renew when less than this is left. Two daily crons 11.5 h apart and the minute monitor keep a token alive. */
+export const DHAN_RENEW_WITHIN_HOURS = 23;
+
+/** Whether a stored Dhan session should be renewed now: still active, and less than `withinHours` left. */
+export function dhanRenewDue(expiresAt: Date | null, now = new Date(), withinHours = DHAN_RENEW_WITHIN_HOURS): "due" | "not-due" | "lapsed" | "unknown" {
+  if (!expiresAt) return "unknown";
+  const left = expiresAt.getTime() - now.getTime();
+  if (left <= 60_000) return "lapsed";
+  return left < withinHours * 3600_000 ? "due" : "not-due";
+}
+
+export type DhanRenewed = { accessToken?: string; token?: string; access_token?: string; expiryTime?: string | number; tokenExpiry?: string | number; dhanClientId?: string | number; status?: string; errorMessage?: string; message?: string };
+
+/** The renewed session from a RenewToken response; refuses a token for another client or a response without one. */
+export function dhanRenewedSession(r: DhanRenewed | null | undefined, clientId: string, now = new Date()) {
+  const accessToken = (r?.accessToken ?? r?.token ?? r?.access_token ?? "").trim();
+  if (!accessToken) return { error: `Dhan did not renew the token${r?.errorMessage || r?.message ? `: ${r.errorMessage ?? r.message}` : ""}.` } as const;
+  const got = r?.dhanClientId !== undefined && r?.dhanClientId !== null ? String(r.dhanClientId).trim() : "";
+  if (got && got !== clientId.trim()) return { error: "The renewed token belongs to a different Dhan client ID." } as const;
+  return { session: { clientId: clientId.trim(), accessToken }, expiresAt: dhanExpiry(r?.expiryTime ?? r?.tokenExpiry, now) } as const;
+}

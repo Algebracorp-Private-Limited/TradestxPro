@@ -12,7 +12,7 @@ owner's authorisation.
 | XI.25A.02 | Archive activation and verification | **Built (this PR)**: rolled-back verification on `/admin/database`. Production run waits for the owner to apply 017/019/020. |
 | XI.25A.03–04 | Autonomous discovery pipeline for every asset class | **Built (this PR)**: `/agent/xintelligence/discovery`. Inactive in production until the migrations are applied and the scheduler (A.05) runs it. |
 | XI.25A.05 | Scheduler: durable jobs, leases, checkpoints, coverage | **Built (this PR)**: `/api/cron/xi-discovery`, worker drives both endpoints, scheduler panel. Production scheduler needs the owner's choice of host and `CRON_SECRET`. |
-| XI.25A.06–08 | Market data, AI and quant, owner permission audits | Later PR |
+| XI.25A.06–08 | Market data, AI and quant, owner permission audits | **Built (this PR)**: `/admin/activation` (owner only), Dhan token renewal. The owner-only permission plan awaits approval. |
 | XI.25A.09–10 | Agent dashboards, functional acceptance, final report | Later PR |
 
 ## XI.25A.01 Production database audit
@@ -291,6 +291,89 @@ Local proof (scratch database, 25 Dec 2026):
 - the monitor and discovery ticks ran, the lease prevented overlap, and the heartbeats were written;
 - 8 of 9 lanes reached complete coverage. Stock options were partial because of the 3 s option-chain pacing.
 
+## XI.25A.06 Market data activation
+
+`/admin/activation` (owner only: the configured owner account, not every administrator) reads facts live: row counts,
+latest session dates, broker connection status and expiry. It never reads broker secrets, and it reports environment
+variables only as set or not set. Each class shows provider, entitlement, connection, instruments, freshness, history,
+last retrieval, what is missing and the owner action. A class with no source is never shown as operational.
+
+| Asset class | Provider | Status without a broker session | Becomes live with |
+|---|---|---|---|
+| Dhan | DhanHQ v2, the owner's own API key | Not configured, or stale after expiry | Owner login; renewal keeps it alive |
+| ICICI Breeze | The owner's app key | Security master daily; history needs a session | Daily login (Breeze has no renewal API) |
+| NSE equity | NSE bhavcopy (public EOD) | End of day | A broker session |
+| NIFTY indices and constituents | NSE index files and constituent lists | End of day | — |
+| Futures | Contract master and F&O bhavcopy | End of day | A broker session |
+| Option chains | Dhan, Angel One or ICICI chain; F&O bhavcopy EOD | Partial (no bid/ask, broker IV or Greeks) | Dhan or Angel One |
+| Exact option premium history | Broker candles for the exact contract; bhavcopy daily close | Partial (daily close only) | Dhan or ICICI |
+| Historical OI | F&O bhavcopy per contract per day | End of day (no intraday OI history) | — |
+| Historical IV | None stored; recomputed (theoretical) | Partial | A licensed vendor (owner approval) |
+| Greeks | Broker chain Greeks; else the model (labelled theoretical) | Partial | Dhan or Angel One |
+| Fundamentals | Owner-imported statements | Not configured until imported | A licensed provider (owner decision) |
+| Commodity (MCX) | None integrated | **Not supported yet** | The MCX segment on the owner's Dhan account plus an MCX integration package (owner approval) |
+| Currency derivatives (CDS) | None integrated | **Not supported yet** | The NSE CDS bhavcopy for history and the broker currency segment for live (owner approval) |
+| Crypto | Delta Exchange India public data | Live (public) | — |
+
+No subscription is purchased and no paid provider is activated by this PR.
+
+### Why Dhan needed a login every day
+
+- Dhan access tokens expire 24 hours after they are issued.
+- The platform never renewed them, so every expiry needed a new consent login.
+- Dhan's official SDK (dhanhq 2.3.0, `DhanLogin.renew_token`) documents `GET https://api.dhan.co/v2/RenewToken`, with
+  headers `access-token` and `dhanClientId`. It extends an active token without a new login.
+- The platform now calls it from three places:
+  - `/api/cron/instruments` (08:45 IST) and `/api/cron/eod` (20:15 IST), when less than 23 hours are left;
+  - the minute monitor, when less than 3 hours are left.
+- Only authenticated cron calls renew. The update is compare-and-set on the old session, so a login made in the meantime
+  is never overwritten. Each renewal is written to the audit log (`broker.session.renewed`).
+- A refused renewal keeps the current token until its own expiry and records why.
+- A lapsed token still needs the owner's own Dhan login. No PIN, password or TOTP is stored or sent, and MFA is never
+  bypassed.
+- Not yet verified against the live Dhan API from here. The first production renewal shows in the audit log and on
+  Broker connections.
+
+## XI.25A.07 AI and quant
+
+The same page shows:
+- each AI provider in `AI_PROVIDERS`, and whether its key and model are set;
+- the deterministic fallback (`AI_DISABLED`, and no provider configured);
+- the Python quant engine (`QUANT_ENGINE_URL`, `QUANT_ENGINE_TOKEN`, `QUANT_ENGINE_MODE`);
+- the TypeScript engines;
+- the shadow comparisons recorded in `quant_shadow_observations`.
+
+Activation plan (each step is paid and needs owner approval):
+1. Anthropic is the primary provider: set `ANTHROPIC_API_KEY`. The model defaults to `claude-opus-5-5`, or set
+   `AI_MODEL_ANTHROPIC`.
+2. A second reviewer is optional: OpenAI or Gemini, each needing both its key and its model. Set `XI_REVIEW_CAP_USD`
+   first.
+3. The Python engine is optional: deploy it, set `QUANT_ENGINE_URL` and `QUANT_ENGINE_TOKEN`, and use
+   `QUANT_ENGINE_MODE=shadow` until the observation criteria are met.
+
+Without any of these, research stays deterministic. An LLM never supplies prices, Greeks, targets or probabilities.
+
+## XI.25A.08 Owner research permissions
+
+| Flag | What it blocks for the owner | Effect on everyone else |
+|---|---|---|
+| RESEARCH | Research scanners and setups | Research output for every user |
+| ACTIONABLE_RECOMMENDATIONS | Every private agent, its APIs and crons (403) | Releases entry, stop and targets on public pages too |
+| PERSONALIZED_RECOMMENDATIONS | Capital-based sizes in XRisk | The same for every user |
+| CRYPTO_RECOMMENDATIONS | Crypto levels | The same for every user |
+| PAPER_TRADING | Paper orders | The same for every user |
+| LIVE_EXECUTION | Nothing (no order route) | Hard-disabled in code |
+
+The blocker is `ACTIONABLE_RECOMMENDATIONS`. It is platform-wide, so turning it on to unblock the owner would also publish
+actionable levels to every user. The agents also accept any administrator, not only the owner.
+
+**Proposal (awaiting approval; not implemented):**
+- Add a separate server-only switch, `TXP_OWNER_PRIVATE_RESEARCH=1`. It unlocks the private agents for the configured
+  owner account only. Every other user, administrators included, gets 404.
+- The public presentation gate is unchanged. Each request is checked against the owner's user ID and audited.
+- Crypto levels stay separate.
+- `LIVE_EXECUTION` stays hard-disabled, and compliance-panel entries never unlock the switch.
+
 ## Owner actions so far
 
 1. Open `/admin/database` on www.tradestxpro.com after this PR is deployed. Confirm the deployment and endpoint, and
@@ -298,3 +381,5 @@ Local proof (scratch database, 25 Dec 2026):
 2. Approve the migration plan, take the Neon backup branch, and apply.
 3. XI.25A.05: set `CRON_SECRET` and choose the worker or cron-job.org (see "Owner setup" above).
 4. XI.25A.08: approve or reject the owner-only research activation plan.
+5. XI.25A.06: confirm on Broker connections after the first cron run that Dhan shows a renewed expiry; decide on MCX and CDS (no purchase without approval).
+6. XI.25A.07: decide on `ANTHROPIC_API_KEY` and the optional Python engine (paid).
