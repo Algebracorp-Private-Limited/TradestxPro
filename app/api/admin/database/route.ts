@@ -6,6 +6,7 @@ import { ownerUserId } from "@/lib/agent/store";
 import { verifyPassword } from "@/lib/crypto";
 import { auditDatabase } from "@/lib/db-audit";
 import { applyPending } from "@/lib/migrations/runner";
+import { verifyArchive } from "@/lib/agent/archive/verify";
 
 // XI.25A.01 database audit (admins, read-only) and migration apply (the platform owner only). Applying needs the
 // owner's password, the plan token the owner reviewed and the typed phrase "APPLY <token>"; the runner refuses if the
@@ -20,8 +21,15 @@ export const GET = userHandler(async ({ user }) => {
 export const POST = userHandler(async ({ user, body }) => {
   if (!isAdmin(user)) return fail("Not found.", 404);
   const b = (body ?? {}) as { action?: string; token?: string; confirm?: string; password?: string };
-  if (b.action !== "apply") return fail("Unknown action.");
+  if (b.action !== "apply" && b.action !== "verify-archive") return fail("Unknown action.");
   const owner = await ownerUserId().catch(() => null);
+  if (b.action === "verify-archive") {
+    // XI.25A.02: every write is made in one transaction that is rolled back; nothing is kept.
+    if (!owner || owner.id !== user.id) return fail("Only the platform owner can run the archive verification.", 403);
+    const v = await verifyArchive(await db(), owner.id);
+    await audit(user.id, "database.archive.verify", { ok: v.ok, checks: v.checks.map((c) => `${c.id}:${c.ok}`) });
+    return json(v);
+  }
   if (!owner || owner.id !== user.id) {
     await audit(user.id, "database.migrate.denied", { reason: "not the platform owner" });
     return fail("Only the platform owner can apply migrations.", 403);

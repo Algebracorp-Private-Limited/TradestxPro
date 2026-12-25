@@ -34,3 +34,28 @@ export function ApplyMigrations({ token, pending }: { token: string; pending: st
     </form>
   );
 }
+
+type Check = { id: string; label: string; ok: boolean | null; detail: string };
+
+/** XI.25A.02 archive verification (owner only): real archive code, one transaction, always rolled back. */
+export function VerifyArchive() {
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ ok: boolean; ran: boolean; checks: Check[]; note: string } | { error: string } | null>(null);
+  const run = async () => {
+    setBusy(true); setRes(null);
+    const r = await fetch("/api/admin/database", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "verify-archive" }) }).catch(() => null);
+    const b = r ? await r.json().catch(() => null) : null;
+    setBusy(false);
+    setRes(r?.ok ? b : { error: b?.error ?? "The request failed." });
+  };
+  return (
+    <div className="space-y-2 text-xs" data-testid="db-verify-archive">
+      <button onClick={run} disabled={busy} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40">{busy ? "Verifying…" : "Verify the archive (rolled back)"}</button>
+      {res && "error" in res && <p className="text-down" role="status">{res.error}</p>}
+      {res && !("error" in res) && <div role="status">
+        <p className={res.ok ? "font-semibold text-up" : "font-semibold text-down"}>{res.ok ? "Archive verified." : res.ran ? "Archive verification found a problem." : "Not run."} <span className="font-normal text-muted">{res.note}</span></p>
+        <ul className="mt-1 space-y-0.5">{res.checks.map((c) => <li key={c.id}><span className={c.ok === null ? "text-muted" : c.ok ? "text-up" : "text-down"}>{c.ok === null ? "–" : c.ok ? "✓" : "✗"}</span> {c.label}: <span className="text-muted">{c.detail}</span></li>)}</ul>
+      </div>}
+    </div>
+  );
+}

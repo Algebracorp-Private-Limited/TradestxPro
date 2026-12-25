@@ -8,9 +8,9 @@ owner's authorisation.
 
 | Step | Scope | State |
 |---|---|---|
-| XI.25A.01 | Production database audit, migration plan, migrations 019 and 020 | **Built (this PR)**. Production state to be read by the owner on `/admin/database`. |
-| XI.25A.02 | Archive activation and verification | Waiting for the owner to apply the reviewed plan |
-| XI.25A.03–04 | Autonomous discovery pipeline for every asset class | Next PR |
+| XI.25A.01 | Production database audit, migration plan, migrations 019 and 020 | Merged (PR 164). Production state to be read by the owner on `/admin/database`. |
+| XI.25A.02 | Archive activation and verification | **Built (this PR)**: rolled-back verification on `/admin/database`. Production run waits for the owner to apply 017/019/020. |
+| XI.25A.03–04 | Autonomous discovery pipeline for every asset class | **Built (this PR)**: `/agent/xintelligence/discovery`. Inactive in production until the migrations are applied and the scheduler (A.05) runs it. |
 | XI.25A.05 | Scheduler: durable jobs, leases, checkpoints, coverage | Next PR (tables in migration 020) |
 | XI.25A.06–08 | Market data, AI and quant, owner permission audits | Later PR |
 | XI.25A.09–10 | Agent dashboards, functional acceptance, final report | Later PR |
@@ -145,6 +145,73 @@ monitor event kinds is corrected to 019.
     - immutability still holds;
     - the new event kinds are accepted;
     - an edited migration is refused.
+
+## XI.25A.02 Archive activation and verification
+
+`lib/agent/archive/verify.ts` runs the real archive code against the deployment's own database inside one transaction
+that is always rolled back (`/admin/database` → "Verify the archive (rolled back)", owner only, written to the audit
+log). Checks: insert with ORIGINAL event, read back, same-day dedupe, appended event, refused UPDATE and DELETE of the
+original, refused edit of an event, the Opportunity Centre's view of the record, and after 019: another agent with the
+autonomous source, the monitor event kinds and the once-per-day unique index. Nothing is kept, so no fictional
+recommendation is ever left in production. The 017 warning text already points to the plan; it disappears by itself
+once the archive tables exist.
+
+Fixes made while activating:
+
+- `recordRecommendation` reuses a same-day row before inserting, so the 019 unique index never makes a re-found idea
+  fail after it was closed earlier that day.
+- The untriggered sweep skips recommendations the monitor saw trigger (ENTRY_TRIGGERED), and uses entry windows that
+  fit each horizon (investment 20 sessions, positional 10, swing 5, intraday same session; options unchanged).
+
+## XI.25A.03–04 Autonomous discovery
+
+Pipeline: universe → claim (checkpointed) → existing specialist agent → qualification → archive → Opportunity Centre →
+monitor. No new engines: each lane calls the XI specialist it already has.
+
+| Lane | Universe | Specialist | Archive agent |
+|---|---|---|---|
+| Equity (swing, positional) | NIFTY 500 constituents | XI.08 equity | equity |
+| Long- and medium-term investment | NIFTY 500 constituents | XI.08 equity (long/medium horizons, valuation scenarios) | investment |
+| Index options / stock options | current NFO OPTIDX / OPTSTK underlyings | XI.10 options (positional and intraday) | options |
+| Index futures / stock futures | current NFO FUTIDX / FUTSTK underlyings | XI.09 futures | futures |
+| Commodity | XI.11 list | XI.11 commodity | commodity |
+| Forex | XI.12 pairs | XI.12 forex | forex |
+| Crypto | XI.13 list (Delta Exchange) | XI.13 crypto | crypto |
+
+BSE (BFO) underlyings such as SENSEX and BANKEX are counted and named on the run, not silently dropped: the NSE agents
+do not research them.
+
+Qualification (`outcome()` in `lib/intelligence/xi/discovery.ts`): blocking verification → rejected; insufficient data →
+rejected; not qualified → rejected; watch → watch; qualified but levels withheld by the agent's gate → *withheld*
+(counted with watch, not archived); otherwise qualified and archived with every field: identity, verified price and
+time, direction, strategy, horizon, entry trigger and zone, stop or invalidation, targets, partial/trailing/final/time
+/expiry exits, reward to risk, sizing and costs, supporting and contradicting evidence, chart link; options add the
+contract, premium levels, lot, Greeks, IV, OI, spread, breakeven, max risk and payoff; investment adds accumulation
+range, valuation scenarios and thesis.
+
+Job store (migration 020, `discovery-store.ts`): one run per lane and session; items are claimed with
+`FOR UPDATE SKIP LOCKED` (materialised so a claim takes exactly n), a crashed worker's claim expires and is retaken,
+failures back off (1, 2, 4 … minutes, three attempts), items the batch had no time for go back to the queue without
+spending an attempt, a lease stops two workers running the same owner's discovery, and each tick writes a heartbeat.
+Coverage is shown per lane out of the whole universe; a lane is complete only when every instrument was analysed.
+
+Monitor gaps fixed (`monitor-server.ts`):
+
+1. Queues now include archived discovery recommendations, not only open positions.
+2. The wider scan runs a discovery batch.
+3. Crypto has the full pipeline (Delta symbols in the queue, evidence from the swing frame).
+4. `openItems` reads the archive as well as the position tables.
+5. Changed decisions are appended to the archive as events (entry triggered, target hit, stop hit, exit, wait …).
+6. `qualifiedSetup` comes from the recommendation (researched today or re-affirmed).
+7. Events are derived from the evidence and expiry instead of always empty.
+
+Options, futures, commodity and forex recommendations are listed as *unmonitored* by the live monitor: there is no
+live contract quote for them yet, and the monitor does not guess one.
+
+Local acceptance (scratch database, market closed, 25 Dec 2026): all nine lanes opened runs; equity, futures and
+options were rejected for stale bhavcopy data (last session 18 Dec), commodity for having no MCX data source, crypto
+qualified but withheld while the crypto gate is off. Zero recommendations were archived, which is correct: none was
+manufactured. The archive verification passed all 11 checks and left no rows.
 
 ## Owner actions so far
 

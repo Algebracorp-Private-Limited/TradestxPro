@@ -16,14 +16,18 @@
 
 export const ARCHIVE_TABLES = ["agent_recommendations", "agent_recommendation_events", "agent_research_runs"] as const;
 
-export type Agent = "options" | "equity";
-export type RecSource = "scan_signal" | "scan_strategy" | "scan_equity" | "owner_position" | "owner_holding";
+/** "futures" … "investment" and the xi_* sources need migration 019 (XI.25A.01). */
+export type Agent = "options" | "equity" | "futures" | "commodity" | "forex" | "crypto" | "investment";
+export type RecSource = "scan_signal" | "scan_strategy" | "scan_equity" | "owner_position" | "owner_holding" | "xi_discovery" | "xi_monitor";
 export type AssetClass = "equity" | "option" | "option_strategy" | "future" | "commodity" | "forex" | "crypto";
 export type Mode = "research" | "paper" | "live";
 export type EventKind =
   | "ORIGINAL" | "REAFFIRMED" | "HOLD" | "TRAIL_SL" | "PARTIAL_EXIT" | "EXIT" | "AI_REVIEW"
   | "POSITION_LOGGED" | "POSITION_RETRACTED" | "LEVELS_EDITED" | "POSITION_CLOSED" | "NOT_TRIGGERED" | "EXPIRED" | "CANCELLED" | "FAILED"
-  | "SUPERSEDED" | "CORRECTION";
+  | "SUPERSEDED" | "CORRECTION"
+  // Migration 019: the XI.18 monitor actions and lifecycle facts.
+  | "ADD" | "REDUCE" | "HEDGE" | "REVERSAL_WARNING" | "REVERSAL_CONFIRMED" | "RE_ENTRY_WATCH" | "WAIT" | "NO_TRADE" | "DATA_INTERRUPTED"
+  | "ENTRY_TRIGGERED" | "TARGET_HIT" | "STOP_HIT";
 export type Execution = "none" | "owner_recorded" | "simulated" | "verified";
 export type Outcome = "profit" | "loss" | "breakeven" | "not_triggered" | "expired" | "cancelled" | "failed";
 /** Outcomes of a trade (need a logged position) and of a non-trade (impossible once a position was logged). */
@@ -58,6 +62,8 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   POSITION_RETRACTED: "Logged position deleted by the owner (entered in error)",
   LEVELS_EDITED: "Levels edited by the owner", POSITION_CLOSED: "Position closed", NOT_TRIGGERED: "Not triggered",
   EXPIRED: "Expired", CANCELLED: "Cancelled", FAILED: "Failed", SUPERSEDED: "Superseded", CORRECTION: "Correction",
+  ADD: "ADD", REDUCE: "REDUCE", HEDGE: "HEDGE", REVERSAL_WARNING: "REVERSAL WARNING", REVERSAL_CONFIRMED: "REVERSAL CONFIRMED", RE_ENTRY_WATCH: "RE-ENTRY WATCH",
+  WAIT: "WAIT", NO_TRADE: "NO TRADE", DATA_INTERRUPTED: "DATA INTERRUPTED", ENTRY_TRIGGERED: "Entry triggered", TARGET_HIT: "Target hit", STOP_HIT: "Stop hit",
 };
 
 /** Events after which the recommendation is finished (no more monitoring). */
@@ -69,9 +75,10 @@ export const EQUITY_RULES_VERSION = "equity-rules/2026-12 (XI.01)";
 
 /**
  * Entry windows: the number of further trading sessions, after the research day itself, in which an untriggered idea stays
- * open. Intraday ideas close with their research session; positional option ideas get one more session; equity ideas five.
+ * open. Intraday ideas close with their research session; positional option ideas get one more session; equity and swing
+ * ideas five; positional futures, commodity, forex and crypto ideas ten; long- and medium-term investment ideas twenty.
  */
-export const ENTRY_WINDOW = { intraday: 0, positional: 1, equity: 5 } as const;
+export const ENTRY_WINDOW = { intraday: 0, positional: 1, equity: 5, positionalTrade: 10, investment: 20 } as const;
 
 export type Levels = { entry?: number | null; stopLoss?: number | null; targets?: number[]; underlyingStop?: number | null };
 
@@ -238,7 +245,8 @@ export function followUp(prev: AdviceLike, next: NonNullable<AdviceLike>, reason
  */
 export function sweepKind(rec: Pick<StoredRec, "agent" | "horizon" | "researchDate">, expiry: string | null, today: string, sessionsSince: number): "NOT_TRIGGERED" | "EXPIRED" | null {
   if (expiry && expiry < today) return "EXPIRED";
-  const window = rec.agent === "equity" ? ENTRY_WINDOW.equity : rec.horizon === "intraday" ? ENTRY_WINDOW.intraday : ENTRY_WINDOW.positional;
+  const window = rec.agent === "equity" ? ENTRY_WINDOW.equity : rec.agent === "options" ? (rec.horizon === "intraday" ? ENTRY_WINDOW.intraday : ENTRY_WINDOW.positional)
+    : rec.agent === "investment" ? ENTRY_WINDOW.investment : rec.horizon === "intraday" ? ENTRY_WINDOW.intraday : rec.horizon === "positional" ? ENTRY_WINDOW.positionalTrade : ENTRY_WINDOW.equity;
   return sessionsSince >= window ? "NOT_TRIGGERED" : null;
 }
 

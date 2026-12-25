@@ -90,15 +90,16 @@ export default async function OpportunityCentre({ searchParams }: { searchParams
     listWatch(sql, acct).catch(() => []),
     sql<{ d: string | null }[]>`SELECT max(d)::text AS d FROM candles WHERE series = 'NSEIDX:NIFTY 50'`.then((r) => r[0]?.d ?? null).catch(() => null),
   ]);
-  const decisionFor = (ref: string | null) => {
-    if (!ref || !mon) return null;
-    const [agent, id] = ref.split(":");
-    const d = mon.decisions[`${agent === "equity" ? "equity" : "options"}:${id}`];
+  // The live monitor keys positions by store and id, and autonomous recommendations by archive id (XI.25A.03).
+  const decisionFor = (ref: string | null, recId: number) => {
+    if (!mon) return null;
+    const [agent, id] = (ref ?? "").split(":");
+    const d = (ref ? mon.decisions[`${agent === "equity" ? "equity" : "options"}:${id}`] : undefined) ?? mon.decisions[`rec:${recId}`];
     return d ? { action: d.action, severity: d.severity, at: d.at, reasons: d.reasons } : null;
   };
   const rows = entries.map((e) => {
     const ref = [...e.events].reverse().find((x) => x.positionRef)?.positionRef ?? null;
-    return toRow(e, decisionFor(ref), null);
+    return toRow(e, decisionFor(ref, e.rec.id), null);
   });
   const shown = filterRows(rows, f, today);
   const sum = summary(rows, today);

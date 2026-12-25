@@ -161,6 +161,9 @@ export async function recordRecommendation(sql: Sql, userId: number, rec: NewRec
       }
       return { id: same.id, created: false };
     }
+    // The same idea is stored once per research day (migration 019 enforces it): one that already finished today is not re-opened.
+    const [done] = await tx<{ id: string }[]>`SELECT id FROM agent_recommendations WHERE user_id = ${userId} AND research_date = ${today} AND dedupe_key = ${rec.dedupeKey} LIMIT 1`;
+    if (done) return { id: Number(done.id), created: false };
     // An untriggered idea in the same slot is superseded by the new one (a triggered one keeps being monitored).
     const prior = active.find((c) => c.dedupeKey !== rec.dedupeKey && !activeLogged(evs.get(c.id) ?? []).length);
     const [row] = await tx`INSERT INTO agent_recommendations (user_id, parent_id, research_date, created_at, agent, source, dedupe_key, asset_class, instrument, underlying,
@@ -246,6 +249,8 @@ export async function sweepUntriggered(sql: Sql, userId: number, now = new Date(
         AND r.research_date >= ${today}::date - 120 AND r.id > ${after}
         AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id
           AND e.kind IN ('POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED'))
+        -- an idea whose entry the XI monitor saw trigger (research mode) is not untriggered
+        AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind = 'ENTRY_TRIGGERED')
         -- a traded idea is never swept; one whose only position was retracted (entered in error) is
         AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind = 'POSITION_LOGGED'
           AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events x WHERE x.rec_id = r.id AND x.kind = 'POSITION_RETRACTED' AND x.position_ref = e.position_ref))
