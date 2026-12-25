@@ -19,12 +19,16 @@ import { backoffMinutes, DEFAULT_SCHEDULE, dueTasks, type TaskId } from "./monit
 import { loadRiskConfig, portfolioState } from "./xrisk-server.ts";
 import { notify } from "../monitoring/alerts.ts";
 import { UNDERLYING_INDEX } from "../../options/underlyings.ts";
+import { appendEvent } from "../../agent/archive/store.ts";
+import type { EventKind } from "../../agent/archive/model.ts";
+import { discoveryReady } from "./discovery-store.ts";
+import { discoveryTick } from "./discovery-server.ts";
 
 export type StoredDecision = MonitorDecision & { key: string; label: string; series: string; at: string; changedAt: string };
 export type RunLog = { task: TaskId; at: string; ms: number; ok: boolean; note: string };
 export type MonitorState = {
   beat: number | null; last: Partial<Record<TaskId, number>>; failures: Partial<Record<TaskId, number>>; retryAt: Partial<Record<TaskId, number>>;
-  cursor: number; evidence: Record<string, { at: string; items: Evidence[] }>; market: { at: string; regime: string | null; lean: Evidence["lean"]; note: string } | null;
+  cursor: number; evidence: Record<string, { at: string; items: Evidence[]; price?: { value: number; high: number; low: number; at: string } | null }>; market: { at: string; regime: string | null; lean: Evidence["lean"]; note: string } | null;
   decisions: Record<string, StoredDecision>; runs: RunLog[]; days: Record<string, { decisions: number; alerts: number; failures: number; note: string }>;
   lock: { until: number; by: string } | null;
 };
@@ -54,22 +58,76 @@ async function lock(userId: number, by: string, ms: number, now: number): Promis
 const DIRECTIONAL = new Set(["trend", "momentum", "structure", "volume", "patterns", "derivatives", "volatility", "breadth", "alignment", "statistical"]);
 const IST_DAY = (d: Date) => new Date(d.getTime() + 19_800_000).toISOString().slice(0, 10);
 
-async function evidenceFor(userId: number, symbol: string, now: Date): Promise<Evidence[]> {
+type Px = { value: number; high: number; low: number; at: string } | null;
+const lastPx = (bars: readonly { t: number; c: number; h: number; l: number }[]): Px => { const b = bars.at(-1); return b ? { value: b.c, high: b.h, low: b.l, at: new Date(b.t * 1000).toISOString() } : null; };
+
+async function evidenceFor(userId: number, symbol: string, now: Date): Promise<{ items: Evidence[]; price: Px }> {
   const src = serverSources(userId, now);
-  let votes: MtfResult["votes"];
+  let votes: MtfResult["votes"], price: Px = null;
   if (symbol.startsWith("DELTA:")) {
     // Crypto has no NSE series: the XI.06 swing profile on the Delta bars, as the crypto agent does.
     const frames: FrameSet = {};
     for (const { tf } of PROFILES.swing.frames) { const fb = await src.frameBars!(symbol, tf); if (fb.bars.length) frames[tf] = fb.bars; }
     votes = technicalOnBars("swing", frames, "Delta Exchange").votes;
+    price = lastPx(frames[PROFILES.swing.frames[0].tf] ?? []);
   } else {
     const ctx = new ResearchContext({ symbol, assetClass: UNDERLYING_INDEX[symbol] ? "index" : "equity" }, src, now);
     votes = (await profileResearch(ctx, "swing", now)).votes;
+    const inst = await ctx.instrument().catch(() => null);
+    if (inst) price = lastPx((await ctx.bars(inst.series).catch(() => ({ value: [] }))).value);
   }
-  return votes.filter((v) => DIRECTIONAL.has(v.group)).map((v) => ({ group: v.group === "alignment" ? "trend" : v.group, lean: v.lean, detail: v.note || [...v.supporting, ...v.contradicting].slice(0, 2).join("; "), completed: true }));
+  const items = votes.filter((v) => DIRECTIONAL.has(v.group)).map((v) => ({ group: v.group === "alignment" ? "trend" : v.group, lean: v.lean, detail: v.note || [...v.supporting, ...v.contradicting].slice(0, 2).join("; "), completed: true }));
+  return { items, price };
 }
 
-type Item = { key: string; label: string; series: string; evidenceKey: string; invert: boolean; input: Omit<MonitorInput, "evidence" | "risk" | "events" | "qualifiedSetup"> };
+type Item = { key: string; label: string; series: string; evidenceKey: string; invert: boolean; recId?: number; qualified?: boolean; expiry?: string | null; input: Omit<MonitorInput, "evidence" | "risk" | "events" | "qualifiedSetup"> };
+
+/** Archive event kind for a monitor action (migration 019). */
+const EVENT_OF: Partial<Record<string, EventKind>> = {
+  ENTER: "ENTRY_TRIGGERED", HOLD: "HOLD", ADD: "ADD", "TRAIL SL": "TRAIL_SL", "PARTIAL EXIT": "PARTIAL_EXIT", REDUCE: "REDUCE", HEDGE: "HEDGE", EXIT: "EXIT",
+  "REVERSAL WARNING": "REVERSAL_WARNING", "REVERSAL CONFIRMED": "REVERSAL_CONFIRMED", "RE-ENTRY WATCH": "RE_ENTRY_WATCH", WAIT: "WAIT", "NO TRADE": "NO_TRADE", "DATA INTERRUPTED": "DATA_INTERRUPTED",
+};
+
+/** Lanes whose archived recommendations the monitor can follow on the price it already reads (the instrument's own bars). */
+const MONITORABLE = ["equity", "investment", "crypto"];
+
+/**
+ * Open recommendations from the autonomous pipeline (source xi_discovery). Equity and crypto are monitored on their own
+ * bars; option, future, commodity and forex recommendations need a live contract quote the monitor does not read yet,
+ * so they are counted as unmonitored, never guessed.
+ */
+async function discoveryItems(userId: number, now: Date): Promise<{ items: Item[]; unmonitored: number }> {
+  const sql = await db();
+  const rows = await sql<{ id: string; agent: string; instrument: string; underlying: string; horizon: string; action: string; entry: number | null; stop_loss: number | null; targets: number[]; original: { entryZone?: { low: number; high: number } | null; contract?: { expiry?: string | null } | null }; research_date: Date; kinds: string[] | null }[]>`
+    SELECT r.id, r.agent, r.instrument, r.underlying, r.horizon, r.action, r.entry, r.stop_loss, r.targets, r.original, r.research_date,
+           (SELECT array_agg(e.kind ORDER BY e.version) FROM agent_recommendation_events e WHERE e.rec_id = r.id) AS kinds
+      FROM agent_recommendations r
+     WHERE r.user_id = ${userId} AND r.source = 'xi_discovery' AND r.research_date >= ${new Date(now.getTime() - 45 * 86_400_000)}
+       AND NOT EXISTS (SELECT 1 FROM agent_recommendation_events e WHERE e.rec_id = r.id AND e.kind IN ('POSITION_CLOSED', 'NOT_TRIGGERED', 'EXPIRED', 'CANCELLED', 'FAILED', 'SUPERSEDED', 'EXIT', 'STOP_HIT'))
+     ORDER BY r.id DESC LIMIT 200`.catch(() => []);
+  const today = IST_DAY(now);
+  let unmonitored = 0;
+  const items: Item[] = [];
+  for (const r of rows) {
+    if (!MONITORABLE.includes(r.agent)) { unmonitored++; continue; }
+    const kinds = r.kinds ?? [];
+    const crypto = r.agent === "crypto";
+    const key = crypto ? `DELTA:${r.instrument.replace(/^DELTA:/, "")}` : r.underlying;
+    items.push({
+      key: `rec:${r.id}`, label: `${r.underlying} ${r.horizon} ${r.action} (#${r.id})`, series: r.instrument, evidenceKey: key, invert: r.action === "SELL", recId: Number(r.id),
+      qualified: (r.research_date instanceof Date ? r.research_date.toISOString().slice(0, 10) : String(r.research_date)) === today || kinds.includes("REAFFIRMED"),
+      expiry: r.original?.contract?.expiry ?? null,
+      input: {
+        state: kinds.includes("ENTRY_TRIGGERED") || kinds.includes("POSITION_LOGGED") ? "ACTIVE" : "WATCHING", side: r.action === "SELL" ? "SHORT" : "LONG",
+        entry: r.entry, entryZone: r.original?.entryZone ?? null, stop: r.stop_loss, targets: (r.targets ?? []).map(Number), t1Hit: kinds.includes("TARGET_HIT") || kinds.includes("PARTIAL_EXIT"),
+        price: null, dataAgeSeconds: null,
+        // Daily-horizon research is followed on completed daily bars: a weekend and a holiday are within the limit.
+        maxAgeSeconds: crypto ? 2 * 3600 : 4 * 86_400,
+      },
+    });
+  }
+  return { items, unmonitored };
+}
 
 /** Open positions from the agent stores. Option levels are premiums (long); evidence comes from the underlying. */
 async function openItems(userId: number, now: Date): Promise<Item[]> {
@@ -94,7 +152,9 @@ const ALERT_ACTIONS = new Set(["EXIT", "PARTIAL EXIT", "REVERSAL CONFIRMED", "RE
 
 async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date): Promise<string> {
   const sql = await db();
-  const items = await openItems(userId, now);
+  const ready = await discoveryReady(sql).catch(() => ({ archive: false, multiAsset: false, jobs: false, missing: ["017", "019", "020"] }));
+  const disc = ready.archive ? await discoveryItems(userId, now) : { items: [], unmonitored: 0 };
+  const items = [...(await openItems(userId, now)), ...disc.items];
   const symbols = [...new Set(items.map((i) => i.evidenceKey))];
   if (task === "pre-market" || task === "wider-scan" || task === "eod") {
     const b = await marketBrief(userId, now);
@@ -106,17 +166,23 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
       s.days[day] = { decisions: todays.length, alerts: todays.filter((d) => ALERT_ACTIONS.has(d.action)).length, failures, note: todays.length ? `${todays.length} monitored item${todays.length === 1 ? "" : "s"}; market ${reg ?? "unclassified"}` : `No open positions monitored; market ${reg ?? "unclassified"}` };
       for (const k of Object.keys(s.days).sort().slice(0, -60)) delete s.days[k];
     }
+    if (task === "wider-scan") {
+      // XI.25A.03: the wider scan is the autonomous discovery pass (bounded; resumes from its checkpoints).
+      if (ready.missing.length) return `market ${reg ?? "unclassified"}; discovery waiting for migrations ${ready.missing.join(", ")}`;
+      const d = await discoveryTick(userId, `monitor-${process.pid}`, { budgetMs: 120_000, now });
+      return `market ${reg ?? "unclassified"}; discovery ${d.skipped ?? d.lanes.map((l) => `${l.lane} ${l.note}`).join("; ")}`;
+    }
     return `market ${reg ?? "unclassified"}`;
   }
   if (task === "priority-scan" || task === "initial-scan" || task === "crypto") {
     const crypto = (process.env.XI_MONITOR_CRYPTO ?? "DELTA:BTCUSD,DELTA:ETHUSD").split(",").map((x) => x.trim()).filter(Boolean);
-    const queue = task === "crypto" ? crypto : symbols;
+    const queue = task === "crypto" ? [...new Set([...crypto, ...symbols.filter((x) => x.startsWith("DELTA:"))])] : symbols.filter((x) => !x.startsWith("DELTA:"));
     if (!queue.length) return "nothing to scan";
     // Resumable: a page of at most 8 instruments per tick, continuing from the saved cursor.
     const start = task === "crypto" ? 0 : s.cursor % queue.length, page = queue.slice(start, start + 8);
     let done = 0;
     for (const sym of page) {
-      try { s.evidence[sym] = { at: now.toISOString(), items: await evidenceFor(userId, sym, now) }; done++; } catch (e) { s.evidence[sym] = { at: now.toISOString(), items: [] }; console.error("xi monitor evidence", sym, (e as Error).message); }
+      try { const r = await evidenceFor(userId, sym, now); s.evidence[sym] = { at: now.toISOString(), items: r.items, price: r.price }; done++; } catch (e) { s.evidence[sym] = { at: now.toISOString(), items: [], price: null }; console.error("xi monitor evidence", sym, (e as Error).message); }
     }
     if (task !== "crypto") s.cursor = (start + page.length) % queue.length;
     return `${done}/${page.length} instruments (${queue.length} queued)`;
@@ -134,17 +200,26 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
     seen.add(it.key);
     const ev = (s.evidence[it.evidenceKey]?.items ?? []).map((e) => (it.invert ? flip(e) : e));
     const marketEv: Evidence[] = s.market?.lean ? [{ group: "breadth", lean: it.invert ? flip({ group: "", lean: s.market.lean, detail: "", completed: true }).lean : s.market.lean, detail: `Market regime: ${s.market.regime}`, completed: true }] : [];
-    const d = decide({ ...it.input, evidence: [...ev, ...marketEv], risk, events: [], qualifiedSetup: false });
+    // Discovery recommendations take the price the evidence scan read (a completed bar); positions keep their own.
+    const px = it.recId ? s.evidence[it.evidenceKey]?.price ?? null : null;
+    const input = it.recId ? { ...it.input, price: px ? { value: px.value, high: px.high, low: px.low, at: px.at, completed: true } : null, dataAgeSeconds: px ? (now.getTime() - Date.parse(px.at)) / 1000 : null } : it.input;
+    const events = it.expiry && (Date.parse(it.expiry) - now.getTime()) / 86_400_000 <= 2 ? [`contract expiry on ${it.expiry}`] : [];
+    const d = decide({ ...input, evidence: [...ev, ...marketEv], risk, events, qualifiedSetup: Boolean(it.qualified) });
     const prev = s.decisions[it.key];
     const changed = !prev || prev.action !== d.action || prev.severity !== d.severity;
     s.decisions[it.key] = { ...d, key: it.key, label: it.label, series: it.series, at: now.toISOString(), changedAt: changed ? now.toISOString() : prev!.changedAt };
+    // The decision is kept with the recommendation it is about (append-only; the original is never changed).
+    if (changed && it.recId && ready.multiAsset && EVENT_OF[d.action]) {
+      await appendEvent(sql, userId, it.recId, { kind: EVENT_OF[d.action]!, reason: d.reasons.join(" ").slice(0, 1000) || d.action, details: { severity: d.severity, pnlPct: d.pnlPct, deteriorating: d.deteriorating } }, now).catch((e) => console.error("xi monitor archive event", it.recId, (e as Error).message));
+    }
     if (changed && (ALERT_ACTIONS.has(d.action) || d.severity === "L2" || d.severity === "L3" || d.severity === "L4")) {
       alerts++;
       await notify(sql, userId, { kind: "alert", title: `${d.action}${d.severity ? ` (${d.severity})` : ""}: ${it.label}`, body: d.reasons.join(" "), link: "/agent/xintelligence/monitor", d: IST_DAY(now) }).catch(() => {});
     }
   }
   for (const k of Object.keys(s.decisions)) if (!seen.has(k)) delete s.decisions[k];
-  return `${items.length} positions, ${alerts} alert${alerts === 1 ? "" : "s"}`;
+  const nPos = items.length - disc.items.length;
+  return `${nPos} position${nPos === 1 ? "" : "s"}, ${disc.items.length} archived recommendation${disc.items.length === 1 ? "" : "s"} monitored${disc.unmonitored ? `, ${disc.unmonitored} not monitored (needs a live contract quote)` : ""}, ${alerts} alert${alerts === 1 ? "" : "s"}`;
 }
 
 /** One monitor pass. `budgetMs` bounds the work so the caller's time limit is never exceeded. */

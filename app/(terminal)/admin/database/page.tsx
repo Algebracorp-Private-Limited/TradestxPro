@@ -5,7 +5,7 @@ import { isAdmin } from "@/lib/admin";
 import { db, isDbConfigured } from "@/lib/db";
 import { ownerUserId } from "@/lib/agent/store";
 import { auditDatabase, deploymentIdentity, type DatabaseAudit } from "@/lib/db-audit";
-import { ApplyMigrations } from "@/components/admin/database-actions";
+import { ApplyMigrations, VerifyArchive } from "@/components/admin/database-actions";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -97,6 +97,12 @@ export default async function DatabasePage() {
           </>}
         </section>
       </>}
+
+      {a && isOwner && <section className={card} data-testid="db-archive">
+        <h2 className="text-sm font-semibold">Recommendation archive verification</h2>
+        <p className="mt-1 text-muted">Runs the real archive code on this database: insert, read back, same-day dedupe, an appended event, refusal of updates and deletes, the Opportunity Centre&apos;s view of the record and, after migration 019, the other agents and the autonomous source. Every write is inside one transaction that is rolled back, so no recommendation is kept.</p>
+        <div className="mt-2"><VerifyArchive /></div>
+      </section>}
 
       <section className={card} data-testid="db-backup">
         <h2 className="text-sm font-semibold">Backup and recovery</h2>

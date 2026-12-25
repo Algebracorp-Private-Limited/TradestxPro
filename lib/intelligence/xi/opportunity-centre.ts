@@ -33,7 +33,7 @@ const EXCHANGE_OF: Record<StoredRec["assetClass"], string> = { equity: "NSE", op
 export function horizonOf(rec: Pick<StoredRec, "horizon" | "source">): HorizonId {
   if (rec.source === "scan_strategy") return "strategy";
   const h = rec.horizon.toLowerCase();
-  if (h === "12m" || h.includes("invest") || h.includes("long")) return "investment";
+  if (h === "12m" || h.includes("invest") || h.includes("long") || h.includes("medium")) return "investment";
   if (h === "3m" || h.includes("position")) return "positional";
   if (h.includes("swing")) return "swing";
   if (h.includes("scalp")) return "scalping";
@@ -50,7 +50,9 @@ export function directionOf(rec: Pick<StoredRec, "strategy" | "action">): "bulli
 
 const LATEST_ACTION: Partial<Record<StoredEvent["kind"], string>> = {
   ORIGINAL: "AWAITING ENTRY", REAFFIRMED: "AWAITING ENTRY", HOLD: "HOLD", TRAIL_SL: "TRAIL SL", PARTIAL_EXIT: "PARTIAL EXIT", EXIT: "EXIT",
-  POSITION_LOGGED: "HOLD", POSITION_CLOSED: "CLOSED", NOT_TRIGGERED: "NOT TRIGGERED", EXPIRED: "EXPIRED", CANCELLED: "CANCELLED", FAILED: "FAILED", SUPERSEDED: "SUPERSEDED",
+  POSITION_LOGGED: "HOLD", POSITION_CLOSED: "CLOSED",
+  ENTRY_TRIGGERED: "HOLD", ADD: "ADD", REDUCE: "REDUCE", HEDGE: "HEDGE", REVERSAL_WARNING: "REVERSAL WARNING", REVERSAL_CONFIRMED: "REVERSAL CONFIRMED",
+  RE_ENTRY_WATCH: "RE-ENTRY WATCH", WAIT: "WAIT", NO_TRADE: "NO TRADE", DATA_INTERRUPTED: "DATA INTERRUPTED", TARGET_HIT: "PARTIAL EXIT", STOP_HIT: "EXIT", NOT_TRIGGERED: "NOT TRIGGERED", EXPIRED: "EXPIRED", CANCELLED: "CANCELLED", FAILED: "FAILED", SUPERSEDED: "SUPERSEDED",
 };
 
 export type MonitorView = { action: MonitorAction; severity: Severity | null; at: string; reasons: string[] };
