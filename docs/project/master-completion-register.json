@@ -3288,30 +3288,48 @@
    "phase": "Phase 4B/4.1",
    "module": "Market data",
    "requirement": "Historical option chains, premium OHLCV, per-contract OI, IV, Greeks with model versioning and provenance",
-   "status": "NOT_STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "lib/eod.ts"
+    "lib/migrations/021-fo-history.ts",
+    "lib/eod-parse.ts (parseFoHistory)",
+    "lib/market/fo-history-store.ts",
+    "lib/market/fo-history-core.ts",
+    "lib/market/fo-history.ts",
+    "lib/eod.ts (storeFoHistory, backfillFoHistory)",
+    "lib/chart-data.ts (contract bars)",
+    "app/api/derivatives/history/route.ts"
    ],
-   "apiEndpoints": [],
-   "databaseDependencies": [],
+   "apiEndpoints": [
+    "/api/derivatives/history",
+    "/api/charts/bars (NFO contracts)"
+   ],
+   "databaseDependencies": [
+    "fo_option_history",
+    "fo_future_history (migration 021)"
+   ],
    "externalDependencies": [
     "NSE F&O bhavcopy (public EOD, already downloaded daily)"
    ],
-   "existingTests": [],
+   "existingTests": [
+    "tests/fo-history.test.ts"
+   ],
    "missingTests": "",
    "financialValidation": "NOT_APPLICABLE",
    "productionVerification": "fo_contracts keeps latest session only (1 day); fo_activity has 14 days of per-underlying totals",
    "priority": "P0",
-   "correctiveAction": "Persist each daily F&O bhavcopy per contract (partitioned by month) going forward; derive IV/Greeks with model version",
+   "correctiveAction": "Done: per-contract daily history with derived IV (model named); apply migration 021",
    "acceptanceCriteria": "Daily per-contract option and futures history accumulates from the approval date",
    "evidence": [
     "lib/intelligence/market-data/capabilities.ts",
     "Production queries 2026-11-30",
-    "4.1A.1.1 reconciliation: Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored."
+    "4.1A.1.1 reconciliation: Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored.",
+    "DATA-003/004 package (Dec 2026): migration 021 fo_option_history / fo_future_history; daily ingest and bounded backfill; contract charts and /api/derivatives/history read them. Local scratch DB: 10 real sessions (7–18 Dec 2026), 20,740–26,057 option and 662–665 futures rows per session, about 5.2 MB per session; the 18 Dec rows match fo_contracts and fo_futures exactly (0 differences of 26,057 and 665)."
    ],
    "milestone": "4.1E",
-   "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "blockingDependencies": [
+    "Migration 021 applied in production (owner)"
+   ],
+   "finalStatus": "IMPLEMENTED",
    "reconciliation": {
     "previousFinalStatus": "IN_PROGRESS",
     "sourceEvidence": "Unchanged: fo_contracts and fo_futures keep only the latest row per contract (primary keys without a date), so per-contract history is not stored.",
@@ -3328,16 +3346,16 @@
    },
    "legacyFinalStatus": "IN_PROGRESS",
    "closure": {
-    "implementation": "NOT STARTED",
-    "integration": "NOT EVIDENCED",
-    "financialValidation": "NOT_APPLICABLE",
-    "automatedTesting": "NONE",
-    "deployment": "NOT DEPLOYED",
-    "productionAcceptance": "NOT VERIFIED: fo_contracts keeps latest session only (1 day); fo_activity has 14 days of per-underlying totals",
+    "implementation": "IMPLEMENTED",
+    "integration": "Chart, history API, EOD cron",
+    "financialValidation": "IV derived with the validated Black-Scholes engine (lib/options/bs.ts, FO_IV_MODEL label); round-trip test recovers the pricing volatility to 1e-6",
+    "automatedTesting": "tests/fo-history.test.ts (parser, bars, IV, rollover, retention, DB round trip)",
+    "deployment": "NOT DEPLOYED (migration 021 pending)",
+    "productionAcceptance": "NOT VERIFIED: needs migration 021 in production, then the EOD cron accumulates and backfills sessions",
     "pr": "— (predates the PR record or not yet built)",
     "sha": "—",
-    "remainingDependency": "Persist each daily F&O bhavcopy per contract (partitioned by month) going forward; derive IV/Greeks with model version",
-    "ownerAction": "—"
+    "remainingDependency": "Apply migration 021; choose FO_HISTORY_SESSIONS (storage about 5 MB per option session)",
+    "ownerAction": "Approve and apply migration 021; set FO_HISTORY_SESSIONS if more than 20 sessions are wanted"
    }
   },
   {
@@ -3345,41 +3363,59 @@
    "phase": "Phase 4B/4.1",
    "module": "Market data",
    "requirement": "Futures OHLCV history and rollover",
-   "status": "NOT_STARTED",
+   "status": "IMPLEMENTED",
    "sourceFiles": [
-    "lib/eod.ts"
+    "lib/migrations/021-fo-history.ts",
+    "lib/eod-parse.ts (parseFoHistory)",
+    "lib/market/fo-history-store.ts",
+    "lib/market/fo-history-core.ts",
+    "lib/market/fo-history.ts",
+    "lib/eod.ts (storeFoHistory, backfillFoHistory)",
+    "lib/chart-data.ts (contract bars)",
+    "app/api/derivatives/history/route.ts"
    ],
-   "apiEndpoints": [],
-   "databaseDependencies": [],
+   "apiEndpoints": [
+    "/api/derivatives/history",
+    "/api/charts/bars (NFO contracts)"
+   ],
+   "databaseDependencies": [
+    "fo_option_history",
+    "fo_future_history (migration 021)"
+   ],
    "externalDependencies": [
     "NSE F&O bhavcopy"
    ],
-   "existingTests": [],
+   "existingTests": [
+    "tests/fo-history.test.ts"
+   ],
    "missingTests": "",
    "financialValidation": "NOT_APPLICABLE",
    "productionVerification": "fo_futures latest session only",
    "priority": "P1",
-   "correctiveAction": "Persist daily futures rows",
+   "correctiveAction": "Done: per-contract daily futures history and rollover; apply migration 021",
    "acceptanceCriteria": "Validated against trusted reference data; delayed data never shown as live",
    "evidence": [
     "lib/intelligence/market-data/capabilities.ts",
-    "Production queries 2026-11-30"
+    "Production queries 2026-11-30",
+    "DATA-003/004 package (Dec 2026): migration 021 fo_option_history / fo_future_history; daily ingest and bounded backfill; contract charts and /api/derivatives/history read them. Local scratch DB: 10 real sessions (7–18 Dec 2026), 20,740–26,057 option and 662–665 futures rows per session, about 5.2 MB per session; the 18 Dec rows match fo_contracts and fo_futures exactly (0 differences of 26,057 and 665)."
    ],
    "milestone": "4.1E",
-   "blockingDependencies": [],
-   "finalStatus": "NOT STARTED",
+   "blockingDependencies": [
+    "Migration 021 applied in production (owner)"
+   ],
+   "finalStatus": "IMPLEMENTED",
    "legacyFinalStatus": "IN_PROGRESS",
    "closure": {
-    "implementation": "NOT STARTED",
-    "integration": "NOT EVIDENCED",
+    "implementation": "IMPLEMENTED",
+    "integration": "Chart, history API, EOD cron",
     "financialValidation": "NOT_APPLICABLE",
-    "automatedTesting": "NONE",
-    "deployment": "NOT DEPLOYED",
-    "productionAcceptance": "NOT VERIFIED: fo_futures latest session only",
+    "automatedTesting": "tests/fo-history.test.ts (parser, bars, IV, rollover, retention, DB round trip)",
+    "deployment": "NOT DEPLOYED (migration 021 pending)",
+    "productionAcceptance": "NOT VERIFIED: needs migration 021 in production, then the EOD cron accumulates and backfills sessions",
     "pr": "— (predates the PR record or not yet built)",
     "sha": "—",
-    "remainingDependency": "Persist daily futures rows",
-    "ownerAction": "—"
+    "remainingDependency": "Apply migration 021; choose FO_HISTORY_SESSIONS (storage about 5 MB per option session)",
+    "ownerAction": "Approve and apply migration 021; set FO_HISTORY_SESSIONS if more than 20 sessions are wanted"
    }
   },
   {

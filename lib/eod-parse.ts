@@ -193,3 +193,51 @@ export function parseFoFutures(text: string): FoFuture[] {
 export function nseFoUrl(iso: string): string {
   return `https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_${iso.replaceAll("-", "")}_F_0000.csv.zip`;
 }
+
+/** DATA-003/004: one session's observed per-contract rows for the history tables (migration 021). */
+export type FoOptionHistoryRow = FoContract & { open: number | null; high: number | null; low: number | null; settle: number | null; turnover: number | null };
+export type FoFutureHistoryRow = FoFuture & { open: number | null; high: number | null; low: number | null; turnover: number | null };
+
+/**
+ * Options and futures with their session OHLC, settlement and turnover, as published in the F&O bhavcopy. Rows that
+ * neither traded nor carry open interest are skipped (as for the screener tables). A row whose high is below its low,
+ * or whose close is outside its range, keeps its close but drops the range (never a repaired or invented bar).
+ */
+export function parseFoHistory(text: string): { options: FoOptionHistoryRow[]; futures: FoFutureHistoryRow[] } {
+  const range = (r: Record<string, string>, close: number) => {
+    const open = num(r.OpnPric), high = num(r.HghPric), low = num(r.LwPric);
+    const ok = open !== null && high !== null && low !== null && open > 0 && high >= low && low > 0 && close >= low - 1e-9 && close <= high + 1e-9 && open >= low - 1e-9 && open <= high + 1e-9;
+    return ok ? { open, high, low } : { open: null, high: null, low: null };
+  };
+  const options: FoOptionHistoryRow[] = [];
+  const futures: FoFutureHistoryRow[] = [];
+  const seenO = new Set<string>(), seenF = new Set<string>();
+  for (const r of parseCsv(text)) {
+    const inst = r.FinInstrmTp;
+    const underlying = r.TckrSymb?.trim();
+    const expiry = r.XpryDt?.trim()?.slice(0, 10);
+    if (!underlying || !expiry) continue;
+    const contracts = num(r.TtlTradgVol) ?? 0;
+    const oi = num(r.OpnIntrst) ?? 0;
+    if (!contracts && !oi) continue;
+    const common = { prev_close: num(r.PrvsClsgPric), underlying_px: num(r.UndrlygPric), oi_qty: oi, oi_chg_qty: num(r.ChngInOpnIntrst) ?? 0, contracts, lot: num(r.NewBrdLotQty) ?? 0, turnover: num(r.TtlTrfVal), settle: num(r.SttlmPric) };
+    if (inst === "IDO" || inst === "STO") {
+      const opt = r.OptnTp === "CE" || r.OptnTp === "PE" ? r.OptnTp : null;
+      const strike = num(r.StrkPric);
+      const close = num(r.ClsPric) ?? num(r.LastPric);
+      if (!opt || strike === null || close === null || close < 0) continue;
+      const key = `${underlying}|${expiry}|${strike}|${opt}`;
+      if (seenO.has(key)) continue;
+      seenO.add(key);
+      options.push({ underlying, inst, expiry, strike, opt, close, ...common, ...range(r, close) });
+    } else if (inst === "IDF" || inst === "STF") {
+      const close = num(r.ClsPric) ?? num(r.LastPric);
+      if (close === null || !(close > 0)) continue;
+      const key = `${underlying}|${expiry}`;
+      if (seenF.has(key)) continue;
+      seenF.add(key);
+      futures.push({ underlying, inst, expiry, close, ...common, ...range(r, close) });
+    }
+  }
+  return { options, futures };
+}

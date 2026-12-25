@@ -9,6 +9,7 @@ import { nsePrUrl, parsePrBundle, prMember } from "./market/nse-pr.ts";
 import { atrRatio, DAY_STATS_SESSIONS, hasDayStats, storeAtrRatios, storeDayStats } from "./market/day-stats.ts";
 import { refreshBreadthHistory } from "./market/breadth.ts";
 import { CONSTITUENT_FILES } from "./constituents";
+import { foHistorySessions, storeFoHistory } from "./market/fo-history-store.ts";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 export const BACKFILL_DAYS = 420;
@@ -90,6 +91,8 @@ export async function ingestFoDay(sql: Sql, d: string): Promise<number | null> {
       await tx`INSERT INTO fo_activity ${tx(rows.slice(i, i + 1000).map((r) => ({ d, ...r })))}`;
     }
   });
+  // DATA-003/004: every session's per-contract rows go to the history tables (migration 021), when applied.
+  if (text) await storeFoHistory(sql, d, text).catch((e) => console.error(`F&O history ${d}`, (e as Error).message));
   // Contract-level rows are kept for the newest session only (option screener).
   const [{ cur }] = await sql<{ cur: Date | null }[]>`SELECT max(d) AS cur FROM fo_contracts`;
   if (text && (!cur || cur.toISOString().slice(0, 10) <= d)) await storeFoContracts(sql, d, text);
@@ -108,6 +111,28 @@ async function storeFoContracts(sql: Sql, d: string, text: string) {
       await tx`INSERT INTO fo_contracts ${tx(rows.slice(i, i + 2000).map((r) => ({ d, ...r })))} ON CONFLICT DO NOTHING`;
     }
   });
+}
+
+/**
+ * Fills sessions missing from the history tables, newest first, from the official archive files already used by
+ * the daily ingest: at most `limit` downloads per call so a cron run stays bounded. Sessions are those the F&O
+ * ingest recorded as ok, within the kept window.
+ */
+export async function backfillFoHistory(sql: Sql, limit = 3): Promise<{ filled: string[]; missing: number } | null> {
+  const [{ o }] = await sql<{ o: string | null }[]>`SELECT to_regclass('public.fo_option_history')::text AS o`;
+  if (!o) return null;
+  const keep = foHistorySessions();
+  const want = await sql<{ d: string }[]>`
+    SELECT e.d::text AS d FROM (SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'fo' AND status = 'ok' ORDER BY d DESC LIMIT ${keep}) e
+    WHERE NOT EXISTS (SELECT 1 FROM fo_option_history h WHERE h.d = e.d) ORDER BY e.d DESC`;
+  const filled: string[] = [];
+  for (const { d } of want.slice(0, limit)) {
+    const buf = await download(nseFoUrl(d));
+    if (!buf) continue;
+    const csv = Object.values(unzipSync(new Uint8Array(buf)))[0];
+    if (csv && (await storeFoHistory(sql, d, new TextDecoder().decode(csv)))) filled.push(d);
+  }
+  return { filled, missing: want.length - filled.length };
 }
 
 /** Futures rows go to fo_futures only when migration 004 has been applied (the table is never auto-created). */

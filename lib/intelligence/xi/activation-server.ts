@@ -33,8 +33,12 @@ export async function dataFacts(sql: Sql, ownerId: number | null, now = new Date
     SELECT exchange, instrument_type AS type, count(*)::int AS contracts, count(DISTINCT underlying)::int AS underlyings FROM derivative_contracts GROUP BY 1, 2`, []);
   const [cons] = await safe(() => sql<{ indices: number; rows: number; updated: Date | null }[]>`SELECT count(DISTINCT index_key)::int AS indices, count(*)::int AS rows, max(updated_at) AS updated FROM index_constituents`, [{ indices: 0, rows: 0, updated: null }]);
   const [mi] = await safe(() => sql<{ n: number }[]>`SELECT count(*)::int AS n FROM market_indices`, [{ n: 0 }]);
-  const [foc] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_contracts`, [{ days: 0, last: null }]);
-  const [fof] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_futures`, [{ days: 0, last: null }]);
+  // DATA-003/004: per-contract history (migration 021) when applied; otherwise the latest-session screener tables.
+  const [focH] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_option_history`, [{ days: 0, last: null }]);
+  const [fofH] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_future_history`, [{ days: 0, last: null }]);
+  const [focL] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_contracts`, [{ days: 0, last: null }]);
+  const [fofL] = await safe(() => sql<{ days: number; last: string | null }[]>`SELECT count(DISTINCT d)::int AS days, max(d)::text AS last FROM fo_futures`, [{ days: 0, last: null }]);
+  const foc = focH.days ? focH : focL, fof = fofH.days ? fofH : fofL;
   const [fun] = await safe(() => sql<{ n: number; at: Date | null }[]>`SELECT count(*)::int AS n, max(imported_at) AS at FROM fundamentals_companies`, [{ n: 0, at: null }]);
   const [bars] = await safe(() => sql<{ n: number }[]>`SELECT count(*)::int AS n FROM candles WHERE series LIKE 'NSEIDX:%'`, [{ n: 0 }]);
   const brokers = (ownerId === null ? [] : await safe(() => sql<{ broker: string; status: string; expires_at: Date | null; last_error: string | null; connected_at: Date | null }[]>`

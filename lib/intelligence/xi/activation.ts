@@ -141,9 +141,9 @@ export function assetRows(f: DataFacts): AssetRow[] {
       status: chainBroker ? "operational" : f.foContracts.last ? "partial" : "not-configured",
     },
     {
-      id: "option-premium-history", label: "Exact option premium history", provider: "Broker candles for the exact contract (Dhan first); NSE F&O bhavcopy daily close", entitlement: "The owner's broker plan",
+      id: "option-premium-history", label: "Exact option premium history", provider: "Broker candles for the exact contract (Dhan first); NSE F&O bhavcopy daily OHLC per contract (migration 021)", entitlement: "The owner's broker plan",
       connection: dhanLive || iciciLive ? "Broker history available" : "Daily close only (no broker session)", instruments: "Each listed option contract by token",
-      freshness: dhanLive || iciciLive ? "live" : f.foContracts.last ? "end-of-day" : "none", history: `${sessions(f.foContracts.days)} of daily closes stored; intraday only from the broker`, lastRetrieval: f.foContracts.last,
+      freshness: dhanLive || iciciLive ? "live" : f.foContracts.last ? "end-of-day" : "none", history: `${sessions(f.foContracts.days)} of daily premium bars stored; intraday only from the broker`, lastRetrieval: f.foContracts.last,
       missing: dhanLive || iciciLive ? [] : ["intraday premium candles"], ownerAction: dhanLive || iciciLive ? null : "Connect Dhan for intraday premium charts of the exact contract.",
       status: dhanLive || iciciLive ? "operational" : f.foContracts.last ? "partial" : "not-configured",
     },
@@ -154,8 +154,8 @@ export function assetRows(f: DataFacts): AssetRow[] {
       ownerAction: f.foContracts.days < 20 ? "Let the end-of-day cron accumulate sessions; backfill loads the missing days." : null, status: f.foContracts.last ? (f.foContracts.days < 20 ? "partial" : eodStatus(f.foContracts.last, f.expectedSession)) : "not-configured",
     },
     {
-      id: "historical-iv", label: "Historical implied volatility", provider: "None stored. IV is computed from stored premiums (Black-Scholes, theoretical) or read live from the broker chain", entitlement: "—",
-      connection: "No IV history source", instruments: "—", freshness: "theoretical", history: "Recomputed on request from stored daily closes", lastRetrieval: null,
+      id: "historical-iv", label: "Historical implied volatility", provider: "Derived on read from stored per-contract closes (Black-Scholes, labelled) or read live from the broker chain", entitlement: "—",
+      connection: "Derived from stored premiums (no recorded broker IV)", instruments: "Each stored option contract", freshness: "theoretical", history: `${sessions(f.foContracts.days)} recomputed on request from stored daily closes`, lastRetrieval: null,
       missing: ["a recorded broker IV history"], ownerAction: "No action needed for research. A recorded IV history would need a licensed vendor (owner approval for any subscription).", status: "partial",
     },
     {

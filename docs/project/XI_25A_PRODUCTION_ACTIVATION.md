@@ -477,7 +477,7 @@ This is the remaining evidence.
 | XAUTO.11 | NIFTYFPI is in the contract master but not in the index map, so it is rejected each session | Open: map the index or exclude it from the universe |
 | XAUTO.12 | The monitor wrote DATA_INTERRUPTED (immutable) for records whose evidence had not been scanned yet | **Fixed (this PR)**: such records wait for their first evidence |
 | XAUTO.13 | Monitor evidence pages 8 instruments per tick, so many open records take several minutes to refresh | Open: performance |
-| XAUTO.14 | Replay cannot go before the newest session: the engines have no as-of bar cutoff | Open: point-in-time bar loading for full historical replays |
+| XAUTO.14 | Replay cannot go before the newest session: the engines have no as-of bar cutoff | Open: point-in-time bar loading for full historical replays. Per-contract F&O history (migration 021) now stores the derivative sessions such a replay would read |
 | XAUTO.15 | Crypto is not replayable (live-only source) | Documented; stored crypto candles would be needed |
 | XAUTO.16 | Stock options cover 218 underlyings at 3 s pacing (about 11 minutes) | Done: completes over several scheduler ticks; the panel says "partial" until then |
 | XAUTO.17 | Agent pages lacked universe, market watch, autonomous records, levels, exits, monitoring, rejected/watch, history and charts | **Fixed (this PR)** |
@@ -505,7 +505,9 @@ This is the remaining evidence.
 | Crypto | 4 | Delta public, live | On request | Yes (live only) | not replayable | — | Withheld (flag) | Delta chart | Yes | Yes | CRYPTO flag | A.08 decision |
 
 **Needs owner approval (nothing below is done from here):**
-- **Production migrations:** 017 (recommendation archive), 019 (multi-asset archive), 020 (scheduler jobs). Apply them
+- **Production migrations:** 017 (recommendation archive), 019 (multi-asset archive), 020 (scheduler jobs), and 021
+  (per-contract F&O history, DATA-003/004: about 5 MB per stored option session, 20 sessions by default through
+  `FO_HISTORY_SESSIONS`). Apply them
   from `/admin/database` with the plan token, after a Neon backup branch.
 - **Environment variables (Vercel):**
   - `CRON_SECRET` (required for every scheduler endpoint and for Dhan renewal);
