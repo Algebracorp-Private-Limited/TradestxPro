@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const btn = "rounded border px-2 py-1 text-[11px]";
-const input = "rounded border border-line bg-panel px-1.5 py-0.5 text-[11px]";
+const input = "max-w-full rounded border border-line bg-panel px-1.5 py-0.5 text-[11px]";
 async function post(body: unknown) {
   const r = await fetch("/api/agent/xalgo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -80,12 +80,12 @@ export function AlgorithmForm({ strategies, algorithms }: { strategies: { id: st
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2 text-[11px]">
-        <label>Id <input className={input} value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} placeholder="reliance-ema" /></label>
-        <label>Name <input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-        <label>Strategy <select className={input} value={f.strategy} onChange={(e) => setF({ ...f, strategy: e.target.value })}>{strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label>Series <input className={input} value={f.series} onChange={(e) => setF({ ...f, series: e.target.value.toUpperCase() })} /></label>
-        <label>Mode <select className={input} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="research">Research (alerts only)</option><option value="paper">Paper</option><option value="assisted">Assisted</option></select></label>
-        <label>Qty <input type="number" min={1} className={`${input} w-20`} value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} /></label>
+        <label className="max-w-full">Id <input className={input} value={f.id} onChange={(e) => setF({ ...f, id: e.target.value })} placeholder="reliance-ema" /></label>
+        <label className="max-w-full">Name <input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+        <label className="max-w-full">Strategy <select className={input} value={f.strategy} onChange={(e) => setF({ ...f, strategy: e.target.value })}>{strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="max-w-full">Series <input className={input} value={f.series} onChange={(e) => setF({ ...f, series: e.target.value.toUpperCase() })} /></label>
+        <label className="max-w-full">Mode <select className={input} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="research">Research (alerts only)</option><option value="paper">Paper</option><option value="assisted">Assisted</option></select></label>
+        <label className="max-w-full">Qty <input type="number" min={1} className={`${input} w-20`} value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} /></label>
         <button type="button" onClick={save} className={`${btn} border-purple-600 bg-purple-600 text-white`}>Save algorithm</button>
       </div>
       {algorithms.length > 0 && <div className="flex flex-wrap gap-1">{algorithms.map((a) => <button key={a.id} type="button" onClick={() => run(a.id)} className={`${btn} border-sky-600 text-sky-800`}>Run {a.id} once ({a.mode})</button>)}</div>}
@@ -109,13 +109,13 @@ export function ManualSignal() {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2 text-[11px]">
-        <label>Instrument <input className={input} value={f.instrument} onChange={(e) => setF({ ...f, instrument: e.target.value.toUpperCase() })} /></label>
-        <label>Side <select className={input} value={f.side} onChange={(e) => setF({ ...f, side: e.target.value })}><option>BUY</option><option>SELL</option></select></label>
-        <label>Qty <input type="number" min={1} className={`${input} w-20`} value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} /></label>
-        <label>Price <input className={`${input} w-24`} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
-        <label>Stop <input className={`${input} w-24`} value={f.stop} onChange={(e) => setF({ ...f, stop: e.target.value })} /></label>
-        <label>Strategy <input className={`${input} w-28`} value={f.strategy} onChange={(e) => setF({ ...f, strategy: e.target.value })} /></label>
-        <label>Mode <select className={input} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="paper">Paper</option><option value="assisted">Assisted</option></select></label>
+        <label className="max-w-full">Instrument <input className={input} value={f.instrument} onChange={(e) => setF({ ...f, instrument: e.target.value.toUpperCase() })} /></label>
+        <label className="max-w-full">Side <select className={input} value={f.side} onChange={(e) => setF({ ...f, side: e.target.value })}><option>BUY</option><option>SELL</option></select></label>
+        <label className="max-w-full">Qty <input type="number" min={1} className={`${input} w-20`} value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} /></label>
+        <label className="max-w-full">Price <input className={`${input} w-24`} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+        <label className="max-w-full">Stop <input className={`${input} w-24`} value={f.stop} onChange={(e) => setF({ ...f, stop: e.target.value })} /></label>
+        <label className="max-w-full">Strategy <input className={`${input} w-28`} value={f.strategy} onChange={(e) => setF({ ...f, strategy: e.target.value })} /></label>
+        <label className="max-w-full">Mode <select className={input} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="paper">Paper</option><option value="assisted">Assisted</option></select></label>
         <button type="button" onClick={send} className={`${btn} border-sky-600 bg-sky-600 text-white`}>Run the pipeline</button>
       </div>
       {res && <pre className="whitespace-pre-wrap rounded border border-line bg-panel p-2 text-[11px]" data-testid="xalgo-pipeline-result">{res}</pre>}
