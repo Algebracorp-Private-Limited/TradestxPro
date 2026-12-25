@@ -12,6 +12,8 @@ import { getQuotes } from "./brokers/quotes";
 import { mergeLiveCandle } from "./live-candle.ts";
 import { EOD_FILES_SOURCE } from "./xchart-pro/signals/ai-context.ts";
 import { cleanBars } from "./ta/clean.ts";
+import { foBars, FO_HISTORY_SOURCE } from "./market/fo-history-core.ts";
+import { futureHistory, optionHistory } from "./market/fo-history.ts";
 
 export type ChartSymbol = { symbol: string; name: string; kind: "index" | "stock" | "crypto"; exchange: string };
 export type BarsResponse = { symbol: string; name: string; source: string; delayed: string | null; tf: string; tfs: string[]; bars: Bar[]; notice?: string };
@@ -166,7 +168,23 @@ async function contractBars(exchange: "NFO" | "BFO", token: string, tf: string, 
   const name = `${c.underlying} ${expiry}${strike !== null ? ` ${strike} ${c.option_type}` : " FUT"}`;
   const symbol = `${exchange}:${token}`;
   const base = { symbol, name, delayed: null, tf, tfs: [...BROKER_TFS] };
-  if (!userId || !isVaultConfigured()) return { ...base, source: "—", bars: [], notice: "Connect a broker to chart option and futures contracts." };
+  // DATA-003/004: the contract's own end-of-day bars from stored NSE bhavcopy history (migration 021), for daily
+  // and longer timeframes or when no broker can supply bars. Never the underlying's bars.
+  const stored = async (note: string | null): Promise<BarsResponse | null> => {
+    if (exchange !== "NFO") return null;
+    const rows = strike !== null && c.option_type ? await optionHistory(sql, { underlying: c.underlying, expiry, strike, right: c.option_type }) : await futureHistory(sql, { underlying: c.underlying, expiry });
+    if (!rows.length) return null;
+    const { bars: daily, closeOnly } = foBars(rows);
+    const etf = (EOD_TFS as readonly string[]).includes(tf) ? tf : "1D";
+    const bars = etf === "1D" ? daily : resample(daily, etf === "1W" ? "W" : "M");
+    const notes = [closeOnly ? `${closeOnly} session${closeOnly === 1 ? "" : "s"} without trades (no published range) left out.` : null, note].filter(Boolean).join(" ");
+    return { symbol, name, source: FO_HISTORY_SOURCE, delayed: "End of day", tf: etf, tfs: [...EOD_TFS, ...BROKER_TFS.filter((x) => !(EOD_TFS as readonly string[]).includes(x))], bars, notice: notes || undefined };
+  };
+  if ((EOD_TFS as readonly string[]).includes(tf) && !(BROKER_TFS as readonly string[]).includes(tf)) {
+    const s = await stored(null);
+    if (s) return s;
+  }
+  if (!userId || !isVaultConfigured()) return (await stored("Connect a broker for intraday bars.")) ?? { ...base, source: "—", bars: [], notice: "Connect a broker to chart option and futures contracts." };
   const inst: Instrument = {
     kind: "stock", symbol: c.underlying, token: null, isin: null, breezeCode: c.breeze_code,
     contract: { exchange, token, type: c.instrument_type, expiry, strike, right: c.option_type },
@@ -174,7 +192,7 @@ async function contractBars(exchange: "NFO" | "BFO", token: string, tf: string, 
   if (!(BROKER_TFS as string[]).includes(tf)) tf = "5m";
   try {
     const r = await brokerHistory(userId, inst, tf as Tf);
-    if (!r) return { ...base, tf, source: "—", bars: [], notice: "Connect ICICI Direct or Dhan to chart option contracts." };
+    if (!r) return (await stored("Connect ICICI Direct or Dhan for intraday bars.")) ?? { ...base, tf, source: "—", bars: [], notice: "Connect ICICI Direct or Dhan to chart option contracts." };
     return { ...base, tf, source: `${BROKER_BY_ID[r.broker].name} (your account)`, bars: r.bars };
   } catch (e) {
     return { ...base, tf, source: "—", bars: [], notice: (e as Error).message };
