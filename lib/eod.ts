@@ -116,12 +116,12 @@ async function storeFoContracts(sql: Sql, d: string, text: string) {
 /**
  * Fills sessions missing from the history tables, newest first, from the official archive files already used by
  * the daily ingest: at most `limit` downloads per call so a cron run stays bounded. Sessions are those the F&O
- * ingest recorded as ok, within the kept window.
+ * ingest recorded as ok (all of them unless FO_HISTORY_SESSIONS limits the window).
  */
 export async function backfillFoHistory(sql: Sql, limit = 3): Promise<{ filled: string[]; missing: number } | null> {
   const [{ o }] = await sql<{ o: string | null }[]>`SELECT to_regclass('public.fo_option_history')::text AS o`;
   if (!o) return null;
-  const keep = foHistorySessions();
+  const keep = foHistorySessions() ?? 100_000;
   const want = await sql<{ d: string }[]>`
     SELECT e.d::text AS d FROM (SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'fo' AND status = 'ok' ORDER BY d DESC LIMIT ${keep}) e
     WHERE NOT EXISTS (SELECT 1 FROM fo_option_history h WHERE h.d = e.d) ORDER BY e.d DESC`;

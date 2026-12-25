@@ -9,9 +9,9 @@ import type { Migration } from "./index.ts";
  * close, settlement, underlying price, OI, volume, turnover). Implied volatility and Greeks are derived on read with
  * a named model version and are never stored as if observed.
  *
- * Storage: the option table is about 26,000 rows (about 5 MB with its index) per session. The ingest keeps
- * FO_HISTORY_SESSIONS sessions of option history (default 20) and prunes older rows. Futures history (about 650 rows
- * per session) is kept in full.
+ * Storage: the option table is about 26,000 rows (about 5 MB with its index) per session. Everything is kept by
+ * default (owner's choice); FO_HISTORY_SESSIONS=N keeps only the newest N option sessions. Futures history (about
+ * 650 rows per session) is kept in full.
  * Not applied by the application: apply with scripts/migrate.ts after owner review.
  */
 export const FO_HISTORY: Migration = {

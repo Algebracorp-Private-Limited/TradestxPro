@@ -1,0 +1,31 @@
+import type { Migration } from "./index.ts";
+
+/**
+ * Daily data-only backups kept on the server. One compressed file per session and kind:
+ * - `market`: that session's NSE market data (equity and index bars, F&O per-contract history and activity, day
+ *   stats, breadth, screener snapshot, load status);
+ * - `research`: that day's private research archive (recommendations, their events, research runs, scan runs and
+ *   items).
+ * Never users, sessions, credentials or broker tokens. `payload` is gzip-compressed NDJSON (a manifest line, then one
+ * line per row) with its SHA-256, so a downloaded copy can be verified. Rebuilding a day replaces it and bumps
+ * `version`. Not applied by the application: apply with scripts/migrate.ts after owner review.
+ */
+export const DATA_BACKUPS: Migration = {
+  id: "022-data-backups",
+  description: "Daily data-only backups (market data and research archive), compressed with checksums",
+  sql: `
+CREATE TABLE IF NOT EXISTS data_backups (
+  d           DATE        NOT NULL,
+  kind        TEXT        NOT NULL CHECK (kind IN ('market', 'research')),
+  version     INTEGER     NOT NULL DEFAULT 1 CHECK (version >= 1),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  rows        INTEGER     NOT NULL CHECK (rows >= 0),
+  tables      JSONB       NOT NULL DEFAULT '{}'::jsonb,
+  bytes       INTEGER     NOT NULL CHECK (bytes >= 0),
+  sha256      TEXT        NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  payload     BYTEA       NOT NULL,
+  PRIMARY KEY (d, kind)
+);
+CREATE INDEX IF NOT EXISTS data_backups_created ON data_backups (created_at DESC);
+`,
+};

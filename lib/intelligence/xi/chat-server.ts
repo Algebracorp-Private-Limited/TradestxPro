@@ -65,7 +65,13 @@ export async function chat(userId: number, question: string, now = new Date()): 
     case "recommendations": {
       const { list, ready } = await entries(acct, now);
       a.sources.push("Recommendation archive (XI.20)", "XI.18 monitor");
-      if (!ready) { a.lines.push("The recommendation archive is not set up on this database, so there are no recorded recommendations to list."); return a; }
+      if (!ready) {
+        a.lines.push("There are no recorded recommendations yet: this database does not have the recommendation archive (migrations 017 and 019 are not applied), so nothing the agents find can be saved or listed.");
+        a.lines.push("The owner applies them from Admin → Database (review the plan, then apply with its token). The agents then record their setups each session once the scheduler runs (CRON_SECRET).");
+        a.lines.push("Meanwhile, Market scan runs the equity engine on demand and shows today's setups directly.");
+        a.links.push({ label: "Admin → Database", href: "/admin/database" }, { label: "Market scan", href: "/ai-intelligence/market-scan" });
+        return a;
+      }
       const mon = await monitorState(acct).catch(() => null);
       const day = intent.day === "today" ? istDay(now) : istDay(new Date(now.getTime() - 86_400_000));
       let rows = list.filter((e) => e.rec.researchDate === day).map((e) => {
@@ -85,7 +91,7 @@ export async function chat(userId: number, question: string, now = new Date()): 
     case "explain": case "changes": case "outcome": {
       const { list, ready } = await entries(acct, now);
       a.sources.push("Recommendation archive (XI.20)");
-      if (!ready) { a.lines.push("The recommendation archive is not set up on this database."); return a; }
+      if (!ready) { a.lines.push("The recommendation archive is not set up on this database (migrations 017 and 019 are not applied; the owner applies them from Admin → Database)."); a.links.push({ label: "Admin → Database", href: "/admin/database" }); return a; }
       const e = find(list, intent.ref);
       if (!e) { a.lines.push(`I found no recorded recommendation${intent.ref.code ? ` ${intent.ref.code}` : intent.ref.symbol ? ` for ${intent.ref.symbol}` : ""} in the last 60 days. Name one by its ID (for example R20261224-3) or its instrument.`); return a; }
       const code = recCode(e.rec.id, e.rec.researchDate);

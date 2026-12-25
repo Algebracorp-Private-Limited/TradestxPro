@@ -505,12 +505,15 @@ This is the remaining evidence.
 | Crypto | 4 | Delta public, live | On request | Yes (live only) | not replayable | — | Withheld (flag) | Delta chart | Yes | Yes | CRYPTO flag | A.08 decision |
 
 **Needs owner approval (nothing below is done from here):**
-- **Production migrations:** 017 (recommendation archive), 019 (multi-asset archive), 020 (scheduler jobs), and 021
-  (per-contract F&O history, DATA-003/004: about 5 MB per stored option session, 20 sessions by default through
-  `FO_HISTORY_SESSIONS`). Apply them
+- **Production migrations:** 017 (recommendation archive), 019 (multi-asset archive), 020 (scheduler jobs), 021
+  (per-contract F&O history, DATA-003/004: about 5 MB per stored option session; every session is kept unless
+  `FO_HISTORY_SESSIONS` sets a limit) and 022 (daily data-only backups, DATA-011: about 1.8 MB per session on the
+  server). With everything kept, Neon storage grows by roughly 1.7 GB a year; check it against the Neon plan. Apply them
   from `/admin/database` with the plan token, after a Neon backup branch.
 - **Environment variables (Vercel):**
   - `CRON_SECRET` (required for every scheduler endpoint and for Dhan renewal);
+  - `BACKUP_TOKEN` (at least 32 random characters) to copy the daily backups to your computer with
+    `scripts/backup-pull.mjs` (docs/operations/DATA_BACKUPS.md);
   - `AGENT_OWNER_EMAIL`, if it should differ from the first `ADMIN_EMAILS` entry;
   - optional, paid: `ANTHROPIC_API_KEY`;
   - optional, paid: `QUANT_ENGINE_URL`, `QUANT_ENGINE_TOKEN`, `QUANT_ENGINE_MODE=shadow`;

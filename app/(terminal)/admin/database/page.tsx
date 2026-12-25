@@ -21,6 +21,18 @@ const STATE: Record<string, [string, string]> = {
   "partial-unrecorded": ["Objects exist, not recorded", "border-orange-500/40 bg-orange-500/10 text-orange-800"],
 };
 const chip = (s: string) => <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium ${STATE[s]?.[1] ?? ""}`}>{STATE[s]?.[0] ?? s}</span>;
+type BackupRow = { d: string; kind: string; version: number; created_at: Date; rows: number; bytes: number };
+/** Daily data-only backups (migration 022): the latest sessions and the totals; null when 022 is not applied. */
+async function dailyBackups(): Promise<{ recent: BackupRow[]; days: number; bytes: number; first: string | null; last: string | null } | null> {
+  const sql = await db();
+  const [{ t }] = await sql<{ t: string | null }[]>`SELECT to_regclass('public.data_backups')::text AS t`;
+  if (!t) return null;
+  const recent = await sql<BackupRow[]>`SELECT d::text AS d, kind, version, created_at, rows, bytes FROM data_backups ORDER BY d DESC, kind LIMIT 14`;
+  const [s] = await sql<{ days: number; bytes: string | null; first: string | null; last: string | null }[]>`
+    SELECT count(DISTINCT d)::int AS days, sum(bytes)::text AS bytes, min(d)::text AS first, max(d)::text AS last FROM data_backups`;
+  return { recent, days: s.days, bytes: Number(s.bytes ?? 0), first: s.first, last: s.last };
+}
+const mb = (n: number) => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` : `${(n / 1e6).toFixed(1)} MB`;
 const yes = (b: boolean | null, good = true) => b === null ? <span className="text-muted">—</span> : <span className={b === good ? "text-up" : "text-down"}>{b ? "yes" : "no"}</span>;
 
 /** XI.25A.01 database audit: this deployment's own database against every migration. Read-only; the owner can apply. */
@@ -32,6 +44,7 @@ export default async function DatabasePage() {
   if (isDbConfigured()) a = await auditDatabase(await db()).catch((e) => { error = String((e as Error).message ?? e).slice(0, 300); return null; });
   const owner = await ownerUserId().catch(() => null);
   const isOwner = Boolean(owner && user && owner.id === user.id);
+  const backups = isOwner && isDbConfigured() ? await dailyBackups().catch(() => null) : null;
   const problems = a ? a.migrations.filter((m) => m.state !== "applied" && m.state !== "pending") : [];
   return (
     <div className="space-y-4" data-testid="admin-database">
@@ -102,6 +115,19 @@ export default async function DatabasePage() {
         <h2 className="text-sm font-semibold">Recommendation archive verification</h2>
         <p className="mt-1 text-muted">Runs the real archive code on this database: insert, read back, same-day dedupe, an appended event, refusal of updates and deletes, the Opportunity Centre&apos;s view of the record and, after migration 019, the other agents and the autonomous source. Every write is inside one transaction that is rolled back, so no recommendation is kept.</p>
         <div className="mt-2"><VerifyArchive /></div>
+      </section>}
+
+      {isOwner && <section className={card} data-testid="db-daily-backups">
+        <h2 className="text-sm font-semibold">Daily data backups</h2>
+        <p className="mt-1 text-muted">After each evening load the server stores a compressed copy of that session&apos;s market data (prices, statistics, breadth, F&amp;O activity and per-contract option and futures history) and of the private research archive (recommendations, their events, research runs, scans). No users, sessions, credentials, broker tokens or e-mail addresses are included. Live data is never pruned; these are extra copies.</p>
+        {backups === null ? <p className="mt-2 text-amber-700">Not set up: migration 022 (data backups) is not applied on this database.</p> : <>
+          <p className="mt-2"><b>{backups.days}</b> sessions backed up{backups.first ? <> ({backups.first} to {backups.last})</> : null}, {mb(backups.bytes)} in total.</p>
+          {backups.recent.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full text-left">
+            <thead className="text-muted"><tr><th className="py-1 pr-3">Session</th><th className="pr-3">Kind</th><th className="pr-3">Rows</th><th className="pr-3">Size</th><th className="pr-3">Version</th><th>Built</th></tr></thead>
+            <tbody>{backups.recent.map((b) => <tr key={b.d + b.kind} className="border-t border-line"><td className="py-1 pr-3">{b.d}</td><td className="pr-3">{b.kind}</td><td className="pr-3">{b.rows.toLocaleString("en-IN")}</td><td className="pr-3">{mb(b.bytes)}</td><td className="pr-3">{b.version}</td><td>{b.created_at.toISOString().slice(0, 16).replace("T", " ")} UTC</td></tr>)}</tbody>
+          </table></div>}
+        </>}
+        <p className="mt-2"><b>Copy to your computer:</b> set <code>BACKUP_TOKEN</code> (at least 32 random characters) in Vercel, then on your computer run <code>node scripts/backup-pull.mjs --dir &lt;folder&gt;</code> with <code>TXP_BACKUP_TOKEN</code> set to the same value. It downloads only new files and checks each one&apos;s SHA-256. Schedule it daily with Windows Task Scheduler or cron. Restore with <code>scripts/backup-restore.ts</code> (it never overwrites existing rows). Details: docs/operations/DATA_BACKUPS.md.</p>
       </section>}
 
       <section className={card} data-testid="db-backup">

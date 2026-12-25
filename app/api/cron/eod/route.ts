@@ -2,6 +2,7 @@ import { db, isDbConfigured } from "@/lib/db";
 import { runMonitoring } from "@/lib/intelligence/monitoring/store";
 import { sendNotificationDigest } from "@/lib/mail";
 import { backfillFoHistory, runEod } from "@/lib/eod";
+import { backupMissingDays } from "@/lib/backup/daily";
 import { fail, json } from "@/lib/api";
 import { cronAuth, cronDecision } from "@/lib/cron-auth";
 import { renewBrokerSessions } from "@/lib/brokers/store";
@@ -28,7 +29,9 @@ export async function GET(req: Request) {
     const monitoring = await runMonitoring(await db(), { deadlineMs: 60_000, email: (d) => sendNotificationDigest(d.email, d.name, d.items) }).catch((e) => ({ ok: false as const, note: String(e).slice(0, 200) }));
     // DATA-003/004: fill a few missing history sessions per run (needs migration 021; bounded downloads).
     const foHistory = await backfillFoHistory(await db(), 3).catch((e) => ({ error: String(e).slice(0, 200) }));
-    return json({ ok: true, ...r, monitoring, renewals, foHistory });
+    // Daily data-only backups (needs migration 022): the newly loaded session, then missing older days, bounded.
+    const backups = await backupMissingDays(await db(), 3).catch((e) => ({ error: String(e).slice(0, 200) }));
+    return json({ ok: true, ...r, monitoring, renewals, foHistory, backups });
   } catch (e) {
     console.error("eod run failed", e);
     return fail(`End-of-day load failed: ${String(e).slice(0, 200)}`, 502);
