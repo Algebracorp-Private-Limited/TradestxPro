@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { marketBrief, MAJOR_INDICES, SCAN_UNIVERSE } from "@/lib/intelligence/xi/market-server";
 import { MARKET_REGIMES, type Candidate, type OpportunityBoard, type Quadrant, type StrategyBoard } from "@/lib/intelligence/xi/market";
@@ -11,7 +11,7 @@ import { MARKET_REGIMES, type Candidate, type OpportunityBoard, type Quadrant, t
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Market intelligence", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Market intelligence", robots: { index: false, follow: false } } : {};
 }
 
 const signed = (v: number | null | undefined, d = 2) => (v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(d)}%`);
@@ -95,7 +95,9 @@ function Board({ b }: { b: OpportunityBoard | StrategyBoard }) {
 export default async function MarketIntelligencePage() {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const owner = await ownerUserId();
   const b = await marketBrief(owner?.id ?? user!.id);
   const mc = b.classification;

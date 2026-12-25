@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { commodityIntelligence, type CommodityBrief } from "@/lib/intelligence/xi/commodity-server";
 import { COMMODITIES } from "@/lib/intelligence/xi/commodity-research";
 import { card, CurveTable, Drivers, num, Opportunity, PositioningTable, SeasonalityPanel, Unavailable, Verification } from "@/components/intelligence/asset-brief";
@@ -12,7 +12,7 @@ import { card, CurveTable, Drivers, num, Opportunity, PositioningTable, Seasonal
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Commodity intelligence", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Commodity intelligence", robots: { index: false, follow: false } } : {};
 }
 
 const GROUP_CLS: Record<string, string> = { "precious metals": "text-amber-700", energy: "text-rose-600", "base metals": "text-teal-700", agricultural: "text-emerald-700" };
@@ -21,7 +21,9 @@ const GROUP_CLS: Record<string, string> = { "precious metals": "text-amber-700",
 export default async function CommodityIntelligencePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().toUpperCase().slice(0, 20) : "";
   let b: CommodityBrief | null = null;

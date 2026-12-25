@@ -29,10 +29,11 @@ test("gates: every /api/intelligence route checks a flag, and plan-producing rou
   }
 });
 
-test("gates: agents are admin-only AND need ACTIONABLE_RECOMMENDATIONS, including cron and Telegram", () => {
+test("gates: agents are admin-only AND need ACTIONABLE_RECOMMENDATIONS or the owner-only switch, including cron and Telegram", () => {
   for (const r of routes("app/api/agent").filter((p) => !p.includes("telegram/route.ts") || p.includes("setup"))) assert.match(src(r), /adminHandler/, r);
-  assert.match(src("lib/agent/http.ts"), /agentsEnabled = \(\) => isEnabled\("ACTIONABLE_RECOMMENDATIONS"\)/);
-  assert.match(src("lib/agent/http.ts"), /if \(!agentsEnabled\(\)\) return fail\(AGENTS_OFF, 403\)/);
+  assert.match(src("lib/agent/http.ts"), /agentsEnabled = \(\) => agentMode\(\) !== "off"/);
+  assert.match(src("lib/agent/owner-gate.ts"), /if \(isEnabled\("ACTIONABLE_RECOMMENDATIONS", env\)\) return "platform";\s*return ownerPrivateResearch\(env\) \? "owner" : "off";/);
+  assert.match(src("lib/agent/http.ts"), /if \(access === "hidden"\) return fail\("Not found\.", 404\);\s*if \(access === "off"\) return fail\(AGENTS_OFF, 403\)/);
   assert.match(src("app/api/cron/agent/route.ts"), /if \(!agentsEnabled\(\)\)/);
   assert.match(src("app/api/agent/telegram/route.ts"), /agentsEnabled/);
   assert.match(src("app/api/agent/telegram/route.ts"), /x-telegram-bot-api-secret-token/);

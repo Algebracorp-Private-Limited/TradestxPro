@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { STRATEGIES } from "@/lib/xchart-pro/strategy/registry";
 import { WORKSPACE_TIMEFRAMES, xstrategyWorkspace, type Workspace } from "@/lib/intelligence/xi/xstrategy-server";
@@ -13,7 +13,7 @@ import type { Timeframe } from "@/lib/intelligence/xi/mtf";
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "XStrategy", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "XStrategy", robots: { index: false, follow: false } } : {};
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
@@ -70,7 +70,9 @@ function Result({ r, w }: { r: StrategyEvaluation; w: Workspace }) {
 export default async function XStrategyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   const series = typeof sp.series === "string" && /^(NSE|NSEIDX|DELTA):[A-Z0-9&. -]{1,40}$/i.test(sp.series.trim()) ? sp.series.trim().toUpperCase() : "NSEIDX:NIFTY 50";
   const tf = (WORKSPACE_TIMEFRAMES as string[]).includes(String(sp.tf)) ? (sp.tf as Timeframe) : "1D";

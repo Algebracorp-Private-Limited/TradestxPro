@@ -4,7 +4,7 @@ import "server-only";
  * portfolio state from the stored positions, and scored, risk-checked futures opportunities.
  */
 import { db } from "../../db";
-import { gate } from "../present.ts";
+import { agentGate } from "../../agent/owner-gate.ts";
 import { atrAt } from "../../xchart-pro/analytics/core.ts";
 import { worstGap } from "../../xchart-pro/risk/xrisk.ts";
 import { detectRegime } from "../technical/regime.ts";
@@ -75,7 +75,7 @@ export async function scoredFutures(userId: number, symbol: string, now = new Da
   const sym = symbol.trim().toUpperCase();
   const src = serverSources(userId, now);
   const ctx = new ResearchContext({ symbol: sym, assetClass: UNDERLYING_INDEX[sym] ? "index" : "equity" }, src, now);
-  const g = gate();
+  const g = agentGate();
   const brief = await futuresResearch(ctx, g.actionable, g.personalized);
   if ("error" in brief) return brief;
   const [{ config, saved }, portfolio, bars] = await Promise.all([loadRiskConfig(userId), portfolioState(userId, now), ctx.bars(brief.series)]);

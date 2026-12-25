@@ -5,12 +5,12 @@ import "server-only";
  * investment-profile technical research for timing. Verification blocks stale or synthetic inputs.
  */
 import { db } from "../../db";
+import { agentGate } from "../../agent/owner-gate.ts";
 import type { Provenance } from "../core/types.ts";
 import { analyzeInvestment, type InvestmentAnalysis } from "../fundamentals/analysis.ts";
 import { periodsKnownAt } from "../fundamentals/dataset.ts";
 import { loadInvestmentInputs } from "../fundamentals/load.ts";
 import { resolveInstrument } from "../market-data/data.ts";
-import { gate } from "../present.ts";
 import { verify } from "./master.ts";
 import { technicalResearch, type TechnicalBrief } from "./mtf-server.ts";
 import {
@@ -86,7 +86,7 @@ export async function fundamentalResearch(userId: number, symbol: string, now = 
   if (ver.blocking.length && combined.thesis !== "insufficient") {
     combined = { ...combined, thesis: "insufficient", thesisReason: `Verification blocks the data: ${ver.blocking.join(" ")}`, summary: `Thesis withheld: verification blocks the data (${ver.blocking.length} issue${ver.blocking.length === 1 ? "" : "s"}). The figures stay visible for review.` };
   }
-  const g = gate();
+  const g = agentGate();
   return {
     symbol, name: stored?.company.name ?? inst.name ?? symbol, industry: stored?.company.industry ?? inst.industry ?? null, asOf, generatedAt: now.toISOString(),
     price: inp.price, priceDate: inp.priceDate,

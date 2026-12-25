@@ -238,7 +238,7 @@ export type PermissionRow = { flag: string; enabled: boolean; blocksOwner: strin
 
 export const PERMISSION_NOTES: Record<string, Omit<PermissionRow, "flag" | "enabled">> = {
   RESEARCH: { blocksOwner: "Research scanners and conditional setups everywhere on the platform.", publicEffect: "Shows research output (no trade levels) to every signed-in user.", recommendation: "Leave as is until the public research review is done." },
-  ACTIONABLE_RECOMMENDATIONS: { blocksOwner: "Every private agent (Options, Equity, XIntelligence, discovery, monitoring, archive) and its crons return 403 while off.", publicEffect: "The same flag also releases entry, stop and targets to every user on public pages (present.ts).", recommendation: "Do not turn on: it would publish actionable levels. Use the owner-only permission below instead." },
+  ACTIONABLE_RECOMMENDATIONS: { blocksOwner: "Every private agent (Options, Equity, XIntelligence, discovery, monitoring, archive) and its crons return 403 while off.", publicEffect: "The same flag also releases entry, stop and targets to every user on public pages (present.ts).", recommendation: "Keep off: it would publish actionable levels. Use TXP_OWNER_PRIVATE_RESEARCH=1 (owner-only) instead." },
   PERSONALIZED_RECOMMENDATIONS: { blocksOwner: "Position sizes from capital in the owner's own XRisk view.", publicEffect: "Capital-based sizes for every user.", recommendation: "Keep off publicly; include in the owner-only permission." },
   CRYPTO_RECOMMENDATIONS: { blocksOwner: "Crypto levels in the private Crypto agent and crypto discovery.", publicEffect: "Crypto levels for every user (together with ACTIONABLE_RECOMMENDATIONS).", recommendation: "Keep off publicly; include crypto in the owner-only permission only if the owner wants crypto levels." },
   PAPER_TRADING: { blocksOwner: "Paper orders from recommendations and XAlgo paper mode.", publicEffect: "Paper trading for every user.", recommendation: "Can stay off; the owner-only permission covers the owner's paper account." },
@@ -251,11 +251,11 @@ export function permissionRows(flags: FlagFact[]): PermissionRow[] {
 
 /** The plan put to the owner for approval. Nothing in it is active until approved and implemented. */
 export const OWNER_PERMISSION_PLAN = [
-  "Today the private agents are gated by ACTIONABLE_RECOMMENDATIONS plus administrator access. That flag is platform-wide: turning it on would also release trade levels to every user, and any administrator (not only the owner) could use the agents.",
-  "Proposal: a separate server-only switch, TXP_OWNER_PRIVATE_RESEARCH=1, that unlocks the private agents for exactly one account, the configured owner (AGENT_OWNER_EMAIL), and for no other administrator.",
-  "It never changes the public presentation gate: public pages keep withholding entry, stop and targets while ACTIONABLE_RECOMMENDATIONS is off.",
-  "Every owner-only request is checked against the owner's user ID on the server and written to the audit log; any other user, administrators included, gets 404.",
-  "Crypto levels stay behind CRYPTO_RECOMMENDATIONS (or a crypto part of the owner switch, if the owner approves it separately).",
+  "Built: the server-only switch TXP_OWNER_PRIVATE_RESEARCH=1 unlocks the private agents for exactly one account, the configured owner (AGENT_OWNER_EMAIL, else the first ADMIN_EMAILS entry), and for no other administrator. Only 1 or true turn it on.",
+  "Every agent page and agent API checks the signed-in user against the owner's user ID on the server; any other user, administrators included, gets 404, and a refused administrator is written to the audit log (agent.owner_only.denied).",
+  "It never changes the public presentation gate: public pages keep withholding entry, stop, targets and capital-based sizes while ACTIONABLE_RECOMMENDATIONS and PERSONALIZED_RECOMMENDATIONS are off. The agents' own pages and schedulers use a separate gate that carries levels.",
+  "Recommended production setting: TXP_OWNER_PRIVATE_RESEARCH=1, TXP_FLAG_ACTIONABLE_RECOMMENDATIONS=0, TXP_FLAG_PERSONALIZED_RECOMMENDATIONS=0. With ACTIONABLE_RECOMMENDATIONS on, the platform-wide behaviour returns (every administrator, and public levels).",
+  "Crypto levels stay behind CRYPTO_RECOMMENDATIONS.",
   "LIVE_EXECUTION stays hard-disabled. XAlgo stays paper or owner-approval only. No broker order API is called.",
-  "Registration or certification entries in the compliance panel do not unlock this switch; only the deployment environment does, after the owner's written approval.",
+  "Registration or certification entries in the compliance panel do not unlock this switch; only the deployment environment does.",
 ];

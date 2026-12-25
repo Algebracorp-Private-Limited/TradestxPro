@@ -121,12 +121,14 @@ test("owner permissions: each flag is explained, the shared flag is not recommen
   assert.deepEqual(rows.map((r) => r.flag), ["RESEARCH", "ACTIONABLE_RECOMMENDATIONS", "PERSONALIZED_RECOMMENDATIONS", "CRYPTO_RECOMMENDATIONS", "PAPER_TRADING", "LIVE_EXECUTION"]);
   assert.equal(rows.find((r) => r.flag === "LIVE_EXECUTION")!.enabled, false);
   assert.equal(isEnabled("LIVE_EXECUTION", { TXP_FLAG_LIVE_EXECUTION: "1" }), false);
-  assert.match(rows.find((r) => r.flag === "ACTIONABLE_RECOMMENDATIONS")!.recommendation, /Do not turn on/);
+  assert.match(rows.find((r) => r.flag === "ACTIONABLE_RECOMMENDATIONS")!.recommendation, /Keep off: it would publish actionable levels/);
   assert.ok(OWNER_PERMISSION_PLAN.some((l) => /no other administrator/.test(l)));
   assert.ok(OWNER_PERMISSION_PLAN.some((l) => /LIVE_EXECUTION stays hard-disabled/.test(l)));
   assert.ok(OWNER_PERMISSION_PLAN.some((l) => /do not unlock/.test(l)));
-  // The plan is a proposal: no such switch exists in the code yet.
+  // The switch is built outside the flag list (server-only environment, not a feature flag users could see).
   assert.doesNotMatch(src("lib/flags.ts"), /OWNER_PRIVATE_RESEARCH/);
+  assert.match(src("lib/agent/owner-gate.ts"), /TXP_OWNER_PRIVATE_RESEARCH/);
+  assert.ok(OWNER_PERMISSION_PLAN.some((l) => /never changes the public presentation gate/.test(l)));
 });
 
 test("activation page: owner only (not every administrator), facts only, no secret values", () => {

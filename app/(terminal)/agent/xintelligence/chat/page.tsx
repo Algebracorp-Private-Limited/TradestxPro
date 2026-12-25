@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { EXAMPLES } from "@/lib/intelligence/xi/chat-intents";
 import { XiChat } from "@/components/agent/xi-chat";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "XIntelligence — Chat", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "XIntelligence — Chat", robots: { index: false, follow: false } } : {};
 }
 
 /** XI.21 chat over verified research (owner only). */
 export default async function ChatPage() {
-  if (!isAdmin(await getSessionUser())) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const user = await getSessionUser();
+  if (!isAdmin(user)) notFound();
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   return (
     <div className="space-y-4">
       <header className="space-y-1">

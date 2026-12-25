@@ -4,7 +4,7 @@ import "server-only";
  * (the XI.02 provider matrix lists the brokers that offer MCX but are not called yet), so the research reports what
  * is missing instead of estimating prices. A feed adapter plugs in here when one is integrated.
  */
-import { gate } from "../present.ts";
+import { agentGate } from "../../agent/owner-gate.ts";
 import { sourceGap } from "./asset-core.ts";
 import { commodityResearch, COMMODITY_BY_SYMBOL, type CommodityBrief, type CommodityFeed } from "./commodity-research.ts";
 
@@ -19,6 +19,6 @@ export async function commodityFeed(symbol: string): Promise<CommodityFeed | { u
 export async function commodityIntelligence(symbol: string, now = new Date()): Promise<CommodityBrief | { error: string }> {
   const sym = symbol.trim().toUpperCase();
   if (!COMMODITY_BY_SYMBOL[sym]) return { error: `${sym} is not a researched commodity.` };
-  const g = gate();
+  const g = agentGate();
   return commodityResearch(sym, await commodityFeed(sym), { actionable: g.actionable, personalized: g.personalized, constraints: null, now });
 }

@@ -12,13 +12,13 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 |---|---|
 | NOT STARTED | 2 |
 | IMPLEMENTED | 14 |
-| INTEGRATED | 81 |
+| INTEGRATED | 82 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
 | OPERATIONALLY VERIFIED | 4 |
 | COMPLETED | 1 |
 | BLOCKED | 20 |
-| **Total** | **234** |
+| **Total** | **235** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -57,10 +57,11 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1L | 4 |
 | 4.1M | 7 |
 | 4.1N | 3 |
+| XI.25A.08 | 1 |
 
 | Priority | Requirements |
 |---|---|
-| P0 | 18 |
+| P0 | 19 |
 | P1 | 81 |
 | P2 | 135 |
 
@@ -77,7 +78,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → DEPLOYED | 43 |
 | BLOCKED → BLOCKED | 20 |
 | IN_PROGRESS → IMPLEMENTED | 13 |
-| IN_PROGRESS → INTEGRATED | 12 |
+| IN_PROGRESS → INTEGRATED | 13 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | NOT_STARTED → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
@@ -85,13 +86,13 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 223 |
+| DONE | 224 |
 | NOT STARTED | 9 |
 | IMPLEMENTED | 2 |
 
 | Integration | Requirements |
 |---|---|
-| DONE | 131 |
+| DONE | 132 |
 | INTEGRATED (merged to main) | 69 |
 | NOT EVIDENCED | 29 |
 | Chart, history API, EOD cron | 2 |
@@ -104,13 +105,13 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | PENDING | 70 |
 | TESTED | 21 |
 | PARTIAL | 20 |
-| NOT_VALIDATED | 19 |
+| NOT_VALIDATED | 20 |
 | VALIDATED | 11 |
 | IV derived with the validated Black-Scholes engine (lib/options/bs.ts, FO_IV_MODEL label); round-trip test recovers the pricing volatility to 1e-6 | 1 |
 
 | Deployment | Requirements |
 |---|---|
-| NOT DEPLOYED | 114 |
+| NOT DEPLOYED | 115 |
 | DEPLOYED (Vercel app) | 49 |
 | NOT DEPLOYED (migration 021 pending) | 2 |
 | DEPLOYED (Vercel production deployment of merge commit c94879a succeeded, per the GitHub commit status) | 1 |
@@ -185,7 +186,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Production acceptance | Requirements |
 |---|---|
-| NOT VERIFIED | 229 |
+| NOT VERIFIED | 230 |
 | VERIFIED | 5 |
 
 ## Closure record (4.1A.5.1)
@@ -321,6 +322,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | EQ-005 | Equity AI index (broad/sectoral) → industry → component multi-select picker; Analyse button; batch analysis of all/selected components | Post-4.1A / 4.1B | DONE | DONE | NOT_VALIDATED | 1 test files; missing: App-level browser tests in three engines | DEPLOYED (Vercel app) | NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment). | components/index-stock-picker.tsx<br>components/intelligence/equity-view.tsx<br>app/api/intelligence/equity/batch/route.ts | tests/index-groups.test.ts | #23, #24, #25 | — | — | — | **DEPLOYED** |
 | EQ-006 | Equity AI research: per-indicator explanation tiles, buy checklist, daily chart with EMAs/Bollinger/levels, archive save/open/delete | Post-4.1A / 4.1A.1.3 | DONE | DONE | NOT_VALIDATED | 1 test files; missing: App-level browser tests in three engines | DEPLOYED (Vercel app) | NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment). | lib/intelligence/equity/evidence-explain.ts<br>components/intelligence/equity-insights.tsx<br>app/api/intelligence/equity/archive | tests/evidence-explain.test.ts | #29 | a4687f5 | — | — | **DEPLOYED** |
 | SEC-008 | /api/cron/eod (EOD load + monitoring + e-mail digests) callable anonymously | Post-4.1A / 4.1A.1.1 | DONE | DONE | NOT_VALIDATED | 2 test files; missing: App-level browser tests in three engines | NOT DEPLOYED | NOT VERIFIED: Not re-verified in production in this audit (no production access from the audit environment). | app/api/cron/agent/route.ts<br>app/api/cron/eod/route.ts<br>app/api/cron/instruments/route.ts<br>app/api/cron/intelligence/route.ts<br>lib/cron-auth.ts | tests/cron-auth.test.ts<br>tests/intelligence-safety.test.ts | #27 | 6d00413 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
+| SEC-009 | Owner-only private research switch: private agents for the configured owner only, without widening the public presentation gate | XI.25A / XI.25A.08 | DONE | DONE | NOT_VALIDATED | 7 test files incl. browser tests (switch off); missing: production check with the owner and a second administrator | NOT DEPLOYED | NOT VERIFIED: needs TXP_OWNER_PRIVATE_RESEARCH=1, TXP_FLAG_ACTIONABLE_RECOMMENDATIONS=0 and a redeploy | lib/agent/owner-gate.ts<br>lib/agent/http.ts<br>app/(terminal)/layout.tsx<br>components/terminal-nav.tsx<br>lib/intelligence/xi/activation.ts<br>lib/agent/health.ts | tests/owner-switch.test.ts<br>tests/feature-gates.test.ts<br>tests/xi-activation.test.ts<br>tests/xi-chat.test.ts<br>tests/xi-crypto.test.ts<br>tests/recommendation-archive.test.ts<br>tests/app-browser-signed-in.test.ts | #27 | 6d00413 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | PY-001 | Python quantitative service (FastAPI + Pydantic): locked dependencies, auth, rate limits, timeouts, size limits, health/readiness, structured logs, container, versioned API | Phase 4.1A.1 / 4.1A.1.2 | DONE | DONE | NOT_VALIDATED | 2 test files; missing: All | NOT DEPLOYED | NOT VERIFIED: Not started | services/quant-engine/ | services/quant-engine/tests/<br>scripts/quant/contract-test.ts (CI) | #28 | 5478374 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | PY-002 | Technical library evaluation (maintenance, accuracy, licence, security, deployment) with the smallest reliable selection documented | Phase 4.1A.1 / 4.1A.1.2 | DONE | NOT EVIDENCED | NOT_VALIDATED | NONE; missing: All | NOT DEPLOYED | NOT VERIFIED: Not started | docs/project/TECHNICAL_LIBRARY_EVALUATION.md | — | #28 | 5478374 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **IMPLEMENTED** |
 | TA-001 | Unified TypeScript/Python indicator registry with formula, parameters, warm-up, outputs, engines, tolerance and validation status; no count inflation | Phase 4.1A.1 / 4.1A.1.3 | DONE | DONE | NOT_VALIDATED | 1 test files; missing: All | NOT DEPLOYED | NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | services/quant-engine/app/indicators/registry.py<br>services/quant-engine/app/indicators/catalog.json<br>scripts/validation/run-ts.ts | services/quant-engine/tests/test_indicators.py | #29 | a4687f5 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
@@ -771,6 +773,12 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | SEC-008 | /api/cron/eod (EOD load + monitoring + e-mail digests) callable anonymously | TESTED | INTEGRATED | P1 | 4.1A.1.1 | Not re-verified in production in this audit (no production access from the audit environment). | NOT_VALIDATED | — | Anonymous call returns 401 in production; Vercel cron still succeeds |
 
+### XI.25A · Security
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| SEC-009 | Owner-only private research switch: private agents for the configured owner only, without widening the public presentation gate | TESTED | INTEGRATED | P0 | XI.25A.08 | Not verified in production: needs TXP_OWNER_PRIVATE_RESEARCH=1, TXP_FLAG_ACTIONABLE_RECOMMENDATIONS=0 and a redeploy. | NOT_VALIDATED | — | Owner sees agent pages, levels and APIs; every other administrator and user gets 404 with no agent menu links or titles and is audited; public routes keep withholding levels; crypto still needs CRYPTO_RECOMMENDATIONS; LIVE_EXECUTION hard-disabled. |
+
 ### Phase 4.1A.1 · Quant engine
 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
@@ -1169,6 +1177,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | EQ-005 | components/index-stock-picker.tsx<br>components/intelligence/equity-view.tsx<br>app/api/intelligence/equity/batch/route.ts | — | — | — | tests/index-groups.test.ts | App-level browser tests in three engines | PR #23<br>PR #24<br>PR #25 | — |
 | EQ-006 | lib/intelligence/equity/evidence-explain.ts<br>components/intelligence/equity-insights.tsx<br>app/api/intelligence/equity/archive | — | — | — | tests/evidence-explain.test.ts | App-level browser tests in three engines | PR #26<br>4.1A.1.5: Equity Agent RSI and normal CDF reconciled with lib/ta and lib/options/bs.ts (AGENT_RECONCILIATION.md). | — |
 | SEC-008 | app/api/cron/agent/route.ts<br>app/api/cron/eod/route.ts<br>app/api/cron/instruments/route.ts<br>app/api/cron/intelligence/route.ts<br>lib/cron-auth.ts | — | — | — | tests/cron-auth.test.ts<br>tests/intelligence-safety.test.ts | App-level browser tests in three engines | This branch<br>4.1A.5 (Package 7, this PR): one per-route policy (cronDecision) for all four cron routes: valid secret runs; wrong or malformed token 401; agent without CRON_SECRET 503; intelligence without CRON_SECRET in production 503; instruments without a valid secret throttled (runs only if no successful sync in 20 hours, otherwise 429; 10-minute running guard); eod duplicate run 409 (lock). Failures logged (console.error) and answered 502. vercel.json schedules: instruments 03:15 UTC, eod 14:45 UTC; agent and intelligence not scheduled. tests/cron-auth.test.ts (5). Implemented and configured; executing and validated in production NOT verified (no production access); continuous monitoring belongs to 4.1K. | — |
+| SEC-009 | lib/agent/owner-gate.ts<br>lib/agent/http.ts<br>app/(terminal)/layout.tsx<br>components/terminal-nav.tsx<br>lib/intelligence/xi/activation.ts<br>lib/agent/health.ts | /api/agent/*<br>/api/cron/agent<br>/api/cron/xi-monitor<br>/api/cron/xi-discovery | — | — | tests/owner-switch.test.ts<br>tests/feature-gates.test.ts<br>tests/xi-activation.test.ts<br>tests/xi-chat.test.ts<br>tests/xi-crypto.test.ts<br>tests/recommendation-archive.test.ts<br>tests/app-browser-signed-in.test.ts | Production check with the owner account and a second administrator after the switch is set | Local production build (txp_wp2) with TXP_OWNER_PRIVATE_RESEARCH=1: owner /agent pages 200 with levels and 21 agent menu links; second administrator: agent pages show the 404 page, no agent menu links or titles, /api/agent/health 404, two agent.owner_only.denied audit rows (page and API only); /api/intelligence/equity/analyze still gated; /api/cron/xi-discovery with the secret 200. Switch off: browser tests 7/7 and 3/3. | — |
 | PY-001 | services/quant-engine/ | — | — | — | services/quant-engine/tests/<br>scripts/quant/contract-test.ts (CI) | All | 4.1A.1.2 (PR #28) delivered the service: FastAPI + Pydantic, uv-locked dependencies, constant-time token auth, rate limits, size/batch limits, timeouts, health/readiness, JSON logs with request ids, container built and probed in CI. 4.1A.1.5: contract-tested from the TypeScript client against the running engine in CI. | — |
 | PY-002 | docs/project/TECHNICAL_LIBRARY_EVALUATION.md | — | — | — | — | All | 4.1A.1.2 (PR #28): TECHNICAL_LIBRARY_EVALUATION.md (NumPy, SciPy, TA-Lib selected; vectorbt rejected for the Commons Clause, Backtesting.py for AGPL); 4.1A.1.4 added QuantLib and arch as test-only references (BSD-3, NCSA). | — |
 | TA-001 | services/quant-engine/app/indicators/registry.py<br>services/quant-engine/app/indicators/catalog.json<br>scripts/validation/run-ts.ts | — | — | — | services/quant-engine/tests/test_indicators.py | All | 4.1A.1.3: registry built from the shared spec exported from the XChart SDK (catalog.json) + independent NumPy formulas + measured validation (validation.json) | — |

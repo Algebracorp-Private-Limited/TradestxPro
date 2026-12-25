@@ -106,7 +106,7 @@ test("an item whose data source answered unavailable is partial, not working, ev
 test("admins reach the reference from the menu and the /admin hub; both stay admin-only", () => {
   const nav = readFileSync("components/terminal-nav.tsx", "utf8");
   for (const href of ["/admin", "/admin/chart-reference", "/admin/readiness", "/admin/waitlist"]) assert.ok(nav.includes(`href: "${href}"`), `menu links ${href}`);
-  assert.match(nav, /const groups = admin \? \[\.\.\.GROUPS, \.\.\.ADMIN_GROUPS\] : GROUPS;/, "admin links only for admins");
+  assert.match(nav, /const groups = admin \? \[\.\.\.GROUPS, \.\.\.adminGroups\] : GROUPS;/, "admin links only for admins");
   const hub = readFileSync("app/(terminal)/admin/page.tsx", "utf8");
   assert.match(hub, /if \(!isAdmin\(await getSessionUser\(\)\)\) notFound\(\);/);
   assert.match(hub, /href: "\/admin\/chart-reference"/);
