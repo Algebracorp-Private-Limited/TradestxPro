@@ -831,7 +831,7 @@ export class ChartEngine {
       const custom = p.x < this.plotW() && this.delegate?.hover ? this.delegate.hover(this.pointer(e, p.x, p.y)) : null;
       const sepK = p.x < this.plotW() ? this.separatorAt(p.y) : -1;
       const sep = sepK > 0 && !this.layouts[sepK].collapsed;
-      if ((sep ? sepK : -1) !== this.hoverSep) { this.hoverSep = sep ? sepK : -1; this.invalidate(); }
+      if ((sep ? sepK : -1) !== this.hoverSep) this.hoverSep = sep ? sepK : -1;
       this.canvas.style.cursor = sep ? "row-resize" : p.x >= this.plotW() ? "ns-resize" : p.y > this.h - TIME_H ? "ew-resize" : custom ?? (hit ? (hit.part === "all" ? "move" : "pointer") : "crosshair");
       // Plain pointer movement only moves the crosshair.
       this.invalidateOverlay();
@@ -954,7 +954,7 @@ export class ChartEngine {
 
   private onLeave = () => {
     if (!this.act) this.mouse = null;
-    if (!this.act && this.hoverSep !== -1) { this.hoverSep = -1; this.invalidate(); }
+    if (!this.act) this.hoverSep = -1;
     this.invalidateOverlay();
   };
 
@@ -1446,15 +1446,11 @@ export class ChartEngine {
       }
       ctx.restore();
       if (k > 0) {
-        // The separator under the pointer (or being dragged) is highlighted, so it reads as a handle.
-        const hot = k === this.hoverSep || (this.act?.kind === "sep" && this.act.k === k);
-        ctx.strokeStyle = hot ? th.draw : th.axis;
-        ctx.lineWidth = hot ? 3 : 1;
+        ctx.strokeStyle = th.axis;
         ctx.beginPath();
-        ctx.moveTo(0, L.top - (hot ? 1.5 : 0.5));
-        ctx.lineTo(this.w, L.top - (hot ? 1.5 : 0.5));
+        ctx.moveTo(0, L.top - 0.5);
+        ctx.lineTo(this.w, L.top - 0.5);
         ctx.stroke();
-        ctx.lineWidth = 1;
       }
       this.drawPriceAxis(L, ticks);
       const left = L.scales?.get("left");
@@ -2158,6 +2154,20 @@ export class ChartEngine {
   }
 
   private drawCrosshair() {
+    // The separator under the pointer (or being dragged) is highlighted on the overlay, so it reads as a handle
+    // without re-rendering the chart.
+    const hk = this.act?.kind === "sep" ? this.act.k : this.hoverSep;
+    const HL = hk > 0 ? this.layouts[hk] : undefined;
+    if (HL) {
+      const { ctx } = this;
+      ctx.strokeStyle = this.theme.draw;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, HL.top - 1.5);
+      ctx.lineTo(this.w, HL.top - 1.5);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
     const m = this.mouse;
     const bars = this.data.bars;
     if (!m && this.extCross && bars.length) {
