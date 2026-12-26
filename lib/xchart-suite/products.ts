@@ -62,10 +62,12 @@ export type SuiteProduct = {
 
 const surfaces = (c: string) => ({ lightSurface: mixHex(c, "#FFFFFF", 0.05), darkSurface: mixHex(c, "#0B0F17", 0.2) });
 const DELIVERED = { landing: true, workspace: true, toolbar: true, module: false };
+/** Products whose module engine (lib/xchart-suite/engines) has shipped; kept equal to MODULE_ENGINES by a test. */
+export const MODULES_DELIVERED: readonly string[] = ["xpredictor", "xwave", "xtrend"];
 
 function product(p: Omit<SuiteProduct, "colour" | "lightSurface" | "darkSurface" | "route" | "entitlement" | "delivered">): SuiteProduct {
   const colour = SUITE_COLORS[p.name];
-  return { ...p, colour, ...surfaces(colour), route: `/charts/${p.id}`, entitlement: { id: `xchart.suite.${p.id}`, enforced: false }, delivered: { ...DELIVERED } };
+  return { ...p, colour, ...surfaces(colour), route: `/charts/${p.id}`, entitlement: { id: `xchart.suite.${p.id}`, enforced: false }, delivered: { ...DELIVERED, module: MODULES_DELIVERED.includes(p.id) } };
 }
 
 export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
@@ -74,22 +76,22 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv"], optional: ["volume"] }, services: [],
     engines: ["ENG-AUTO", "ENG-STUDIES", "ENG-RISK", "ENG-STRAT-TEST", "ENG-VP", "ENG-PAT-PY"],
     today: ["Fibonacci, Gann and pitchfork projection drawings in XChart PRO", "XReversal and XSmart Zones studies in XChart PRO", "Position sizing and trading costs in the strategy tester", "Target-hit and stop-hit rates with confidence intervals in the strategy tester"],
-    missing: ["A reversal-zone engine that combines these price and time projections", "A historical check of how often each projection method's targets were reached"],
-    readiness: { code: "S3", summary: "The projection, zone, sizing and target-frequency engines exist; their combination into reversal zones is not built yet.", limitations: ["Historical hit rates are frequencies with intervals, not probabilities."] } }),
+    missing: ["Volume, open-interest and order-flow evidence inside the zones (price only today)", "Production verification of the module"],
+    readiness: { code: "S2", summary: "Reversal zones from three independent price methods and a time window, with each method's past hit share on the instrument compared with chance.", limitations: ["Historical hit rates are frequencies with intervals, not probabilities.", "On many instruments the zones are not distinguishable from chance; the workspace says so."] } }),
   product({ id: "xwave", name: "XWave", tagline: "Wave counts, market structure and harmonic patterns",
     description: "Candidate wave counts with alternatives, break of structure and change of character, and harmonic patterns, each marked forming, confirmed or invalidated on completed bars only.",
     data: { required: ["ohlcv"], optional: [] }, services: ["quant-engine"],
     engines: ["ENG-PAT-PY", "ENG-MTF", "ENG-DRAW", "ENG-AUTO"],
     today: ["Five manual Elliott wave drawing tools in XChart PRO", "Break-of-structure and change-of-character marks from swing pivots", "Impulse-wave and harmonic-pattern detectors written for the quant service (not hosted yet)"],
-    missing: ["Automatic wave detection (needs the quant service, not hosted yet)", "Ranked alternative counts, corrective-wave counts and invalidation tracking", "Forming, confirmed and invalidated states for each count"],
-    readiness: { code: "S6", summary: "Manual wave tools work; the automatic wave, structure and harmonic detectors need the quant service, which is not hosted yet.", limitations: ["Automatic detection is unavailable until the quant service is hosted.", "Alternative wave counts are not ranked yet."] } }),
+    missing: ["Break-of-structure and change-of-character marks in this workspace", "Harmonic detectors (need the quant service, not hosted yet)", "Diagonals, triangles and complex corrections", "Production verification of the module"],
+    readiness: { code: "S2", summary: "Rule-based impulse and A-B-C counts on confirmed swings, ranked by guidelines, each forming, confirmed or invalidated on completed bars; invalidated counts stay in the history.", limitations: ["Wave counts are interpretive; other valid counts exist.", "The ranking counts guidelines met; it is not a probability."] } }),
   product({ id: "xtrend", name: "XTrend", tagline: "Multi-timeframe trend from independent evidence",
     description: "Reads trend on several timeframes from completed bars, groups the evidence (trend, momentum, structure, volume) so one family cannot outvote the rest, and allows a neutral result.",
     data: { required: ["ohlcv"], optional: ["volume"] }, services: [],
     engines: ["ENG-MTF", "ENG-SIG", "ENG-CONS", "ENG-IND"],
     today: ["Multi-timeframe evidence groups that can end neutral (shown on a private page today)", "The indicator signal registry and consensus count in XChart PRO"],
-    missing: ["A multi-timeframe trend dashboard for all users (the evidence engine exists but is not yet shown outside a private page)"],
-    readiness: { code: "S4", summary: "The multi-timeframe evidence engine exists but is not yet shown to users.", limitations: [] } }),
+    missing: ["Derivatives, breadth and pattern groups in this workspace", "Production verification of the module"],
+    readiness: { code: "S2", summary: "Independent evidence groups on the chart's timeframe and its higher frames, built from completed periods only; a neutral outcome is reported when they do not agree.", limitations: ["A count of agreeing groups, not a probability or a forecast."] } }),
   product({ id: "xforecast", name: "XForecast", tagline: "Forecast ranges with measured out-of-sample error",
     description: "Empirical volatility cones, regression and ATR ranges and Monte Carlo paths, each with its out-of-sample coverage, so the width of a range is checked against what actually happened.",
     data: { required: ["ohlcv"], optional: [] }, services: ["quant-engine"],

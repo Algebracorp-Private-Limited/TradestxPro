@@ -16,7 +16,7 @@ export function ReadinessBadge({ p }: { p: SuiteProduct }) {
   const label = readinessLabel(p);
   const c = BADGE[label] ?? FINANCIAL_COLORS.neutral;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium" style={{ borderColor: c, color: c }}>
+    <span data-testid={`readiness-${p.id}`} className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium" style={{ borderColor: c, color: c }}>
       <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
       {label}
     </span>

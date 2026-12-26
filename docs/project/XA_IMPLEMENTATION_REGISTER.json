@@ -1365,8 +1365,8 @@
     "ENG-VP",
     "ENG-PAT-PY"
    ],
-   "classification": "Existing and partially functional",
-   "classificationCode": "S3",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "Fibonacci, Gann and pitchfork projections (ENG-AUTO)",
     "XReversal and XSmart Zones (ENG-STUDIES)",
@@ -1380,7 +1380,8 @@
    "constraints": [
     "original method; do not reproduce MTPredictor",
     "hit rates are historical frequencies with intervals, never calibrated probabilities"
-   ]
+   ],
+   "classificationNote": "Module engine delivered in XA.06a; production verification pending."
   },
   {
    "id": "xwave",
@@ -1392,8 +1393,8 @@
     "ENG-DRAW",
     "ENG-AUTO"
    ],
-   "classification": "Existing but deployment pending",
-   "classificationCode": "S6",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "manual Elliott tools (5 types)",
     "Elliott impulse candidate, BOS/CHoCH and 10 harmonics in the Python engine",
@@ -1406,7 +1407,8 @@
    ],
    "constraints": [
     "no future-bar leakage or repainting: counts are re-evaluated only on completed bars and history keeps invalidated counts"
-   ]
+   ],
+   "classificationNote": "Module engine delivered in XA.06a; production verification pending."
   },
   {
    "id": "xtrend",
@@ -1418,8 +1420,8 @@
     "ENG-CONS",
     "ENG-IND"
    ],
-   "classification": "Existing but not visible in the interface",
-   "classificationCode": "S4",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "multi-timeframe evidence groups with a neutral outcome (ENG-MTF)",
     "signal registry and consensus count"
@@ -1429,7 +1431,8 @@
    ],
    "constraints": [
     "must not call the AI layer or show recommendations; independent evidence groups"
-   ]
+   ],
+   "classificationNote": "Module engine delivered in XA.06a; production verification pending."
   },
   {
    "id": "xforecast",
@@ -1773,7 +1776,7 @@
   },
   {
    "id": "XA.05",
-   "status": "IN PROGRESS",
+   "status": "MERGED",
    "files": [
     "lib/xchart-pro/contracts/engines.ts (extended: EngineControlSpec, validateEngineControl, chartTypeBlock)",
     "lib/xchart-suite/analysis-engines.ts",
@@ -1787,11 +1790,58 @@
     "tests/xa-engines.test.ts",
     "tests/app-browser-signed-in.test.ts"
    ],
-   "notes": "ANALYSIS ENGINES toolbar control in XChart PRO: all eleven engines, several at once, with enable switch, settings (main overlay, lower panel, labels), parameters (tools and indicators; indicator inputs via the legend gear), colour, information, alerts (existing Signals), backtest (strategy tester or Send to), open workspace, save/apply templates. Drawings via the SDK drawing engine on a view-only layer at the last completed bar, never in the price scale; indicators via the existing catalogue as engine-owned entries kept out of the saved layout. Lower-pane budget (4) and compare-slot checks with reasons; price-based chart types explained. Plan locks from existing entitlements decided on the server (XStrategy, XScript). No AI or recommendation output; XIntelligence overlays unchanged. Module-specific engines remain XA.06."
+   "notes": "ANALYSIS ENGINES toolbar control in XChart PRO: all eleven engines, several at once, with enable switch, settings (main overlay, lower panel, labels), parameters (tools and indicators; indicator inputs via the legend gear), colour, information, alerts (existing Signals), backtest (strategy tester or Send to), open workspace, save/apply templates. Drawings via the SDK drawing engine on a view-only layer at the last completed bar, never in the price scale; indicators via the existing catalogue as engine-owned entries kept out of the saved layout. Lower-pane budget (4) and compare-slot checks with reasons; price-based chart types explained. Plan locks from existing entitlements decided on the server (XStrategy, XScript). No AI or recommendation output; XIntelligence overlays unchanged. Module-specific engines remain XA.06.",
+   "pr": 180,
+   "sha": "3758c9d"
   },
   {
    "id": "XA.06",
-   "status": "NOT STARTED"
+   "status": "IN PROGRESS",
+   "subPackages": [
+    {
+     "id": "XA.06a",
+     "status": "IN PROGRESS",
+     "modules": [
+      "XPredictor",
+      "XWave",
+      "XTrend"
+     ],
+     "files": [
+      "lib/xchart-suite/engines/envelope.ts",
+      "lib/xchart-suite/engines/index.ts",
+      "lib/xchart-suite/engines/xpredictor.ts",
+      "lib/xchart-suite/engines/xwave.ts",
+      "lib/xchart-suite/engines/xtrend.ts",
+      "components/chart/suite/module-panel.tsx",
+      "components/chart/suite/workspace.tsx",
+      "lib/xchart-suite/products.ts",
+      "lib/xchart-suite/workspaces.ts",
+      "tests/xa-modules.test.ts"
+     ],
+     "notes": "Shared output envelope (instrument, exchange, timeframe, last completed bar, source, engine version, parameters, method, validation status, limitations) checked by validateOutput. XPredictor: confluence zones from retracement, prior-swing and leg-equality levels of confirmed swings, time windows from swing durations, per-method historical hit shares with Wilson intervals compared with the zone-width chance level (no probabilities). XWave: Elliott counts bar by bar with forming, confirmed, invalidated and superseded states, hard rules identical to the quant-engine Python rules, nothing repainted. XTrend: multi-timeframe outcome from independent evidence groups (existing XI MTF engine) on completed higher-frame periods; neutral is a normal outcome; no AI. Engines are pure (no Next.js, UI, DB, broker or AI imports)."
+    },
+    {
+     "id": "XA.06b",
+     "status": "PLANNED",
+     "modules": [
+      "XForecast",
+      "XCycle",
+      "XQuant",
+      "XScript",
+      "XStrategy"
+     ]
+    },
+    {
+     "id": "XA.06c",
+     "status": "PLANNED",
+     "modules": [
+      "XMatrix",
+      "XRotation",
+      "XFlow"
+     ],
+     "deliverable": "docs/project/XA_PART_1_ACCEPTANCE_REPORT.md"
+    }
+   ]
   }
  ]
 }

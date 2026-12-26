@@ -19,6 +19,9 @@ import { useSavedCharts } from "../pro/use-saved-charts";
 import { ProductLogo } from "./product-logo";
 import { ReadinessBadge, SuiteShell } from "./suite-ui";
 import { AlignmentPanel, AnalysisCard, ElementsPanel, Section, SignalPanel, dateOf } from "./workspace-panels";
+import { ModulePanel } from "./module-panel";
+import { MODULE_ENGINES, cleanParams } from "@/lib/xchart-suite/engines";
+import type { Param } from "@/lib/xchart-suite/engines/envelope";
 import { newIndicator } from "@/lib/ta/indicator-settings";
 import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { runXScript, XScriptError, type XInput, type XResult } from "@/lib/xscript/xscript";
@@ -38,7 +41,7 @@ const DEFAULT_SYMBOL = "NSEIDX:NIFTY 50";
 const EOD_TFS = ["1D", "1W", "1M"];
 const COMPARE_COLORS = ["#0891B2", "#D97706", "#9333EA"];
 
-type Saved = { analyses?: string[]; hidden?: string[]; indicators?: CellIndicator[]; strategy?: string; params?: Record<string, number>; compare?: string[] };
+type Saved = { analyses?: string[]; hidden?: string[]; indicators?: CellIndicator[]; strategy?: string; params?: Record<string, number>; compare?: string[]; module?: Record<string, Param>; moduleShown?: boolean };
 type Template = Saved & { name: string };
 const wsKey = (id: string) => `txp.suite.ws.${id}.v1`;
 const tplKey = (id: string) => `txp.suite.tpl.${id}.v1`;
@@ -96,6 +99,9 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const [strategy, setStrategy] = useState<string>(def.strategies?.[0] ?? "");
   const [stratParams, setStratParams] = useState<Record<string, number>>({});
   const [compare, setCompare] = useState<string[]>([...(def.compare ?? [])].slice(0, MAX_COMPARE - 1));
+  const engine = MODULE_ENGINES[productId] ?? null;
+  const [modParams, setModParams] = useState<Record<string, Param>>(() => (engine ? { ...engine.defaults } : {}));
+  const [modShown, setModShown] = useState(true);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
@@ -108,13 +114,15 @@ export function Workspace({ productId, access }: { productId: string; access: st
     if (s.strategy && STRATEGY_BY_ID[s.strategy]) setStrategy(s.strategy);
     if (s.params) setStratParams(s.params);
     if (s.compare) setCompare(s.compare.filter(validSymbol).slice(0, MAX_COMPARE - 1));
-  }, [def.analyses]);
+    if (engine && s.module) setModParams(cleanParams(engine, s.module));
+    if (typeof s.moduleShown === "boolean") setModShown(s.moduleShown);
+  }, [def.analyses, engine]);
   useEffect(() => {
     const s = readJson<Saved | null>(wsKey(productId), null);
     const t = readJson<Template[]>(tplKey(productId), []);
     Promise.resolve().then(() => { if (s) apply(s); setTemplates(Array.isArray(t) ? t.slice(0, MAX_TEMPLATES) : []); });
   }, [productId, apply]);
-  const current = (): Saved => ({ analyses, hidden, indicators: toCell(indicators), strategy, params: stratParams, compare });
+  const current = (): Saved => ({ analyses, hidden, indicators: toCell(indicators), strategy, params: stratParams, compare, ...(engine ? { module: modParams, moduleShown: modShown } : {}) });
   const note = (s: string) => { setMsg(s); setTimeout(() => setMsg(null), 4000); };
   const saveWorkspace = () => { try { localStorage.setItem(wsKey(productId), JSON.stringify(current())); note("Workspace saved in this browser"); } catch { note("Could not save in this browser"); } };
   const saveTemplate = () => {
@@ -141,6 +149,11 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const completed = useMemo(() => (ready ? completedCount(data.bars.map((b) => b.t), tf, now) : 0), [ready, data.bars, tf, now]);
   const short = ready && completed < MIN_BARS;
   const results = useMemo(() => (ready ? analyses.map((id) => runAnalysis(id, data.bars, completed)) : []), [ready, analyses, data.bars, completed]);
+  // The product's own module engine (XA.06), on completed bars only.
+  const moduleOut = useMemo(() => {
+    if (!engine || !ready) return null;
+    return engine.run({ instrument: symbol, exchange: exchangeOf(symbol).exchange, timeframe: tf, source: data.source || "chart data", bars: data.bars.slice(0, completed) }, cleanParams(engine, modParams));
+  }, [engine, ready, symbol, tf, data.source, data.bars, completed, modParams]);
   const history = useMemo(() => (ready && def.signals.length ? signalHistory(def.signals, data.bars, completed) : null), [ready, def.signals, data.bars, completed]);
   const spec = STRATEGY_BY_ID[strategy];
   const backtest = useMemo<RunResult | { status: "invalid"; errors: string[] } | null>(() => {
@@ -192,7 +205,10 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const ctx = useMemo<InstanceContext>(() => ({ owner: "local", instrument: { exchange: symbol.split(":")[0], symbol: symbol.split(":").slice(1).join(":") || symbol }, chartId: `suite-${productId}` }), [symbol, productId]);
   // Analysis drawings render on a view-only layer (as Auto Draw does in XChart PRO), never in the user's drawing list:
   // writing them into the list re-triggered the list update on every render and froze the chart.
-  const shownSpecs = useMemo(() => results.filter((r) => r.status === "ok" && !hidden.includes(r.id)).flatMap((r) => r.drawings), [results, hidden]);
+  const shownSpecs = useMemo(() => [
+    ...(moduleOut && modShown ? moduleOut.drawings : []),
+    ...results.filter((r) => r.status === "ok" && !hidden.includes(r.id)).flatMap((r) => r.drawings),
+  ], [results, hidden, moduleOut, modShown]);
   const analysisLayer = useMemo<EngineLayer | null>(() => {
     if (!ready || !shownSpecs.length || completed < 1) return null;
     const specs = shownSpecs.map((d, k) => ({ ...d, id: `ws-${productId}-${k}`, locked: true }));
@@ -210,6 +226,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
     const extra: Record<string, unknown> = {};
     if (backtest && backtest.status === "ok") extra.backtest = { strategy: backtest.name, params: backtest.params, stats: { ...backtest.stats, equity: undefined }, assumptions: backtest.assumptions, note: "Historical simulation, not a forecast" };
     if (alignment) extra.alignment = alignment;
+    if (moduleOut) extra.module = { ...moduleOut, drawings: undefined };
     const base = `${p.id}-${displaySymbol(symbol).replace(/[^A-Za-z0-9]+/g, "_")}-${tf}`;
     if (kind === "json") download(`${base}.json`, "application/json", JSON.stringify(exportPayload(meta, results, history, extra), null, 2));
     else download(`${base}.csv`, "text/csv", toCsv(results));
@@ -275,6 +292,13 @@ export function Workspace({ productId, access }: { productId: string; access: st
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-4">
+            {engine && (
+              <Section id="ws-module-title" title={`${p.name} engine`} right={<span className="text-[11px] text-muted">Calculated at the last completed bar</span>}>
+                {moduleOut ? <ModulePanel out={moduleOut} engine={engine} params={modParams} onParams={(x) => setModParams(cleanParams(engine, x))} shown={modShown} onShown={setModShown} accent={p.colour} />
+                  : <p role="status" className="text-xs text-muted">{noData ? "No price history, so nothing is calculated. Pick another instrument or timeframe." : "Waiting for chart data…"}</p>}
+              </Section>
+            )}
+
             {def.panels.includes("analyses") && (
               <Section id="ws-results" title="Results" right={<span className="text-[11px] text-muted">Calculated at the last completed bar</span>}>
                 {ready ? (
@@ -374,9 +398,11 @@ export function Workspace({ productId, access }: { productId: string; access: st
               ) : <p className="text-xs text-muted">Save the tools, indicators and settings of this workspace as a template to reuse them.</p>}
             </Section>
 
-            <Section id="ws-planned" title="Arrives with the module">
-              <ul className="list-disc space-y-1 pl-4 text-xs text-soft">{def.planned.map((x) => <li key={x}>{x}</li>)}</ul>
-            </Section>
+            {def.planned.length > 0 && (
+              <Section id="ws-planned" title={engine ? "Still to come" : "Arrives with the module"}>
+                <ul className="list-disc space-y-1 pl-4 text-xs text-soft">{def.planned.map((x) => <li key={x}>{x}</li>)}</ul>
+              </Section>
+            )}
 
             <Section id="ws-switch" title="Other workspaces">
               <ul className="flex flex-wrap gap-1.5">

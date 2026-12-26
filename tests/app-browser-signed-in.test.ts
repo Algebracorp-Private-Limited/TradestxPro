@@ -26,6 +26,7 @@ import { createRequire } from "node:module";
 import postgres from "postgres";
 import { SCHEMA_SQL } from "../lib/schema.ts";
 import { MIGRATIONS, MIGRATIONS_TABLE_SQL } from "../lib/migrations/index.ts";
+import { MODULES_DELIVERED } from "../lib/xchart-suite/products.ts";
 
 const require = createRequire(import.meta.url);
 const ENGINE = (process.env.XCHART_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit";
@@ -259,8 +260,15 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
         await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
         const body = await page.locator("body").innerText();
         assert.match(body, text, `${path} @${viewport.width}`);
-        // Honest status: no product claims its module is available before XA.06.
-        assert.doesNotMatch(body, /\bAvailable\b|\bOperational\b/, `${path} @${viewport.width}`);
+        // Honest status: only products whose module engine shipped (XA.06) say "Available"; none is "Operational"
+        // (that needs production verification).
+        assert.doesNotMatch(body, /\bOperational\b/, `${path} @${viewport.width}`);
+        const pid = path.split("/")[2].split("?")[0];
+        for (const badge of await page.locator('[data-testid^="readiness-"]').all()) {
+          const id = (await badge.getAttribute("data-testid"))!.slice("readiness-".length);
+          assert.equal(/\bAvailable\b/.test(await badge.innerText()), MODULES_DELIVERED.includes(id), `${path}: ${id} says Available only once its module shipped`);
+        }
+        if (!path.startsWith("/charts/suite") && !MODULES_DELIVERED.includes(pid)) assert.doesNotMatch(body, /\bAvailable\b/, `${path} @${viewport.width}`);
         if (path.startsWith("/charts/suite")) {
           for (const name of ["XPredictor", "XWave", "XTrend", "XForecast", "XScript", "XStrategy", "XQuant", "XMatrix", "XCycle", "XFlow", "XRotation"]) assert.match(body, new RegExp(name));
           // Context travels to the product links.
@@ -292,7 +300,17 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
             if (["xstrategy"].includes(id)) await page.getByText(/Historical simulation on completed bars/).first().waitFor();
             else if (["xmatrix", "xrotation"].includes(id)) await page.getByText(/Common bars:/).first().waitFor({ timeout: 30_000 });
             else if (id !== "xscript") await page.locator('[data-testid^="ws-analysis-"]').first().waitFor({ timeout: 30_000 });
+            // XA.06 module engines: a headline, the validation state, and the method, data and limitations.
+            if (["xpredictor", "xwave", "xtrend"].includes(id)) {
+              const mod = page.getByTestId("ws-module");
+              await mod.getByTestId("ws-module-headline").waitFor({ timeout: 30_000 });
+              assert.match(await mod.innerText(), /Evaluated on this instrument's history|Descriptive: no forward claim|Not enough history to evaluate/);
+              await mod.getByText("ⓘ Method, data and limitations").click();
+              assert.match(await mod.innerText(), /Last completed bar[\s\S]*Source[\s\S]*Version[\s\S]*Parameters:/);
+              assert.match(await mod.innerText(), /Historical analysis, not advice/);
+            }
           } else {
+            assert.equal(await page.getByTestId("ws-module-headline").count(), 0, `${path}: no module result without data`);
             assert.equal(await page.locator('[data-testid^="ws-analysis-"]').count(), 0, `${path}: no results without data`);
             assert.doesNotMatch(await page.locator("body").innerText(), /Win rate\s+\d|Return over common bars/, `${path}: no numbers without data`);
           }

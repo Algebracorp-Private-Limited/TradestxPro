@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { FINANCIAL_COLORS, MODULE_COLORS, SEMANTIC_COLORS, SUITE_COLORS, contrastRatio, mixHex } from "../lib/xchart-pro/tokens.ts";
-import { READINESS_CLASSES, SUITE_PRODUCTS, SUITE_PRODUCT_BY_ID, productById, readinessLabel } from "../lib/xchart-suite/products.ts";
+import { MODULES_DELIVERED, READINESS_CLASSES, SUITE_PRODUCTS, SUITE_PRODUCT_BY_ID, productById, readinessLabel } from "../lib/xchart-suite/products.ts";
 import { PRODUCT_MARKS, logoSvg } from "../lib/xchart-suite/logos.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -97,8 +97,8 @@ test("XA.02 readiness matches the XA.01 register and is honest", () => {
     assert.deepEqual([...p.engines].sort(), [...r.owningEngines].sort(), `${p.id} engines = register`);
     for (const e of p.engines) assert.ok(engineIds.has(e));
     assert.ok(p.readiness.code in READINESS_CLASSES);
-    // A product is only "Available" once its module has shipped; nothing is delivered in XA.02.
-    assert.notEqual(readinessLabel(p), "Available");
+    // A product is only "Available" once its module engine has shipped (XA.06).
+    assert.equal(readinessLabel(p) === "Available", MODULES_DELIVERED.includes(p.id), p.id);
     assert.notEqual(readinessLabel(p), "Operational");
     for (const [k, v] of Object.entries(p.delivered)) if (v) {
       if (k === "workspace") assert.ok(existsSync(join(ROOT, `app/(terminal)/charts/${p.id}/page.tsx`)), `${p.id} workspace route exists`);
