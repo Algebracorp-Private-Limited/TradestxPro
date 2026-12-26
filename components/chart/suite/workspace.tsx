@@ -11,7 +11,8 @@ import { useBars } from "../use-bars";
 import { SymbolSearch } from "../symbol-search";
 import { IndicatorPicker } from "../indicator-picker";
 import { XScriptLab, type AppliedScript } from "../xscript-lab";
-import type { ChartEngine, Marker } from "../engine";
+import { fmtPrice, type ChartEngine, type EngineLayer, type Marker } from "../engine";
+import { autoDrawManager } from "@/lib/xchart-pro/autodraw/host";
 import { toActive, toCell } from "../pro/chart-cell";
 import { useChartDrawings } from "../pro/use-chart-drawings";
 import { useSavedCharts } from "../pro/use-saved-charts";
@@ -77,7 +78,20 @@ export function Workspace({ productId, access }: { productId: string; access: st
 
   // ---------------- workspace state (saved per product in this browser)
   const [analyses, setAnalyses] = useState<string[]>([...def.analyses]);
-  const [hidden, setHidden] = useState<string[]>([]);
+  // Two analyses are drawn at first so the chart stays readable; the others are listed and one click away ("On chart").
+  const [hidden, setHidden] = useState<string[]>(() => def.analyses.slice(2));
+  // Lower panes resize by dragging their borders, as in XChart PRO; heights are kept per workspace in this browser.
+  const [paneSizes, setPaneSizesRaw] = useState<Record<string, number> | undefined>(undefined);
+  useEffect(() => {
+    const v = readJson<Record<string, unknown> | null>(`txp.suite.panes.${productId}.v1`, null);
+    const clean = v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k, n]) => /^[\w~:-]{1,64}$/.test(k) && typeof n === "number" && Number.isFinite(n) && n > 0 && n < 5000)) as Record<string, number> : {};
+    Promise.resolve().then(() => setPaneSizesRaw(Object.keys(clean).length ? clean : undefined));
+  }, [productId]);
+  const setPaneSizes = (sz: Record<string, number>) => {
+    const v = Object.keys(sz).length ? sz : undefined;
+    setPaneSizesRaw(v);
+    try { if (v) localStorage.setItem(`txp.suite.panes.${productId}.v1`, JSON.stringify(v)); else localStorage.removeItem(`txp.suite.panes.${productId}.v1`); } catch { /* storage unavailable */ }
+  };
   const [indicators, setIndicators] = useState<ActiveIndicator[]>(() => indicatorsOf(def.indicators));
   const [strategy, setStrategy] = useState<string>(def.strategies?.[0] ?? "");
   const [stratParams, setStratParams] = useState<Record<string, number>>({});
@@ -176,14 +190,18 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const engineRef = useRef<ChartEngine | null>(null);
   const [drawings, setDrawings] = useState<DrawingInstance[]>([]);
   const ctx = useMemo<InstanceContext>(() => ({ owner: "local", instrument: { exchange: symbol.split(":")[0], symbol: symbol.split(":").slice(1).join(":") || symbol }, chartId: `suite-${productId}` }), [symbol, productId]);
-  const dr = useChartDrawings({ engineRef, mounted: ready, bars: data.bars, timeframe: tf, drawings, onDrawings: setDrawings, ctx, paneKey: indicators.map((i) => i.uid + (i.placement ?? "")).join(",") + `|${scripts.length}` });
+  // Analysis drawings render on a view-only layer (as Auto Draw does in XChart PRO), never in the user's drawing list:
+  // writing them into the list re-triggered the list update on every render and froze the chart.
   const shownSpecs = useMemo(() => results.filter((r) => r.status === "ok" && !hidden.includes(r.id)).flatMap((r) => r.drawings), [results, hidden]);
-  const { deleteAllUnlocked, addAll, manager } = dr;
-  useEffect(() => {
-    if (!manager || !ready) return;
-    deleteAllUnlocked();
-    if (shownSpecs.length) addAll(shownSpecs);
-  }, [manager, ready, shownSpecs, deleteAllUnlocked, addAll]);
+  const analysisLayer = useMemo<EngineLayer | null>(() => {
+    if (!ready || !shownSpecs.length || completed < 1) return null;
+    const specs = shownSpecs.map((d, k) => ({ ...d, id: `ws-${productId}-${k}`, locked: true }));
+    const { manager } = autoDrawManager(data.bars, completed - 1, specs, fmtPrice, (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " "));
+    const inner = manager.layer("main");
+    return { pane: "main", z: "above", draw: (api) => inner.draw(api) };
+  }, [ready, shownSpecs, completed, data.bars, productId]);
+  const extraLayers = useMemo(() => (analysisLayer ? [analysisLayer] : undefined), [analysisLayer]);
+  useChartDrawings({ engineRef, mounted: ready, bars: data.bars, timeframe: tf, drawings, onDrawings: setDrawings, ctx, extraLayers, paneKey: indicators.map((i) => i.uid + (i.placement ?? "")).join(",") + `|${scripts.length}` });
 
   const ex = exchangeOf(symbol);
   const lastCompleted = completed ? data.bars[completed - 1]?.t : null;
@@ -242,7 +260,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
 
         <div className="relative h-[420px] overflow-hidden rounded-xl border border-line bg-panel sm:h-[480px]">
           {data.status === "ready" && data.bars.length > 0 ? (
-            <PriceChart className="h-full" bars={data.bars} style="candles" indicators={indicators} onIndicatorsChange={setIndicators} scripts={scripts} extraMarkers={markers} tf={tf} intraday={!EOD_TFS.includes(tf)} engineRef={engineRef} compare={compareSeries} />
+            <PriceChart className="h-full" bars={data.bars} style="candles" indicators={indicators} onIndicatorsChange={setIndicators} scripts={scripts} extraMarkers={markers} tf={tf} intraday={!EOD_TFS.includes(tf)} engineRef={engineRef} compare={compareSeries} paneSizes={paneSizes} onPaneResize={setPaneSizes} />
           ) : (
             <div role="status" className="grid h-full place-items-center px-4 text-center text-sm text-muted">{data.status === "error" ? `${data.error ?? "Could not load chart data."} Pick another instrument or timeframe.` : data.status === "ready" ? "No price history for this instrument yet." : "Loading chart…"}</div>
           )}
