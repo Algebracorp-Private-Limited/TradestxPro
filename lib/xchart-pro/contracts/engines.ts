@@ -78,3 +78,41 @@ export function runEngine(engine: AnalyticalEngine, bars: readonly EngineBar[], 
   const errs = validateEngineOutput(r.value, registered, bars[asOf].t);
   return errs.length ? unavailable(errs.slice(0, 10), engine.module, "engine output failed the drawing/overlay contract") : r;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// XA.05 extension: chart controls for the XChart Suite analysis engines. Additive only: the interface above, the
+// engine modules and runEngine are unchanged. A control says what an engine can show on a chart (main overlay,
+// lower panes), what it can hand to the existing alert and backtest tools, and on which chart types it can run.
+
+export type EngineControlSpec = {
+  readonly id: string;
+  readonly name: string;
+  /** Drawings and overlay indicators on the price pane. */
+  readonly mainOverlay: boolean;
+  /** Indicators in panes below the price pane. */
+  readonly lowerPanel: boolean;
+  /** Signal rules the engine can hand to the existing Signals alerts (empty: no alerts). */
+  readonly alertRules: readonly string[];
+  /** Whether the existing strategy tester or Send to → backtest applies. */
+  readonly backtest: "strategy-tester" | "send-to" | null;
+  /** Uses an existing XChart tool instead of drawing itself (XScript Lab, Compare). */
+  readonly opens: "xscript-lab" | "compare" | null;
+  /** Always false: engines carry no AI or recommendation output (those stay in the separate XIntelligence overlays). */
+  readonly ai: false;
+};
+
+/** Contract checks for a control: no AI output, alerts and backtests only through existing tools, consistent flags. */
+export function validateEngineControl(c: EngineControlSpec, knownRules: ReadonlySet<string>): string[] {
+  const e: string[] = [];
+  if (c.ai !== false) e.push(`${c.id}: engines must not carry AI or recommendation output`);
+  for (const r of c.alertRules) if (!knownRules.has(r)) e.push(`${c.id}: unknown signal rule ${r}`);
+  if (!c.mainOverlay && !c.lowerPanel && !c.opens) e.push(`${c.id}: shows nothing on the chart`);
+  if (c.backtest === "send-to" && !c.alertRules.length) e.push(`${c.id}: Send to backtests need signal rules`);
+  return e;
+}
+
+/** Why an engine cannot draw on this chart type, or null when it can (`priceAxis` from isPriceStyle in chart-types.ts). */
+export function chartTypeBlock(style: string, priceAxis: boolean): string | null {
+  if (priceAxis) return `This chart type (${style}) builds its bars from price moves, not time, so engine drawings anchored to bar times cannot be placed on it. Switch to candles, bars, line or Heikin-Ashi to show them.`;
+  return null;
+}

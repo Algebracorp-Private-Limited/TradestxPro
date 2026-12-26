@@ -666,12 +666,17 @@ export class ChartEngine {
     return s.scale && s.scale !== "right" ? L.scales?.get(s.scale) ?? L : L;
   }
   /** Index k (≥ 1) of the pane whose top separator is within 4 px of y, or -1. */
-  private separatorAt(y: number) {
+  private separatorAt(y: number, pointerType = "mouse") {
     // Opt-in: only hosts that persist sizes (onPaneResize) get draggable separators.
     if (!this.cb.onPaneResize) return -1;
-    // 6 px either side: easy to grab, like TradingView's pane borders.
-    for (let k = 1; k < this.layouts.length; k++) if (Math.abs(y - this.layouts[k].top) <= 6) return k;
-    return -1;
+    // 6 px either side for a mouse; a finger needs a wider band (the grip drawn on each separator marks it).
+    const band = pointerType === "touch" || pointerType === "pen" ? 16 : 6;
+    let best = -1, dist = Infinity;
+    for (let k = 1; k < this.layouts.length; k++) {
+      const d = Math.abs(y - this.layouts[k].top);
+      if (d <= band && d < dist) { best = k; dist = d; }
+    }
+    return best;
   }
   private paneAt(y: number) {
     return this.layouts.findIndex((l) => y >= l.top && y <= l.top + l.height);
@@ -875,7 +880,7 @@ export class ChartEngine {
     }
 
     // Pane separator: drag to resize the neighbouring panes.
-    const sep = p.x < this.plotW() ? this.separatorAt(p.y) : -1;
+    const sep = p.x < this.plotW() ? this.separatorAt(p.y, e.pointerType) : -1;
     if (sep > 0 && !this.layouts[sep].collapsed) {
       this.act = { kind: "sep", k: sep, y: p.y, h: this.layouts.map((L, i) => (i === 0 ? L.height : L.height + PANE_GAP)) };
       this.canvas.setPointerCapture?.(e.pointerId);
@@ -2158,6 +2163,21 @@ export class ChartEngine {
     // without re-rendering the chart.
     const hk = this.act?.kind === "sep" ? this.act.k : this.hoverSep;
     const HL = hk > 0 ? this.layouts[hk] : undefined;
+    // A small grip in the middle of every draggable separator, so the border reads as a handle on touch screens too.
+    if (this.cb.onPaneResize) {
+      const { ctx } = this;
+      const cx = this.plotW() / 2;
+      ctx.fillStyle = this.theme.cross;
+      for (let k = 1; k < this.layouts.length; k++) {
+        const L = this.layouts[k];
+        if (L.collapsed) continue;
+        ctx.globalAlpha = k === hk ? 0.9 : 0.45;
+        ctx.beginPath();
+        ctx.roundRect?.(cx - 16, L.top - 2.5, 32, 5, 2.5);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (HL) {
       const { ctx } = this;
       ctx.strokeStyle = this.theme.draw;
