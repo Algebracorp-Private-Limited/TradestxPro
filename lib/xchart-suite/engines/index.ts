@@ -42,7 +42,7 @@ export function cleanParams(e: ModuleEngine, raw: unknown): Record<string, Param
   if (!raw || typeof raw !== "object") return out;
   for (const d of e.params) {
     const v = (raw as Record<string, unknown>)[d.key];
-    if (typeof v === "number" && Number.isFinite(v)) out[d.key] = Math.min(d.max, Math.max(d.min, Math.round(v / d.step) * d.step));
+    if (typeof v === "number" && Number.isFinite(v)) out[d.key] = Math.min(d.max, Math.max(d.min, +(Math.round(v / d.step) * d.step).toFixed(6)));
   }
   return out;
 }

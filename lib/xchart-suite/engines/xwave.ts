@@ -22,7 +22,7 @@
  */
 import { atrAt, autoLabel, autoLine, pivots, type Pivot } from "../../xchart-pro/analytics/core.ts";
 import { wilson } from "../../xchart-pro/analytics/forecast.ts";
-import { SUITE_COLORS } from "../../xchart-pro/tokens.ts";
+import { FINANCIAL_COLORS } from "../../xchart-pro/tokens.ts";
 import { ci, day, empty, meta, num, pct, type ModuleInput, type ModuleOutput, type Observation } from "./envelope.ts";
 
 export const XWAVE_VERSION = "xwave-1";
@@ -204,7 +204,8 @@ export function runXWave(input: ModuleInput, params: Partial<XWParams> = {}): Mo
     if (c.endedAt !== null && c.state !== "confirmed") observations.push({ t: bars[c.endedAt].t, state: c.state, text: `${COUNT_LABEL[c.kind]}: ${c.reason}` });
   }
   observations.sort((a, b) => a.t - b.t);
-  const colour = SUITE_COLORS.XWave;
+  // Neutral annotation colour: brand colours never carry analytical meaning (XA.02).
+  const colour = FINANCIAL_COLORS.neutral;
   const drawings = top ? [
     ...top.swings.slice(1).map((s, k) => autoLine("trendline", bars, top.swings[k].i, top.swings[k].price, s.i, s.price, colour, "", false)),
     ...top.swings.map((s, k) => autoLabel(bars, s.i, s.price, colour, top.kind === "abc" ? ["5", "A", "B", "C"][k] : String(k))),

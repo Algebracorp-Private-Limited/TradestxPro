@@ -25,7 +25,7 @@
  */
 import { atrAt, autoLabel, autoZone, pivots, type Pivot } from "../../xchart-pro/analytics/core.ts";
 import { wilson } from "../../xchart-pro/analytics/forecast.ts";
-import { SUITE_COLORS } from "../../xchart-pro/tokens.ts";
+import { FINANCIAL_COLORS } from "../../xchart-pro/tokens.ts";
 import { ci, day, empty, meta, num, pct, type ModuleInput, type ModuleOutput, type Observation } from "./envelope.ts";
 
 export const XPREDICTOR_VERSION = "xpredictor-1";
@@ -200,7 +200,8 @@ export function runXPredictor(input: ModuleInput, params: Partial<XPParams> = {}
   const step = n > 1 ? (bars[asOf].t - bars[0].t) / (n - 1) : 0;
   const when = (i: number) => (i <= asOf ? day(bars[i].t) : `≈${day(bars[asOf].t + (i - asOf) * step)}`);
   const z = cur.zones[0];
-  const colour = SUITE_COLORS.XPredictor;
+  // Neutral annotation colour: brand colours never carry analytical meaning (XA.02).
+  const colour = FINANCIAL_COLORS.neutral;
   const headline = !z
     ? `No reversal zone: after the swing ${cur.b.kind} at ${num(cur.b.price)} the methods do not agree within ${o.cluster} ATR.`
     : `${cur.side === "support" ? "Support" : "Resistance"} zone ${num(z.lo)}–${num(z.hi)} (${z.methods.map((x) => METHOD_LABEL[x]).join(" + ")}), ${cur.state}${cur.window ? `, window ${when(cur.window[0])} to ${when(cur.window[1])}` : ""}.`;
