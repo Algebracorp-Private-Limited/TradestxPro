@@ -1654,7 +1654,8 @@
   {
    "id": "NAME-1",
    "conflict": "'XStrategy' already names the owner-only XIntelligence page /agent/xintelligence/strategy (nav label 'XStrategy').",
-   "proposal": "The XChart Suite product keeps 'XStrategy' at /charts/xstrategy; the owner-only page is relabelled 'XIntelligence strategy' in the nav at XA.03. Owner decision requested."
+   "proposal": "The XChart Suite product keeps 'XStrategy' at /charts/xstrategy; the owner-only page is relabelled 'XIntelligence strategy' in the nav at XA.03. Owner decision requested.",
+   "resolution": "Resolved in XA.03: the owner-only nav entry is labelled \"XIntelligence strategy\"."
   },
   {
    "id": "NAME-2",
@@ -1715,7 +1716,7 @@
   },
   {
    "id": "XA.02",
-   "status": "IN PROGRESS",
+   "status": "MERGED",
    "files": [
     "lib/xchart-suite/products.ts",
     "lib/xchart-suite/logos.ts",
@@ -1724,7 +1725,9 @@
     "tests/xa-products.test.ts",
     "docs/screenshots/xchart-suite/xa02-marks-desktop.png",
     "docs/screenshots/xchart-suite/xa02-marks-mobile.png"
-   ]
+   ],
+   "pr": 176,
+   "mergeCommit": "57b7ec6"
   },
   {
    "id": "XA.03",
@@ -1741,6 +1744,28 @@
   {
    "id": "XA.06",
    "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.03",
+   "status": "IN PROGRESS",
+   "files": [
+    "app/(terminal)/charts/suite/page.tsx",
+    "app/(terminal)/charts/[product]/page.tsx",
+    "components/chart/suite/suite-landing.tsx",
+    "components/chart/suite/suite-ui.tsx",
+    "lib/xchart-suite/context.ts",
+    "lib/xchart-suite/products.ts",
+    "components/terminal-nav.tsx",
+    "components/chart/chart-terminal.tsx",
+    "app/page.tsx",
+    "app/algo-trading/page.tsx",
+    "app/layout.tsx",
+    "components/theme-toggle.tsx",
+    "app/globals.css",
+    "tests/xa-suite-landing.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "notes": "Landing page and honest per-product overview pages. NAME-1 resolved (owner nav relabelled \"XIntelligence strategy\"). Entitlements shown, not enforced (DEC-1 pending). Workspaces are XA.04."
   }
  ]
 }

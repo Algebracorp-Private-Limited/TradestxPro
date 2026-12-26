@@ -14,6 +14,7 @@ import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { runXScript, XScriptError, type XInput, type XResult } from "@/lib/xscript/xscript";
 import { LAYOUT_PRESETS, TOOL_SHORTCUTS, type WorkspaceAction } from "@/lib/xchart-pro/workspace";
 import { MODULE_COLORS, tint } from "@/lib/xchart-pro/tokens";
+import { RECENT_KEY, pushRecent, sanitizeRecent } from "@/lib/xchart-suite/context";
 import { BottomPanel, DrawingRail, QuickToolbar, SidePanel, TopMenuBar, type DrawingControlState } from "./pro/workspace-ui";
 import { ThemeToggle } from "../theme-toggle";
 import { useChartDrawings } from "./pro/use-chart-drawings";
@@ -408,6 +409,10 @@ export function ChartTerminal() {
   }, [saveChartHeight]);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // XChart Suite landing page: recent instruments (this browser only).
+  useEffect(() => {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(pushRecent(sanitizeRecent(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")), symbol, tf, Date.now()))); } catch { /* storage unavailable */ }
+  }, [symbol, tf]);
   useEffect(() => {
     const l = loadLayout(symbol);
     let labOpen = false, panelOpen = false, cb = false;
@@ -526,6 +531,17 @@ export function ChartTerminal() {
     if (m.symbol === symbol) setLayout((l) => ({ ...l, style: (isTerminalStyle(m.style) ? m.style : l.style) as ChartStyle, indicators: toActive(m.indicators, `m${Date.now()}`) }));
   };
   const gridOp = (r: { ok: true; setup: ChartSetup } | { ok: false; error: string }) => (r.ok ? applySetup(r.setup) : note(r.error));
+  // `?saved=<id>` (from the XChart Suite landing page) opens that saved chart once the list has loaded.
+  const savedParam = params.get("saved");
+  const openedSaved = useRef<string | null>(null);
+  useEffect(() => {
+    if (!savedParam || openedSaved.current === savedParam) return;
+    const c = savedCharts.list.find((x) => x.id === savedParam);
+    if (!c) return;
+    openedSaved.current = savedParam;
+    Promise.resolve().then(() => { setCurrentChart({ id: c.id, name: c.name }); applySetup(c.setup); note(`Opened "${c.name}"`); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list arrives; applySetup reads current state
+  }, [savedParam, savedCharts.list]);
 
   const { results, status } = useMemo(() => {
     const results: XResult[] = [];

@@ -85,7 +85,7 @@ export function setGrid(setup: ChartSetup, grid: GridId): GridResult {
   return { ok: true, setup: { ...setup, grid } };
 }
 
-const SYMBOL_RE = /^[A-Za-z0-9_]{1,16}(:[A-Za-z0-9 &._\-]{1,48})?$/;
+export const SYMBOL_RE = /^[A-Za-z0-9_]{1,16}(:[A-Za-z0-9 &._\-]{1,48})?$/;
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 export function checkIndicator(raw: unknown, where: string, errors: string[]): CellIndicator | null {

@@ -4,6 +4,8 @@ import { Pricing } from "@/components/pricing";
 import { TerminalPreview } from "@/components/terminal-preview";
 import { MODULES, PHASES, type Phase } from "@/lib/catalog";
 import { getSessionUser } from "@/lib/auth";
+import { SUITE_PRODUCTS, readinessLabel } from "@/lib/xchart-suite/products";
+import { ProductLogo } from "@/components/chart/suite/product-logo";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +102,37 @@ export default async function Home() {
                   <p className="mt-1.5 text-sm leading-6 text-muted">{m.blurb}</p>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* XChart Suite (XA.03): statuses come from the product registry, so nothing is shown as ready before it is. */}
+        <section id="charts" aria-labelledby="charts-title" className="scroll-mt-20 border-b border-line">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <h2 id="charts-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">XChart PRO and the XChart Suite</h2>
+              <p className="mt-4 text-soft">
+                XChart PRO is the full charting terminal: 195 indicators, 100 drawing tools, 72 backtestable strategies, multi-chart layouts and replay.
+                The XChart Suite adds eleven analytical workspaces on the same engines. Each one is labelled with what exists today.
+              </p>
+            </div>
+            <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {SUITE_PRODUCTS.map((p) => (
+                <li key={p.id} className="flex items-start gap-3 rounded-2xl border border-line bg-panel p-4">
+                  <ProductLogo name={p.name} size={36} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{p.name}</h3>
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">{readinessLabel(p)}</span>
+                    </div>
+                    <p className="mt-1 text-sm leading-6 text-muted">{p.tagline}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap gap-3 text-sm">
+              <Link href={user ? "/charts" : "/signup"} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Open XChart PRO</Link>
+              <Link href={user ? "/charts/suite" : "/signup"} className="rounded-lg border border-line px-4 py-2 font-medium hover:bg-white/5">See the XChart Suite</Link>
             </div>
           </div>
         </section>

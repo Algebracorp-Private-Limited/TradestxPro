@@ -245,6 +245,50 @@ test(`[${ENGINE}] mobile and desktop: owner and admin pages render without scrip
   }
 });
 
+test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the navigation group, on mobile and desktop`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const products = ["xpredictor", "xwave", "xtrend", "xforecast", "xscript", "xstrategy", "xquant", "xmatrix", "xcycle", "xflow", "xrotation"];
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const context = await as(c, c.alice, viewport);
+    try {
+      const pages: [string, RegExp][] = [["/charts/suite?symbol=NSE%3ARELIANCE&tf=1D", /Eleven analytical workspaces/], ...products.map((id): [string, RegExp] => [`/charts/${id}?symbol=NSE%3ARELIANCE&tf=1D`, /Exists today/])];
+      for (const [path, text] of pages) {
+        const { page, res, errors } = await visit(context, path);
+        assert.equal(res.status(), 200, `${path} @${viewport.width}`);
+        await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
+        const body = await page.locator("body").innerText();
+        assert.match(body, text, `${path} @${viewport.width}`);
+        // Honest status: nothing claims to be available before its workspace exists.
+        assert.doesNotMatch(body, /Open workspace/, `${path} @${viewport.width}`);
+        if (path.startsWith("/charts/suite")) {
+          for (const name of ["XPredictor", "XWave", "XTrend", "XForecast", "XScript", "XStrategy", "XQuant", "XMatrix", "XCycle", "XFlow", "XRotation"]) assert.match(body, new RegExp(name));
+          // Context travels to the product links.
+          assert.ok(await page.locator('a[href="/charts/xwave?symbol=NSE%3ARELIANCE&tf=1D"]').count() > 0, "context kept on product links");
+          if (viewport.width >= 1024) {
+            const nav = page.getByRole("navigation", { name: "Terminal" }).first();
+            assert.ok(await nav.getByRole("link", { name: "XChart PRO" }).count() > 0, "XChart PRO in the nav group");
+            assert.ok(await nav.getByRole("link", { name: "XRotation" }).count() > 0, "products in the nav group");
+          }
+        }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        assert.ok(overflow <= 2, `${path} overflows horizontally by ${overflow}px at ${viewport.width}px`);
+        assert.deepEqual(errors, [], `${path} @${viewport.width}`);
+        await page.close();
+      }
+      // Unknown product: the not-found page (status 200 or 404, see the admin-only test for why), never a workspace.
+      const nf = await visit(context, "/charts/not-a-product");
+      assert.ok([200, 404].includes(nf.res.status()), `unknown product: ${nf.res.status()}`);
+      await nf.page.getByText(/could not be found/i).first().waitFor({ timeout: 10_000 });
+      assert.doesNotMatch(await nf.page.locator("body").innerText(), /Exists today/);
+      assert.match(await nf.page.content(), /<meta name="robots" content="noindex"/);
+      await nf.page.close();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test(`[${ENGINE}] without market data or the engine, analytics APIs say what is missing instead of inventing values`, async (t) => {
   const c = need(t);
   if (!c) return;
