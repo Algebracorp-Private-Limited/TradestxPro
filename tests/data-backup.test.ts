@@ -22,7 +22,7 @@ const D = "2026-12-18";
 test("migration 022: one row per session and kind, checksum-shaped, append-only order", () => {
   const m = MIGRATIONS.find((x) => x.id === "022-data-backups")!;
   assert.ok(m);
-  assert.equal(MIGRATIONS.at(-1)!.id, "022-data-backups");
+  assert.ok(MIGRATIONS.findIndex((x) => x.id === "022-data-backups") === MIGRATIONS.findIndex((x) => x.id === "021-fo-history") + 1, "append-only order");
   assert.deepEqual(expectedObjects(m.sql).tables, ["data_backups"]);
   assert.match(m.sql, /PRIMARY KEY \(d, kind\)/);
   assert.match(m.sql, /sha256 ~ '\^\[0-9a-f\]\{64\}\$'/);

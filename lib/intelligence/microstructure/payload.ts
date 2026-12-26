@@ -14,7 +14,7 @@ export type MicroBarInput = {
 };
 export type MicroInput = {
   instrument: string;
-  basis: "trades" | "snapshot-approximation";
+  basis: "trades" | "snapshot-approximation" | "broker-ticks";
   timeframeS: number;
   rowSize: number;
   sideMethods: Record<string, number>;
@@ -30,7 +30,7 @@ type FootprintLike = {
 /** The compact payload the browser sends: the last `maxBars` bars' aggregates. Pure; the browser and tests call it. */
 export function microstructurePayload(fp: FootprintLike, maxBars: number = MICRO_LIMITS.maxBars): MicroInput {
   return {
-    instrument: fp.instrument, basis: fp.basis === "snapshot-approximation" ? "snapshot-approximation" : "trades", timeframeS: fp.options.timeframeS, rowSize: fp.rowSize,
+    instrument: fp.instrument, basis: fp.basis === "snapshot-approximation" || fp.basis === "broker-ticks" ? fp.basis : "trades", timeframeS: fp.options.timeframeS, rowSize: fp.rowSize,
     sideMethods: { ...fp.sideMethods },
     bars: fp.bars.slice(-maxBars).map((b) => ({
       t0: b.t0, t1: b.t1, open: b.open, high: b.high, low: b.low, close: b.close, bid: b.bid, ask: b.ask, unknown: b.unknown, volume: b.volume,

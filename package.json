@@ -10,7 +10,8 @@
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "db:migrate": "node --experimental-strip-types --no-warnings scripts/migrate.ts",
     "bench:scan": "node --experimental-strip-types --no-warnings scripts/bench-scan.ts",
-    "bench:microstructure": "node --experimental-strip-types --no-warnings scripts/microstructure-bench.ts"
+    "bench:microstructure": "node --experimental-strip-types --no-warnings scripts/microstructure-bench.ts",
+    "build:recorder": "node --experimental-strip-types --no-warnings scripts/build-recorder.ts"
   },
   "repository": {
     "type": "git",
@@ -34,6 +35,7 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.1.6",
     "playwright": "1.63.0",

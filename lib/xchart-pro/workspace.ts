@@ -87,9 +87,9 @@ export const TOP_MENUS: TopMenu[] = [
   {
     id: "order-flow", label: "Order Flow", module: "XFlow", ...planned("B.50", DATA_N),
     items: [
-      { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load`) },
-      { id: "delta-cvd", label: "Delta and cumulative volume delta on live data", ...planned("B.50", `${DATA_N}. The Delta and Cumulative Delta buttons in the quick toolbar build them from a file you load`) },
-      { id: "absorption", label: "Absorption, exhaustion and imbalance on live data", ...planned("B.50", `${DATA_N}. The Absorption and Imbalance buttons in the quick toolbar build them from a file you load`) },
+      { id: "footprint", label: "Footprint (bid/ask, volume and delta) on live data", ...planned("B.50", `${DATA_N}. The Footprint button in the quick toolbar builds one from a file you load; for the owner, from the recorded Dhan feed updates (labelled broker feed, with the share of volume matched; see docs/operations/FEED_RECORDER.md)`) },
+      { id: "delta-cvd", label: "Delta and cumulative volume delta on live data", ...planned("B.50", `${DATA_N}. The Delta and Cumulative Delta buttons in the quick toolbar build them from a file you load; for the owner, from the recorded Dhan feed updates (labelled broker feed, with the share of volume matched; see docs/operations/FEED_RECORDER.md)`) },
+      { id: "absorption", label: "Absorption, exhaustion and imbalance on live data", ...planned("B.50", `${DATA_N}. The Absorption and Imbalance buttons in the quick toolbar build them from a file you load; for the owner, from the recorded Dhan feed updates (labelled broker feed, with the share of volume matched; see docs/operations/FEED_RECORDER.md)`) },
       { id: "time-sales", label: "Time and sales on live data", ...planned("B.50", `${DATA_N}. The Time and Sales tab in the bottom and right panels lists trades from a file you load`) },
       { id: "big-trades", label: "Big trades and aggregated transactions on live data", ...planned("B.50", `${DATA_N}. The Big Trades button in the quick toolbar finds them in a file you load`) },
     ],

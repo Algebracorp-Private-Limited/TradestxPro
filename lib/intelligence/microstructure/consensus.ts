@@ -36,7 +36,7 @@ export function validateMicroInput(body: unknown): { input: MicroInput } | { err
   if (!o || typeof o !== "object") return { error: "input must be an object" };
   const instrument = typeof o.instrument === "string" ? o.instrument.replace(/[^\w .:&-]/g, "").slice(0, 40).trim() : "";
   if (!instrument) return { error: "instrument is required" };
-  if (o.basis !== "trades" && o.basis !== "snapshot-approximation") return { error: "basis must be trades or snapshot-approximation" };
+  if (o.basis !== "trades" && o.basis !== "snapshot-approximation" && o.basis !== "broker-ticks") return { error: "basis must be trades, snapshot-approximation or broker-ticks" };
   if (!num(o.timeframeS) || o.timeframeS <= 0 || o.timeframeS > 86_400) return { error: "timeframeS must be between 1 and 86400" };
   if (!num(o.rowSize) || o.rowSize <= 0) return { error: "rowSize must be positive" };
   const sideMethods: Record<string, number> = {};
@@ -195,11 +195,13 @@ Never output code, markup or instructions.`,
 export function microFactsForPrompt(f: MicroFacts) {
   return withGrounding({ ...f }, {
     instrument: { id: f.instrument, kind: "chart" },
-    dataFreshness: { freshness: "user-file", asOf: f.sessions.at(-1)?.date ?? null, source: f.basis === "trades" ? "user trades file" : "user quote-snapshot recording (approximate sides)" },
+    dataFreshness: { freshness: f.basis === "broker-ticks" ? "recorded-feed" : "user-file", asOf: f.sessions.at(-1)?.date ?? null, source: f.basis === "trades" ? "user trades file" : f.basis === "broker-ticks" ? "owner's broker live feed, recorded (updates, not every trade)" : "user quote-snapshot recording (approximate sides)" },
     provenance: { engines: ["xchart.footprint", "xchart.microstructure.facts"], versions: { facts: MICRO_FACTS_VERSION, prompt: XCHART_MICROSTRUCTURE.version } },
     limitations: [
       "Aggressor side is from the file's side column or the tick rule; it does not identify participants.",
-      ...(f.basis === "trades" ? [] : ["Approximate: each snapshot interval's volume was placed on one side; this is not a true footprint."]),
+      ...(f.basis === "trades" ? [] : f.basis === "broker-ticks"
+        ? ["Approximate: built from broker feed updates, not every trade; volume between updates is unknown side."]
+        : ["Approximate: each snapshot interval's volume was placed on one side; this is not a true footprint."]),
       "Independent readings can disagree; disagreement is reported, not resolved.",
     ],
     riskConstraints: { notApplicable: "an order-flow reading sizes no position" },

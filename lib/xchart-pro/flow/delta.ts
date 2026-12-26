@@ -93,5 +93,5 @@ export function deltaSeries(fp: Footprint, o: DeltaOptions = {}): DeltaSeries {
     });
     cvd = close;
   }
-  return { basis: fp.basis, label: fp.basis === "snapshot-approximation" ? `Approximate delta: ${fp.label}` : fp.label, instrument: fp.instrument, reset, bars, coverage: total > 0 ? known / total : 0, version: DELTA_VERSION };
+  return { basis: fp.basis, label: fp.basis !== "classified-trades" ? `Approximate delta: ${fp.label}` : fp.label, instrument: fp.instrument, reset, bars, coverage: total > 0 ? known / total : 0, version: DELTA_VERSION };
 }
