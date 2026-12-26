@@ -61,7 +61,7 @@ export type SuiteProduct = {
 };
 
 const surfaces = (c: string) => ({ lightSurface: mixHex(c, "#FFFFFF", 0.05), darkSurface: mixHex(c, "#0B0F17", 0.2) });
-const DELIVERED = { landing: true, workspace: false, toolbar: false, module: false };
+const DELIVERED = { landing: true, workspace: true, toolbar: false, module: false };
 
 function product(p: Omit<SuiteProduct, "colour" | "lightSurface" | "darkSurface" | "route" | "entitlement" | "delivered">): SuiteProduct {
   const colour = SUITE_COLORS[p.name];

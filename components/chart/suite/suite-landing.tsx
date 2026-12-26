@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PRO_ROUTE, SUITE_PRODUCTS, readinessLabel, type SuiteProduct } from "@/lib/xchart-suite/products";
+import { PRO_ROUTE, SUITE_PRODUCTS, type SuiteProduct } from "@/lib/xchart-suite/products";
 import { LAST_SYMBOL_KEY, RECENT_KEY, displaySymbol, readContext, sanitizeRecent, validSymbol, withContext, type RecentInstrument, type SuiteContext } from "@/lib/xchart-suite/context";
 import { useSavedCharts } from "@/components/chart/pro/use-saved-charts";
 import { ProductLogo } from "./product-logo";
@@ -172,7 +172,7 @@ function ProductCard({ p, ctx }: { p: SuiteProduct; ctx: SuiteContext }) {
         <DataChips p={p} />
       </div>
       <p className="mt-2 text-xs leading-5 text-muted">{p.readiness.summary}</p>
-      <span className="mt-auto pt-3 text-xs font-medium text-accent group-hover:underline">{readinessLabel(p) === "Available" ? "Open workspace" : "See what exists today"} →</span>
+      <span className="mt-auto pt-3 text-xs font-medium text-accent group-hover:underline">Open workspace →</span>
     </Link>
   );
 }
