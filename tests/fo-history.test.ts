@@ -25,7 +25,7 @@ const day = (d: string, px: number, extra: string[] = []) => [HEAD,
 test("migration 021 creates the two history tables, keyed by contract and session", () => {
   const m = MIGRATIONS.find((x) => x.id === "021-fo-history")!;
   assert.ok(m, "021 registered");
-  assert.equal(MIGRATIONS.at(-1)!.id, "021-fo-history", "append-only order");
+  assert.ok(MIGRATIONS.findIndex((x) => x.id === "021-fo-history") === MIGRATIONS.findIndex((x) => x.id === "020-xi-discovery-jobs") + 1, "append-only order");
   assert.deepEqual(expectedObjects(m.sql).tables, ["fo_option_history", "fo_future_history"]);
   assert.match(m.sql, /PRIMARY KEY \(underlying, expiry, strike, opt, d\)/);
   assert.match(m.sql, /PRIMARY KEY \(underlying, expiry, d\)/);
@@ -83,12 +83,13 @@ test("rollover: near and next contract per session, calendar spread and next-con
   assert.deepEqual(r[1], { d: "2027-01-28", near: "2027-02-24", next: null, spread: null, nextOiShare: null }, "an expired contract is never the near month");
 });
 
-test("retention setting: default 20 sessions, bounded, invalid values ignored", () => {
-  assert.equal(foHistorySessions({}), 20);
+test("retention setting: everything kept by default; an explicit session limit is bounded; invalid values keep everything", () => {
+  assert.equal(foHistorySessions({}), null);
+  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "0" }), null);
   assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "60" }), 60);
-  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "99999" }), 750);
-  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "-3" }), 20);
-  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "abc" }), 20);
+  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "99999" }), 5000);
+  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "-3" }), null);
+  assert.equal(foHistorySessions({ FO_HISTORY_SESSIONS: "abc" }), null);
 });
 
 test("wiring: daily ingest stores history, the EOD cron backfills a bounded number of sessions, the chart serves the contract's own bars", () => {
@@ -105,7 +106,7 @@ test("wiring: daily ingest stores history, the EOD cron backfills a bounded numb
   assert.match(readFileSync("lib/market/fo-history.ts", "utf8"), /^import "server-only";/);
 });
 
-test("store: sessions round-trip, re-running a session replaces it, option history is pruned to the kept sessions", { skip: noDbReason }, async () => {
+test("store: sessions round-trip, re-running a session replaces it, an explicit limit prunes option history", { skip: noDbReason }, async () => {
   const sql = await freshDb("fohist");
   const prev = process.env.FO_HISTORY_SESSIONS;
   process.env.FO_HISTORY_SESSIONS = "2";

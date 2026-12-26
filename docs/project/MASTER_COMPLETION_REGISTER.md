@@ -11,14 +11,14 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Final status | Requirements |
 |---|---|
 | NOT STARTED | 2 |
-| IMPLEMENTED | 14 |
+| IMPLEMENTED | 15 |
 | INTEGRATED | 82 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
 | OPERATIONALLY VERIFIED | 4 |
 | COMPLETED | 1 |
 | BLOCKED | 20 |
-| **Total** | **235** |
+| **Total** | **236** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -46,7 +46,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1B-M8 | 20 |
 | 4.1B-M9 | 20 |
 | 4.1C | 18 |
-| 4.1D | 4 |
+| 4.1D | 5 |
 | 4.1E | 4 |
 | 4.1F | 5 |
 | 4.1G | 6 |
@@ -62,7 +62,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 19 |
-| P1 | 81 |
+| P1 | 82 |
 | P2 | 135 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -82,11 +82,12 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | NOT_STARTED → NOT STARTED | 2 |
 | COMPLETED → COMPLETED | 1 |
+| IMPLEMENTED → IMPLEMENTED | 1 |
 | NOT_STARTED → IMPLEMENTED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 224 |
+| DONE | 225 |
 | NOT STARTED | 9 |
 | IMPLEMENTED | 2 |
 
@@ -97,11 +98,12 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | NOT EVIDENCED | 29 |
 | Chart, history API, EOD cron | 2 |
 | BLOCKED | 2 |
+| EOD cron, owner download API, admin page | 1 |
 | NOT STARTED | 1 |
 
 | Financial validation | Requirements |
 |---|---|
-| NOT_APPLICABLE | 92 |
+| NOT_APPLICABLE | 93 |
 | PENDING | 70 |
 | TESTED | 21 |
 | PARTIAL | 20 |
@@ -111,7 +113,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Deployment | Requirements |
 |---|---|
-| NOT DEPLOYED | 115 |
+| NOT DEPLOYED | 116 |
 | DEPLOYED (Vercel app) | 49 |
 | NOT DEPLOYED (migration 021 pending) | 2 |
 | DEPLOYED (Vercel production deployment of merge commit c94879a succeeded, per the GitHub commit status) | 1 |
@@ -186,7 +188,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Production acceptance | Requirements |
 |---|---|
-| NOT VERIFIED | 230 |
+| NOT VERIFIED | 231 |
 | VERIFIED | 5 |
 
 ## Closure record (4.1A.5.1)
@@ -333,6 +335,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | OPT-001 | Options engine: BSM, Black-76, IV, first- and second-order Greeks, skew/smile/term structure, documented conventions; validated against an independent library | Phase 4.1A.1 / 4.1A.1.4 | DONE | DONE | NOT_VALIDATED | 3 test files; missing: All | NOT DEPLOYED | NOT VERIFIED: Not deployed (the quant engine is not yet provisioned; 4.1A.1.5) | services/quant-engine/app/derivatives/options.py<br>services/quant-engine/app/derivatives/surface.py<br>lib/options/bs.ts<br>lib/intelligence/options/pricing.ts | services/quant-engine/tests/test_derivatives.py<br>services/quant-engine/validation/derivatives.py (CI --check)<br>tests/options.test.ts | #30 | dac8e89 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | API-001 | Analytics gateway: typed TypeScript client, OpenAPI, service auth, caching, timeouts, retries, circuit breaker, correlation ids, provenance; calculation router | Phase 4.1A.1 / 4.1A.1.5 | DONE | DONE | NOT_VALIDATED | 2 test files; missing: All | NOT DEPLOYED | NOT VERIFIED: Not started | lib/quant/client.ts<br>lib/quant/router.ts<br>lib/quant/types.gen.ts<br>scripts/quant/ | tests/quant-router.test.ts<br>scripts/quant/contract-test.ts (CI) | #32 | ac839e2 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | DATA-010 | Technical-analysis API and Indian market-data provider evaluation with capability matrix and recommendation | Phase 4.1A.1 / 4.1A.1.5 | DONE | NOT EVIDENCED | NOT_VALIDATED | NONE; missing: All | NOT DEPLOYED | NOT VERIFIED: Not started | docs/project/MARKET_DATA_PROVIDER_EVALUATION.md<br>docs/project/TECHNICAL_ANALYSIS_API_EVALUATION.md | — | #32 | ac839e2 | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **IMPLEMENTED** |
+| DATA-011 | Daily data-only backups of every session's market data and the private research archive: on the server until an off-site copy (the owner's MilesWeb hosting) confirms each file's checksum, then off-site long term, and on the owner's computer on demand; non-destructive restore; live history is never pruned | Phase 4.1 / 4.1D | DONE | EOD cron, owner download API, admin page | NOT_APPLICABLE | 2 test files | NOT DEPLOYED | NOT VERIFIED: migration 022 not yet applied in production | lib/migrations/022-data-backups.ts<br>lib/backup/daily.ts<br>app/api/backup/daily/route.ts<br>app/api/cron/eod/route.ts<br>scripts/backup-pull.mjs<br>scripts/backup-restore.ts<br>app/(terminal)/admin/database/page.tsx<br>lib/market/fo-history-store.ts<br>scripts/backup-pull.sh | tests/data-backup.test.ts<br>tests/fo-history.test.ts | — (this package) | — | Migration 022; BACKUP_TOKEN in Vercel and on the owner's computer; a daily scheduled run of scripts/backup-pull.mjs | Apply 022 from /admin/database, set BACKUP_TOKEN, schedule the pull script | **IMPLEMENTED** |
 | RDY-002 | Readiness dashboard: Python engine, indicator validation, market data, AI acceptance, security/compliance — measured, not static | Phase 4.1A.1 / 4.1A.1.6 | DONE | DONE | NOT_VALIDATED | 3 test files; missing: Production observation of the live engine probe (engine not deployed) | NOT DEPLOYED | NOT VERIFIED: Not deployed; engine not hosted (owner decision) | app/(terminal)/admin/readiness/page.tsx<br>lib/readiness-quant.ts<br>lib/readiness.ts | tests/app-browser-signed-in.test.ts<br>tests/readiness-quant.test.ts<br>tests/readiness.test.ts | #33 | 3a60c3d | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | PERF-001 | Quant engine and scan benchmarks (1k–100k candles; 50–500+ instruments) and infrastructure cost model | Phase 4.1A.1 / 4.1A.1.6 | DONE | DONE | NOT_VALIDATED | 1 test files; missing: Measurements on the chosen host after deployment | NOT DEPLOYED | NOT VERIFIED: Development container only (4 vCPU Xeon 2.1 GHz); not on a production host | docs/project/INFRASTRUCTURE_COST_MODEL.md<br>docs/project/QUANT_ENGINE_BENCHMARKS.md<br>scripts/quant/bench-ts.ts<br>services/quant-engine/benchmarks/matrix.py<br>services/quant-engine/benchmarks/run.py | Benchmarks are reported, not asserted (runner speeds vary) | #33 | 3a60c3d | — | Approve quant engine hosting and the shadow period (PRODUCTION_READINESS.md, owner actions) | **INTEGRATED** |
 | PY-003 | Python engine production activation: Cloud Run deployment, authenticated production verification of every endpoint, Vercel connectivity, monitoring and cost controls (4.1A.2.1–2.5, 2.7, 2.9) | Phase 4.1A.2 / 4.1A.2 | DONE | NOT EVIDENCED | NOT_VALIDATED | 3 test files; missing: The same 22 checks from production (Vercel → Cloud Run) after deployment; Cloud Run metrics review | NOT DEPLOYED | NOT VERIFIED: NOT DEPLOYED: the 'Quant engine deploy' workflow has never run (0 runs, 2026-12-05); production readiness shows the engine as not configured | .github/workflows/quant-engine-deploy.yml<br>scripts/quant/gcp-setup.sh<br>services/quant-engine/app/core/stats.py<br>lib/quant/verify.ts<br>app/api/admin/quant/verify/route.ts<br>components/admin/engine-verify.tsx | services/quant-engine/tests/test_service.py (readiness deployment + stats)<br>tests/quant-shadow.test.ts (engineDetail)<br>lib/quant/verify.ts run against a local engine: 22/22 checks pass (MILESTONE_4_1A_2_REPORT.md §4) | #41 | a321302 | Owner: Google Cloud setup and deploy approval; Owner: run gcp-setup.sh, add the three GitHub variables, run the deploy workflow, set the Vercel variables (QUANT_ENGINE_MODE=shadow), redeploy, then press 'Run verification' on /admin/readiness | Unblock: Owner: Google Cloud setup and deploy approval | **BLOCKED** |
@@ -454,8 +457,9 @@ Pull requests reviewed: #17, #18, #19, #20, #21, #22, #23, #24, #25, #26.
 | SEC-006 | FAILED → DEPLOYED | All four scheduler routes now authenticate: /api/cron/intelligence (fail-closed in production, PR #19), /api/cron/agent (CRON_SECRET required), /api/cron/instruments (constant-time, throttled first-run path), and — new in this branch — /api/cron/eod, which previously ran end-of-day loads, monitoring and e-mail digests for any anonymous caller; it now requires the bearer token whenever CRON_SECRET is set (Vercel Cron sends it automatically). Shared constant-time check lib/cron-auth.ts. | tests/intelligence-safety.test.ts: behavioural cronAuth test (ok / wrong token / missing header / missing secret) and every cron route uses it. | Not re-verified in production in this audit (no production access from the audit environment). The owner reported on 2026-12-01 that CRON_SECRET is set in Vercel and that cron-job.org calls /api/cron/agent with the bearer header. | Not applicable. | Production 401 for an anonymous call not observed from this environment | After deploy: call /api/cron/eod and /api/cron/intelligence without the header and confirm 401; confirm the Vercel daily crons still succeed (Vercel → Cron Jobs → logs) | Anonymous calls to every /api/cron/* route return 401 in production; scheduled runs succeed; recorded responses |
 | REG-001 | BLOCKED → BLOCKED | Gate inconsistency fixed in this branch: the Options and Equity Agents (admin-only) bypassed ACTIONABLE_RECOMMENDATIONS; they now honour it (APIs return 403, pages show a notice, cron does nothing, Telegram replies that they are off). Public pages keep gate()/present(). Regulatory review itself remains an owner action. | lib/agent/http.ts agentsEnabled(); typecheck/lint clean. | Not re-verified in production in this audit (no production access from the audit environment). | Not applicable. | Qualified legal review (SEBI RA/IA, redistribution, advertising) | As PRODUCTION_READINESS §3 item 12 | Legal review recorded; every actionable output behind the same flags; site private until then |
 | ACC-001 | NOT_STARTED → IMPLEMENTED | CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository. Update 4.1A.1.6: tests/app-browser.test.ts now runs in CI in Chromium, Firefox and WebKit against the production build (public pages, XChart demo, signed-out redirects). | 4.1A.1.6: tests/app-browser.test.ts (CI matrix of three engines). No seeded-database journeys yet. | Not applicable. | Not applicable. | Signed-in §43 journeys against a seeded database not written | — | The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states |
+| DATA-011 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-25: keep every day's data as a backup on the server and on the owner's computer, data only | tests/data-backup.test.ts (build, restore round trip, checksum, contents, server copy, PC script) | — | — | Migration 022 in production | Apply 022<br>Set BACKUP_TOKEN<br>Schedule scripts/backup-pull.mjs | Every loaded session has a market and a research backup on the server and on the owner's computer |
 
-Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, RDY-002, PERF-001.
+Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, DATA-011, RDY-002, PERF-001.
 
 ## Failed and blocked requirements
 
@@ -824,6 +828,12 @@ Requirements added in this reconciliation (missing from the original register): 
 |---|---|---|---|---|---|---|---|---|---|
 | DATA-010 | Technical-analysis API and Indian market-data provider evaluation with capability matrix and recommendation | DOCUMENTED | IMPLEMENTED | P1 | 4.1A.1.5 | Not started | NOT_VALIDATED | — | As specified in the Phase 4.1A.1 brief, with recorded evidence |
 
+### Phase 4.1 · Market data
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| DATA-011 | Daily data-only backups of every session's market data and the private research archive: on the server until an off-site copy (the owner's MilesWeb hosting) confirms each file's checksum, then off-site long term, and on the owner's computer on demand; non-destructive restore; live history is never pruned | IMPLEMENTED | IMPLEMENTED | P1 | 4.1D | Local: 566 files (283 sessions, 2025-10-27 to 2026-12-18) built in 23 s, 32 MB; the 2026-12-18 market file (37,731 rows) restored into an empty database identical table by table. Production needs migration 022 and BACKUP_TOKEN. Off-site (local end-to-end): backup-pull.sh downloaded and confirmed 18 files, sha256sum -c all OK; after confirmation plus the keep period the server cleared all 18 payloads; cleared files answer 410, a wrong token 404, a wrong checksum 409; the 18 off-site files restored into an empty database with the same 27,490 candle rows | NOT_APPLICABLE | — | No users, sessions, credentials or tokens in any backup; checksum verified on download and restore; restore never overwrites existing rows; the server clears a file only after the off-site copy confirmed exactly that version and the keep period passed; a rebuilt day must be confirmed again |
+
 ### Phase 4.1A.1 · Readiness
 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
@@ -1188,6 +1198,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | OPT-001 | services/quant-engine/app/derivatives/options.py<br>services/quant-engine/app/derivatives/surface.py<br>lib/options/bs.ts<br>lib/intelligence/options/pricing.ts | POST /v1/options/price<br>POST /v1/options/surface<br>POST /v1/options/payoff | — | — | services/quant-engine/tests/test_derivatives.py<br>services/quant-engine/validation/derivatives.py (CI --check)<br>tests/options.test.ts | All | 4.1A.1.4: BSM and Black-76 price, first- and second-order Greeks (vanna, volga, charm, speed, zomma, color, veta), IV (Brent) validated against QuantLib 1.44 on 1,920 cases (first order ≤1e-9 scaled, second order ≤1e-5 relative); smile, 25Δ RR/BF, skew slope, term structure and arbitrage checks; the app's TypeScript pricing agrees to ~1e-15 after its normal-CDF defect was fixed<br>4.1A.3C: ultima and epsilon added; existing Greeks unchanged (validation.json identical); discrete dividends (escrowed) on /v1/options/price | — |
 | API-001 | lib/quant/client.ts<br>lib/quant/router.ts<br>lib/quant/types.gen.ts<br>scripts/quant/ | — | — | — | tests/quant-router.test.ts<br>scripts/quant/contract-test.ts (CI) | All | 4.1A.1.5: typed client (types generated from OpenAPI, CI staleness check), service auth, timeouts, correlation ids, error envelope, calculation router (off/shadow/primary, fallback, circuit breaker); contract test against the running engine in CI: 636 option values within 1.4e-10, 11,898 indicator values within 1.7e-13. | — |
 | DATA-010 | docs/project/MARKET_DATA_PROVIDER_EVALUATION.md<br>docs/project/TECHNICAL_ANALYSIS_API_EVALUATION.md | — | — | — | — | All | 4.1A.1.5: MARKET_DATA_PROVIDER_EVALUATION.md (options, licensing constraints, criteria, recommendation; no subscription) and TECHNICAL_ANALYSIS_API_EVALUATION.md (no external TA API needed). | — |
+| DATA-011 | lib/migrations/022-data-backups.ts<br>lib/backup/daily.ts<br>app/api/backup/daily/route.ts<br>app/api/cron/eod/route.ts<br>scripts/backup-pull.mjs<br>scripts/backup-restore.ts<br>app/(terminal)/admin/database/page.tsx<br>lib/market/fo-history-store.ts<br>scripts/backup-pull.sh | /api/backup/daily | data_backups (migration 022) | — | tests/data-backup.test.ts<br>tests/fo-history.test.ts | — | docs/operations/DATA_BACKUPS.md | Owner applies migration 022, sets BACKUP_TOKEN in Vercel and installs scripts/backup-pull.sh with a daily cron on MilesWeb |
 | RDY-002 | app/(terminal)/admin/readiness/page.tsx<br>lib/readiness-quant.ts<br>lib/readiness.ts | — | — | — | tests/app-browser-signed-in.test.ts<br>tests/readiness-quant.test.ts<br>tests/readiness.test.ts | Production observation of the live engine probe (engine not deployed) | 4.1A.1.6: new 'Analytics engines' group on the readiness dashboard, all measured, none static. (1) Indicator cross-engine validation and (2) derivatives validation, read from the CI-generated validation.json summaries committed with the deployment; they turn degraded on any failure. (3) A live probe of the quant engine: readiness, version, round-trip latency (degraded at 1.5 s or more), router mode. (4) A live check that the engine refuses an unauthenticated request; it turns blocked if that request succeeds. When the engine is not configured, the dashboard says so and names the owner decision. Market data, AI acceptance and security/compliance groups already existed (4.1A).<br>4.1A.5 (Package 7, this PR): measured rows added: analytics inventory (contract vs engine /v1/patterns), AI provider rows green only after an accepted answer in 7 days, AI production acceptance (14-day ai_usage summary against the thresholds), shared rate limiting (table present), and a final 'Outstanding owner actions' row that is blocked while any check asks for action. Signed-in browser test confirms the dashboard renders with these rows and stays blocked (no static green). | — |
 | PERF-001 | docs/project/INFRASTRUCTURE_COST_MODEL.md<br>docs/project/QUANT_ENGINE_BENCHMARKS.md<br>scripts/quant/bench-ts.ts<br>services/quant-engine/benchmarks/matrix.py<br>services/quant-engine/benchmarks/run.py | — | — | — | Benchmarks are reported, not asserted (runner speeds vary) | Measurements on the chosen host after deployment | 4.1A.1.6: measured 1k/10k/100k bars for 12 NumPy indicators, the HTTP API in-process, scans of 50 and 500 instruments (5.4 s through the batch API vs about 35 ms in-process TypeScript, so scan indicators stay in TypeScript), options (5,000 contracts with IV in about 0.2 s; corrected in 4.1A.5 to about 0.5 s with valid premiums), patterns, GARCH and VaR; process memory about 91 MB per worker. Cost model with sourced prices (Cloud Run, Fly.io, Render; checked 2026-12-02): recommendation Cloud Run scale-to-zero in Singapore, expected $0 a month at the planning load. Nothing provisioned.<br>4.1A.5 (Package 7, this PR): benchmark matrix over real HTTP (uvicorn, 1 worker, loopback): candles 1k/10k/50k/100k × 5/10/20/50 indicators, 50/100/200/500 instruments, chains of 50–1,000 contracts (arbitrage-free premiums; a sample fails unless every contract returns IV and Greeks); calc, serialisation, transport+server, p50/p95/p99, server CPU and memory, cold/warm start, failure rate. Labelled LOCAL SYNTHETIC. Cache hit rate NOT MEASURED (needs production traffic). QUANT_ENGINE_BENCHMARKS.md §7. | — |
 | PY-003 | .github/workflows/quant-engine-deploy.yml<br>scripts/quant/gcp-setup.sh<br>services/quant-engine/app/core/stats.py<br>lib/quant/verify.ts<br>app/api/admin/quant/verify/route.ts<br>components/admin/engine-verify.tsx | POST /api/admin/quant/verify (admin)<br>GET /v1/readiness (engine: deployment + stats) | — | Google Cloud project with billing (owner)<br>GitHub repository variables GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT (owner)<br>Vercel env QUANT_ENGINE_URL, QUANT_ENGINE_TOKEN, QUANT_ENGINE_MODE (owner) | services/quant-engine/tests/test_service.py (readiness deployment + stats)<br>tests/quant-shadow.test.ts (engineDetail)<br>lib/quant/verify.ts run against a local engine: 22/22 checks pass (MILESTONE_4_1A_2_REPORT.md §4) | The same 22 checks from production (Vercel → Cloud Run) after deployment; Cloud Run metrics review | 4.1A.2 (this PR): engine reports Cloud Run revision, commit, Python/library versions and per-worker counters (calculations, failures, auth refusals, last successful calculation, p50/p95/p99) in /v1/readiness and an x-quant-revision header; deploy workflow records the commit; admin 'Run verification' exercises every endpoint plus 401/422/404/413 refusals, client timeout, TypeScript fallback and circuit breaker; local run 22/22 pass | Owner: Google Cloud setup and deploy approval |

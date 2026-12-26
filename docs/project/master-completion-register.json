@@ -6657,6 +6657,78 @@
    }
   },
   {
+   "id": "DATA-011",
+   "phase": "Phase 4.1",
+   "module": "Market data",
+   "requirement": "Daily data-only backups of every session's market data and the private research archive: on the server until an off-site copy (the owner's MilesWeb hosting) confirms each file's checksum, then off-site long term, and on the owner's computer on demand; non-destructive restore; live history is never pruned",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "lib/migrations/022-data-backups.ts",
+    "lib/backup/daily.ts",
+    "app/api/backup/daily/route.ts",
+    "app/api/cron/eod/route.ts",
+    "scripts/backup-pull.mjs",
+    "scripts/backup-restore.ts",
+    "app/(terminal)/admin/database/page.tsx",
+    "lib/market/fo-history-store.ts",
+    "scripts/backup-pull.sh"
+   ],
+   "apiEndpoints": [
+    "/api/backup/daily"
+   ],
+   "databaseDependencies": [
+    "data_backups (migration 022)"
+   ],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/data-backup.test.ts",
+    "tests/fo-history.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Local: 566 files (283 sessions, 2025-10-27 to 2026-12-18) built in 23 s, 32 MB; the 2026-12-18 market file (37,731 rows) restored into an empty database identical table by table. Production needs migration 022 and BACKUP_TOKEN. Off-site (local end-to-end): backup-pull.sh downloaded and confirmed 18 files, sha256sum -c all OK; after confirmation plus the keep period the server cleared all 18 payloads; cleared files answer 410, a wrong token 404, a wrong checksum 409; the 18 off-site files restored into an empty database with the same 27,490 candle rows",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "No users, sessions, credentials or tokens in any backup; checksum verified on download and restore; restore never overwrites existing rows; the server clears a file only after the off-site copy confirmed exactly that version and the keep period passed; a rebuilt day must be confirmed again",
+   "evidence": [
+    "docs/operations/DATA_BACKUPS.md"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [
+    "Owner applies migration 022, sets BACKUP_TOKEN in Vercel and installs scripts/backup-pull.sh with a daily cron on MilesWeb"
+   ],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "EOD cron, owner download API, admin page",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "2 test files",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: migration 022 not yet applied in production",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "Migration 022; BACKUP_TOKEN in Vercel and on the owner's computer; a daily scheduled run of scripts/backup-pull.mjs",
+    "ownerAction": "Apply 022 from /admin/database, set BACKUP_TOKEN, schedule the pull script"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-25: keep every day's data as a backup on the server and on the owner's computer, data only",
+    "testEvidence": "tests/data-backup.test.ts (build, restore round trip, checksum, contents, server copy, PC script)",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [
+     "Migration 022 in production"
+    ],
+    "ownerActions": [
+     "Apply 022",
+     "Set BACKUP_TOKEN",
+     "Schedule scripts/backup-pull.mjs"
+    ],
+    "revisedAcceptanceCriteria": "Every loaded session has a market and a research backup on the server and on the owner's computer"
+   }
+  },
+  {
    "id": "RDY-002",
    "phase": "Phase 4.1A.1",
    "module": "Readiness",

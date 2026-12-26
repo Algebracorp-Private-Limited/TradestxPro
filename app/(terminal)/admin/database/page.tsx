@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { db, isDbConfigured } from "@/lib/db";
+import { serverKeepDays } from "@/lib/backup/daily";
 import { ownerUserId } from "@/lib/agent/store";
 import { auditDatabase, deploymentIdentity, type DatabaseAudit } from "@/lib/db-audit";
 import { ApplyMigrations, VerifyArchive } from "@/components/admin/database-actions";
@@ -21,6 +22,20 @@ const STATE: Record<string, [string, string]> = {
   "partial-unrecorded": ["Objects exist, not recorded", "border-orange-500/40 bg-orange-500/10 text-orange-800"],
 };
 const chip = (s: string) => <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium ${STATE[s]?.[1] ?? ""}`}>{STATE[s]?.[0] ?? s}</span>;
+type BackupRow = { d: string; kind: string; version: number; created_at: Date; rows: number; bytes: number; on_server: boolean; offsite_at: Date | null };
+/** Daily data-only backups (migration 022): the latest sessions and the totals; null when 022 is not applied. */
+async function dailyBackups(): Promise<{ recent: BackupRow[]; days: number; bytes: number; serverBytes: number; offsite: number; files: number; lastOffsite: Date | null; first: string | null; last: string | null } | null> {
+  const sql = await db();
+  const [{ t }] = await sql<{ t: string | null }[]>`SELECT to_regclass('public.data_backups')::text AS t`;
+  if (!t) return null;
+  const recent = await sql<BackupRow[]>`SELECT d::text AS d, kind, version, created_at, rows, bytes, payload IS NOT NULL AS on_server, offsite_at FROM data_backups ORDER BY d DESC, kind LIMIT 14`;
+  const [s] = await sql<{ days: number; bytes: string | null; server_bytes: string | null; offsite: number; files: number; last_offsite: Date | null; first: string | null; last: string | null }[]>`
+    SELECT count(DISTINCT d)::int AS days, sum(bytes)::text AS bytes, sum(bytes) FILTER (WHERE payload IS NOT NULL)::text AS server_bytes,
+      count(*) FILTER (WHERE offsite_at IS NOT NULL AND offsite_sha256 = sha256)::int AS offsite, count(*)::int AS files, max(offsite_at) AS last_offsite,
+      min(d)::text AS first, max(d)::text AS last FROM data_backups`;
+  return { recent, days: s.days, bytes: Number(s.bytes ?? 0), serverBytes: Number(s.server_bytes ?? 0), offsite: s.offsite, files: s.files, lastOffsite: s.last_offsite, first: s.first, last: s.last };
+}
+const mb = (n: number) => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` : `${(n / 1e6).toFixed(1)} MB`;
 const yes = (b: boolean | null, good = true) => b === null ? <span className="text-muted">—</span> : <span className={b === good ? "text-up" : "text-down"}>{b ? "yes" : "no"}</span>;
 
 /** XI.25A.01 database audit: this deployment's own database against every migration. Read-only; the owner can apply. */
@@ -32,6 +47,7 @@ export default async function DatabasePage() {
   if (isDbConfigured()) a = await auditDatabase(await db()).catch((e) => { error = String((e as Error).message ?? e).slice(0, 300); return null; });
   const owner = await ownerUserId().catch(() => null);
   const isOwner = Boolean(owner && user && owner.id === user.id);
+  const backups = isOwner && isDbConfigured() ? await dailyBackups().catch(() => null) : null;
   const problems = a ? a.migrations.filter((m) => m.state !== "applied" && m.state !== "pending") : [];
   return (
     <div className="space-y-4" data-testid="admin-database">
@@ -102,6 +118,21 @@ export default async function DatabasePage() {
         <h2 className="text-sm font-semibold">Recommendation archive verification</h2>
         <p className="mt-1 text-muted">Runs the real archive code on this database: insert, read back, same-day dedupe, an appended event, refusal of updates and deletes, the Opportunity Centre&apos;s view of the record and, after migration 019, the other agents and the autonomous source. Every write is inside one transaction that is rolled back, so no recommendation is kept.</p>
         <div className="mt-2"><VerifyArchive /></div>
+      </section>}
+
+      {isOwner && <section className={card} data-testid="db-daily-backups">
+        <h2 className="text-sm font-semibold">Daily data backups</h2>
+        <p className="mt-1 text-muted">After each evening load the server stores a compressed copy of that session&apos;s market data (prices, statistics, breadth, F&amp;O activity and per-contract option and futures history) and of the private research archive (recommendations, their events, research runs, scans). No users, sessions, credentials, broker tokens or e-mail addresses are included. Live data is never pruned; these are extra copies.</p>
+        {backups === null ? <p className="mt-2 text-amber-700">Not set up: migration 022 (data backups) is not applied on this database.</p> : <>
+          <p className="mt-2"><b>{backups.days}</b> sessions backed up{backups.first ? <> ({backups.first} to {backups.last})</> : null}, {mb(backups.bytes)} in total.</p>
+          <p className="mt-1" data-testid="db-backups-offsite">Off-site copy (MilesWeb): <b>{backups.offsite}</b> of {backups.files} files confirmed{backups.lastOffsite ? <>, last on {backups.lastOffsite.toISOString().slice(0, 16).replace("T", " ")} UTC</> : <> (none yet)</>}. Kept on this database: {mb(backups.serverBytes)}; a file is cleared here {serverKeepDays()} days after the off-site copy confirms the same checksum, never before.</p>
+          {backups.recent.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full text-left">
+            <thead className="text-muted"><tr><th className="py-1 pr-3">Session</th><th className="pr-3">Kind</th><th className="pr-3">Rows</th><th className="pr-3">Size</th><th className="pr-3">Version</th><th className="pr-3">Built</th><th>Where</th></tr></thead>
+            <tbody>{backups.recent.map((b) => <tr key={b.d + b.kind} className="border-t border-line"><td className="py-1 pr-3">{b.d}</td><td className="pr-3">{b.kind}</td><td className="pr-3">{b.rows.toLocaleString("en-IN")}</td><td className="pr-3">{mb(b.bytes)}</td><td className="pr-3">{b.version}</td><td className="pr-3">{b.created_at.toISOString().slice(0, 16).replace("T", " ")} UTC</td><td>{b.on_server ? (b.offsite_at ? "server + off-site" : "server only") : "off-site only"}</td></tr>)}</tbody>
+          </table></div>}
+        </>}
+        <p className="mt-2"><b>Off-site copy:</b> <code>scripts/backup-pull.sh</code> runs daily from cron on the MilesWeb server (curl only), downloads new files, checks each SHA-256 and confirms them. Steps: docs/operations/DATA_BACKUPS.md.</p>
+        <p className="mt-2"><b>Copy to your computer:</b> set <code>BACKUP_TOKEN</code> (at least 32 random characters) in Vercel, then on your computer run <code>node scripts/backup-pull.mjs --dir &lt;folder&gt;</code> with <code>TXP_BACKUP_TOKEN</code> set to the same value. It downloads only new files and checks each one&apos;s SHA-256. Schedule it daily with Windows Task Scheduler or cron. Restore with <code>scripts/backup-restore.ts</code> (it never overwrites existing rows). Details: docs/operations/DATA_BACKUPS.md.</p>
       </section>}
 
       <section className={card} data-testid="db-backup">
