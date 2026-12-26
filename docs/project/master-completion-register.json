@@ -11209,6 +11209,91 @@
     "remainingDependency": "Review and merge authorisation",
     "ownerAction": "Authorise package"
    }
+  },
+  {
+   "id": "DATA-012",
+   "phase": "Phase 4.1",
+   "module": "Market data",
+   "requirement": "Record the owner's Dhan live feed (NIFTY and BANKNIFTY near futures, NIFTY 50 stocks) during market hours on the owner's MilesWeb hosting, and build the chart's footprint, delta, CVD and absorption from it, labelled as broker feed updates with the share of volume matched",
+   "status": "IMPLEMENTED",
+   "sourceFiles": [
+    "scripts/feed-recorder.ts",
+    "scripts/build-recorder.ts",
+    "dist/feed-recorder.mjs",
+    "lib/xchart-pro/microstructure/tick-flow.ts",
+    "lib/xchart-pro/flow/footprint.ts",
+    "lib/xchart-pro/flow/absorption.ts",
+    "lib/xchart-pro/flow/delta.ts",
+    "lib/intelligence/microstructure/payload.ts",
+    "lib/intelligence/microstructure/consensus.ts",
+    "lib/feed/store.ts",
+    "lib/migrations/023-flow-minutes.ts",
+    "app/api/feed/session/route.ts",
+    "app/api/feed/ingest/route.ts",
+    "app/api/chart/flow/route.ts",
+    "components/chart/pro/footprint-panel.tsx"
+   ],
+   "apiEndpoints": [
+    "/api/feed/session",
+    "/api/feed/ingest",
+    "/api/chart/flow"
+   ],
+   "databaseDependencies": [
+    "flow_minutes, flow_recorder (migration 023)"
+   ],
+   "externalDependencies": [
+    "Dhan live market feed on the owner's account (Data API access may be a paid Dhan add-on)",
+    "Owner's MilesWeb hosting (Node 22, cron)"
+   ],
+   "existingTests": [
+    "tests/feed-recorder.test.ts",
+    "tests/data-backup.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Local end to end with a simulated Dhan feed (synthetic binary full packets): the bundled recorder fetched the session, recorded 52 instruments for 25 minutes, sent 100 minutes for 4 active instruments to the site, wrote the raw day file with the detected 19,800 s LTT offset applied, and the Footprint panel built 1-minute broker-feed footprints on desktop and iPhone (index chart showing NIFTY futures). Not run against the real Dhan feed: needs the owner's Dhan session, migration 023, RECORDER_TOKEN and the MilesWeb cron",
+   "priority": "P1",
+   "correctiveAction": "",
+   "acceptanceCriteria": "Never labelled as trades; unmatched volume stays unknown side; coverage shown; minutes aggregate exactly to longer bars; recorder endpoints 404 without the token; flow visible to the owner account only; recorder has no order code and never stores the Dhan token",
+   "evidence": [
+    "docs/operations/FEED_RECORDER.md",
+    "docs/screenshots/feed-recorder/"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [
+    "Owner connects Dhan with live feed access, applies migration 023, sets RECORDER_TOKEN in Vercel and installs the MilesWeb cron"
+   ],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "Footprint panel, AI microstructure payload, delta and absorption labels",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "tests/feed-recorder.test.ts",
+    "deployment": "NOT DEPLOYED",
+    "productionAcceptance": "NOT VERIFIED: no real Dhan feed recorded yet",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "Migration 023; RECORDER_TOKEN; MilesWeb cron; Dhan live feed access",
+    "ownerAction": "Follow docs/operations/FEED_RECORDER.md"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-26: record the Dhan and ICICI live feeds and fill the footprints (Dhan first; ICICI Breeze next)",
+    "testEvidence": "tests/feed-recorder.test.ts (classification, rollover, resets, validation, exact aggregation against the builder, store on Postgres, tokens, window, LTT offset, bundle current, no order code)",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [
+     "Real Dhan feed not yet recorded"
+    ],
+    "ownerActions": [
+     "Connect Dhan",
+     "Apply 023",
+     "Set RECORDER_TOKEN",
+     "Install the MilesWeb cron"
+    ],
+    "revisedAcceptanceCriteria": "A full session of real Dhan feed recorded and shown as a footprint on a NIFTY 50 stock and on the NIFTY index chart"
+   }
   }
  ],
  "historicalBaseline": {

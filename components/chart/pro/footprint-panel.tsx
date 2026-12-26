@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { footprintFromIntervals, footprintFromTrades, type Footprint, type FootprintBar } from "@/lib/xchart-pro/flow/footprint";
+import { footprintFromIntervals, footprintFromMinutes, footprintFromTrades, type Footprint, type FootprintBar } from "@/lib/xchart-pro/flow/footprint";
+import type { FlowMinute } from "@/lib/xchart-pro/microstructure/tick-flow";
+import { loadRecordedFlow, type RecorderReport } from "./recorded-flow";
 import { MAX_IMPORT_BYTES, parseRecording, parseTradesCsv, type RecordingImport, type TradesImport } from "@/lib/xchart-pro/flow/import";
 import { inferFlowFromSnapshots } from "@/lib/xchart-pro/microstructure/trades";
 import { deltaSeries, type CvdReset, type DeltaSeries } from "@/lib/xchart-pro/flow/delta";
@@ -21,7 +23,9 @@ import { eventsFromIntervals, eventsFromTrades } from "@/lib/xchart-pro/studies/
 export type FootprintView = "bidask" | "volume" | "delta" | "cvd" | "events" | "strategies" | "momentum" | "ai";
 type Source =
   | { kind: "trades"; name: string; data: TradesImport }
-  | { kind: "recording"; name: string; data: RecordingImport };
+  | { kind: "recording"; name: string; data: RecordingImport }
+  | { kind: "feed"; name: string; minutes: FlowMinute[]; provider: string; source: string; note: string | null; fetchedAt: number };
+type FeedInfo = { series: string | null; note: string | null; recorder: RecorderReport[] };
 
 const TIMEFRAMES = [[60, "1 min"], [180, "3 min"], [300, "5 min"], [900, "15 min"], [1800, "30 min"], [3600, "1 hour"]] as const;
 const MAX_BARS = 120;
@@ -496,6 +500,23 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   const bodyRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [themeTick, setThemeTick] = useState(0);
+  const [feedDate, setFeedDate] = useState("");
+  const [feed, setFeed] = useState<FeedInfo | null>(null);
+
+  // The owner's recorded broker feed for this chart (owner only; anyone else gets 404 and keeps the file loader).
+  useEffect(() => {
+    if (!instrument) return;
+    let live = true;
+    void loadRecordedFlow(instrument, feedDate).then((d) => {
+      if (!d || !live) return;
+      setFeed({ series: d.series, note: d.note, recorder: d.recorder });
+      if (d.minutes.length) {
+        if (d.tick && d.tick > 0) setTick(String(d.tick));
+        setSrc((cur) => (cur && cur.kind !== "feed" ? cur : { kind: "feed", name: d.series ?? instrument, minutes: d.minutes, provider: d.provider, source: d.source, note: d.note, fetchedAt: d.fetchedAt }));
+      } else setSrc((cur) => (cur?.kind === "feed" ? null : cur));
+    });
+    return () => { live = false; };
+  }, [instrument, feedDate]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -531,6 +552,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
     const opts = { timeframeS: tf, tick: t, rowTicks, imbalanceRatio: ratio, stackedRows: stack };
     try {
       if (src.kind === "trades") return { fp: footprintFromTrades(src.data.trades, opts) };
+      if (src.kind === "feed") return { fp: footprintFromMinutes(src.minutes, opts, { provider: src.provider, source: src.source }, src.fetchedAt) };
       const quotes = src.data.quotes.get(pick) ?? [];
       return { fp: footprintFromIntervals(inferFlowFromSnapshots(quotes).intervals, opts) };
     } catch (e) {
@@ -542,7 +564,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
   const geo = useMemo(() => (fp && view !== "cvd" && view !== "strategies" && view !== "momentum" && view !== "ai" ? layout(fp, view) : null), [fp, view]);
   // XFlow Momentum (B.56) reads the loaded events directly: identified trades, or inferred snapshot intervals.
   const mom = useMemo(() => {
-    if (!src || view !== "momentum") return null;
+    if (!src || view !== "momentum" || src.kind === "feed") return null;
     if (src.kind === "trades") return { events: eventsFromTrades(src.data.trades), basis: "classified-trades" as const, depth: null };
     return { events: eventsFromIntervals(inferFlowFromSnapshots(src.data.quotes.get(pick) ?? []).intervals), basis: "snapshot-approximation" as const, depth: src.data.depth.get(pick) ?? null };
   }, [src, view, pick]);
@@ -561,7 +583,8 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
     body.scrollTop = Math.max(0, y - body.clientHeight / 2);
   }, [geo]);
 
-  const approx = fp?.basis === "snapshot-approximation";
+  const approx = fp?.basis !== "classified-trades";
+  const seen = feed?.recorder.find((x) => x.source === "dhan-feed");
   const sideTotal = fp ? Object.values(fp.sideMethods).reduce((a, b) => a + b, 0) : 0;
   const last = fp?.bars.at(-1);
   const download = () => {
@@ -586,7 +609,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
         <div className="flex items-start gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">Footprint</h2>
-            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar; Strategies runs the order-flow strategy library on the loaded trades; Momentum measures how fast and how persistently aggressive flow arrives and when it fades (XFlow Momentum); Multi-AI asks each configured AI provider to read the same computed summary. Built from a file you load; it stays in this browser.</p>
+            <p className="text-xs text-muted">Volume at each price inside each bar, split into bid (sell-initiated) and ask (buy-initiated). The CVD view adds cumulative delta and delta per bar; Strategies runs the order-flow strategy library on the loaded trades; Momentum measures how fast and how persistently aggressive flow arrives and when it fades (XFlow Momentum); Multi-AI asks each configured AI provider to read the same computed summary. Built from the owner&apos;s recorded broker feed when one exists for this chart, or from a file you load (a file stays in this browser).</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-white/[0.06] hover:text-white">✕</button>
         </div>
@@ -596,6 +619,11 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
             {src ? "Load another file" : "Load file"}
             <input type="file" accept=".csv,.txt,.jsonl" className="sr-only" aria-label="Load trades CSV or recording" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
+          {feed && (
+            <label className="inline-flex items-center gap-1 text-muted">Recorded day
+              <input type="date" aria-label="Recorded day" className={sel} value={feedDate} onChange={(e) => setFeedDate(e.target.value)} />
+            </label>
+          )}
           {src?.kind === "recording" && src.data.quotes.size > 1 && (
             <select aria-label="Instrument" className={sel} value={pick} onChange={(e) => setPick(e.target.value)}>
               {[...src.data.quotes.keys()].map((k) => <option key={k} value={k}>{k}</option>)}
@@ -637,7 +665,15 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
           {error && <p role="alert" className="m-4 rounded-md border border-down/40 bg-down/10 px-3 py-2 text-xs text-down">{error}</p>}
           {!src && !error && (
             <div className="space-y-3 p-4 text-xs text-muted">
-              <p className="text-sm text-soft">No footprint yet. TradestXPro has no live trade feed: Dhan does not publish individual trades, and the B.33 feed client is not running. Load one of these files:</p>
+              {feed ? (
+                <p className="text-sm text-soft" data-testid="footprint-feed-empty">
+                  No recorded order flow for {feedDate || "the latest day"} on this chart yet. {feed.note ?? ""}
+                  {seen ? ` The recorder last reported ${new Date(seen.seenAt).toLocaleString("en-IN")} (${seen.info.state ?? "unknown"}${seen.info.note ? `: ${seen.info.note}` : ""}).` : " The recorder has not reported yet: it runs on your server during market hours (see Operations → Feed recorder)."}
+                </p>
+              ) : (
+                <p className="text-sm text-soft">No footprint yet. The live order flow is recorded from the owner&apos;s broker feed; on this account it is not available, so load one of these files:</p>
+              )}
+              <p>Or load a file:</p>
               <ul className="list-disc space-y-1.5 pl-5">
                 <li><b className="text-soft">Trades CSV</b> — one row per executed trade with columns <code>time, price, qty, trade_id</code> and optionally <code>side</code> (B/S). This gives a true footprint. A side column is used as given (marked “file-supplied”); without one the tick rule is applied.</li>
                 <li><b className="text-soft">TradestXPro recording</b> (<code>txp-microstructure-v1</code>) — quote snapshots. This gives an <b className="text-soft">approximate</b> footprint: each interval&apos;s volume is placed at its last price on one side.</li>
@@ -649,8 +685,9 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
           {fp && (
             <div className="space-y-2 p-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span data-testid="footprint-basis" className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${approx ? "bg-gold/15 text-gold" : "bg-up/15 text-up"}`}>{approx ? "Approximation" : "Trades"}</span>
+                <span data-testid="footprint-basis" className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${approx ? "bg-gold/15 text-gold" : "bg-up/15 text-up"}`}>{fp.basis === "broker-ticks" ? "Broker feed" : approx ? "Approximation" : "Trades"}</span>
                 <span className="text-soft">{fp.label}</span>
+                {src?.kind === "feed" && src.note && <span className="text-gold">{src.note}</span>}
               </div>
               <p className="text-[11px] text-muted">
                 {fp.instrument} · {fp.bars.length} bar{fp.bars.length === 1 ? "" : "s"}{view !== "cvd" && view !== "strategies" && view !== "momentum" && view !== "ai" && fp.bars.length > MAX_BARS ? ` (last ${MAX_BARS} shown)` : ""}
@@ -659,7 +696,7 @@ export function FootprintPanel({ onClose, initialView = "bidask", instrument }: 
                 {fp.rejected.length > 0 ? ` · ${fp.rejected.length} events rejected` : ""}
                 {sideTotal > 0 ? ` · side: ${Object.entries(fp.sideMethods).map(([k, v]) => `${k} ${Math.round((100 * v) / sideTotal)}%`).join(", ")}` : ""}
               </p>
-              {view === "ai" ? <MicroConsensusView fp={fp} /> : view === "momentum" && mom ? <FlowMomentumView events={mom.events} basis={mom.basis} depth={mom.depth} fp={fp} /> : view === "strategies" ? <FlowStrategies fp={fp} /> : view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
+              {view === "ai" ? <MicroConsensusView fp={fp} /> : view === "momentum" && src?.kind === "feed" ? <p className="text-xs text-muted">Momentum needs the individual updates: load the day&apos;s raw recording file (data/YEAR/DATE.jsonl on your server) for this view.</p> : view === "momentum" && mom ? <FlowMomentumView events={mom.events} basis={mom.basis} depth={mom.depth} fp={fp} /> : view === "strategies" ? <FlowStrategies fp={fp} /> : view === "cvd" ? <CvdChart fp={fp} reset={reset} thr={thr} themeTick={themeTick} /> : (<>
                 {geo && "error" in geo ? <p role="alert" className="text-xs text-down">{geo.error}</p> : (
                   <div ref={wrapRef} className="overflow-x-auto rounded-lg border border-line">
                     <canvas ref={cvRef} role="img" aria-label={last ? `Footprint, ${fp.bars.length} bars. Last bar ${ist(last.t0)} IST: volume ${last.volume}, delta ${last.delta}, point of control ${last.poc}.` : "Footprint"} />

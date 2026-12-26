@@ -11,14 +11,14 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Final status | Requirements |
 |---|---|
 | NOT STARTED | 2 |
-| IMPLEMENTED | 15 |
+| IMPLEMENTED | 16 |
 | INTEGRATED | 82 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
 | OPERATIONALLY VERIFIED | 4 |
 | COMPLETED | 1 |
 | BLOCKED | 20 |
-| **Total** | **236** |
+| **Total** | **237** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -46,7 +46,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1B-M8 | 20 |
 | 4.1B-M9 | 20 |
 | 4.1C | 18 |
-| 4.1D | 5 |
+| 4.1D | 6 |
 | 4.1E | 4 |
 | 4.1F | 5 |
 | 4.1G | 6 |
@@ -62,7 +62,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 19 |
-| P1 | 82 |
+| P1 | 83 |
 | P2 | 135 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -81,13 +81,13 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → INTEGRATED | 13 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
 | NOT_STARTED → NOT STARTED | 2 |
+| IMPLEMENTED → IMPLEMENTED | 2 |
 | COMPLETED → COMPLETED | 1 |
-| IMPLEMENTED → IMPLEMENTED | 1 |
 | NOT_STARTED → IMPLEMENTED | 1 |
 
 | Implementation | Requirements |
 |---|---|
-| DONE | 225 |
+| DONE | 226 |
 | NOT STARTED | 9 |
 | IMPLEMENTED | 2 |
 
@@ -100,10 +100,11 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | BLOCKED | 2 |
 | EOD cron, owner download API, admin page | 1 |
 | NOT STARTED | 1 |
+| Footprint panel, AI microstructure payload, delta and absorption labels | 1 |
 
 | Financial validation | Requirements |
 |---|---|
-| NOT_APPLICABLE | 93 |
+| NOT_APPLICABLE | 94 |
 | PENDING | 70 |
 | TESTED | 21 |
 | PARTIAL | 20 |
@@ -113,7 +114,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Deployment | Requirements |
 |---|---|
-| NOT DEPLOYED | 116 |
+| NOT DEPLOYED | 117 |
 | DEPLOYED (Vercel app) | 49 |
 | NOT DEPLOYED (migration 021 pending) | 2 |
 | DEPLOYED (Vercel production deployment of merge commit c94879a succeeded, per the GitHub commit status) | 1 |
@@ -188,7 +189,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 
 | Production acceptance | Requirements |
 |---|---|
-| NOT VERIFIED | 231 |
+| NOT VERIFIED | 232 |
 | VERIFIED | 5 |
 
 ## Closure record (4.1A.5.1)
@@ -431,6 +432,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B68 | B.68 — XReplay PRO and simulated trading | Phase 4.1B / 4.1B-M9 | DONE | INTEGRATED (merged to main) | PENDING | PASS (CI on the PR head 55acb13: 12 checks passed, none failed) | DEPLOYED (Vercel production deployment of merge commit 4f263cb succeeded, per the GitHub commit status) | NOT VERIFIED (owner acceptance in production) | components/chart/chart-terminal.tsx<br>components/chart/pro/xreplay-trade.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_PRO_METHODOLOGY.md<br>lib/intelligence/paper/engine.ts<br>lib/xchart-pro/replay/xreplay-pro.ts<br>tests/xchart-pro-xreplay-pro.test.ts | — | https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/117 | 4f263cb | Financial validation on real market data (status stays INTEGRATED until then) and owner acceptance | Accept in production | **INTEGRATED** |
 | XP-B69 | B.69 — Advanced study strategy integration | Phase 4.1B / 4.1B-M9 | DONE | INTEGRATED (merged to main) | PENDING | PASS (CI on the PR head e481a9d: 12 checks passed, none failed) | DEPLOYED (Vercel production deployment of merge commit 96cd122 succeeded, per the GitHub commit status) | NOT VERIFIED (owner acceptance in production) | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/study-indicators.ts<br>lib/xchart-pro/strategy/study-strategies.ts<br>lib/xchart-pro/studies/xframe.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-strategy-library.test.ts<br>tests/xchart-pro-study-strategies.test.ts | — | https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/118 | 96cd122 | Financial validation on real market data (status stays INTEGRATED until then) and owner acceptance | Accept in production | **INTEGRATED** |
 | XP-B70 | B.70 — Final advanced intelligence acceptance | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/master-completion-register.json<br>lib/xchart-pro/advanced-acceptance.ts<br>lib/xchart-pro/studies/xreversal.ts<br>lib/xchart-pro/workspace.ts<br>scripts/advanced-bench.ts<br>tests/xchart-pro-advanced-acceptance.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
+| DATA-012 | Record the owner's Dhan live feed (NIFTY and BANKNIFTY near futures, NIFTY 50 stocks) during market hours on the owner's MilesWeb hosting, and build the chart's footprint, delta, CVD and absorption from it, labelled as broker feed updates with the share of volume matched | Phase 4.1 / 4.1D | DONE | Footprint panel, AI microstructure payload, delta and absorption labels | NOT_APPLICABLE | tests/feed-recorder.test.ts | NOT DEPLOYED | NOT VERIFIED: no real Dhan feed recorded yet | scripts/feed-recorder.ts<br>scripts/build-recorder.ts<br>dist/feed-recorder.mjs<br>lib/xchart-pro/microstructure/tick-flow.ts<br>lib/xchart-pro/flow/footprint.ts<br>lib/xchart-pro/flow/absorption.ts<br>lib/xchart-pro/flow/delta.ts<br>lib/intelligence/microstructure/payload.ts<br>lib/intelligence/microstructure/consensus.ts<br>lib/feed/store.ts<br>lib/migrations/023-flow-minutes.ts<br>app/api/feed/session/route.ts<br>app/api/feed/ingest/route.ts<br>app/api/chart/flow/route.ts<br>components/chart/pro/footprint-panel.tsx | tests/feed-recorder.test.ts<br>tests/data-backup.test.ts | — (this package) | — | Migration 023; RECORDER_TOKEN; MilesWeb cron; Dhan live feed access | Follow docs/operations/FEED_RECORDER.md | **IMPLEMENTED** |
 
 ## Historical baseline
 
@@ -458,8 +460,9 @@ Pull requests reviewed: #17, #18, #19, #20, #21, #22, #23, #24, #25, #26.
 | REG-001 | BLOCKED → BLOCKED | Gate inconsistency fixed in this branch: the Options and Equity Agents (admin-only) bypassed ACTIONABLE_RECOMMENDATIONS; they now honour it (APIs return 403, pages show a notice, cron does nothing, Telegram replies that they are off). Public pages keep gate()/present(). Regulatory review itself remains an owner action. | lib/agent/http.ts agentsEnabled(); typecheck/lint clean. | Not re-verified in production in this audit (no production access from the audit environment). | Not applicable. | Qualified legal review (SEBI RA/IA, redistribution, advertising) | As PRODUCTION_READINESS §3 item 12 | Legal review recorded; every actionable output behind the same flags; site private until then |
 | ACC-001 | NOT_STARTED → IMPLEMENTED | CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository. Update 4.1A.1.6: tests/app-browser.test.ts now runs in CI in Chromium, Firefox and WebKit against the production build (public pages, XChart demo, signed-out redirects). | 4.1A.1.6: tests/app-browser.test.ts (CI matrix of three engines). No seeded-database journeys yet. | Not applicable. | Not applicable. | Signed-in §43 journeys against a seeded database not written | — | The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states |
 | DATA-011 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-25: keep every day's data as a backup on the server and on the owner's computer, data only | tests/data-backup.test.ts (build, restore round trip, checksum, contents, server copy, PC script) | — | — | Migration 022 in production | Apply 022<br>Set BACKUP_TOKEN<br>Schedule scripts/backup-pull.mjs | Every loaded session has a market and a research backup on the server and on the owner's computer |
+| DATA-012 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-26: record the Dhan and ICICI live feeds and fill the footprints (Dhan first; ICICI Breeze next) | tests/feed-recorder.test.ts (classification, rollover, resets, validation, exact aggregation against the builder, store on Postgres, tokens, window, LTT offset, bundle current, no order code) | — | — | Real Dhan feed not yet recorded | Connect Dhan<br>Apply 023<br>Set RECORDER_TOKEN<br>Install the MilesWeb cron | A full session of real Dhan feed recorded and shown as a footprint on a NIFTY 50 stock and on the NIFTY index chart |
 
-Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, DATA-011, RDY-002, PERF-001.
+Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, DATA-011, RDY-002, PERF-001, DATA-012.
 
 ## Failed and blocked requirements
 
@@ -833,6 +836,7 @@ Requirements added in this reconciliation (missing from the original register): 
 | ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
 |---|---|---|---|---|---|---|---|---|---|
 | DATA-011 | Daily data-only backups of every session's market data and the private research archive: on the server until an off-site copy (the owner's MilesWeb hosting) confirms each file's checksum, then off-site long term, and on the owner's computer on demand; non-destructive restore; live history is never pruned | IMPLEMENTED | IMPLEMENTED | P1 | 4.1D | Local: 566 files (283 sessions, 2025-10-27 to 2026-12-18) built in 23 s, 32 MB; the 2026-12-18 market file (37,731 rows) restored into an empty database identical table by table. Production needs migration 022 and BACKUP_TOKEN. Off-site (local end-to-end): backup-pull.sh downloaded and confirmed 18 files, sha256sum -c all OK; after confirmation plus the keep period the server cleared all 18 payloads; cleared files answer 410, a wrong token 404, a wrong checksum 409; the 18 off-site files restored into an empty database with the same 27,490 candle rows | NOT_APPLICABLE | — | No users, sessions, credentials or tokens in any backup; checksum verified on download and restore; restore never overwrites existing rows; the server clears a file only after the off-site copy confirmed exactly that version and the keep period passed; a rebuilt day must be confirmed again |
+| DATA-012 | Record the owner's Dhan live feed (NIFTY and BANKNIFTY near futures, NIFTY 50 stocks) during market hours on the owner's MilesWeb hosting, and build the chart's footprint, delta, CVD and absorption from it, labelled as broker feed updates with the share of volume matched | IMPLEMENTED | IMPLEMENTED | P1 | 4.1D | Local end to end with a simulated Dhan feed (synthetic binary full packets): the bundled recorder fetched the session, recorded 52 instruments for 25 minutes, sent 100 minutes for 4 active instruments to the site, wrote the raw day file with the detected 19,800 s LTT offset applied, and the Footprint panel built 1-minute broker-feed footprints on desktop and iPhone (index chart showing NIFTY futures). Not run against the real Dhan feed: needs the owner's Dhan session, migration 023, RECORDER_TOKEN and the MilesWeb cron | NOT_APPLICABLE | — | Never labelled as trades; unmatched volume stays unknown side; coverage shown; minutes aggregate exactly to longer bars; recorder endpoints 404 without the token; flow visible to the owner account only; recorder has no order code and never stores the Dhan token |
 
 ### Phase 4.1A.1 · Readiness
 
@@ -1294,3 +1298,4 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B68 | components/chart/chart-terminal.tsx<br>components/chart/pro/xreplay-trade.tsx<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_XREPLAY_PRO_METHODOLOGY.md<br>lib/intelligence/paper/engine.ts<br>lib/xchart-pro/replay/xreplay-pro.ts<br>tests/xchart-pro-xreplay-pro.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Pure replay simulator over bars up to the cursor; paper engine extended with STOP; brackets/OCO, slippage, NSE charges, rewind; 6 tests (causality, fills, brackets, cancels, accounting, export) | — |
 | XP-B69 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/study-indicators.ts<br>lib/xchart-pro/strategy/study-strategies.ts<br>lib/xchart-pro/studies/xframe.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-strategy-library.test.ts<br>tests/xchart-pro-study-strategies.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Six advanced-study rule operands (xs_frame, xs_reversal, xs_radar, xs_effort, xs_zones, xs_vzones) wrap the B.52–B.58 study engines and publish only what each study knows at the bar (prefix-tested every 7 bars on intraday and daily fixtures; five deliberate leaks fail the suite). Six original strategies in category Advanced Studies on the B.19 engine: chart signals, tester, optimiser, compare and builder work unchanged. XFlowMom (trades only) and XGamma (snapshots, no history) excluded. tests/xchart-pro-study-strategies.test.ts; docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md | — |
 | XP-B70 | docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/master-completion-register.json<br>lib/xchart-pro/advanced-acceptance.ts<br>lib/xchart-pro/studies/xreversal.ts<br>lib/xchart-pro/workspace.ts<br>scripts/advanced-bench.ts<br>tests/xchart-pro-advanced-acceptance.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Milestone 9 acceptance: matrix of B.51–B.70 (lib/xchart-pro/advanced-acceptance.ts; 6 complete, 14 partial with the missing part named); 6 end-to-end acceptance tests (workspace reachability, operand vs engine agreement, tester and optimiser chain, missing-data safety, honest-language and no-code-execution scan, matrix vs registers); synthetic benchmark script; XReversal quadratic target search fixed (15,000 bars 1.04 s to 0.08 s, identical output in 54 cases); both registers reconciled with merged PRs #50–#118, CI runs and Vercel production deployments. tests/xchart-pro-advanced-acceptance.test.ts; docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md | — |
+| DATA-012 | scripts/feed-recorder.ts<br>scripts/build-recorder.ts<br>dist/feed-recorder.mjs<br>lib/xchart-pro/microstructure/tick-flow.ts<br>lib/xchart-pro/flow/footprint.ts<br>lib/xchart-pro/flow/absorption.ts<br>lib/xchart-pro/flow/delta.ts<br>lib/intelligence/microstructure/payload.ts<br>lib/intelligence/microstructure/consensus.ts<br>lib/feed/store.ts<br>lib/migrations/023-flow-minutes.ts<br>app/api/feed/session/route.ts<br>app/api/feed/ingest/route.ts<br>app/api/chart/flow/route.ts<br>components/chart/pro/footprint-panel.tsx | /api/feed/session<br>/api/feed/ingest<br>/api/chart/flow | flow_minutes, flow_recorder (migration 023) | Dhan live market feed on the owner's account (Data API access may be a paid Dhan add-on)<br>Owner's MilesWeb hosting (Node 22, cron) | tests/feed-recorder.test.ts<br>tests/data-backup.test.ts | — | docs/operations/FEED_RECORDER.md<br>docs/screenshots/feed-recorder/ | Owner connects Dhan with live feed access, applies migration 023, sets RECORDER_TOKEN in Vercel and installs the MilesWeb cron |

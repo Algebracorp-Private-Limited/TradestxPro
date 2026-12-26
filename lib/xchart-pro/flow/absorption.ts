@@ -97,7 +97,7 @@ const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); cons
 export function flowEvents(fp: Footprint, opts: FlowEventsOptions = {}): FlowEvents {
   const o = { ...FLOW_EVENT_DEFAULTS, ...opts };
   check(o);
-  const approx = fp.basis === "snapshot-approximation";
+  const approx = fp.basis !== "classified-trades";
   const tag = (s: string) => (approx ? `Approximate: ${s}` : s);
   const rs = fp.rowSize, eps = rs * 1e-6;
   const rowsBetween = (a: number, b: number) => Math.round(Math.abs(a - b) / rs);

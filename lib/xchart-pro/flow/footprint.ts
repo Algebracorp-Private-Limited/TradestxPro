@@ -17,10 +17,11 @@
 import type { TradeEvent, TradeSide } from "../contracts/market-data.ts";
 import type { Provenance } from "../contracts/provenance.ts";
 import type { InferredFlow } from "../microstructure/trades.ts";
+import type { FlowMinute } from "../microstructure/tick-flow.ts";
 import type { Primitive } from "../primitives.ts";
 
 export const FOOTPRINT_VERSION = "xflow-footprint-1";
-export type FootprintBasis = "classified-trades" | "snapshot-approximation";
+export type FootprintBasis = "classified-trades" | "snapshot-approximation" | "broker-ticks";
 
 export type FootprintOptions = {
   /** Bar length in seconds (60 = 1 minute). */
@@ -267,6 +268,60 @@ export function footprintFromIntervals(intervals: InferredFlow[], options: Footp
     instrument,
     provenance: summaryProvenance(ok[0]?.p, instrument, "approximated", ["individual trades", "aggressor flag", "prices inside each interval"]),
     rowSize: b.rowSize, options: b.options, bars: now === undefined ? b.bars() : b.finish(now), rejected, sideMethods, version: FOOTPRINT_VERSION,
+  };
+}
+
+/**
+ * Footprint from broker-feed minutes (TickFlow, recorded from the owner's live feed). Bars of any whole-minute
+ * timeframe are rebuilt exactly from the minutes: cells are summed (re-binned to the row size), the running delta's
+ * extremes are the earlier minutes' delta plus each minute's own extremes. Volume the feed did not tie to an update's
+ * last traded quantity stays unknown-side; `coverage` is matched / total volume.
+ */
+export function footprintFromMinutes(minutes: FlowMinute[], options: FootprintOptions, meta: { provider: string; source: string }, now?: number): Footprint & { coverage: number } {
+  const o = resolveOptions(options);
+  if (o.timeframeS % 60 !== 0) throw new Error("footprint: broker-tick bars must be whole minutes");
+  const dp = Math.max(decimals(o.tick), 0) + 2;
+  const rowSize = Number((o.tick * o.rowTicks).toFixed(dp));
+  const rejected: Footprint["rejected"] = [];
+  const instrument = minutes[0]?.series ?? "";
+  const done: FootprintBar[] = [];
+  let a: Acc | null = null, lastT0 = -Infinity, matched = 0, total = 0, known = 0, unknown = 0;
+  minutes.forEach((m, i) => {
+    if (m.series !== instrument) throw new Error("footprint: one instrument at a time");
+    if (!(m.t0 > lastT0)) { rejected.push({ index: i, reason: "out of order or repeated minute" }); return; }
+    lastT0 = m.t0;
+    const t0 = barStart(m.t0, o);
+    if (a && a.t0 !== t0) { done.push(finalizeBar(a, o, rowSize, dp, true)); a = null; }
+    if (!a) a = { t0, t1: t0 + o.timeframeS, open: m.o, high: m.h, low: m.l, close: m.c, rows: new Map(), run: 0, minDelta: 0, maxDelta: 0, events: 0 };
+    a.high = Math.max(a.high, m.h); a.low = Math.min(a.low, m.l); a.close = m.c; a.events += m.events;
+    a.minDelta = Math.min(a.minDelta, a.run + m.minDelta); a.maxDelta = Math.max(a.maxDelta, a.run + m.maxDelta);
+    for (const [price, bid, ask, unk] of m.cells) {
+      const key = rowOf(price, rowSize, dp);
+      const r = a.rows.get(key) ?? { bid: 0, ask: 0, unknown: 0 };
+      r.bid += bid; r.ask += ask; r.unknown += unk;
+      a.rows.set(key, r);
+      a.run += ask - bid; known += bid + ask; unknown += unk;
+    }
+    matched += m.matched; total += m.total;
+  });
+  const cur = a as Acc | null;
+  if (cur) {
+    if (now === undefined || now < cur.t1) done.push(finalizeBar(cur, o, rowSize, dp, false));
+    else done.push(finalizeBar(cur, o, rowSize, dp, true));
+  }
+  const coverage = total > 0 ? matched / total : 0;
+  return {
+    basis: "broker-ticks",
+    label: `Footprint from ${meta.provider} live feed updates (not every trade): ${Math.round(coverage * 100)}% of volume matched to an update's traded quantity; the rest is unknown side`,
+    instrument,
+    provenance: {
+      provider: meta.provider, instrument: instrument || "none", exchange: instrument.split(":")[0] ?? "none", exchangeTime: null, receiptTime: minutes.at(-1)?.t0 ?? 0,
+      quality: "approximation", freshness: "live", entitlement: "user-broker-session", nature: "approximated", calculationVersion: FOOTPRINT_VERSION,
+      missing: ["individual trades between feed updates", "exchange aggressor flag"],
+    },
+    rowSize, options: o, bars: done, rejected,
+    sideMethods: { [`${meta.source}-sided`]: known, [`${meta.source}-unknown`]: unknown },
+    version: FOOTPRINT_VERSION, coverage,
   };
 }
 
