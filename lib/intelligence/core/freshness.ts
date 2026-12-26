@@ -21,7 +21,17 @@ import type { Entitlement, Freshness, Provenance } from "./types.ts";
 export const REALTIME_MAX_AGE_S = 120;
 /** Time after the 15:30 IST close by which that session's end-of-day file is expected to be loaded (22:00 IST). */
 export const EOD_PUBLICATION_GRACE_S = 6.5 * 3600;
-const NSE = new TradingCalendar("NSE");
+/**
+ * Weekdays on which NSE published no end-of-day file of any kind (equity, F&O, index), as recorded by the daily
+ * load: observed evidence of an exchange holiday, not a bundled list. Filled on the server from eod_days.
+ */
+const OBSERVED_CLOSED = new Set<string>();
+export function setObservedClosures(days: readonly string[]): void {
+  OBSERVED_CLOSED.clear();
+  for (const d of days) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) OBSERVED_CLOSED.add(d);
+}
+export const observedClosures = (): string[] => [...OBSERVED_CLOSED].sort();
+const NSE = new TradingCalendar("NSE", { isHoliday: (id, date) => id === "NSE" && OBSERVED_CLOSED.has(date) });
 const DAY = 86_400;
 
 export type SourceKind = "stream" | "broker-quote" | "delayed-feed" | "eod-file" | "snapshot" | "synthetic";
@@ -61,7 +71,8 @@ export function classifyFreshness(i: FreshnessInput): { freshness: Freshness; ag
     const d = String(i.exchangeTime).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { freshness: "unknown", ageSeconds: null, notes: ["invalid trading date"] };
     const last = lastCompletedSession(now);
-    notes.push("NSE holidays unverified unless a calendar dataset is loaded");
+    const skipped = OBSERVED_CLOSED.size ? [...OBSERVED_CLOSED].filter((x) => x > d && x <= now.toISOString().slice(0, 10)) : [];
+    notes.push(skipped.length ? `NSE published no file for ${skipped.join(", ")} (exchange closed)` : "NSE holidays unverified unless a calendar dataset is loaded");
     const close = NSE.regularBounds(d)?.close ?? Date.parse(`${d}T10:00:00Z`) / 1000;
     const ageSeconds = Math.max(0, Math.round(now.getTime() / 1000 - close));
     if (d === last) return { freshness: "eod", ageSeconds, notes };

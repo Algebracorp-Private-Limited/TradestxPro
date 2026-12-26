@@ -2,12 +2,25 @@ import "server-only";
 import postgres from "postgres";
 import { createHash } from "node:crypto";
 import { SCHEMA_SQL } from "./schema";
+import { setObservedClosures } from "./intelligence/core/freshness";
 
 const SCHEMA_VERSION = createHash("sha256").update(SCHEMA_SQL).digest("hex").slice(0, 16);
 
 type Sql = ReturnType<typeof postgres>;
 
-const g = globalThis as unknown as { __sql?: Sql; __schemaReady?: Promise<void> };
+const g = globalThis as unknown as { __sql?: Sql; __schemaReady?: Promise<void>; __closuresAt?: number; __closures?: Promise<void> };
+
+/**
+ * Observed NSE closures (weekdays with no end-of-day file of any kind) feed the freshness calendar, so data from the
+ * last trading day before a holiday is not reported as stale. Refreshed at most every 15 minutes; failures are ignored.
+ */
+async function refreshClosures(sql: Sql): Promise<void> {
+  const rows = await sql<{ d: string }[]>`
+    SELECT to_char(d, 'YYYY-MM-DD') AS d FROM eod_days
+    WHERE exchange = 'NSE' AND d >= current_date - 400 AND extract(isodow FROM d) < 6
+    GROUP BY d HAVING bool_and(status = 'no_data') AND count(*) >= 2`;
+  setObservedClosures(rows.map((r) => r.d));
+}
 
 export class NotConfiguredError extends Error {
   constructor(what = "database") {
@@ -58,5 +71,10 @@ export async function db(): Promise<Sql> {
     });
   }
   await g.__schemaReady;
+  if (!g.__closuresAt || Date.now() - g.__closuresAt > 15 * 60_000) {
+    g.__closuresAt = Date.now();
+    g.__closures = refreshClosures(sql).catch(() => {});
+  }
+  await g.__closures;
   return sql;
 }

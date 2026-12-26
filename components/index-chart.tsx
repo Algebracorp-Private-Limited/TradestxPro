@@ -33,6 +33,7 @@ export function IndexChart({ indices }: { indices: IndexRow[] }) {
   }, [indices]);
   const [key, setKey] = useState(sorted[0]?.key ?? "NIFTY 50");
   const [tf, setTf] = useState("1D");
+  const [paneSizes, setPaneSizes] = useState<Record<string, number> | undefined>(undefined);
   const [style, setStyle] = useState<ChartStyle>("line");
   const [ind1, setInd1] = useState("ema");
   const [ind2, setInd2] = useState("rsi");
@@ -117,7 +118,7 @@ export function IndexChart({ indices }: { indices: IndexRow[] }) {
 
       <div className="relative h-[440px]">
         {data.status === "ready" && data.bars.length > 0 ? (
-          <PriceChart bars={data.bars} style={style} indicators={active} tf={tf} className="h-full" />
+          <PriceChart bars={data.bars} style={style} indicators={active} tf={tf} paneSizes={paneSizes} onPaneResize={(sz) => setPaneSizes(Object.keys(sz).length ? sz : undefined)} className="h-full" />
         ) : (
           <div className="grid h-full place-items-center text-sm text-muted">
             {data.status === "error" ? data.error : data.status === "ready" ? "No history for this index yet." : "Loading chart…"}

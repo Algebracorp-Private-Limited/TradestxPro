@@ -14,6 +14,8 @@ export type DashRec = {
   id: number; instrument: string; underlying: string; assetClass: string; horizon: string; action: string; researchDate: string; createdAt: string;
   entry: number | null; stopLoss: number | null; targets: number[]; underlyingStop: number | null; exits: unknown; reason: string;
   lastKind: string | null; lastAt: string | null; events: number; closed: boolean; replay: boolean; chart: ChartRef; underlyingChart: string | null;
+  /** The recorded evidence: for, against, the entry trigger, what invalidates it, and reward to risk. */
+  supporting: string[]; contradicting: string[]; entryTrigger: string | null; invalidation: string[]; rewardRisk: number | null;
 };
 
 export type LaneBlock = { lane: Lane; label: string; universe: string; run: RunRow | null; summary: ReturnType<typeof watchSummary>; items: ItemRow[] };
@@ -35,6 +37,8 @@ async function tokens(sql: Sql, ids: string[]): Promise<Map<string, string>> {
   }
   return out;
 }
+
+const strs = (x: unknown): string[] => (Array.isArray(x) ? x.map((v) => (typeof v === "string" ? v : v && typeof v === "object" && "label" in v ? String((v as { label: unknown }).label) : "")).filter(Boolean).slice(0, 12) : []);
 
 type RecRow = {
   id: number; instrument: string; underlying: string; asset_class: string; horizon: string; action: string; research_date: Date; created_at: Date;
@@ -74,6 +78,9 @@ export async function agentDashboard(userId: number, agent: DashboardAgent, now 
     underlyingStop: r.underlying_stop === null ? null : Number(r.underlying_stop), exits: r.original?.exits ?? null, reason: r.reason,
     lastKind: r.last_kind, lastAt: r.last_at?.toISOString() ?? null, events: r.events, closed: r.closed, replay: Boolean(r.original?.replay),
     chart: exactChart(r.instrument, r.horizon, tok.get(r.instrument) ?? null), underlyingChart: underlyingChart(r.underlying, r.asset_class, r.horizon),
+    supporting: strs(r.original?.supporting), contradicting: strs(r.original?.contradicting),
+    entryTrigger: typeof r.original?.entryTrigger === "string" ? r.original.entryTrigger : null, invalidation: strs(r.original?.invalidation),
+    rewardRisk: typeof r.original?.rewardRisk === "number" && Number.isFinite(r.original.rewardRisk) ? r.original.rewardRisk : null,
   });
   const all = recs.map(map);
   return { missing: [], lanes, active: all.filter((r) => !r.closed), history: all.filter((r) => r.closed).slice(0, 50) };

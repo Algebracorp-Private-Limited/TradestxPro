@@ -213,7 +213,7 @@ export function fromOptions(b: OptionsBrief): Candidate[] {
     lane: b.kind === "index" ? "index_option" : "stock_option", instrument: `NFO:${b.underlying}`, underlying: b.underlying, horizon: b.horizon, side: null, action: "NO TRADE",
     status: b.spot === null ? "insufficient" : "not-qualified", price: b.spot, priceAt: b.chainTime, entry: null, entryZone: null, entryTrigger: null, stop: null, invalidation: [], targets: [],
     exits: { partial: null, trailing: null, final: null, time: null, expiry: null }, rewardRisk: null, sizing: null, contract: null, option: null, investment: null,
-    thesis: b.selectionRule, supporting: [], contradicting: [], unmet: ["No contract passed the options agent's selection rule."], blocking: b.verification.blocking, chart: b.views.underlying, strategy: "long option",
+    thesis: b.selectionRule, supporting: [], contradicting: [], unmet: [["No contract passed the options agent's selection rule.", ...(b.noSelectionWhy ?? [])].join(" ")], blocking: b.verification.blocking, chart: b.views.underlying, strategy: "long option",
   }];
   const o = r.option, q = r.quant, c = sel.candidate;
   const entry = o.entryPremium ? Math.round(((o.entryPremium.low + o.entryPremium.high) / 2) * 100) / 100 : null;

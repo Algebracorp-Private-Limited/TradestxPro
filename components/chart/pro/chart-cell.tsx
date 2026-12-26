@@ -38,6 +38,8 @@ export function ChartCell({ index, cell, onChange, onRemove, onMakeMain, bus, li
   onMakeMain: () => void;
 }) {
   const data = useBars(cell.symbol, cell.tf);
+  // Sub-pane heights (drag the separators, as on the main chart); kept for this cell while the page is open.
+  const [paneSizes, setPaneSizes] = useState<Record<string, number> | undefined>(undefined);
   const [picker, setPicker] = useState(false);
   const live = cell.symbol.startsWith("DELTA:");
   const tfs = data.tfs.length ? data.tfs : live ? LIVE_TFS : EOD_TFS;
@@ -76,7 +78,7 @@ export function ChartCell({ index, cell, onChange, onRemove, onMakeMain, bus, li
         {tfMissing ? (
           <div data-testid={`xpro-cell-tf-missing-${index}`} className="grid h-full place-items-center px-3 text-center text-xs text-muted">{`${data.source || "This source"} has no ${cell.tf} bars for ${cell.symbol}. Pick one of ${tfs.join(", ")}.`}</div>
         ) : data.status === "ready" && data.bars.length > 0 ? (
-          <PriceChart bars={data.bars} style={style} indicators={active} onIndicatorsChange={(l) => onChange({ ...cell, indicators: toCell(l) })} tf={cell.tf} intraday={!["1D", "1W", "1M"].includes(cell.tf)} engineRef={engineRef} onCrosshair={onCross} className="h-full" />
+          <PriceChart bars={data.bars} style={style} indicators={active} onIndicatorsChange={(l) => onChange({ ...cell, indicators: toCell(l) })} tf={cell.tf} intraday={!["1D", "1W", "1M"].includes(cell.tf)} engineRef={engineRef} onCrosshair={onCross} paneSizes={paneSizes} onPaneResize={(sz) => setPaneSizes(Object.keys(sz).length ? sz : undefined)} className="h-full" />
         ) : (
           <div className="grid h-full place-items-center text-xs text-muted">{data.status === "error" ? data.error : data.status === "ready" ? "No price history for this symbol yet." : "Loading chart…"}</div>
         )}
