@@ -39,13 +39,15 @@ test("routes: the landing page and one product route exist; XChart PRO stays at 
   assert.equal(PRO_ROUTE, "/charts");
   assert.ok(existsSync(join(ROOT, "app/(terminal)/charts/page.tsx")), "XChart PRO keeps /charts");
   assert.ok(existsSync(join(ROOT, "app/(terminal)/charts/suite/page.tsx")));
-  const dyn = read("app/(terminal)/charts/[product]/page.tsx");
-  assert.match(dyn, /notFound\(\)/, "unknown products are a 404");
-  assert.ok(!productById("suite"), "the static suite route is not a product id");
+  // XA.04: one static route per product, all rendering the shared workspace (no catch-all route).
+  assert.equal(existsSync(join(ROOT, "app/(terminal)/charts/[product]/page.tsx")), false);
+  assert.equal(productById("suite"), null, "the static suite route is not a product id");
   for (const p of SUITE_PRODUCTS) {
     assert.equal(p.route, `/charts/${p.id}`);
     assert.ok(p.delivered.landing, `${p.id} is on the landing page`);
-    assert.equal(p.delivered.workspace, false, "workspaces arrive in XA.04");
+    assert.equal(p.delivered.workspace, true, "workspace delivered in XA.04");
+    assert.equal(p.delivered.module, false, "module functionality arrives in XA.06");
+    assert.match(read(`app/(terminal)/charts/${p.id}/page.tsx`), new RegExp(`<WorkspacePage id="${p.id}" />`));
     assert.ok(p.today.length > 0 && p.missing.length > 0, `${p.id} says what exists and what is missing`);
   }
 });
@@ -65,13 +67,13 @@ test("navigation: an XChart Suite group with Overview, XChart PRO and the eleven
 
 test("landing and product pages: honest status, no unverified claims, entitlement not silently enforced or unlocked", () => {
   const landing = read("components/chart/suite/suite-landing.tsx");
-  const product = read("app/(terminal)/charts/[product]/page.tsx");
+  const product = read("components/chart/suite/workspace-page.tsx") + read("components/chart/suite/workspace.tsx") + read("components/chart/suite/workspace-panels.tsx");
   const home = read("app/page.tsx");
   for (const p of SUITE_PRODUCTS) assert.equal(readinessLabel(p) === "Available" || readinessLabel(p) === "Operational", false, p.id);
   // Status labels come from the registry, never hard-coded.
-  assert.match(landing, /readinessLabel\(p\)/);
+  assert.match(landing, /<ReadinessBadge p=\{p\}/);
   assert.match(home, /readinessLabel\(p\)/);
-  assert.match(product, /The \{p\.name\} workspace is not built yet/);
+  assert.match(product, /Arrives with the module/);
   const copy = [landing, product, ...SUITE_PRODUCTS.flatMap((p) => [...p.today, ...p.missing])].join("\n");
   assert.doesNotMatch(copy, /guarantee(d|s)? (profit|returns)|\d+% (accurate|success)|win rate of|Pine|MTPredictor|RRG|astrolog|ENG-[A-Z]/i);
   assert.doesNotMatch(copy, /\b(buy|sell) (now|signal for you)\b|recommend(ed|ation)s? for you/i);

@@ -252,15 +252,15 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
     const context = await as(c, c.alice, viewport);
     try {
-      const pages: [string, RegExp][] = [["/charts/suite?symbol=NSE%3ARELIANCE&tf=1D", /Eleven analytical workspaces/], ...products.map((id): [string, RegExp] => [`/charts/${id}?symbol=NSE%3ARELIANCE&tf=1D`, /Exists today/])];
+      const pages: [string, RegExp][] = [["/charts/suite?symbol=NSE%3ARELIANCE&tf=1D", /Eleven analytical workspaces/], ...products.map((id): [string, RegExp] => [`/charts/${id}?symbol=NSE%3ARELIANCE&tf=1D`, /What this workspace covers/])];
       for (const [path, text] of pages) {
         const { page, res, errors } = await visit(context, path);
         assert.equal(res.status(), 200, `${path} @${viewport.width}`);
         await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
         const body = await page.locator("body").innerText();
         assert.match(body, text, `${path} @${viewport.width}`);
-        // Honest status: nothing claims to be available before its workspace exists.
-        assert.doesNotMatch(body, /Open workspace/, `${path} @${viewport.width}`);
+        // Honest status: no product claims its module is available before XA.06.
+        assert.doesNotMatch(body, /\bAvailable\b|\bOperational\b/, `${path} @${viewport.width}`);
         if (path.startsWith("/charts/suite")) {
           for (const name of ["XPredictor", "XWave", "XTrend", "XForecast", "XScript", "XStrategy", "XQuant", "XMatrix", "XCycle", "XFlow", "XRotation"]) assert.match(body, new RegExp(name));
           // Context travels to the product links.
@@ -271,6 +271,24 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
             assert.ok(await nav.getByRole("link", { name: "XRotation" }).count() > 0, "products in the nav group");
           }
         }
+        if (!path.startsWith("/charts/suite")) {
+          // A working workspace: with price history, the XChart renderer draws the bars, the source and last bar
+          // are named and results are calculated; without it (an empty CI database) it says so and calculates nothing.
+          const source = page.locator('[data-testid="ws-source"]').filter({ hasText: /last completed bar|No data for this instrument/ });
+          await source.waitFor({ timeout: 30_000 });
+          const id = path.split("/")[2].split("?")[0];
+          if (/last completed bar/.test(await source.innerText())) {
+            assert.ok(await page.locator("canvas").count() > 0, `${path}: chart canvas`);
+            if (["xstrategy"].includes(id)) await page.getByText(/Historical simulation on completed bars/).first().waitFor();
+            else if (["xmatrix", "xrotation"].includes(id)) await page.getByText(/Common bars:/).first().waitFor({ timeout: 30_000 });
+            else if (id !== "xscript") await page.locator('[data-testid^="ws-analysis-"]').first().waitFor({ timeout: 30_000 });
+          } else {
+            assert.equal(await page.locator('[data-testid^="ws-analysis-"]').count(), 0, `${path}: no results without data`);
+            assert.doesNotMatch(await page.locator("body").innerText(), /Win rate\s+\d|Return over common bars/, `${path}: no numbers without data`);
+          }
+          // Context travels to the other workspaces.
+          assert.ok(await page.locator('a[href="/charts/xtrend?symbol=NSE%3ARELIANCE&tf=1D"], a[href="/charts/xwave?symbol=NSE%3ARELIANCE&tf=1D"]').count() > 0, `${path}: context links`);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         assert.ok(overflow <= 2, `${path} overflows horizontally by ${overflow}px at ${viewport.width}px`);
         assert.deepEqual(errors, [], `${path} @${viewport.width}`);
@@ -280,12 +298,38 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
       const nf = await visit(context, "/charts/not-a-product");
       assert.ok([200, 404].includes(nf.res.status()), `unknown product: ${nf.res.status()}`);
       await nf.page.getByText(/could not be found/i).first().waitFor({ timeout: 10_000 });
-      assert.doesNotMatch(await nf.page.locator("body").innerText(), /Exists today/);
+      assert.doesNotMatch(await nf.page.locator("body").innerText(), /What this workspace covers/);
       assert.match(await nf.page.content(), /<meta name="robots" content="noindex"/);
       await nf.page.close();
     } finally {
       await context.close();
     }
+  }
+});
+
+test(`[${ENGINE}] XChart Suite: plan access is enforced on the server (Essential plan has no strategy lab or XScript)`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const ess = await user(c.sql, `essential-${run}@example.test`);
+  await c.sql`UPDATE users SET plan = 'essential' WHERE id = ${ess.id}`;
+  const context = await as(c, ess.token);
+  try {
+    for (const id of ["xstrategy", "xscript"]) {
+      const { page, errors } = await visit(context, `/charts/${id}`);
+      await page.getByTestId("ws-locked").waitFor({ timeout: 30_000 });
+      const body = await page.locator("body").innerText();
+      assert.match(body, /not included in your plan/);
+      assert.doesNotMatch(body, /What this workspace covers|Backtest|XScript Lab/);
+      assert.equal(await page.locator("canvas").count(), 0, `${id}: nothing runs`);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    // A product with no existing entitlement stays open on every plan.
+    const open = await visit(context, "/charts/xtrend");
+    await open.page.getByText(/What this workspace covers/).first().waitFor({ timeout: 30_000 });
+    await open.page.close();
+  } finally {
+    await context.close(); // the synthetic user is removed with the run's other users
   }
 });
 

@@ -1731,26 +1731,9 @@
   },
   {
    "id": "XA.03",
-   "status": "NOT STARTED"
-  },
-  {
-   "id": "XA.04",
-   "status": "NOT STARTED"
-  },
-  {
-   "id": "XA.05",
-   "status": "NOT STARTED"
-  },
-  {
-   "id": "XA.06",
-   "status": "NOT STARTED"
-  },
-  {
-   "id": "XA.03",
-   "status": "IN PROGRESS",
+   "status": "MERGED",
    "files": [
     "app/(terminal)/charts/suite/page.tsx",
-    "app/(terminal)/charts/[product]/page.tsx",
     "components/chart/suite/suite-landing.tsx",
     "components/chart/suite/suite-ui.tsx",
     "lib/xchart-suite/context.ts",
@@ -1765,7 +1748,34 @@
     "tests/xa-suite-landing.test.ts",
     "tests/app-browser-signed-in.test.ts"
    ],
-   "notes": "Landing page and honest per-product overview pages. NAME-1 resolved (owner nav relabelled \"XIntelligence strategy\"). Entitlements shown, not enforced (DEC-1 pending). Workspaces are XA.04."
+   "notes": "Landing page and honest per-product overview pages. NAME-1 resolved (owner nav relabelled \"XIntelligence strategy\"). Entitlements shown, not enforced (DEC-1 pending). Workspaces are XA.04.",
+   "pr": 177,
+   "mergeCommit": "93b2b24"
+  },
+  {
+   "id": "XA.04",
+   "status": "IN PROGRESS",
+   "files": [
+    "lib/xchart-suite/workspaces.ts",
+    "lib/xchart-suite/access.ts",
+    "components/chart/suite/workspace.tsx",
+    "components/chart/suite/workspace-panels.tsx",
+    "components/chart/suite/workspace-page.tsx",
+    "app/(terminal)/charts/xpredictor/page.tsx … xrotation/page.tsx (11)",
+    "lib/xchart-suite/products.ts",
+    "tests/xa-workspaces.test.ts",
+    "tests/xa-suite-landing.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "notes": "One shared workspace on the existing XChart renderer and engines. Module engines (reversal zones, wave counts, correlation matrix, rotation chart, …) are XA.06; products stay 'In development' or 'Planned' until then. Plan access uses only existing entitlements (strategy lab for XStrategy, XScript for XScript); everything else open pending DEC-1."
+  },
+  {
+   "id": "XA.05",
+   "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.06",
+   "status": "NOT STARTED"
   }
  ]
 }
