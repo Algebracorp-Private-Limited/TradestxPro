@@ -53,6 +53,42 @@ html[data-theme="light"] :is(.bg-purple-600, .bg-purple-700, .bg-sky-500, .bg-sk
   color: #fff;
 }
 
+/* XChart Suite pages default to the light palette when the user has not chosen a theme (XA.03). An explicit
+   "dark" choice sets data-theme="dark" on <html> and is respected. */
+html:not([data-theme]) .suite-default-light {
+  color-scheme: light;
+  --color-ink: #f4f6f9;
+  --color-panel: #ffffff;
+  --color-panel-2: #eef1f5;
+  --color-line: rgb(15 23 42 / 0.12);
+  --color-muted: #5b6474;
+  --color-soft: #2a3342;
+  --color-white: #0b0f17;
+  --color-slate-950: #ffffff;
+  --color-slate-200: #273244;
+  --color-slate-600: #cbd5e1;
+  --color-up: #15803d;
+  --color-down: #be123c;
+  --color-accent: #0369a1;
+  --color-gold: #a16207;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --grid-line: rgb(15 23 42 / 0.05);
+  color-scheme: light;
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+html:not([data-theme]) .suite-default-light :is(.bg-purple-600, .bg-sky-600, .bg-accent, .bg-indigo-600, .bg-emerald-600, .bg-rose-600).text-white {
+  color: #fff;
+}
+
+/* XChart Suite product cards: tinted surface per product (set inline as --suite-light / --suite-dark). */
+.suite-card { --suite-card-bg: var(--suite-dark); }
+html[data-theme="light"] .suite-card, html:not([data-theme]) .suite-default-light .suite-card { --suite-card-bg: var(--suite-light); }
+
 body {
   background: var(--color-ink);
   color: var(--color-white);

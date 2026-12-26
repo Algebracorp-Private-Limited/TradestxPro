@@ -11391,10 +11391,10 @@
     "integration": "Not applicable",
     "financialValidation": "NOT_APPLICABLE",
     "automatedTesting": "tests/xa-products.test.ts",
-    "deployment": "Not applicable (documentation only)",
+    "deployment": "Merged to main; Vercel production build succeeded",
     "productionAcceptance": "Not applicable",
-    "pr": "— (this package)",
-    "sha": "—",
+    "pr": "176",
+    "sha": "57b7ec6",
     "remainingDependency": "XA.03 landing page uses the registry",
     "ownerAction": "Review the marks"
    },
@@ -11409,6 +11409,70 @@
      "Review the 11 marks"
     ],
     "revisedAcceptanceCriteria": "Registry drives the landing page and navigation (XA.03)"
+   }
+  },
+  {
+   "id": "XA-003",
+   "phase": "Phase 4.1",
+   "module": "XChart Suite",
+   "requirement": "XA.03: /charts/suite landing page (header, XChart PRO quick access, recent instruments, saved layouts, 11 product cards, utilities, readiness and data limitations, plan-aware access note), XChart Suite navigation group (Overview, XChart PRO, 11 products), honest per-product overview pages, homepage charting section, light default on suite pages; /charts stays XChart PRO",
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "app/(terminal)/charts/suite/page.tsx",
+    "app/(terminal)/charts/[product]/page.tsx",
+    "components/chart/suite/suite-landing.tsx",
+    "components/chart/suite/suite-ui.tsx",
+    "lib/xchart-suite/context.ts",
+    "components/terminal-nav.tsx",
+    "components/chart/chart-terminal.tsx",
+    "app/page.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xa-suite-landing.test.ts",
+    "tests/xa-products.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Pending merge and deployment. Local production build verified with desktop and mobile screenshots: docs/screenshots/xchart-suite/xa03-*.png",
+   "priority": "P1",
+   "correctiveAction": "—",
+   "acceptanceCriteria": "Statuses come from the registry (nothing shown as available before its workspace exists); context (symbol, timeframe) kept on every link; unknown product ids are 404; no horizontal overflow on mobile; no unverified claims; prices and entitlements unchanged (DEC-1)",
+   "evidence": [
+    "tests/xa-suite-landing.test.ts",
+    "docs/screenshots/xchart-suite/xa03-suite-desktop.png",
+    "docs/screenshots/xchart-suite/xa03-suite-mobile.png"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "XChart PRO (?saved=, recent instruments) and terminal navigation",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "tests/xa-suite-landing.test.ts; signed-in browser test (3 engines)",
+    "deployment": "Pending merge",
+    "productionAcceptance": "Pending deployment",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "XA.04 workspaces",
+    "ownerAction": "DEC-1 (plan access for suite products)"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-26: XChart Suite Part 1, XA.03",
+    "testEvidence": "tests/xa-suite-landing.test.ts",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [],
+    "ownerActions": [
+     "Decide plan access (DEC-1)"
+    ],
+    "revisedAcceptanceCriteria": "Workspaces replace the overview pages in XA.04"
    }
   }
  ],

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#05070b" };
 
 // Applies the saved theme before first paint, so there is no flash of the wrong theme.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("txp.theme");if(t==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+const THEME_SCRIPT = `try{var t=localStorage.getItem("txp.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

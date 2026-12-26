@@ -124,9 +124,9 @@ export default async function AlgoTrading() {
               ))}
             </ol>
             <p className="mt-6 text-sm text-muted">
-              Already live today: charts, 22 indicators, the stock screener and{" "}
+              Already live today: charts with 195 indicators, strategy backtesting on historical bars, paper trading, the stock screener and{" "}
               <Link href="/charts" className="text-accent hover:underline">XScript Lab</Link> for custom indicators and buy/sell signals.
-              Backtesting, paper trading and live execution follow.
+              Live order execution is not offered.
             </p>
           </div>
         </section>

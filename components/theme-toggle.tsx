@@ -11,8 +11,8 @@ export function ThemeToggle() {
   const toggle = () => {
     const next = !light;
     setLight(next);
-    if (next) document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
+    // An explicit choice is recorded on <html> so pages with a light default (XChart Suite) respect "dark".
+    document.documentElement.dataset.theme = next ? "light" : "dark";
     try {
       localStorage.setItem("txp.theme", next ? "light" : "dark");
     } catch {}

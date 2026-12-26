@@ -4,8 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MODULES } from "@/lib/catalog";
+import { SUITE_PRODUCTS } from "@/lib/xchart-suite/products";
+import type { SuiteProductName } from "@/lib/xchart-pro/tokens";
+import { ProductLogo } from "@/components/chart/suite/product-logo";
 
-export const LIVE_LINKS: { href: string; label: string; icon: string; sub?: boolean }[] = [
+/** `logo`: an XChart Suite product mark instead of a text icon; `mobile: false` keeps the entry out of the mobile tab bar. */
+export const LIVE_LINKS: { href: string; label: string; icon: string; sub?: boolean; logo?: SuiteProductName; mobile?: false }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "◧" },
   { href: "/markets", label: "Markets", icon: "▤" },
   { href: "/markets/indices", label: "Indices", icon: "≡", sub: true },
@@ -14,7 +18,10 @@ export const LIVE_LINKS: { href: string; label: string; icon: string; sub?: bool
   { href: "/markets/watch", label: "Market watch", icon: "▦", sub: true },
   { href: "/markets/breadth", label: "Market breadth", icon: "≋", sub: true },
   { href: "/markets/heatmap", label: "Heatmap", icon: "▩", sub: true },
-  { href: "/charts", label: "Charts", icon: "⌇" },
+  // XChart Suite (XA.03): the group link is the suite overview; XChart PRO keeps /charts.
+  { href: "/charts/suite", label: "XChart Suite", icon: "⌇" },
+  { href: "/charts", label: "XChart PRO", icon: "⌇", sub: true },
+  ...SUITE_PRODUCTS.map((p) => ({ href: p.route, label: p.name, icon: "", sub: true, logo: p.name, mobile: false as const })),
   { href: "/screener", label: "Screener", icon: "⌕" },
   { href: "/watchlists", label: "Watchlists", icon: "☆" },
   { href: "/options", label: "Options", icon: "⋮" },
@@ -73,7 +80,8 @@ export const ADMIN_LINKS: NavLink[] = [
   { href: "/agent/xintelligence/forex", label: "Forex intelligence", icon: "¤", sub: true },
   { href: "/agent/xintelligence/crypto", label: "Crypto intelligence", icon: "₿", sub: true },
   { href: "/agent/xintelligence/cross-asset", label: "Cross-asset", icon: "⨯", sub: true },
-  { href: "/agent/xintelligence/strategy", label: "XStrategy", icon: "∑", sub: true },
+  // Relabelled in XA.03 so it is not confused with the XChart Suite product XStrategy (audit NAME-1).
+  { href: "/agent/xintelligence/strategy", label: "XIntelligence strategy", icon: "∑", sub: true },
   { href: "/agent/xintelligence/xrisk", label: "Scoring and XRisk", icon: "⚖", sub: true },
   { href: "/agent/xintelligence/discovery", label: "Autonomous discovery", icon: "⌕", sub: true },
   { href: "/agent/xintelligence/monitor", label: "Monitoring", icon: "◉", sub: true },
@@ -110,6 +118,7 @@ export function TerminalNav({ admin = false, agents = admin }: { admin?: boolean
     : href === "/options" ? path === "/options"
     : href === "/admin" ? path === "/admin"
     : href === "/markets" ? path === "/markets" || path.startsWith("/instrument")
+    : href === "/charts" ? path === "/charts"
     : path === href || path.startsWith(href + "/");
   const c = st.collapsed;
   const item = (l: NavLink, sub: boolean) => (
@@ -120,7 +129,9 @@ export function TerminalNav({ admin = false, agents = admin }: { admin?: boolean
       aria-current={active(l.href) ? "page" : undefined}
       className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-sm ${sub ? "ml-5 py-1.5 text-[13px]" : ""} ${c ? "justify-center" : ""} ${active(l.href) ? "bg-white/[0.07] text-white" : "text-soft hover:bg-white/[0.04] hover:text-white"}`}
     >
-      <span className="w-5 shrink-0 text-center font-mono text-xs text-accent" aria-hidden>{l.icon}</span>
+      {l.logo
+        ? <span className="grid w-5 shrink-0 place-items-center"><ProductLogo name={l.logo} size={16} decorative /></span>
+        : <span className="w-5 shrink-0 text-center font-mono text-xs text-accent" aria-hidden>{l.icon}</span>}
       {!c && <span className="truncate">{l.label}</span>}
     </Link>
   );
@@ -190,7 +201,7 @@ export function TerminalNav({ admin = false, agents = admin }: { admin?: boolean
 
       {/* Mobile tabs */}
       <nav aria-label="Terminal" className="fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-line bg-panel/95 backdrop-blur lg:hidden">
-        {links.map((l) => (
+        {links.filter((l) => l.mobile !== false).map((l) => (
           <Link
             key={l.href}
             href={l.href}
