@@ -31,9 +31,9 @@ test("colour tokens match the B.02.12 specification exactly", () => {
   for (const [m, c] of Object.entries(MODULE_COLORS)) assert.ok(Math.max(contrastRatio(c, "#05070B"), contrastRatio(c, "#FFFFFF")) >= 3, `${m} ${c}`);
 });
 
-test("top toolbar has the 22 menus of B.02.2 plus Signals (addendum S.02), Consensus (S.04), Auto Patterns (S.03), Auto Draw (S.05) and Send to (S.06) in the specified order", () => {
+test("top toolbar has the 22 menus of B.02.2 plus Signals (addendum S.02), Consensus (S.04), Auto Patterns (S.03), Auto Draw (S.05), Analysis Engines (XA.05) and Send to (S.06) in the specified order", () => {
   assert.deepEqual(TOP_MENUS.map((m) => m.label), [
-    "Symbol", "Exchange", "Instrument", "Timeframe", "Chart type", "Compare", "Indicators", "Signals", "Consensus", "Strategies", "Patterns", "Auto Patterns", "Auto Draw", "Send to", "Advanced Studies", "Volume & OI",
+    "Symbol", "Exchange", "Instrument", "Timeframe", "Chart type", "Compare", "Indicators", "Signals", "Consensus", "Strategies", "Patterns", "Auto Patterns", "Auto Draw", "Analysis Engines", "Send to", "Advanced Studies", "Volume & OI",
     "Order Flow", "Liquidity", "Gamma Exposure", "AI Analysis", "Alerts", "Replay", "Layouts", "Templates", "Settings", "Fullscreen", "Screenshot & export",
   ]);
 });

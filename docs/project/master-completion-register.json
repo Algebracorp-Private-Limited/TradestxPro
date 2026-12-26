@@ -11499,7 +11499,7 @@
    ],
    "missingTests": "",
    "financialValidation": "NOT_APPLICABLE",
-   "productionVerification": "Pending merge and deployment. Local production build verified on desktop and mobile: docs/screenshots/xchart-suite/xa04-*.png",
+   "productionVerification": "Merged (PR 178, b0ff1a6); Vercel production build succeeded. Fix PR 179 (5d1d61f) merged and deployed.",
    "priority": "P1",
    "correctiveAction": "—",
    "acceptanceCriteria": "Every workspace renders real bars in the XChart renderer and shows calculated results (not a placeholder); completed bars only (a forming bar never changes a result); comparisons only on current, date-aligned series; exports hold no raw prices; strategy and XScript access follow existing plan entitlements on the server; no module shown as Available before XA.06",
@@ -11517,10 +11517,10 @@
     "integration": "XChart renderer, SDK drawings, indicator catalogue, signal rules, strategy engine, XScript Lab, saved charts",
     "financialValidation": "NOT_APPLICABLE",
     "automatedTesting": "tests/xa-workspaces.test.ts; signed-in browser tests (workspaces on 390 and 1440 px; Essential-plan lock)",
-    "deployment": "Pending merge",
-    "productionAcceptance": "Pending deployment",
-    "pr": "— (this package)",
-    "sha": "—",
+    "deployment": "Merged to main; Vercel production build succeeded",
+    "productionAcceptance": "Deployed; owner check pending",
+    "pr": "178",
+    "sha": "b0ff1a6",
     "remainingDependency": "XA.05 toolbar; XA.06 module engines",
     "ownerAction": "DEC-1 (plan access for products without an existing entitlement)"
    },
@@ -11528,6 +11528,69 @@
     "previousFinalStatus": "(not in the original register)",
     "sourceEvidence": "Owner request 2026-12-26: XChart Suite Part 1, XA.04",
     "testEvidence": "tests/xa-workspaces.test.ts",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [],
+    "ownerActions": [
+     "DEC-1"
+    ],
+    "revisedAcceptanceCriteria": "Module-specific engines arrive in XA.06"
+   }
+  },
+  {
+   "id": "XA-005",
+   "phase": "Phase 4.1",
+   "module": "XChart Suite",
+   "requirement": "XA.05: ANALYSIS ENGINES toolbar control in XChart PRO giving access to all eleven XChart Suite engines, several compatible engines together on one chart, each with enable switch, settings, parameters, colour, information, main-overlay and lower-panel visibility, alerts and backtesting where supported, open dedicated workspace and save as template; overlays through the existing drawing, indicator and rendering architecture; engine contract extended safely; no scale distortion; incompatible chart types explained; AI and recommendation overlays kept separate",
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "lib/xchart-pro/contracts/engines.ts",
+    "lib/xchart-suite/analysis-engines.ts",
+    "components/chart/pro/analysis-engines-panel.tsx",
+    "components/chart/pro/use-analysis-engines.ts",
+    "components/chart/chart-terminal.tsx",
+    "lib/xchart-pro/workspace.ts",
+    "app/(terminal)/charts/page.tsx",
+    "lib/xchart-suite/access.ts"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xa-engines.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Pending merge and deployment. Local production build verified on desktop and mobile: docs/screenshots/xchart-suite/xa05-*.png",
+   "priority": "P1",
+   "correctiveAction": "—",
+   "acceptanceCriteria": "Every workspace renders real bars in the XChart renderer and shows calculated results (not a placeholder); completed bars only (a forming bar never changes a result); comparisons only on current, date-aligned series; exports hold no raw prices; strategy and XScript access follow existing plan entitlements on the server; no module shown as Available before XA.06",
+   "evidence": [
+    "tests/xa-workspaces.test.ts",
+    "docs/screenshots/xchart-suite/xa04-xpredictor-desktop.png",
+    "docs/screenshots/xchart-suite/xa04-xstrategy-mobile.png"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "XChart renderer, SDK drawings, indicator catalogue, signal rules, strategy engine, XScript Lab, saved charts",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "tests/xa-engines.test.ts; signed-in browser tests (Analysis Engines panel, Essential-plan locks)",
+    "deployment": "Pending merge",
+    "productionAcceptance": "Pending deployment",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "XA.06 module engines",
+    "ownerAction": "DEC-1 (plan access for products without an existing entitlement)"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-26: XChart Suite Part 1, XA.05",
+    "testEvidence": "tests/xa-engines.test.ts",
     "deploymentEvidence": "—",
     "financialValidationEvidence": "—",
     "remainingBlockers": [],

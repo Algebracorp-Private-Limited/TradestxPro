@@ -13,7 +13,7 @@ import { STRATEGIES } from "./strategy/registry.ts";
 /** Actions the /charts workspace handles itself (the terminal's handler map is typed against this list). */
 export const WORKSPACE_ACTIONS = [
   "symbol-search", "instrument-info", "timeframe", "chart-type", "indicators", "layout-presets", "indicator-templates",
-  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "signals", "auto-patterns", "xsignal-consensus", "auto-draw", "send-to", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
+  "settings", "fullscreen", "screenshot", "export-drawings", "import-drawings", "xscript-lab", "analysis-engines", "drawing-alerts", "pattern-markers", "chart-pattern-markers", "strategy-run", "strategy-builder", "strategy-tester", "xvolume", "xinterest", "volume-oi", "compare", "xrisk", "replay", "strategy-compare", "optionvision", "tradevision", "consensus", "data-capability", "footprint", "tape", "dom", "heatmap", "orderbook", "stop-runs", "gex", "dex", "options-flow", "xreversal", "xradar", "xvtracker", "xflowmom", "xsmartzones", "xframe", "xeffort", "signals", "auto-patterns", "xsignal-consensus", "auto-draw", "send-to", "xtrade", "pattern-builder", "pattern-backtester", "xgamma-chain", "xgamma-prime", "xgamma-inst", "portfolio-risk", "trade-journal", "xfreeze", "workspace-templates", "mtf-preset",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -70,6 +70,8 @@ export const TOP_MENUS: TopMenu[] = [
   // Addendum S.05: Auto Draw. Automatic analytical drawings (trendlines, zones, channels, Fibonacci, levels) from the
   // existing B.04–B.07, B.23, B.41 engines and chart modules, each with an information view of data and methodology.
   { id: "auto-draw", label: "Auto Draw", module: "XDraw", ...act("auto-draw"), items: [] },
+  // XA.05: the eleven XChart Suite engines on this chart (several at once), each with its own controls.
+  { id: "analysis-engines", label: "Analysis Engines", module: "XChart PRO", ...act("analysis-engines"), items: [] },
   // Addendum S.06: send a signal, pattern or consensus rule to the builder, backtest, optimiser, scan, replay, paper
   // trading, durable alerts or the research archive (no live orders).
   { id: "send-to", label: "Send to", module: "XStrategy", ...act("send-to"), items: [] },
