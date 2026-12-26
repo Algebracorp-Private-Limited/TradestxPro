@@ -1,0 +1,1735 @@
+{
+ "title": "XChart Suite Part 1 — implementation register",
+ "version": 1,
+ "package": "XA.01",
+ "baseline": {
+  "branch": "main",
+  "commit": "367a6ae",
+  "date": "2026-12-26"
+ },
+ "statusClasses": [
+  "Existing and verified operational",
+  "Existing and implemented but not runtime verified",
+  "Existing and partially functional",
+  "Existing but not visible in the interface",
+  "Existing but data dependent",
+  "Existing but deployment pending",
+  "Duplicate",
+  "Missing",
+  "Blocked"
+ ],
+ "lifecycleFields": [
+  "implemented",
+  "tested",
+  "merged",
+  "deployed",
+  "productionVerified"
+ ],
+ "evidenceRule": "A component, route, test fixture or document is not proof of production operation. productionVerified is true only where a production verification record exists (master register OPERATIONAL).",
+ "counts": {
+  "indicators": {
+   "value": 203,
+   "source": "lib/xchart-sdk/indicators/index.ts ALL_BUILTIN_INDICATORS"
+  },
+  "indicatorsInChartPicker": {
+   "value": 195,
+   "source": "lib/ta/chart-catalog.ts CHART_INDICATORS"
+  },
+  "benchmarkIndicators": {
+   "value": 8,
+   "source": "lib/ta/chart-catalog.ts NEEDS_BENCHMARK"
+  },
+  "signalRules": {
+   "value": 110,
+   "source": "lib/xchart-pro/signals/registry.ts SIGNAL_RULES"
+  },
+  "signalIndicators": {
+   "value": 88,
+   "source": "lib/xchart-pro/signals/registry.ts SIGNAL_INDICATORS"
+  },
+  "manualDrawingTools": {
+   "value": 100,
+   "source": "lib/xchart-pro/registry.ts TOOL_REGISTRY"
+  },
+  "extensionDrawingTools": {
+   "value": 73,
+   "source": "lib/xchart-pro/registry.ts EXTENSION_TOOL_IDS"
+  },
+  "drawingRailSlots": {
+   "value": 156,
+   "source": "lib/xchart-pro/workspace.ts DRAWING_GROUPS"
+  },
+  "automaticTools": {
+   "value": 50,
+   "source": "lib/xchart-pro/auto-tools.ts AUTO_TOOLS"
+  },
+  "autoDrawItems": {
+   "value": 17,
+   "source": "lib/xchart-pro/autodraw/catalog.ts AUTO_DRAW_IDS"
+  },
+  "technicalStrategies": {
+   "value": 72,
+   "source": "lib/xchart-pro/strategy/registry.ts STRATEGIES"
+  },
+  "orderFlowStrategies": {
+   "value": 6,
+   "source": "lib/xchart-pro/strategy/order-flow.ts ORDER_FLOW_STRATEGIES"
+  },
+  "patternCatalogue": {
+   "value": 122,
+   "source": "lib/xchart-pro/patterns/autodraw.ts AUTO_PATTERN_TYPES"
+  },
+  "candlestickDetectors": {
+   "value": 72,
+   "source": "lib/xchart-pro/patterns/autodraw.ts ENGINE_CANDLES"
+  },
+  "chartPatternDetectors": {
+   "value": 42,
+   "source": "lib/xchart-pro/patterns/autodraw.ts ENGINE_CHART"
+  },
+  "harmonicRatioSets": {
+   "value": 8,
+   "source": "lib/xchart-pro/patterns/autodraw.ts HARMONIC_WINDOWS"
+  },
+  "chartTypes": {
+   "value": 16,
+   "source": "lib/xchart-pro/chart-types.ts TERMINAL_CHART_TYPES"
+  },
+  "advancedStudies": {
+   "value": 11,
+   "source": "lib/xchart-pro/workspace.ts ADVANCED_STUDIES"
+  },
+  "xscriptFunctions": {
+   "value": 51,
+   "source": "lib/xscript/xscript.ts XSCRIPT_FUNCTIONS"
+  },
+  "engineModulesDeclared": {
+   "value": 8,
+   "source": "lib/xchart-pro/contracts/engines.ts ENGINE_MODULES"
+  },
+  "sdkRuntimeExports": {
+   "value": 65,
+   "source": "lib/xchart-sdk/index.ts"
+  },
+  "quantEndpoints": {
+   "value": 41,
+   "source": "services/quant-engine/app/api/*.py @router"
+  },
+  "apiRoutes": {
+   "value": 147,
+   "source": "app/api/**/route.ts"
+  },
+  "databaseTables": {
+   "value": 77,
+   "source": "lib/schema.ts + lib/migrations/*.ts CREATE TABLE"
+  },
+  "migrations": {
+   "value": 23,
+   "source": "lib/migrations/0*.ts"
+  }
+ },
+ "countReconciliation": [
+  {
+   "claim": "technicalIndicators 202",
+   "where": "docs/project/XCHART_IMPLEMENTATION_REGISTER.json counts",
+   "live": "203 registered (202 distinct + raw volume); 195 in the picker",
+   "verdict": "consistent once the definition is stated",
+   "action": "keep; state the definition"
+  },
+  {
+   "claim": "technicalStrategies 79",
+   "where": "docs/project/XCHART_IMPLEMENTATION_REGISTER.json counts",
+   "live": "72 in STRATEGIES + 6 order-flow = 78",
+   "verdict": "stale",
+   "action": "corrected in this package"
+  },
+  {
+   "claim": "manualDrawingTools 95",
+   "where": "docs/project/XCHART_IMPLEMENTATION_REGISTER.json counts",
+   "live": "100",
+   "verdict": "stale (later packages added tools)",
+   "action": "corrected in this package"
+  },
+  {
+   "claim": "automaticAnalyticalTools 41",
+   "where": "docs/project/XCHART_IMPLEMENTATION_REGISTER.json counts",
+   "live": "50",
+   "verdict": "stale",
+   "action": "corrected in this package"
+  },
+  {
+   "claim": "candlestickDetectors 72, chartPatternDetectors 42",
+   "where": "docs/project/XCHART_IMPLEMENTATION_REGISTER.json counts",
+   "live": "72, 42",
+   "verdict": "matches; but they run only in the undeployed quant engine",
+   "action": "none; classification recorded"
+  },
+  {
+   "claim": "61 candlestick, 24 chart (engine /v1/patterns)",
+   "where": "docs/project/PRODUCTION_READINESS.md",
+   "live": "72 and 42 in the TypeScript catalogue, checked against the Python source by tests",
+   "verdict": "older engine snapshot",
+   "action": "re-check against /v1/patterns when the engine is hosted"
+  },
+  {
+   "claim": "260 strategies (options)",
+   "where": "docs/project/PRODUCTION_READINESS.md, master register",
+   "live": "about 45 distinct leg structures plus strike-width presets",
+   "verdict": "already flagged as misleading in the master register",
+   "action": "must not be used in XChart Suite copy"
+  },
+  {
+   "claim": "22 indicators",
+   "where": "app/algo-trading/page.tsx line 127",
+   "live": "195 in the chart picker",
+   "verdict": "stale public copy (understates)",
+   "action": "fix with the homepage/marketing update in XA.03"
+  },
+  {
+   "claim": "202 indicators",
+   "where": "lib/xchart-pro/data-capability.ts line 341",
+   "live": "203 / 195",
+   "verdict": "consistent with the 202-distinct definition",
+   "action": "none"
+  }
+ ],
+ "engines": [
+  {
+   "id": "ENG-IND",
+   "name": "Technical indicator engine",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-sdk/indicators/index.ts",
+   "paths": [
+    "lib/xchart-sdk/indicators/index.ts",
+    "lib/xchart-sdk/indicators/native",
+    "lib/ta/indicators.ts",
+    "lib/ta/chart-catalog.ts",
+    "services/quant-engine/app/indicators"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-indicators.test.ts",
+    "tests/xchart-indicator-contract.test.ts",
+    "tests/indicators.test.ts"
+   ],
+   "notes": "203 registered SDK indicators (202 distinct plus raw volume); the chart picker lists 195: the 8 benchmark statistics (correl, covar, beta, alpha, inforatio, treynor, capture, relstrength) need a second series and are not in the single-instrument picker. The Python mirror is cross-validated but not hosted. Deployed in the Vercel app; computed in the browser; no production runtime verification record.",
+   "products": [
+    "XTrend",
+    "XScript",
+    "XStrategy",
+    "XQuant",
+    "XMatrix",
+    "XRotation"
+   ]
+  },
+  {
+   "id": "ENG-SIG",
+   "name": "Indicator signal registry and evaluator (S.01)",
+   "kind": "signal generator",
+   "owningEngine": "lib/xchart-pro/signals/registry.ts",
+   "paths": [
+    "lib/xchart-pro/signals/registry.ts",
+    "lib/xchart-pro/signals/evaluate.ts",
+    "components/chart/pro/signals-panel.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-signal-registry.test.ts"
+   ],
+   "notes": "110 signal rules over 88 indicators, 106 distinct methods; causal, completed bars only.",
+   "products": [
+    "XTrend",
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-CONS",
+   "name": "XSignal Consensus builder (S.04)",
+   "kind": "signal generator",
+   "owningEngine": "lib/xchart-pro/consensus/evaluate.ts",
+   "paths": [
+    "lib/xchart-pro/consensus/evaluate.ts",
+    "lib/xchart-pro/consensus/builder.ts",
+    "lib/xchart-pro/consensus/spec.ts",
+    "components/chart/pro/xsignal-consensus-panel.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Counts agreeing evidence; the consensus figure is a count, not a probability.",
+   "products": [
+    "XTrend",
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-DRAW",
+   "name": "Drawing engine and tool registry (B.03–B.16)",
+   "kind": "drawing tools",
+   "owningEngine": "lib/xchart-pro/registry.ts",
+   "paths": [
+    "lib/xchart-pro/registry.ts",
+    "lib/xchart-sdk/drawings",
+    "lib/xchart-pro/tools",
+    "lib/xchart-pro/drawing-store.ts",
+    "app/api/charts/drawings/route.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-drawings.test.ts",
+    "tests/xchart-pro-drawing-architecture.test.ts"
+   ],
+   "notes": "100 registered manual drawing types (27 SDK built-ins and 73 XChart PRO extensions). The drawing rail shows 156 slots: these 100, 50 automatic tools, the cursor and 5 data-dependent placeholders (oi-profile, footprint-range, liquidity-zone, gamma-level, ai-drawing).",
+   "products": [
+    "XPredictor",
+    "XWave",
+    "XCycle",
+    "XForecast"
+   ]
+  },
+  {
+   "id": "ENG-AUTO",
+   "name": "Automatic analytical tools (B.04–B.10)",
+   "kind": "Auto Draw tools",
+   "owningEngine": "lib/xchart-pro/auto-tools.ts",
+   "paths": [
+    "lib/xchart-pro/auto-tools.ts",
+    "lib/xchart-pro/analytics/trend.ts",
+    "lib/xchart-pro/analytics/channel.ts",
+    "lib/xchart-pro/analytics/fib.ts",
+    "lib/xchart-pro/analytics/pitchfork.ts",
+    "lib/xchart-pro/analytics/gann.ts",
+    "lib/xchart-pro/analytics/cycle.ts",
+    "lib/xchart-pro/analytics/forecast.ts",
+    "lib/xchart-pro/analytics/core.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-auto-draw.test.ts",
+    "tests/xchart-pro-elliott-cycles.test.ts"
+   ],
+   "notes": "50 automatic tools in 7 families (trend, channel, Fibonacci, pitchfork, Gann, cycle, forecast); each is a causal function of bars up to asOf and draws through the drawing engine.",
+   "products": [
+    "XPredictor",
+    "XWave",
+    "XTrend",
+    "XForecast",
+    "XCycle"
+   ]
+  },
+  {
+   "id": "ENG-AUTODRAW",
+   "name": "Auto Draw catalogue (S.05)",
+   "kind": "Auto Draw tools",
+   "owningEngine": "lib/xchart-pro/autodraw/catalog.ts",
+   "paths": [
+    "lib/xchart-pro/autodraw/catalog.ts",
+    "components/chart/pro/auto-draw-panel.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv",
+    "volume"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-autodraw.test.ts"
+   ],
+   "notes": "17 auto-draw items (parallel and regression channels, breakout levels, volume-profile levels, anchored VWAP, equal highs/lows, liquidity zones and others).",
+   "products": [
+    "XPredictor",
+    "XTrend",
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-PAT-PY",
+   "name": "Automatic candlestick, chart, structure, Elliott and harmonic detectors (B.17, B.18)",
+   "kind": "pattern detectors",
+   "owningEngine": "services/quant-engine/app/patterns",
+   "paths": [
+    "services/quant-engine/app/patterns",
+    "app/api/charts/patterns/route.ts",
+    "lib/xchart-pro/patterns/autodraw.ts",
+    "lib/xchart-pro/pattern-markers.ts",
+    "components/chart/pro/auto-patterns-panel.tsx"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "dataRequired": [
+    "ohlcv",
+    "quant engine hosted"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": false,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-patterns.test.ts",
+    "tests/xchart-pro-chart-pattern-markers.test.ts"
+   ],
+   "notes": "114 detectors run in the Python quant engine only: 72 candlestick and 42 chart patterns, including break of structure, change of character, one Elliott impulse candidate and 10 harmonic patterns (8 ratio-window sets). They are unavailable in production because the quant engine has never been deployed (QUANT_ENGINE_PRODUCTION_ACCEPTANCE.md). The catalogue also lists 8 TypeScript events (4 volume, 2 OI, 2 liquidity sweeps), for 122 entries.",
+   "products": [
+    "XWave",
+    "XPredictor"
+   ]
+  },
+  {
+   "id": "ENG-XPAT",
+   "name": "XPattern Builder and pattern backtest (B.61)",
+   "kind": "pattern detectors",
+   "owningEngine": "lib/xchart-pro/patterns/xpattern.ts",
+   "paths": [
+    "lib/xchart-pro/patterns/xpattern.ts",
+    "lib/xchart-pro/patterns/pattern-backtest.ts",
+    "components/chart/pro/pattern-builder.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-xpattern.test.ts",
+    "tests/xchart-pro-pattern-backtest.test.ts"
+   ],
+   "notes": "User-defined declarative patterns (no code execution) with a causal backtest.",
+   "products": [
+    "XWave",
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-STRAT",
+   "name": "Strategy registry and execution engine (B.19, B.20)",
+   "kind": "strategies, backtester",
+   "owningEngine": "lib/xchart-pro/strategy/engine.ts",
+   "paths": [
+    "lib/xchart-pro/strategy/engine.ts",
+    "lib/xchart-pro/strategy/registry.ts",
+    "lib/xchart-pro/strategy/library.ts",
+    "lib/xchart-pro/strategy/study-strategies.ts",
+    "lib/xchart-pro/strategy/spec.ts",
+    "app/api/charts/strategies/route.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-strategy-engine.test.ts",
+    "tests/xchart-pro-strategy-library.test.ts"
+   ],
+   "notes": "72 technical strategies (4 ported, 62 library, 6 study-based). The single backtesting engine for chart strategies: fills, costs, slippage and causality are defined here.",
+   "products": [
+    "XStrategy",
+    "XPredictor",
+    "XQuant"
+   ]
+  },
+  {
+   "id": "ENG-STRAT-BUILD",
+   "name": "No-code strategy builder (B.21)",
+   "kind": "strategy builder",
+   "owningEngine": "lib/xchart-pro/strategy/builder.ts",
+   "paths": [
+    "lib/xchart-pro/strategy/builder.ts",
+    "lib/xchart-pro/strategy/user-store.ts",
+    "components/chart/pro/strategy-builder.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-strategy-builder.test.ts"
+   ],
+   "notes": "Declarative rule builder; output is a StrategySpec run by ENG-STRAT.",
+   "products": [
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-STRAT-TEST",
+   "name": "Strategy tester, optimiser and comparison (B.22)",
+   "kind": "backtester",
+   "owningEngine": "lib/xchart-pro/strategy/tester.ts",
+   "paths": [
+    "lib/xchart-pro/strategy/tester.ts",
+    "lib/xchart-pro/strategy/compare.ts",
+    "components/chart/pro/strategy-tester.tsx"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-strategy-tester.test.ts"
+   ],
+   "notes": "An analysis layer over ENG-STRAT, not a second engine: MFE/MAE, Wilson intervals, monthly returns, bounded grid optimiser with time-block validation.",
+   "products": [
+    "XStrategy",
+    "XPredictor",
+    "XQuant"
+   ]
+  },
+  {
+   "id": "ENG-STRAT-FLOW",
+   "name": "Order-flow strategies and flow backtest",
+   "kind": "strategies",
+   "owningEngine": "lib/xchart-pro/strategy/order-flow.ts",
+   "paths": [
+    "lib/xchart-pro/strategy/order-flow.ts",
+    "lib/xchart-pro/strategy/flow-backtest.ts",
+    "lib/xchart-pro/strategy/flow-indicators.ts"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "trades with aggressor side"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-orderflow-strategies.test.ts",
+    "tests/xchart-pro-flow-backtesting.test.ts"
+   ],
+   "notes": "6 order-flow strategies kept apart from the 72; they need executed trades, which no hosted feed provides yet (see ENG-REC).",
+   "products": [
+    "XFlow",
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-BT-EQ",
+   "name": "Equity setup walk-forward backtest (XI)",
+   "kind": "backtester",
+   "owningEngine": "lib/intelligence/backtest/engine.ts",
+   "paths": [
+    "lib/intelligence/backtest/engine.ts"
+   ],
+   "classification": "Duplicate",
+   "classificationCode": "S7",
+   "dataRequired": [
+    "daily ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "A second backtester, scoped to the AI equity setup engine (paper plans, time exits). Not reused by XChart Suite; XStrategy must use ENG-STRAT. Kept because it evaluates a different object (setups, not StrategySpecs).",
+   "products": []
+  },
+  {
+   "id": "ENG-FCAST",
+   "name": "XForecast: empirical volatility cone and coverage (B.10)",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/analytics/forecast.ts",
+   "paths": [
+    "lib/xchart-pro/analytics/forecast.ts",
+    "lib/xchart-pro/auto-tools.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-forecast.test.ts"
+   ],
+   "notes": "XFORECAST_ENGINE is the only engine implemented on the AnalyticalEngine contract. Empirical quantile cone with out-of-sample coverage (coneCoverage) and Wilson intervals.",
+   "products": [
+    "XForecast"
+   ]
+  },
+  {
+   "id": "ENG-CYCLE",
+   "name": "Dominant cycle and periodogram",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/analytics/cycle.ts",
+   "paths": [
+    "lib/xchart-pro/analytics/cycle.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-elliott-cycles.test.ts"
+   ],
+   "notes": "Detrended periodogram with a red-noise significance test (mulberry32 seeded), dominant-cycle projection. No Hurst/FLD, no expiry-cycle studies.",
+   "products": [
+    "XCycle"
+   ]
+  },
+  {
+   "id": "ENG-SEASON",
+   "name": "Seasonality (XI asset core) and STL decomposition (Python)",
+   "kind": "calculation",
+   "owningEngine": "lib/intelligence/xi/asset-core.ts",
+   "paths": [
+    "lib/intelligence/xi/asset-core.ts",
+    "services/quant-engine/app/stats/timeseries.py"
+   ],
+   "classification": "Existing but not visible in the interface",
+   "classificationCode": "S4",
+   "dataRequired": [
+    "daily ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "TypeScript seasonality() is used by the owner-only commodity agent pages only; STL/ARIMA/ETS run in the undeployed quant engine.",
+   "products": [
+    "XCycle",
+    "XForecast"
+   ]
+  },
+  {
+   "id": "ENG-VP",
+   "name": "Volume profile and composite profile",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/analytics/volume-profile.ts",
+   "paths": [
+    "lib/xchart-pro/analytics/volume-profile.ts",
+    "lib/xchart-pro/analytics/composite-profile.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv",
+    "volume"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Bar-based profile; not a TPO market profile.",
+   "products": [
+    "XFlow",
+    "XPredictor"
+   ]
+  },
+  {
+   "id": "ENG-XVOL",
+   "name": "XVolume Intelligence (B.23)",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/analytics/xvolume.ts",
+   "paths": [
+    "lib/xchart-pro/analytics/xvolume.ts",
+    "components/chart/pro/xvolume-panel.tsx",
+    "components/chart/pro/use-chart-xvolume.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv",
+    "volume"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-XOI",
+   "name": "XInterest Intelligence (B.24)",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/analytics/xinterest.ts",
+   "paths": [
+    "lib/xchart-pro/analytics/xinterest.ts",
+    "lib/xchart-pro/oi-store.ts",
+    "app/api/charts/oi/route.ts",
+    "components/chart/pro/xinterest-panel.tsx"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "ohlcv",
+    "oi"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Needs stored OI history for derivatives.",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-STUDIES",
+   "name": "Advanced studies (XFrame, XReversal, XMarket Radar, XVolume Tracker, XFlow Momentum, XSmart Zones, XEffort)",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/studies/xframe.ts",
+   "paths": [
+    "lib/xchart-pro/studies/xframe.ts",
+    "lib/xchart-pro/studies/xreversal.ts",
+    "lib/xchart-pro/studies/xradar.ts",
+    "lib/xchart-pro/studies/xvtracker.ts",
+    "lib/xchart-pro/studies/xflowmom.ts",
+    "lib/xchart-pro/studies/xsmartzones.ts",
+    "lib/xchart-pro/studies/xeffort.ts",
+    "lib/xchart-pro/study-readiness.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "ohlcv",
+    "volume"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-xflowmom.test.ts"
+   ],
+   "notes": "11 advanced-study menu entries are active (these 7 plus XTrade and three XGamma panels). Bar-based variants; trade-based variants need ENG-REC data.",
+   "products": [
+    "XPredictor",
+    "XFlow",
+    "XTrend"
+   ]
+  },
+  {
+   "id": "ENG-FLOW",
+   "name": "Footprint, delta, CVD, absorption, big trades, tape, XTrade",
+   "kind": "order flow",
+   "owningEngine": "lib/xchart-pro/flow/footprint.ts",
+   "paths": [
+    "lib/xchart-pro/flow/footprint.ts",
+    "lib/xchart-pro/flow/delta.ts",
+    "lib/xchart-pro/flow/absorption.ts",
+    "lib/xchart-pro/flow/big-trades.ts",
+    "lib/xchart-pro/flow/tape.ts",
+    "lib/xchart-pro/flow/xtrade.ts",
+    "lib/xchart-pro/flow/import.ts",
+    "components/chart/pro/footprint-panel.tsx",
+    "components/chart/pro/tape-panel.tsx"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "broker tick feed or imported trades"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Works on imported trade files and on minutes recorded by ENG-REC; labelled 'broker feed updates, not every trade'. No hosted data yet.",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-REC",
+   "name": "Live Dhan feed recorder (PR 174)",
+   "kind": "data adapter",
+   "owningEngine": "scripts/feed-recorder.ts",
+   "paths": [
+    "scripts/feed-recorder.ts",
+    "dist/feed-recorder.mjs",
+    "lib/feed/store.ts",
+    "lib/migrations/023-flow-minutes.ts",
+    "app/api/feed/ingest/route.ts",
+    "app/api/feed/session/route.ts",
+    "app/api/chart/flow/route.ts",
+    "lib/xchart-pro/microstructure/tick-flow.ts"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "dataRequired": [
+    "Dhan live feed access"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": false,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/feed-recorder.test.ts"
+   ],
+   "notes": "Merged; production needs migration 023, RECORDER_TOKEN, the MilesWeb cron and Dhan live-feed access (owner actions). Owner-only read route.",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-MICRO",
+   "name": "Microstructure layer: Dhan codec, normaliser, book, health (B.33)",
+   "kind": "data adapter",
+   "owningEngine": "lib/xchart-pro/microstructure/dhan-codec.ts",
+   "paths": [
+    "lib/xchart-pro/microstructure/dhan-codec.ts",
+    "lib/xchart-pro/microstructure/normalize.ts",
+    "lib/xchart-pro/microstructure/book.ts",
+    "lib/xchart-pro/microstructure/health.ts",
+    "lib/xchart-pro/microstructure/feed-client.ts"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "Dhan live feed"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-LIQ",
+   "name": "DOM, order book, heatmap, broker depth, sweeps (B.40)",
+   "kind": "order flow",
+   "owningEngine": "lib/xchart-pro/liquidity/dom.ts",
+   "paths": [
+    "lib/xchart-pro/liquidity/dom.ts",
+    "lib/xchart-pro/liquidity/orderbook.ts",
+    "lib/xchart-pro/liquidity/heatmap.ts",
+    "lib/xchart-pro/liquidity/broker-depth.ts",
+    "lib/xchart-pro/liquidity/sweeps.ts",
+    "app/api/charts/depth/route.ts",
+    "components/chart/pro/dom-panel.tsx",
+    "components/chart/pro/heatmap-view.tsx"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "market depth"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Depth needs the user's broker session; heatmaps need recorded depth history. Sweeps run on OHLC.",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-GAMMA",
+   "name": "XGamma: exposure, levels, profiles, chain, institutional, Prime (B.42)",
+   "kind": "options analytics",
+   "owningEngine": "lib/xchart-pro/gamma/exposure.ts",
+   "paths": [
+    "lib/xchart-pro/gamma/exposure.ts",
+    "lib/xchart-pro/gamma/levels.ts",
+    "lib/xchart-pro/gamma/chain.ts",
+    "lib/xchart-pro/gamma/profiles.ts",
+    "lib/xchart-pro/gamma/institutional.ts",
+    "lib/xchart-pro/gamma/prime.ts",
+    "lib/xchart-pro/contracts/xgamma.ts"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "dataRequired": [
+    "verified option chain",
+    "greeks"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xchart-pro-xgamma.test.ts",
+    "tests/xchart-pro-gamma-levels.test.ts"
+   ],
+   "notes": "Dealer positioning is an assumption, labelled as such.",
+   "products": [
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-OPT",
+   "name": "Options pricing, chain and strategy payoff",
+   "kind": "options analytics",
+   "owningEngine": "lib/options/bs.ts",
+   "paths": [
+    "lib/options/bs.ts",
+    "lib/options/chain.ts",
+    "lib/options/strategy.ts",
+    "lib/options/eod-chain.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "option chain"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Black-Scholes, Greeks and payoff in TypeScript; higher-order Greeks in the quant engine.",
+   "products": [
+    "XQuant",
+    "XFlow"
+   ]
+  },
+  {
+   "id": "ENG-QUANT",
+   "name": "Python quant engine and router (4.1A)",
+   "kind": "quant engine",
+   "owningEngine": "services/quant-engine/app/main.py",
+   "paths": [
+    "services/quant-engine/app/main.py",
+    "services/quant-engine/app/api/v1.py",
+    "services/quant-engine/app/api/stats.py",
+    "services/quant-engine/app/api/quant.py",
+    "lib/quant/client.ts",
+    "lib/quant/router.ts"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "dataRequired": [
+    "QUANT_ENGINE_URL"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": false,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "41 endpoints (stationarity, cointegration, regression, ARIMA/ETS/STL, GARCH family, regimes, Monte Carlo, portfolio optimisation, VaR, patterns, indicators). Never deployed: the Cloud Run deploy workflow has 0 runs. Deployment is paid infrastructure and needs owner approval.",
+   "products": [
+    "XQuant",
+    "XForecast",
+    "XCycle",
+    "XMatrix",
+    "XWave"
+   ]
+  },
+  {
+   "id": "ENG-MTF",
+   "name": "Multi-timeframe technical evidence (XI.06)",
+   "kind": "calculation",
+   "owningEngine": "lib/intelligence/xi/mtf.ts",
+   "paths": [
+    "lib/intelligence/xi/mtf.ts"
+   ],
+   "classification": "Existing but not visible in the interface",
+   "classificationCode": "S4",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Pure and causal: completed bars per timeframe, independent evidence groups, BOS/CHoCH from pivots, neutral outcome allowed. Shown only on the owner-only /agent/xintelligence/technical page; XTrend can reuse it without the AI layer.",
+   "products": [
+    "XTrend",
+    "XWave"
+   ]
+  },
+  {
+   "id": "ENG-ROT",
+   "name": "Sector rotation quadrants",
+   "kind": "calculation",
+   "owningEngine": "lib/intelligence/xi/market.ts",
+   "paths": [
+    "lib/intelligence/xi/market.ts",
+    "lib/intelligence/xi/cross-asset.ts"
+   ],
+   "classification": "Duplicate",
+   "classificationCode": "S7",
+   "dataRequired": [
+    "sector index ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Two functions named sectorRotation with different inputs (relative performance table in market.ts; volume-weighted relationship in cross-asset.ts). Both owner-only, table output, no chart. XRotation must consolidate on one documented RS/momentum core.",
+   "products": [
+    "XRotation"
+   ]
+  },
+  {
+   "id": "ENG-RISK",
+   "name": "Portfolio risk, XRisk, sizing and costs",
+   "kind": "calculation",
+   "owningEngine": "lib/xchart-pro/risk/portfolio.ts",
+   "paths": [
+    "lib/xchart-pro/risk/portfolio.ts",
+    "lib/xchart-pro/risk/xrisk.ts",
+    "lib/intelligence/risk/sizing.ts",
+    "lib/intelligence/risk/costs.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [
+    "daily ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Historical/parametric VaR, ES, limits; position sizing and Indian cost model.",
+   "products": [
+    "XPredictor",
+    "XQuant",
+    "XStrategy"
+   ]
+  },
+  {
+   "id": "ENG-XSCRIPT",
+   "name": "XScript interpreter and lab",
+   "kind": "scripting",
+   "owningEngine": "lib/xscript/xscript.ts",
+   "paths": [
+    "lib/xscript/xscript.ts",
+    "components/chart/xscript-lab.tsx"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "dataRequired": [
+    "ohlcv"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [
+    "tests/xscript.test.ts"
+   ],
+   "notes": "Sandboxed interpreter: no JavaScript, network, filesystem or loops; 51 documented functions in 6 groups, 4 examples. No editor IDE, versioning, tests or strategy output; not Pine-compatible.",
+   "products": [
+    "XScript"
+   ]
+  },
+  {
+   "id": "ENG-ENGINE-IF",
+   "name": "AnalyticalEngine contract",
+   "kind": "engine interface",
+   "owningEngine": "lib/xchart-pro/contracts/engines.ts",
+   "paths": [
+    "lib/xchart-pro/contracts/engines.ts",
+    "lib/xchart-pro/contracts/overlay.ts",
+    "lib/xchart-pro/contracts/provenance.ts",
+    "lib/xchart-pro/contracts/market-data.ts"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "dataRequired": [],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "runEngine enforces verified data, causality (asOf truncation) and drawing validation. 8 modules declared; only XFORECAST_ENGINE implements it. XA.05 extends this, not a new contract.",
+   "products": [
+    "XPredictor",
+    "XWave",
+    "XTrend",
+    "XForecast",
+    "XScript",
+    "XStrategy",
+    "XQuant",
+    "XMatrix",
+    "XCycle",
+    "XFlow",
+    "XRotation"
+   ]
+  },
+  {
+   "id": "ENG-DATA",
+   "name": "Chart data: bars, symbols, live candle, data capability register",
+   "kind": "data adapter",
+   "owningEngine": "app/api/charts/bars/route.ts",
+   "paths": [
+    "app/api/charts/bars/route.ts",
+    "app/api/charts/symbols/route.ts",
+    "lib/chart-data.ts",
+    "lib/live-candle.ts",
+    "lib/xchart-pro/data-capability.ts",
+    "lib/eod.ts"
+   ],
+   "classification": "Existing and verified operational",
+   "classificationCode": "S1",
+   "dataRequired": [
+    "NSE EOD archives",
+    "user broker session for intraday"
+   ],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": true
+   },
+   "tests": [],
+   "notes": "NSE EOD ingestion is OPERATIONAL in production (register DATA-009). Intraday bars come from the user's own broker session.",
+   "products": [
+    "XPredictor",
+    "XWave",
+    "XTrend",
+    "XForecast",
+    "XScript",
+    "XStrategy",
+    "XQuant",
+    "XMatrix",
+    "XCycle",
+    "XFlow",
+    "XRotation"
+   ]
+  },
+  {
+   "id": "ENG-UTIL",
+   "name": "Utilities: saved charts, XReplay, XTemplates, XFreeze, alerts, watchlists",
+   "kind": "utilities",
+   "owningEngine": "lib/xchart-pro/chart-store.ts",
+   "paths": [
+    "lib/xchart-pro/chart-store.ts",
+    "app/api/charts/saved/route.ts",
+    "lib/xchart-pro/replay.ts",
+    "lib/xchart-pro/replay/xreplay-pro.ts",
+    "lib/xchart-pro/templates/xtemplates.ts",
+    "lib/xchart-pro/freeze/xfreeze.ts",
+    "lib/xchart-pro/alerts.ts",
+    "app/api/watchlists/route.ts"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "dataRequired": [],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "Reused by the landing page utilities (XA.03).",
+   "products": []
+  },
+  {
+   "id": "ENG-SDK",
+   "name": "XChart SDK and npm package",
+   "kind": "SDK",
+   "owningEngine": "lib/xchart-sdk/index.ts",
+   "paths": [
+    "lib/xchart-sdk/index.ts",
+    "packages/xchart/package.json",
+    "packages/xchart/scripts/build.mjs",
+    "app/developers/xchart/page.tsx"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "dataRequired": [],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": false,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "@tradestxpro/xchart 0.4.0 with entry points '.', './react', './worker'; lib/xchart-sdk/index.ts exposes 65 runtime names. Not published to npm; Part 2 scope, not started.",
+   "products": []
+  },
+  {
+   "id": "ENG-ENT",
+   "name": "Subscription entitlements",
+   "kind": "entitlements",
+   "owningEngine": "lib/compliance/register.ts",
+   "paths": [
+    "lib/compliance/register.ts",
+    "lib/catalog.ts",
+    "lib/auth.ts"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "dataRequired": [],
+   "lifecycle": {
+    "implemented": true,
+    "tested": true,
+    "merged": true,
+    "deployed": true,
+    "productionVerified": false
+   },
+   "tests": [],
+   "notes": "entitlementsFor(plan) defines per-plan limits (indicators, layouts, XScript tier, strategy lab) but no chart route or component enforces them; it is read only by the owner compliance panel. Restricted gates (recommendations, XAlgo) are enforced separately and are out of scope.",
+   "products": [
+    "XPredictor",
+    "XWave",
+    "XTrend",
+    "XForecast",
+    "XScript",
+    "XStrategy",
+    "XQuant",
+    "XMatrix",
+    "XCycle",
+    "XFlow",
+    "XRotation"
+   ]
+  }
+ ],
+ "products": [
+  {
+   "id": "xpredictor",
+   "name": "XPredictor",
+   "colour": "#2563EB",
+   "owningEngines": [
+    "ENG-AUTO",
+    "ENG-STUDIES",
+    "ENG-RISK",
+    "ENG-STRAT-TEST",
+    "ENG-VP",
+    "ENG-PAT-PY"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "existing": [
+    "Fibonacci, Gann and pitchfork projections (ENG-AUTO)",
+    "XReversal and XSmart Zones (ENG-STUDIES)",
+    "position sizing and costs (ENG-RISK)",
+    "target-hit and stop-hit frequency with Wilson intervals (ENG-STRAT-TEST)"
+   ],
+   "gaps": [
+    "no price/time confluence (reversal-zone) engine combining these",
+    "no historical target evaluation per projection method"
+   ],
+   "constraints": [
+    "original method; do not reproduce MTPredictor",
+    "hit rates are historical frequencies with intervals, never calibrated probabilities"
+   ]
+  },
+  {
+   "id": "xwave",
+   "name": "XWave",
+   "colour": "#7C3AED",
+   "owningEngines": [
+    "ENG-PAT-PY",
+    "ENG-MTF",
+    "ENG-DRAW",
+    "ENG-AUTO"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "existing": [
+    "manual Elliott tools (5 types)",
+    "Elliott impulse candidate, BOS/CHoCH and 10 harmonics in the Python engine",
+    "BOS/CHoCH from pivots in TypeScript (ENG-MTF)"
+   ],
+   "gaps": [
+    "automatic detectors unavailable until the quant engine is hosted",
+    "no alternative-count ranking, corrective-wave counts or invalidation tracking",
+    "no forming/confirmed/invalidated lifecycle in TypeScript"
+   ],
+   "constraints": [
+    "no future-bar leakage or repainting: counts are re-evaluated only on completed bars and history keeps invalidated counts"
+   ]
+  },
+  {
+   "id": "xtrend",
+   "name": "XTrend",
+   "colour": "#059669",
+   "owningEngines": [
+    "ENG-MTF",
+    "ENG-SIG",
+    "ENG-CONS",
+    "ENG-IND"
+   ],
+   "classification": "Existing but not visible in the interface",
+   "classificationCode": "S4",
+   "existing": [
+    "multi-timeframe evidence groups with a neutral outcome (ENG-MTF)",
+    "signal registry and consensus count"
+   ],
+   "gaps": [
+    "MTF engine is exposed only on an owner-only AI page; no public MTF dashboard"
+   ],
+   "constraints": [
+    "must not call the AI layer or show recommendations; independent evidence groups"
+   ]
+  },
+  {
+   "id": "xforecast",
+   "name": "XForecast",
+   "colour": "#DB2777",
+   "owningEngines": [
+    "ENG-FCAST",
+    "ENG-QUANT",
+    "ENG-SEASON"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "existing": [
+    "empirical cone with out-of-sample coverage (ENG-FCAST)",
+    "regression channel tool",
+    "Monte Carlo, ARIMA/ETS, GARCH in the quant engine"
+   ],
+   "gaps": [
+    "no ATR-range or regression forecast panel with error tracking",
+    "ARIMA/GARCH unavailable until the quant engine is hosted"
+   ],
+   "constraints": [
+    "no astrology",
+    "intervals are empirical coverage, not guarantees"
+   ]
+  },
+  {
+   "id": "xscript",
+   "name": "XScript",
+   "colour": "#4338CA",
+   "owningEngines": [
+    "ENG-XSCRIPT",
+    "ENG-IND"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "existing": [
+    "sandboxed interpreter with 51 functions (ENG-XSCRIPT)",
+    "lab component on the chart page"
+   ],
+   "gaps": [
+    "no IDE (editor, diagnostics, versions, saved scripts library)",
+    "no signal/strategy output wired to ENG-STRAT"
+   ],
+   "constraints": [
+    "no Pine compatibility claim",
+    "no system, filesystem or network access; bounded run time"
+   ]
+  },
+  {
+   "id": "xstrategy",
+   "name": "XStrategy",
+   "colour": "#16A34A",
+   "owningEngines": [
+    "ENG-STRAT",
+    "ENG-STRAT-BUILD",
+    "ENG-STRAT-TEST",
+    "ENG-STRAT-FLOW",
+    "ENG-XPAT"
+   ],
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
+   "existing": [
+    "72 strategies, builder, tester, optimiser, comparison"
+   ],
+   "gaps": [
+    "no standalone workspace route; lives inside the chart terminal"
+   ],
+   "constraints": [
+    "separate from Strategy AI and from the owner-only XIntelligence 'XStrategy' page (naming conflict, see NAME-1)"
+   ]
+  },
+  {
+   "id": "xquant",
+   "name": "XQuant",
+   "colour": "#0F766E",
+   "owningEngines": [
+    "ENG-QUANT",
+    "ENG-RISK",
+    "ENG-IND",
+    "ENG-OPT"
+   ],
+   "classification": "Existing but deployment pending",
+   "classificationCode": "S6",
+   "existing": [
+    "41 quant endpoints written and tested",
+    "TypeScript statistics indicators and portfolio risk"
+   ],
+   "gaps": [
+    "quant engine not deployed (paid Cloud Run)"
+   ],
+   "constraints": [
+    "do not deploy or change paid infrastructure without approval",
+    "label any synthetic or simulated result"
+   ]
+  },
+  {
+   "id": "xmatrix",
+   "name": "XMatrix",
+   "colour": "#0891B2",
+   "owningEngines": [
+    "ENG-IND",
+    "ENG-QUANT"
+   ],
+   "classification": "Missing",
+   "classificationCode": "S8",
+   "existing": [
+    "pairwise correl/covar/beta indicators (benchmark statistics)",
+    "rolling correlation indicator",
+    "quant covariance endpoint"
+   ],
+   "gaps": [
+    "no correlation matrix engine or view",
+    "no aligned-dates / staleness check across instruments"
+   ],
+   "constraints": [
+    "never compute correlations on unmatched or stale dates"
+   ]
+  },
+  {
+   "id": "xcycle",
+   "name": "XCycle",
+   "colour": "#9333EA",
+   "owningEngines": [
+    "ENG-CYCLE",
+    "ENG-SEASON",
+    "ENG-AUTO",
+    "ENG-DRAW"
+   ],
+   "classification": "Existing and partially functional",
+   "classificationCode": "S3",
+   "existing": [
+    "periodogram and dominant cycle (ENG-CYCLE)",
+    "cycle drawing tools",
+    "seasonality (owner-only XI)"
+   ],
+   "gaps": [
+    "no seasonality or expiry-cycle studies on the chart",
+    "no turning-window history evaluation"
+   ],
+   "constraints": [
+    "turning windows are not guarantees"
+   ]
+  },
+  {
+   "id": "xflow",
+   "name": "XFlow",
+   "colour": "#DC2626",
+   "owningEngines": [
+    "ENG-XVOL",
+    "ENG-XOI",
+    "ENG-STUDIES",
+    "ENG-FLOW",
+    "ENG-REC",
+    "ENG-LIQ",
+    "ENG-GAMMA",
+    "ENG-MICRO"
+   ],
+   "classification": "Existing but data dependent",
+   "classificationCode": "S5",
+   "existing": [
+    "XVolume, XInterest, XVolume Tracker, XFlow Momentum, XEffort, XFrame (bar based)",
+    "footprint/delta/CVD on imported or recorded data",
+    "DOM/heatmap with broker depth",
+    "XGamma on verified chains"
+   ],
+   "gaps": [
+    "no hosted trade-level data until ENG-REC is activated",
+    "order-flow and liquidity menus are still marked planned"
+   ],
+   "constraints": [
+    "never fabricate trade-level data",
+    "any paid data subscription needs owner approval"
+   ]
+  },
+  {
+   "id": "xrotation",
+   "name": "XRotation",
+   "colour": "#D97706",
+   "owningEngines": [
+    "ENG-ROT",
+    "ENG-IND"
+   ],
+   "classification": "Duplicate",
+   "classificationCode": "S7",
+   "existing": [
+    "two owner-only sectorRotation quadrant functions (table output)",
+    "relstrength indicator"
+   ],
+   "gaps": [
+    "no RS/momentum chart with trails",
+    "duplicate functions to consolidate"
+   ],
+   "constraints": [
+    "original formulas and naming; do not copy proprietary RRG formulas or branding; document the mathematics"
+   ]
+  }
+ ],
+ "duplicates": [
+  {
+   "id": "DUP-1",
+   "what": "sectorRotation() in lib/intelligence/xi/market.ts and lib/intelligence/xi/cross-asset.ts",
+   "decision": "XRotation adds one documented RS/momentum core under lib/xchart-suite and the two call sites keep their outputs; merging them changes owner-only agent output, so it is deferred and recorded."
+  },
+  {
+   "id": "DUP-2",
+   "what": "Two backtesters: ENG-STRAT (chart strategies) and ENG-BT-EQ (AI equity setups); XAlgo has its own walk-forward for private strategies",
+   "decision": "XChart Suite uses ENG-STRAT only; no new backtester."
+  },
+  {
+   "id": "DUP-3",
+   "what": "Indicators in TypeScript (lib/ta, lib/xchart-sdk native) and Python (quant engine)",
+   "decision": "Intentional mirror with cross-validation tests; not a duplicate to remove."
+  },
+  {
+   "id": "DUP-4",
+   "what": "quantile helpers in analytics/forecast.ts and risk/portfolio.ts",
+   "decision": "Minor; leave."
+  }
+ ],
+ "namingConflicts": [
+  {
+   "id": "NAME-1",
+   "conflict": "'XStrategy' already names the owner-only XIntelligence page /agent/xintelligence/strategy (nav label 'XStrategy').",
+   "proposal": "The XChart Suite product keeps 'XStrategy' at /charts/xstrategy; the owner-only page is relabelled 'XIntelligence strategy' in the nav at XA.03. Owner decision requested."
+  },
+  {
+   "id": "NAME-2",
+   "conflict": "MODULE_COLORS in lib/xchart-pro/tokens.ts already assigns XFlow #DB2777 (same as XForecast) and XChart PRO #7C3AED (same as XWave).",
+   "proposal": "XA.02 adds a separate SUITE_COLORS map with the 11 specified colours and moves XFlow to #DC2626; XChart PRO keeps its colour, and the shared #7C3AED is told apart by name and logo, never by colour alone."
+  },
+  {
+   "id": "NAME-3",
+   "conflict": "/charts/xscript and /charts/xstrategy must not shadow the XScript lab and strategy tester inside /charts.",
+   "proposal": "Workspaces open the same engines with context; the terminal panels stay as they are."
+  }
+ ],
+ "ownerDecisions": [
+  {
+   "id": "DEC-1",
+   "question": "Server-side entitlement enforcement: entitlementsFor exists but no chart feature enforces it. Enforcing limits now would restrict existing users (a change to current subscriptions).",
+   "default": "XA.03–XA.05 show the plan requirement per product and record the entitlement id, but do not newly block any feature an existing user has today until the owner approves an entitlement matrix."
+  },
+  {
+   "id": "DEC-2",
+   "question": "XWave and other pattern-based features depend on the undeployed Python engine.",
+   "default": "Port no detector. XWave builds its candidate counts in TypeScript on the existing pivots (analytics/core.ts) and ENG-MTF structure, cross-validated against the Python Elliott candidate in tests, as was done for indicators; the Python detectors light up when the engine is hosted."
+  },
+  {
+   "id": "DEC-3",
+   "question": "Quant engine deployment (Cloud Run) is paid infrastructure.",
+   "default": "Not deployed in Part 1. XQuant, ARIMA/GARCH and spectral items needing it show 'quant engine not hosted'."
+  }
+ ],
+ "packagePlan": [
+  {
+   "package": "XA.02",
+   "scope": "lib/xchart-suite/products.ts registry (11 products with all required fields), SUITE_COLORS in tokens.ts, 11 original SVG logos, tests for contrast and that brand colours never replace financial colours."
+  },
+  {
+   "package": "XA.03",
+   "scope": "/charts/suite landing page, expandable XChart Suite nav group, utilities and readiness from this register, homepage chart section, fix the stale '22 indicators' copy."
+  },
+  {
+   "package": "XA.04",
+   "scope": "Shared workspace shell on the existing chart renderer and 11 routes; instrument/timeframe context carried in the URL; honest missing-data states."
+  },
+  {
+   "package": "XA.05",
+   "scope": "Analysis Engines toolbar on ENG-ENGINE-IF; independent visibility for manual drawings, auto drawings, indicators, patterns, signals, engine overlays and AI overlays."
+  },
+  {
+   "package": "XA.06",
+   "scope": "Module engines under lib/xchart-suite/engines (pure, causal, no Next.js/UI/DB/credentials), one sub-package per product, then the Part 1 acceptance report."
+  }
+ ],
+ "packages": [
+  {
+   "id": "XA.01",
+   "status": "IN PROGRESS"
+  },
+  {
+   "id": "XA.02",
+   "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.03",
+   "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.04",
+   "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.05",
+   "status": "NOT STARTED"
+  },
+  {
+   "id": "XA.06",
+   "status": "NOT STARTED"
+  }
+ ]
+}

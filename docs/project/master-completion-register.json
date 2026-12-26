@@ -11294,6 +11294,64 @@
     ],
     "revisedAcceptanceCriteria": "A full session of real Dhan feed recorded and shown as a footprint on a NIFTY 50 stock and on the NIFTY index chart"
    }
+  },
+  {
+   "id": "XA-001",
+   "phase": "Phase 4.1",
+   "module": "XChart Suite",
+   "requirement": "XA.01: audit the existing chart, calculation, pattern, strategy, quant and order-flow engines; reconcile inventory counts against the source registries; map the 11 XChart Suite products to their owning engines with one of nine classes and separate lifecycle fields",
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "docs/project/XA_01_EXISTING_ENGINE_AUDIT.md",
+    "docs/project/XA_IMPLEMENTATION_REGISTER.json",
+    "docs/project/XCHART_IMPLEMENTATION_REGISTER.json"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xa-register.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not applicable: documentation and a register test. Counts are recomputed from the live registries by tests/xa-register.test.ts.",
+   "priority": "P1",
+   "correctiveAction": "Three stale counts corrected in XCHART_IMPLEMENTATION_REGISTER.json (strategies 78, manual drawing tools 100, automatic tools 50). Stale public copy '22 indicators' (app/algo-trading) scheduled for XA.03.",
+   "acceptanceCriteria": "Every count matches its source registry; every cited path exists; no engine claims production verification without a record; owner decisions DEC-1..3 recorded.",
+   "evidence": [
+    "docs/project/XA_01_EXISTING_ENGINE_AUDIT.md §3–§11",
+    "tests/xa-register.test.ts"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE (audit and register)",
+    "integration": "Not applicable",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "tests/xa-register.test.ts",
+    "deployment": "Not applicable (documentation only)",
+    "productionAcceptance": "Not applicable",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "Owner decisions DEC-1 (entitlement enforcement), DEC-3 (quant engine hosting), NAME-1",
+    "ownerAction": "Review XA_01_EXISTING_ENGINE_AUDIT.md §11"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-26: XChart Suite Part 1 programme, XA.01 audit before any code change",
+    "testEvidence": "tests/xa-register.test.ts (counts against live registries, paths exist, lifecycle evidence rule, product colours and owning engines)",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [],
+    "ownerActions": [
+     "Decide DEC-1 entitlement enforcement",
+     "Decide DEC-3 quant engine hosting",
+     "Confirm NAME-1 relabel"
+    ],
+    "revisedAcceptanceCriteria": "Register counts equal the source registries on every CI run"
+   }
   }
  ],
  "historicalBaseline": {
