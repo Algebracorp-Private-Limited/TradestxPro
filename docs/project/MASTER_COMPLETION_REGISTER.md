@@ -11,14 +11,14 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Final status | Requirements |
 |---|---|
 | NOT STARTED | 2 |
-| IMPLEMENTED | 16 |
+| IMPLEMENTED | 17 |
 | INTEGRATED | 82 |
 | VALIDATED | 69 |
 | DEPLOYED | 43 |
 | OPERATIONALLY VERIFIED | 4 |
 | COMPLETED | 1 |
 | BLOCKED | 20 |
-| **Total** | **237** |
+| **Total** | **238** |
 
 | Corrective milestone | Requirements |
 |---|---|
@@ -46,7 +46,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | 4.1B-M8 | 20 |
 | 4.1B-M9 | 20 |
 | 4.1C | 18 |
-| 4.1D | 6 |
+| 4.1D | 7 |
 | 4.1E | 4 |
 | 4.1F | 5 |
 | 4.1G | 6 |
@@ -62,7 +62,7 @@ Audit date: 2026-12-06. Baseline: `main@7e26ac8 (after PRs #17–#26) + branch f
 | Priority | Requirements |
 |---|---|
 | P0 | 19 |
-| P1 | 83 |
+| P1 | 84 |
 | P2 | 135 |
 
 P0: blocks a core workflow or causes wrong output or wasted spend. P1: required for the Phase 4 definition of done. P2: completeness and verification.
@@ -80,8 +80,8 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | IN_PROGRESS → IMPLEMENTED | 13 |
 | IN_PROGRESS → INTEGRATED | 13 |
 | IN_PROGRESS → OPERATIONALLY VERIFIED | 4 |
+| IMPLEMENTED → IMPLEMENTED | 3 |
 | NOT_STARTED → NOT STARTED | 2 |
-| IMPLEMENTED → IMPLEMENTED | 2 |
 | COMPLETED → COMPLETED | 1 |
 | NOT_STARTED → IMPLEMENTED | 1 |
 
@@ -90,6 +90,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | DONE | 226 |
 | NOT STARTED | 9 |
 | IMPLEMENTED | 2 |
+| DONE (audit and register) | 1 |
 
 | Integration | Requirements |
 |---|---|
@@ -101,10 +102,11 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | EOD cron, owner download API, admin page | 1 |
 | NOT STARTED | 1 |
 | Footprint panel, AI microstructure payload, delta and absorption labels | 1 |
+| Not applicable | 1 |
 
 | Financial validation | Requirements |
 |---|---|
-| NOT_APPLICABLE | 94 |
+| NOT_APPLICABLE | 95 |
 | PENDING | 70 |
 | TESTED | 21 |
 | PARTIAL | 20 |
@@ -186,10 +188,11 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | DEPLOYED (Vercel production deployment of merge commit fdeb067 succeeded, per the GitHub commit status) | 1 |
 | DEPLOYED (Vercel production deployment of merge commit 4f263cb succeeded, per the GitHub commit status) | 1 |
 | DEPLOYED (Vercel production deployment of merge commit 96cd122 succeeded, per the GitHub commit status) | 1 |
+| Not applicable (documentation only) | 1 |
 
 | Production acceptance | Requirements |
 |---|---|
-| NOT VERIFIED | 232 |
+| NOT VERIFIED | 233 |
 | VERIFIED | 5 |
 
 ## Closure record (4.1A.5.1)
@@ -433,6 +436,7 @@ P0: blocks a core workflow or causes wrong output or wasted spend. P1: required 
 | XP-B69 | B.69 — Advanced study strategy integration | Phase 4.1B / 4.1B-M9 | DONE | INTEGRATED (merged to main) | PENDING | PASS (CI on the PR head e481a9d: 12 checks passed, none failed) | DEPLOYED (Vercel production deployment of merge commit 96cd122 succeeded, per the GitHub commit status) | NOT VERIFIED (owner acceptance in production) | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/study-indicators.ts<br>lib/xchart-pro/strategy/study-strategies.ts<br>lib/xchart-pro/studies/xframe.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-strategy-library.test.ts<br>tests/xchart-pro-study-strategies.test.ts | — | https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/118 | 96cd122 | Financial validation on real market data (status stays INTEGRATED until then) and owner acceptance | Accept in production | **INTEGRATED** |
 | XP-B70 | B.70 — Final advanced intelligence acceptance | Phase 4.1B / 4.1B-M9 | DONE | NOT STARTED | PENDING | NONE | NOT DEPLOYED | NOT VERIFIED | docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/master-completion-register.json<br>lib/xchart-pro/advanced-acceptance.ts<br>lib/xchart-pro/studies/xreversal.ts<br>lib/xchart-pro/workspace.ts<br>scripts/advanced-bench.ts<br>tests/xchart-pro-advanced-acceptance.test.ts | — | see PR (not merged) | — | Review and merge authorisation | Authorise package | **IMPLEMENTED** |
 | DATA-012 | Record the owner's Dhan live feed (NIFTY and BANKNIFTY near futures, NIFTY 50 stocks) during market hours on the owner's MilesWeb hosting, and build the chart's footprint, delta, CVD and absorption from it, labelled as broker feed updates with the share of volume matched | Phase 4.1 / 4.1D | DONE | Footprint panel, AI microstructure payload, delta and absorption labels | NOT_APPLICABLE | tests/feed-recorder.test.ts | NOT DEPLOYED | NOT VERIFIED: no real Dhan feed recorded yet | scripts/feed-recorder.ts<br>scripts/build-recorder.ts<br>dist/feed-recorder.mjs<br>lib/xchart-pro/microstructure/tick-flow.ts<br>lib/xchart-pro/flow/footprint.ts<br>lib/xchart-pro/flow/absorption.ts<br>lib/xchart-pro/flow/delta.ts<br>lib/intelligence/microstructure/payload.ts<br>lib/intelligence/microstructure/consensus.ts<br>lib/feed/store.ts<br>lib/migrations/023-flow-minutes.ts<br>app/api/feed/session/route.ts<br>app/api/feed/ingest/route.ts<br>app/api/chart/flow/route.ts<br>components/chart/pro/footprint-panel.tsx | tests/feed-recorder.test.ts<br>tests/data-backup.test.ts | — (this package) | — | Migration 023; RECORDER_TOKEN; MilesWeb cron; Dhan live feed access | Follow docs/operations/FEED_RECORDER.md | **IMPLEMENTED** |
+| XA-001 | XA.01: audit the existing chart, calculation, pattern, strategy, quant and order-flow engines; reconcile inventory counts against the source registries; map the 11 XChart Suite products to their owning engines with one of nine classes and separate lifecycle fields | Phase 4.1 / 4.1D | DONE (audit and register) | Not applicable | NOT_APPLICABLE | tests/xa-register.test.ts | Not applicable (documentation only) | Not applicable | docs/project/XA_01_EXISTING_ENGINE_AUDIT.md<br>docs/project/XA_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json | tests/xa-register.test.ts | — (this package) | — | Owner decisions DEC-1 (entitlement enforcement), DEC-3 (quant engine hosting), NAME-1 | Review XA_01_EXISTING_ENGINE_AUDIT.md §11 | **IMPLEMENTED** |
 
 ## Historical baseline
 
@@ -461,8 +465,9 @@ Pull requests reviewed: #17, #18, #19, #20, #21, #22, #23, #24, #25, #26.
 | ACC-001 | NOT_STARTED → IMPLEMENTED | CI runs the XChart SDK browser suite in Chromium, Firefox and WebKit (tests/xchart-sdk-browser.test.ts). There are still no application-level browser tests in CI: the page checks done for PRs #22–#26 were local Playwright runs (Chromium) and are not part of the repository. Update 4.1A.1.6: tests/app-browser.test.ts now runs in CI in Chromium, Firefox and WebKit against the production build (public pages, XChart demo, signed-out redirects). | 4.1A.1.6: tests/app-browser.test.ts (CI matrix of three engines). No seeded-database journeys yet. | Not applicable. | Not applicable. | Signed-in §43 journeys against a seeded database not written | — | The §43 journeys run in CI in Chromium, Firefox and WebKit against a seeded database, including empty, unavailable, stale and unauthorised states |
 | DATA-011 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-25: keep every day's data as a backup on the server and on the owner's computer, data only | tests/data-backup.test.ts (build, restore round trip, checksum, contents, server copy, PC script) | — | — | Migration 022 in production | Apply 022<br>Set BACKUP_TOKEN<br>Schedule scripts/backup-pull.mjs | Every loaded session has a market and a research backup on the server and on the owner's computer |
 | DATA-012 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-26: record the Dhan and ICICI live feeds and fill the footprints (Dhan first; ICICI Breeze next) | tests/feed-recorder.test.ts (classification, rollover, resets, validation, exact aggregation against the builder, store on Postgres, tokens, window, LTT offset, bundle current, no order code) | — | — | Real Dhan feed not yet recorded | Connect Dhan<br>Apply 023<br>Set RECORDER_TOKEN<br>Install the MilesWeb cron | A full session of real Dhan feed recorded and shown as a footprint on a NIFTY 50 stock and on the NIFTY index chart |
+| XA-001 | (not in the original register) → IMPLEMENTED | Owner request 2026-12-26: XChart Suite Part 1 programme, XA.01 audit before any code change | tests/xa-register.test.ts (counts against live registries, paths exist, lifecycle evidence rule, product colours and owning engines) | — | — | — | Decide DEC-1 entitlement enforcement<br>Decide DEC-3 quant engine hosting<br>Confirm NAME-1 relabel | Register counts equal the source registries on every CI run |
 
-Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, DATA-011, RDY-002, PERF-001, DATA-012.
+Requirements added in this reconciliation (missing from the original register): EXT-021, EXT-022, EQ-005, EQ-006, SEC-008, PY-001, PY-002, TA-001, TA-002, TA-003, TA-004, FV-004, OPT-001, API-001, DATA-010, DATA-011, RDY-002, PERF-001, DATA-012, XA-001.
 
 ## Failed and blocked requirements
 
@@ -1058,6 +1063,12 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B69 | B.69 — Advanced study strategy integration | INTEGRATED | INTEGRATED | P2 | 4.1B-M9 | DEPLOYED (Vercel production deployment of merge commit 96cd122 succeeded, per the GitHub commit status) | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.69; Section 6 tests; Section 9 report |
 | XP-B70 | B.70 — Final advanced intelligence acceptance | IMPLEMENTED | IMPLEMENTED | P2 | 4.1B-M9 | Not deployed | PENDING | Implement per Phase 4.1B specification (not authorised yet) | Phase 4.1B specification for B.70; Section 6 tests; Section 9 report |
 
+### Phase 4.1 · XChart Suite
+
+| ID | Requirement | Status | Final | Priority | Milestone | Production verification | Financial validation | Corrective action | Acceptance criteria |
+|---|---|---|---|---|---|---|---|---|---|
+| XA-001 | XA.01: audit the existing chart, calculation, pattern, strategy, quant and order-flow engines; reconcile inventory counts against the source registries; map the 11 XChart Suite products to their owning engines with one of nine classes and separate lifecycle fields | DOCUMENTED | IMPLEMENTED | P1 | 4.1D | Not applicable: documentation and a register test. Counts are recomputed from the live registries by tests/xa-register.test.ts. | NOT_APPLICABLE | Three stale counts corrected in XCHART_IMPLEMENTATION_REGISTER.json (strategies 78, manual drawing tools 100, automatic tools 50). Stale public copy '22 indicators' (app/algo-trading) scheduled for XA.03. | Every count matches its source registry; every cited path exists; no engine claims production verification without a record; owner decisions DEC-1..3 recorded. |
+
 ## Evidence, sources and tests
 
 | ID | Source files | API | Database | External | Existing tests | Missing tests | Evidence | Blocking |
@@ -1299,3 +1310,4 @@ Requirements added in this reconciliation (missing from the original register): 
 | XP-B69 | docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md<br>lib/xchart-pro/strategy/indicators.ts<br>lib/xchart-pro/strategy/registry.ts<br>lib/xchart-pro/strategy/study-indicators.ts<br>lib/xchart-pro/strategy/study-strategies.ts<br>lib/xchart-pro/studies/xframe.ts<br>lib/xchart-pro/studies/xradar.ts<br>tests/xchart-pro-strategy-library.test.ts<br>tests/xchart-pro-study-strategies.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Six advanced-study rule operands (xs_frame, xs_reversal, xs_radar, xs_effort, xs_zones, xs_vzones) wrap the B.52–B.58 study engines and publish only what each study knows at the bar (prefix-tested every 7 bars on intraday and daily fixtures; five deliberate leaks fail the suite). Six original strategies in category Advanced Studies on the B.19 engine: chart signals, tester, optimiser, compare and builder work unchanged. XFlowMom (trades only) and XGamma (snapshots, no history) excluded. tests/xchart-pro-study-strategies.test.ts; docs/project/XCHART_STUDY_STRATEGIES_METHODOLOGY.md | — |
 | XP-B70 | docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json<br>docs/project/master-completion-register.json<br>lib/xchart-pro/advanced-acceptance.ts<br>lib/xchart-pro/studies/xreversal.ts<br>lib/xchart-pro/workspace.ts<br>scripts/advanced-bench.ts<br>tests/xchart-pro-advanced-acceptance.test.ts | — | — | — | — | Per package (Section 6 acceptance tests) | Milestone 9 acceptance: matrix of B.51–B.70 (lib/xchart-pro/advanced-acceptance.ts; 6 complete, 14 partial with the missing part named); 6 end-to-end acceptance tests (workspace reachability, operand vs engine agreement, tester and optimiser chain, missing-data safety, honest-language and no-code-execution scan, matrix vs registers); synthetic benchmark script; XReversal quadratic target search fixed (15,000 bars 1.04 s to 0.08 s, identical output in 54 cases); both registers reconciled with merged PRs #50–#118, CI runs and Vercel production deployments. tests/xchart-pro-advanced-acceptance.test.ts; docs/project/XCHART_ADVANCED_INTELLIGENCE_ACCEPTANCE.md | — |
 | DATA-012 | scripts/feed-recorder.ts<br>scripts/build-recorder.ts<br>dist/feed-recorder.mjs<br>lib/xchart-pro/microstructure/tick-flow.ts<br>lib/xchart-pro/flow/footprint.ts<br>lib/xchart-pro/flow/absorption.ts<br>lib/xchart-pro/flow/delta.ts<br>lib/intelligence/microstructure/payload.ts<br>lib/intelligence/microstructure/consensus.ts<br>lib/feed/store.ts<br>lib/migrations/023-flow-minutes.ts<br>app/api/feed/session/route.ts<br>app/api/feed/ingest/route.ts<br>app/api/chart/flow/route.ts<br>components/chart/pro/footprint-panel.tsx | /api/feed/session<br>/api/feed/ingest<br>/api/chart/flow | flow_minutes, flow_recorder (migration 023) | Dhan live market feed on the owner's account (Data API access may be a paid Dhan add-on)<br>Owner's MilesWeb hosting (Node 22, cron) | tests/feed-recorder.test.ts<br>tests/data-backup.test.ts | — | docs/operations/FEED_RECORDER.md<br>docs/screenshots/feed-recorder/ | Owner connects Dhan with live feed access, applies migration 023, sets RECORDER_TOKEN in Vercel and installs the MilesWeb cron |
+| XA-001 | docs/project/XA_01_EXISTING_ENGINE_AUDIT.md<br>docs/project/XA_IMPLEMENTATION_REGISTER.json<br>docs/project/XCHART_IMPLEMENTATION_REGISTER.json | — | — | — | tests/xa-register.test.ts | — | docs/project/XA_01_EXISTING_ENGINE_AUDIT.md §3–§11<br>tests/xa-register.test.ts | — |
