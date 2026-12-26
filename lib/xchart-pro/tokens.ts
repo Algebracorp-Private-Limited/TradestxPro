@@ -84,3 +84,51 @@ export function contrastRatio(a: string, b: string): number {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
+
+/**
+ * XChart Suite product colours (XA.02). Brand accents for the 11 products: logos, headers, card edges and tinted
+ * surfaces only. They never carry financial meaning — bullish/bearish/entry/warning marks always use
+ * FINANCIAL_COLORS below — and a product is never identified by colour alone (its name and logo go with it).
+ * Kept separate from MODULE_COLORS, whose values are fixed by the B.02.12 specification.
+ */
+export const SUITE_COLORS = {
+  XPredictor: "#2563EB",
+  XWave: "#7C3AED",
+  XTrend: "#059669",
+  XForecast: "#DB2777",
+  XScript: "#4338CA",
+  XStrategy: "#16A34A",
+  XQuant: "#0F766E",
+  XMatrix: "#0891B2",
+  XCycle: "#9333EA",
+  XFlow: "#DC2626",
+  XRotation: "#D97706",
+} as const;
+export type SuiteProductName = keyof typeof SUITE_COLORS;
+
+/**
+ * Financial semantics for XChart Suite: green bullish, red bearish, blue entry, amber warning, grey neutral, purple
+ * advanced. The directional values are the existing SEMANTIC_COLORS, so the suite and XChart PRO agree. Always shown
+ * with a text label or shape; the colour-blind alternative applies through `semanticColor`.
+ */
+export const FINANCIAL_COLORS = {
+  bullish: SEMANTIC_COLORS.bullish,
+  bearish: SEMANTIC_COLORS.bearish,
+  entry: SEMANTIC_COLORS.entry,
+  warning: "#B45309",
+  neutral: "#64748B",
+  advanced: "#7C3AED",
+} as const;
+export type FinancialMeaning = keyof typeof FINANCIAL_COLORS;
+
+/** Opaque mix of `hex` over `base` at weight `w` (0..1), as #RRGGBB — for surfaces that must stay opaque. */
+export function mixHex(hex: string, base: string, w: number): string {
+  const rgb = (h: string) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(h);
+    if (!m) throw new Error(`mixHex: expected #RRGGBB, got ${h}`);
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const a = rgb(hex), b = rgb(base), k = Math.max(0, Math.min(1, w));
+  return "#" + a.map((v, i) => Math.round(v * k + b[i] * (1 - k)).toString(16).padStart(2, "0")).join("").toUpperCase();
+}

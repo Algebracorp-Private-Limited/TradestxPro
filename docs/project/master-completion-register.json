@@ -11333,8 +11333,8 @@
     "automatedTesting": "tests/xa-register.test.ts",
     "deployment": "Not applicable (documentation only)",
     "productionAcceptance": "Not applicable",
-    "pr": "— (this package)",
-    "sha": "—",
+    "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/175",
+    "sha": "32a0ecd",
     "remainingDependency": "Owner decisions DEC-1 (entitlement enforcement), DEC-3 (quant engine hosting), NAME-1",
     "ownerAction": "Review XA_01_EXISTING_ENGINE_AUDIT.md §11"
    },
@@ -11351,6 +11351,64 @@
      "Confirm NAME-1 relabel"
     ],
     "revisedAcceptanceCriteria": "Register counts equal the source registries on every CI run"
+   }
+  },
+  {
+   "id": "XA-002",
+   "phase": "Phase 4.1",
+   "module": "XChart Suite",
+   "requirement": "XA.02: central XChart Suite product registry (id, name, description, logo, colour, light/dark surfaces, route, data needs, entitlement id, engine dependencies, readiness), suite colours separate from XChart PRO module colours, financial colours (green bullish, red bearish, blue entry, amber warning, grey neutral, purple advanced) and 11 original vector marks",
+   "status": "DOCUMENTED",
+   "sourceFiles": [
+    "lib/xchart-suite/products.ts",
+    "lib/xchart-suite/logos.ts",
+    "lib/xchart-pro/tokens.ts",
+    "components/chart/suite/product-logo.tsx"
+   ],
+   "apiEndpoints": [],
+   "databaseDependencies": [],
+   "externalDependencies": [],
+   "existingTests": [
+    "tests/xa-products.test.ts",
+    "tests/xchart-pro-workspace.test.ts"
+   ],
+   "missingTests": "",
+   "financialValidation": "NOT_APPLICABLE",
+   "productionVerification": "Not deployed as a page yet; registry and marks are consumed from XA.03. Screenshot of the marks on light and dark: docs/screenshots/xchart-suite/xa02-marks-*.png",
+   "priority": "P1",
+   "correctiveAction": "—",
+   "acceptanceCriteria": "Colours exactly as specified; readiness equals the XA register; WCAG contrast for text on surfaces (≥7:1) and glyphs/accents (≥3:1); brand colours never read by calculation code; entitlements recorded but not enforced (DEC-1)",
+   "evidence": [
+    "tests/xa-products.test.ts",
+    "docs/screenshots/xchart-suite/xa02-marks-desktop.png"
+   ],
+   "milestone": "4.1D",
+   "blockingDependencies": [],
+   "finalStatus": "IMPLEMENTED",
+   "legacyFinalStatus": "IMPLEMENTED",
+   "closure": {
+    "implementation": "DONE",
+    "integration": "Not applicable",
+    "financialValidation": "NOT_APPLICABLE",
+    "automatedTesting": "tests/xa-products.test.ts",
+    "deployment": "Not applicable (documentation only)",
+    "productionAcceptance": "Not applicable",
+    "pr": "— (this package)",
+    "sha": "—",
+    "remainingDependency": "XA.03 landing page uses the registry",
+    "ownerAction": "Review the marks"
+   },
+   "reconciliation": {
+    "previousFinalStatus": "(not in the original register)",
+    "sourceEvidence": "Owner request 2026-12-26: XChart Suite Part 1, XA.02",
+    "testEvidence": "tests/xa-products.test.ts",
+    "deploymentEvidence": "—",
+    "financialValidationEvidence": "—",
+    "remainingBlockers": [],
+    "ownerActions": [
+     "Review the 11 marks"
+    ],
+    "revisedAcceptanceCriteria": "Registry drives the landing page and navigation (XA.03)"
    }
   }
  ],
