@@ -10,6 +10,8 @@ import { WORKSPACE_TIMEFRAMES, xstrategyWorkspace, type Workspace } from "@/lib/
 import { MAX_WORKSPACE_STRATEGIES, strategyBases, XSTRATEGY_NOTE, type StrategyEvaluation } from "@/lib/intelligence/xi/xstrategy";
 import type { Timeframe } from "@/lib/intelligence/xi/mtf";
 
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { parsePicked } from "@/lib/intelligence/xi/multi";
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -74,7 +76,11 @@ export default async function XStrategyPage({ searchParams }: { searchParams: Pr
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const series = typeof sp.series === "string" && /^(NSE|NSEIDX|DELTA):[A-Z0-9&. -]{1,40}$/i.test(sp.series.trim()) ? sp.series.trim().toUpperCase() : "NSEIDX:NIFTY 50";
+  // The picker sends a stock symbol or IDX:<index key>; links may still pass a full series (NSE:, NSEIDX:, DELTA:).
+  const pick = parsePicked(sp.pick, 1)[0];
+  const series = pick ? (pick.isIndex ? `NSEIDX:${pick.symbol}` : `NSE:${pick.symbol}`)
+    : typeof sp.series === "string" && /^(NSE|NSEIDX|DELTA):[A-Z0-9&. -]{1,40}$/i.test(sp.series.trim()) ? sp.series.trim().toUpperCase() : "NSEIDX:NIFTY 50";
+  const pickValue = series.startsWith("NSEIDX:") ? `IDX:${series.slice(7)}` : series.startsWith("NSE:") ? series.slice(4) : "";
   const tf = (WORKSPACE_TIMEFRAMES as string[]).includes(String(sp.tf)) ? (sp.tf as Timeframe) : "1D";
   const picked = (Array.isArray(sp.s) ? sp.s : typeof sp.s === "string" ? [sp.s] : []).filter((id) => STRATEGIES.some((x) => x.id === id)).slice(0, MAX_WORKSPACE_STRATEGIES);
   const num = (v: unknown, d: number) => (typeof v === "string" && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 2 ? Number(v) : d);
@@ -97,7 +103,7 @@ export default async function XStrategyPage({ searchParams }: { searchParams: Pr
         <p className="text-sm text-muted">Backtest and compare strategies from the XChart strategy registry on any instrument and timeframe the platform has bars for. Every trade comes from the same causal engine as the XChart strategy tester. Each run reports full-sample, out-of-sample and walk-forward results with costs and slippage, a benchmark, suitability by market regime and a repaint check. Every run carries a version id. Results are private and research only.</p>
       </header>
       <form method="get" action="/agent/xintelligence/strategy" className={`${card} flex flex-wrap items-end gap-2`} data-testid="xs-form">
-        <label className="flex flex-col gap-1">Instrument<input name="series" defaultValue={series} className={`${sel} w-48`} placeholder="NSE:RELIANCE, NSEIDX:NIFTY 50, DELTA:BTCUSD" /></label>
+        <div className="flex flex-col gap-1">Index or stock<InstrumentPicker name="pick" mode="equity" indexSelectable multiple={false} defaultValue={pickValue ? [pickValue] : []} testId="xs-picker" /></div>
         <label className="flex flex-col gap-1">Timeframe<select name="tf" defaultValue={tf} className={sel}>{WORKSPACE_TIMEFRAMES.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className="flex flex-col gap-1">Strategies (up to {MAX_WORKSPACE_STRATEGIES}; Ctrl/⌘-click)
           <select name="s" multiple defaultValue={picked} size={6} className={`${sel} w-72`}>

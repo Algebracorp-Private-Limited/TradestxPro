@@ -9,7 +9,24 @@ import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import { futuresIntelligence, type FuturesBrief } from "@/lib/intelligence/xi/futures-server";
 import type { FuturesOpportunity, FuturesStatus } from "@/lib/intelligence/xi/futures-research";
 
-export const maxDuration = 60;
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { MultiResults } from "@/components/agent/multi-results";
+import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+export const maxDuration = 120;
+
+function summary(sym: string, r: FuturesBrief | { error: string } | null, error?: string): SummaryRow {
+  const href = `/agent/xintelligence/futures?symbol=${encodeURIComponent(sym)}`;
+  if (error || !r || "error" in r) return { symbol: sym, status: "error", tone: "muted", href, error: error ?? (r && "error" in r ? r.error : "No result.") };
+  const n = (x: number | null | undefined) => (x === null || x === undefined ? null : x.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+  const rank: FuturesStatus[] = ["qualified", "watch", "not-qualified", "insufficient"];
+  const o = [...r.opportunities].sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status))[0];
+  if (!o) return { symbol: sym, status: "no setup", tone: "muted", note: r.positioningNote, href, chart: r.chartUrls.derivatives };
+  return {
+    symbol: sym, status: `${o.status} · ${o.label}${o.contract ? ` · ${o.contract.expiry}` : ""}`, tone: o.status === "qualified" ? (o.side === "SHORT" ? "down" : "up") : o.status === "watch" ? "warn" : "muted",
+    side: o.side, entry: o.entryZone ? `${n(o.entryZone.low)}–${n(o.entryZone.high)}` : n(o.entryTrigger), stop: n(o.stop),
+    targets: o.targets.length ? o.targets.map((t) => n(t.price)).join(" / ") : null, note: o.thesis, href, chart: r.chartUrls.derivatives,
+  };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Futures intelligence", robots: { index: false, follow: false } } : {};
@@ -72,9 +89,16 @@ export default async function FuturesIntelligencePage({ searchParams }: { search
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().toUpperCase().slice(0, 30) : "";
+  const picked = parsePicked(sp.symbol, 8).filter((p) => !p.isIndex);
+  const symbol = picked.length === 1 ? picked[0].symbol : "";
   let b: FuturesBrief | null = null;
   let error: string | null = null;
+  let many: SummaryRow[] | null = null;
+  if (picked.length > 1) {
+    const owner = await ownerUserId();
+    const res = await mapLimit(picked, 2, (p) => futuresIntelligence(owner?.id ?? user!.id, p.symbol));
+    many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
+  }
   if (symbol) {
     const owner = await ownerUserId();
     try {
@@ -96,11 +120,12 @@ export default async function FuturesIntelligencePage({ searchParams }: { search
         <p className="text-sm text-muted">Index and stock futures: every listed expiry with its price and open-interest change, the positioning matrix, rollover, basis and carry, and a conditional plan that qualifies only when the futures engine, the multi-timeframe profile and the positioning agree. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/futures" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-fut-form">
-        <label className="flex flex-col gap-1">F&amp;O underlying<input name="symbol" defaultValue={symbol} placeholder="NIFTY, BANKNIFTY, RELIANCE…" className="w-48 rounded border border-line bg-panel px-2 py-1 text-xs" required /></label>
+        <div className="flex flex-col gap-1">F&amp;O underlyings (index derivatives, or stocks by sector)<InstrumentPicker mode="fo" defaultValue={picked.map((p) => p.value)} max={8} required testId="fo-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
-        {symbol && <Link href="/agent/xintelligence/futures" className="rounded border border-line px-3 py-1.5">Clear</Link>}
+        {picked.length > 0 && <Link href="/agent/xintelligence/futures" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
+      {many && <MultiResults rows={many} title="Futures research" />}
       {b && (
         <div className="space-y-3">
           {(b.verification.blocking.length > 0 || b.verification.warnings.length > 0) && (

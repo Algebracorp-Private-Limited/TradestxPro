@@ -8,8 +8,28 @@ import { ownerUserId } from "@/lib/agent/store";
 import { AgentDiscoveryPanel } from "@/components/agent/agent-discovery-panel";
 import { equityIntelligence, type EquityBrief } from "@/lib/intelligence/xi/equity-server";
 import type { AnalysisItem, Opportunity, OpportunityStatus } from "@/lib/intelligence/xi/equity-research";
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { MultiResults } from "@/components/agent/multi-results";
+import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
+
+/** Summary line of one stock: its best opportunity (qualified first, then watch). */
+function summary(sym: string, r: EquityBrief | { error: string } | null, error?: string): SummaryRow {
+  const href = `/agent/xintelligence/equity?symbol=${encodeURIComponent(sym)}`;
+  if (error || !r || "error" in r) return { symbol: sym, status: "error", tone: "muted", href, error: error ?? (r && "error" in r ? r.error : "No result.") };
+  const rank: OpportunityStatus[] = ["qualified", "watch", "not-qualified", "insufficient"];
+  const o = [...r.opportunities].sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status))[0];
+  if (!o) return { symbol: sym, status: "no setup", tone: "muted", href, chart: r.chartUrl };
+  const n = (x: number | null | undefined) => (x === null || x === undefined ? null : x.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+  return {
+    symbol: sym, status: `${o.status} · ${o.label}`, tone: o.status === "qualified" ? "up" : o.status === "watch" ? "warn" : "muted",
+    side: o.direction === "long" ? "BUY" : null,
+    entry: o.entryZone ? `${n(o.entryZone.low)}–${n(o.entryZone.high)}` : o.entryTrigger, stop: n(o.stop),
+    targets: o.targets.length ? o.targets.map((t) => n(t.price)).join(" / ") : null,
+    note: o.status === "qualified" ? o.thesis : o.unmet[0] ?? o.thesis, href, chart: r.chartUrl,
+  };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Equity intelligence", robots: { index: false, follow: false } } : {};
@@ -88,9 +108,16 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().toUpperCase().slice(0, 30) : "";
+  const picked = parsePicked(sp.symbol, 10).filter((p) => !p.isIndex);
+  const symbol = picked.length === 1 ? picked[0].symbol : "";
   let b: EquityBrief | null = null;
   let error: string | null = null;
+  let many: SummaryRow[] | null = null;
+  if (picked.length > 1) {
+    const owner = await ownerUserId();
+    const res = await mapLimit(picked, 3, (p) => equityIntelligence(owner?.id ?? user!.id, p.symbol));
+    many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
+  }
   if (symbol) {
     const owner = await ownerUserId();
     try {
@@ -113,11 +140,12 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
         <p className="text-sm text-muted">One stock across six horizons. Trading horizons qualify only when the equity engine has a plan and the horizon&apos;s multi-timeframe profile qualifies the same direction with at least five independent evidence groups; long-term qualifies on fundamentals. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/equity" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-eq-form">
-        <label className="flex flex-col gap-1">NSE equity<input name="symbol" defaultValue={symbol} placeholder="RELIANCE, TCS…" className="w-40 rounded border border-line bg-panel px-2 py-1 text-xs" required /></label>
+        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" defaultValue={picked.map((p) => p.value)} required testId="eq-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
-        {symbol && <Link href="/agent/xintelligence/equity" className="rounded border border-line px-3 py-1.5">Clear</Link>}
+        {picked.length > 0 && <Link href="/agent/xintelligence/equity" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
+      {many && <MultiResults rows={many} title="Equity research" />}
       {b && (
         <div className="space-y-3">
           {(b.verification.blocking.length > 0 || b.verification.warnings.length > 0) && (

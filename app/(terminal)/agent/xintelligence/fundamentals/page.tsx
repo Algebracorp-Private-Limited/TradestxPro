@@ -7,8 +7,27 @@ import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { fundamentalResearch, type FundamentalBrief } from "@/lib/intelligence/xi/valuation-server";
 import { MIN_METHODS, type Indicator, type Method, type Scenario } from "@/lib/intelligence/xi/valuation";
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { MultiResults } from "@/components/agent/multi-results";
+import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
+
+function summary(sym: string, r: FundamentalBrief | { error: string } | null, error?: string): SummaryRow {
+  const href = `/agent/xintelligence/fundamentals?symbol=${encodeURIComponent(sym)}`;
+  if (error || !r || "error" in r) return { symbol: sym, status: "error", tone: "muted", href, error: error ?? (r && "error" in r ? r.error : "No result.") };
+  const a = r.analysis;
+  const n = (x: number | null | undefined) => (x === null || x === undefined ? null : x.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
+  const mos = a.marginOfSafety;
+  const ok = a.status === "ANALYSED";
+  return {
+    symbol: sym, status: ok ? (mos !== null ? `margin of safety ${n(mos * 100)}%` : "analysed") : "insufficient data",
+    tone: !ok ? "muted" : mos !== null && mos > 0 ? "up" : mos !== null && mos < 0 ? "down" : "warn",
+    entry: a.entryRange ? `${n(a.entryRange.low)}–${n(a.entryRange.high)}` : null,
+    targets: a.dcf ? `bear ${n(a.dcf.scenarios.bear) ?? "—"} / base ${n(a.dcf.scenarios.base) ?? "—"} / bull ${n(a.dcf.scenarios.bull) ?? "—"}` : null,
+    note: ok ? (a.reasonsToAvoid[0] ?? `Price ${n(a.price) ?? "—"}; ${a.horizon}`) : a.missing.slice(0, 2).join("; ") || "Statements not imported.", href,
+  };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Fundamental and valuation intelligence", robots: { index: false, follow: false } } : {};
@@ -184,9 +203,16 @@ export default async function FundamentalIntelligencePage({ searchParams }: { se
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().toUpperCase().slice(0, 30) : "";
+  const picked = parsePicked(sp.symbol, 10).filter((p) => !p.isIndex);
+  const symbol = picked.length === 1 ? picked[0].symbol : "";
   let brief: FundamentalBrief | null = null;
   let error: string | null = null;
+  let many: SummaryRow[] | null = null;
+  if (picked.length > 1) {
+    const owner = await ownerUserId();
+    const res = await mapLimit(picked, 3, (p) => fundamentalResearch(owner?.id ?? user!.id, p.symbol));
+    many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
+  }
   if (symbol) {
     const owner = await ownerUserId();
     try {
@@ -209,11 +235,12 @@ export default async function FundamentalIntelligencePage({ searchParams }: { se
         <p className="text-sm text-muted">Statements, quality, valuation by several methods with bear, base and bull scenarios, peers, ownership and governance, from imported statements only. Fundamentals decide the thesis; technical analysis only sets timing. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/fundamentals" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-fund-form">
-        <label className="flex flex-col gap-1">NSE equity<input name="symbol" defaultValue={symbol} placeholder="RELIANCE, TCS…" className="w-40 rounded border border-line bg-panel px-2 py-1 text-xs" required /></label>
+        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" defaultValue={picked.map((p) => p.value)} required testId="fund-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
-        {symbol && <Link href="/agent/xintelligence/fundamentals" className="rounded border border-line px-3 py-1.5">Clear</Link>}
+        {picked.length > 0 && <Link href="/agent/xintelligence/fundamentals" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
+      {many && <MultiResults rows={many} title="Fundamental research" />}
       {brief && <Brief b={brief} />}
     </div>
   );
