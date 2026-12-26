@@ -1709,11 +1709,22 @@
  "packages": [
   {
    "id": "XA.01",
-   "status": "IN PROGRESS"
+   "status": "MERGED",
+   "pr": "https://github.com/Algebracorp-Private-Limited/TradestxPro/pull/175",
+   "mergeCommit": "32a0ecd"
   },
   {
    "id": "XA.02",
-   "status": "NOT STARTED"
+   "status": "IN PROGRESS",
+   "files": [
+    "lib/xchart-suite/products.ts",
+    "lib/xchart-suite/logos.ts",
+    "lib/xchart-pro/tokens.ts",
+    "components/chart/suite/product-logo.tsx",
+    "tests/xa-products.test.ts",
+    "docs/screenshots/xchart-suite/xa02-marks-desktop.png",
+    "docs/screenshots/xchart-suite/xa02-marks-mobile.png"
+   ]
   },
   {
    "id": "XA.03",
