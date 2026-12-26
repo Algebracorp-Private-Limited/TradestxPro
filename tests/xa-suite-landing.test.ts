@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_RECENT, displaySymbol, pushRecent, readContext, sanitizeRecent, validSymbol, validTf, withContext } from "../lib/xchart-suite/context.ts";
-import { PRO_ROUTE, SUITE_PRODUCTS, SUITE_ROUTE, productById, readinessLabel } from "../lib/xchart-suite/products.ts";
+import { MODULES_DELIVERED, PRO_ROUTE, SUITE_PRODUCTS, SUITE_ROUTE, productById, readinessLabel } from "../lib/xchart-suite/products.ts";
+import { MODULE_ENGINES } from "../lib/xchart-suite/engines/index.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -46,7 +47,8 @@ test("routes: the landing page and one product route exist; XChart PRO stays at 
     assert.equal(p.route, `/charts/${p.id}`);
     assert.ok(p.delivered.landing, `${p.id} is on the landing page`);
     assert.equal(p.delivered.workspace, true, "workspace delivered in XA.04");
-    assert.equal(p.delivered.module, false, "module functionality arrives in XA.06");
+    // XA.06: a module counts as delivered only when its engine is registered (and nothing else is claimed).
+    assert.equal(p.delivered.module, MODULES_DELIVERED.includes(p.id) && !!MODULE_ENGINES[p.id], `${p.id}: module delivered only with an engine`);
     assert.match(read(`app/(terminal)/charts/${p.id}/page.tsx`), new RegExp(`<WorkspacePage id="${p.id}" />`));
     assert.ok(p.today.length > 0 && p.missing.length > 0, `${p.id} says what exists and what is missing`);
   }
@@ -69,7 +71,11 @@ test("landing and product pages: honest status, no unverified claims, entitlemen
   const landing = read("components/chart/suite/suite-landing.tsx");
   const product = read("components/chart/suite/workspace-page.tsx") + read("components/chart/suite/workspace.tsx") + read("components/chart/suite/workspace-panels.tsx");
   const home = read("app/page.tsx");
-  for (const p of SUITE_PRODUCTS) assert.equal(readinessLabel(p) === "Available" || readinessLabel(p) === "Operational", false, p.id);
+  // "Available" only once a module engine has shipped; "Operational" only after production verification (S1).
+  for (const p of SUITE_PRODUCTS) {
+    assert.equal(readinessLabel(p) === "Available", !!MODULE_ENGINES[p.id] && p.readiness.code !== "S1", p.id);
+    assert.equal(readinessLabel(p) === "Operational", false, `${p.id}: no product is production verified yet`);
+  }
   // Status labels come from the registry, never hard-coded.
   assert.match(landing, /<ReadinessBadge p=\{p\}/);
   assert.match(home, /readinessLabel\(p\)/);

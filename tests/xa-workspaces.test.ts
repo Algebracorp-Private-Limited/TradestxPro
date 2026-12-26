@@ -8,7 +8,7 @@ import { AUTO_TOOL_BY_ID } from "../lib/xchart-pro/auto-tools.ts";
 import { SIGNAL_RULES } from "../lib/xchart-pro/signals/registry.ts";
 import { STRATEGY_BY_ID } from "../lib/xchart-pro/strategy/registry.ts";
 import { CHART_INDICATOR_BY_ID } from "../lib/ta/chart-catalog.ts";
-import { SUITE_PRODUCTS } from "../lib/xchart-suite/products.ts";
+import { MODULES_DELIVERED, SUITE_PRODUCTS } from "../lib/xchart-suite/products.ts";
 import { suiteAccess, ACCESS_RULE_PRODUCTS } from "../lib/xchart-suite/access.ts";
 import { MIN_BARS, WORKSPACES, WORKSPACE_BY_ID, WORKSPACE_ELEMENTS, alignSeries, elementsOf, exchangeOf, exportPayload, parseSummary, runAnalysis, signalHistory, toCsv, type Bar } from "../lib/xchart-suite/workspaces.ts";
 
@@ -33,7 +33,9 @@ test("every product has a workspace whose tools, indicators, signals and strateg
     for (const id of w.indicators) assert.ok(CHART_INDICATOR_BY_ID[id], `${w.id}: indicator ${id}`);
     for (const id of w.signals) assert.ok(SIGNAL_RULES.some((r) => r.id === id), `${w.id}: signal ${id}`);
     for (const id of w.strategies ?? []) assert.ok(STRATEGY_BY_ID[id], `${w.id}: strategy ${id}`);
-    assert.ok(w.panels.length > 0 && w.planned.length > 0, w.id);
+    assert.ok(w.panels.length > 0, w.id);
+    // Until its module engine ships, a workspace must say what is still planned.
+    if (!MODULES_DELIVERED.includes(w.id)) assert.ok(w.planned.length > 0, `${w.id}: planned items`);
     assert.ok(w.analyses.length > 0 || w.panels.some((p) => p !== "analyses"), `${w.id} runs something`);
     if (w.panels.includes("compare")) assert.ok((w.compare ?? []).length >= 2, w.id);
   }

@@ -70,7 +70,7 @@ export type WorkspaceDef = {
   compare?: readonly string[];
   /** Overrides of the default element states. */
   elements?: Partial<Record<ElementKey, ElementEntry>>;
-  /** What the module adds in XA.06, shown as planned. */
+  /** What is still to come, shown as planned (empty once the module engine covers it). */
   planned: readonly string[];
 };
 
@@ -89,20 +89,20 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xpredictor", panels: ["analyses", "signals"],
     analyses: ["auto-fib-retracement", "auto-fib-extension", "auto-fib-cluster", "auto-pitchfork", "auto-gann-matrix", "auto-gann-fib", "auto-support-zone", "auto-resistance-zone"],
     indicators: ["atr", "pivots"], signals: ["supertrend.flip", "chandelier.stop_cross"],
-    planned: ["A reversal-zone engine combining price and time projections", "A historical check of how often each projection's targets were reached"],
+    planned: [],
   },
   {
     id: "xwave", panels: ["analyses", "signals"],
     analyses: ["auto-swing-trendline", "auto-multi-touch", "auto-fib-lifecycle", "auto-trend-exhaustion"],
     indicators: ["zigzag", "swings"], signals: ["rsi.divergence", "macd.divergence"],
     elements: { tools: { state: "here", note: "Manual Elliott wave tools are in XChart PRO" } },
-    planned: ["Candidate wave counts with ranked alternatives", "Forming, confirmed and invalidated states for each count", "Break-of-structure and change-of-character marks"],
+    planned: ["Break-of-structure and change-of-character marks"],
   },
   {
     id: "xtrend", panels: ["analyses", "signals"],
     analyses: ["auto-trend-strength", "auto-regression-trendline", "auto-adaptive-trendline", "auto-mtf-trendline", "auto-mtf-channel"],
     indicators: ["adx", "supertrend", "ema"], signals: ["adx.dmi_cross", "supertrend.flip", "ichimoku.cloud_break", "ema.fast_slow_cross"],
-    planned: ["Independent multi-timeframe evidence groups with a neutral outcome"],
+    planned: [],
   },
   {
     id: "xforecast", panels: ["analyses"],
