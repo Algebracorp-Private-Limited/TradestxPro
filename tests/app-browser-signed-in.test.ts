@@ -361,6 +361,52 @@ test(`[${ENGINE}] chart pane borders resize the lower panes, in XChart PRO and i
   }
 });
 
+test(`[${ENGINE}] XChart PRO: Analysis Engines run several engines together and keep the user's own indicators`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.alice, { width: 1440, height: 900 });
+  try {
+    const { page, errors } = await visit(context, "/charts?symbol=NSE%3ARELIANCE&tf=1D");
+    await page.getByRole("button", { name: "Analysis Engines" }).first().click();
+    const panel = page.getByRole("dialog", { name: "Analysis Engines" });
+    await panel.waitFor({ timeout: 30_000 });
+    // All eleven engines are offered, each with its controls.
+    for (const name of ["XPredictor", "XWave", "XTrend", "XForecast", "XScript", "XStrategy", "XQuant", "XMatrix", "XCycle", "XFlow", "XRotation"]) {
+      await panel.getByRole("switch", { name: `${name} on the chart` }).waitFor();
+      assert.ok(await panel.getByRole("button", { name: `About ${name}` }).count(), `${name} info`);
+      assert.ok(await panel.getByRole("button", { name: `${name} settings` }).count(), `${name} settings`);
+      assert.ok(await panel.getByLabel(`${name} colour`).count(), `${name} colour`);
+      assert.ok(await panel.getByTestId(`engine-${name.toLowerCase()}`).getByRole("link", { name: /Open workspace/ }).count(), `${name} workspace link`);
+    }
+    const hasData = await page.locator("canvas").count() > 0;
+    for (const name of ["XTrend", "XWave"]) {
+      const sw = panel.getByRole("switch", { name: `${name} on the chart` });
+      await sw.click();
+      assert.equal(await sw.getAttribute("aria-checked"), "true", `${name} on`);
+    }
+    if (hasData) {
+      // Results appear per engine, calculated at the last completed bar; drawings are counted in the header.
+      await panel.getByTestId("engine-xtrend").locator("li").first().waitFor({ timeout: 30_000 });
+      await panel.getByText(/2 on · lower panes \d\/4 · [1-9]\d* drawings/).waitFor({ timeout: 30_000 });
+    }
+    // Saved in the browser, and the user's saved layout does not gain engine indicators.
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("txp.xpro.engines.v1") ?? "{}"));
+    assert.equal(saved.engines?.xtrend?.on, true);
+    const layout = await page.evaluate(() => localStorage.getItem("txp.layout.NSE:RELIANCE") ?? "");
+    assert.doesNotMatch(layout, /eng~/, "engine indicators stay out of the saved layout");
+    // Settings: the main overlay can be hidden without switching the engine off.
+    await panel.getByRole("button", { name: "XTrend settings" }).click();
+    await panel.getByTestId("engine-xtrend").getByLabel("Main chart overlay").click();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("txp.xpro.engines.v1")!).engines.xtrend.overlay), false);
+    await panel.getByRole("button", { name: "All off" }).click();
+    assert.equal(await panel.getByRole("switch", { name: "XTrend on the chart" }).getAttribute("aria-checked"), "false");
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally {
+    await context.close();
+  }
+});
+
 test(`[${ENGINE}] XChart Suite: plan access is enforced on the server (Essential plan has no strategy lab or XScript)`, async (t) => {
   const c = need(t);
   if (!c) return;
@@ -378,6 +424,17 @@ test(`[${ENGINE}] XChart Suite: plan access is enforced on the server (Essential
       assert.deepEqual(errors, []);
       await page.close();
     }
+    // The same engines are locked in XChart PRO's Analysis Engines, with the reason, and cannot be switched on.
+    const pro = await visit(context, "/charts?symbol=NSE%3ARELIANCE&tf=1D");
+    await pro.page.getByRole("button", { name: "Analysis Engines" }).first().click();
+    const xs = pro.page.getByRole("switch", { name: "XStrategy on the chart" });
+    await xs.waitFor({ timeout: 30_000 });
+    assert.equal(await xs.getAttribute("aria-disabled"), "true");
+    await xs.click({ force: true }); // marked disabled; a forced click must still not switch it on
+    assert.equal(await xs.getAttribute("aria-checked"), "false", "a locked engine stays off");
+    await pro.page.getByText(/XStrategy: .*plan does not include/).first().waitFor();
+    assert.equal(await pro.page.getByRole("switch", { name: "XTrend on the chart" }).getAttribute("aria-disabled"), null, "open engines are not locked");
+    await pro.page.close();
     // A product with no existing entitlement stays open on every plan.
     const open = await visit(context, "/charts/xtrend");
     await open.page.getByText(/What this workspace covers/).first().waitFor({ timeout: 30_000 });

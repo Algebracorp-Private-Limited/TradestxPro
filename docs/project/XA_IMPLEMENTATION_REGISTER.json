@@ -1754,7 +1754,7 @@
   },
   {
    "id": "XA.04",
-   "status": "IN PROGRESS",
+   "status": "MERGED",
    "files": [
     "lib/xchart-suite/workspaces.ts",
     "lib/xchart-suite/access.ts",
@@ -1767,11 +1767,27 @@
     "tests/xa-suite-landing.test.ts",
     "tests/app-browser-signed-in.test.ts"
    ],
-   "notes": "One shared workspace on the existing XChart renderer and engines. Module engines (reversal zones, wave counts, correlation matrix, rotation chart, …) are XA.06; products stay 'In development' or 'Planned' until then. Plan access uses only existing entitlements (strategy lab for XStrategy, XScript for XScript); everything else open pending DEC-1."
+   "notes": "One shared workspace on the existing XChart renderer and engines. Module engines (reversal zones, wave counts, correlation matrix, rotation chart, …) are XA.06; products stay 'In development' or 'Planned' until then. Plan access uses only existing entitlements (strategy lab for XStrategy, XScript for XScript); everything else open pending DEC-1. Follow-up fix PR 179 (5d1d61f): analysis drawings moved to a view-only layer (render loop froze the chart), resizable lower panes, pane-border grips and touch band.",
+   "pr": 178,
+   "mergeCommit": "b0ff1a6"
   },
   {
    "id": "XA.05",
-   "status": "NOT STARTED"
+   "status": "IN PROGRESS",
+   "files": [
+    "lib/xchart-pro/contracts/engines.ts (extended: EngineControlSpec, validateEngineControl, chartTypeBlock)",
+    "lib/xchart-suite/analysis-engines.ts",
+    "lib/xchart-suite/access.ts (engineLocks)",
+    "components/chart/pro/analysis-engines-panel.tsx",
+    "components/chart/pro/use-analysis-engines.ts",
+    "components/chart/chart-terminal.tsx",
+    "lib/xchart-pro/workspace.ts (TOP_MENUS, WORKSPACE_ACTIONS)",
+    "app/(terminal)/charts/page.tsx",
+    "lib/xchart-suite/products.ts",
+    "tests/xa-engines.test.ts",
+    "tests/app-browser-signed-in.test.ts"
+   ],
+   "notes": "ANALYSIS ENGINES toolbar control in XChart PRO: all eleven engines, several at once, with enable switch, settings (main overlay, lower panel, labels), parameters (tools and indicators; indicator inputs via the legend gear), colour, information, alerts (existing Signals), backtest (strategy tester or Send to), open workspace, save/apply templates. Drawings via the SDK drawing engine on a view-only layer at the last completed bar, never in the price scale; indicators via the existing catalogue as engine-owned entries kept out of the saved layout. Lower-pane budget (4) and compare-slot checks with reasons; price-based chart types explained. Plan locks from existing entitlements decided on the server (XStrategy, XScript). No AI or recommendation output; XIntelligence overlays unchanged. Module-specific engines remain XA.06."
   },
   {
    "id": "XA.06",

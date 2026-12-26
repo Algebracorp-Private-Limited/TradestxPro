@@ -113,6 +113,10 @@ import { RadarPanel } from "./pro/radar-panel";
 import { TapePanel } from "./pro/tape-panel";
 import { DomPanel } from "./pro/dom-panel";
 import { FootprintPanel, type FootprintView } from "./pro/footprint-panel";
+import { AnalysisEnginesPanel } from "./pro/analysis-engines-panel";
+import { useAnalysisEngines } from "./pro/use-analysis-engines";
+import * as AE from "@/lib/xchart-suite/analysis-engines";
+import { chartTypeBlock } from "@/lib/xchart-pro/contracts/engines";
 import { exportDrawings, importDrawings, isLegacyDrawing, migrateLegacy, toDrawingData, validateInstance, type DrawingInstance, type InstanceContext } from "@/lib/xchart-pro/instance";
 
 const EOD_TFS = ["1D", "1W", "1M"];
@@ -221,7 +225,7 @@ function download(name: string, href: string) {
   a.click();
 }
 
-export function ChartTerminal() {
+export function ChartTerminal({ engineLocks = {} }: { engineLocks?: Readonly<Record<string, string>> } = {}) {
   const router = useRouter();
   const params = useSearchParams();
   const symbol = params.get("symbol") || "NSEIDX:NIFTY 50";
@@ -341,6 +345,16 @@ export function ChartTerminal() {
   const applyAutoTemplate = (sel: AutoSelection, set: AutoSettings) => { const a = sanitizeSelection(sel), b = sanitizeSettings(set); setAutoSelRaw(a); setAutoSetRaw(b); persistAuto(a, b); };
   // Auto Draw (S.05): automatic analytical drawings; one configuration for all instruments plus per-instrument overrides.
   const [adOpen, setAdOpen] = useState(false);
+  // Analysis Engines (XA.05): the eleven XChart Suite engines on this chart. Plan locks come from the server.
+  const [aeOpen, setAeOpen] = useState(false);
+  const [aeStoreRaw, setAeStoreRaw] = useState<AE.EngineStore>(AE.EMPTY_STORE);
+  useEffect(() => {
+    let raw: unknown = null;
+    try { raw = JSON.parse(localStorage.getItem(AE.ENGINES_KEY) ?? "null"); } catch {}
+    Promise.resolve().then(() => setAeStoreRaw(AE.sanitizeStore(raw)));
+  }, []);
+  const aeStore = useMemo(() => AE.withoutLocked(aeStoreRaw, engineLocks), [aeStoreRaw, engineLocks]);
+  const setAeStore = (next: AE.EngineStore) => { const v = AE.sanitizeStore(next); setAeStoreRaw(v); try { localStorage.setItem(AE.ENGINES_KEY, JSON.stringify(v)); } catch {} };
   // Send to (S.06): one source (signal rule, pattern detector or consensus rule) handed to the other XChart tools.
   const [hoOpen, setHoOpen] = useState(false);
   const [hoSource, setHoSource] = useState<HandoffSource | null>(null);
@@ -570,6 +584,44 @@ export function ChartTerminal() {
     const r = addSignal(l.indicators, l.signals ?? [], ruleId, `sg${stamp}`, `s${stamp}`, (id, uid) => signalIndicator(id, uid));
     return { ...l, indicators: r.indicators, signals: syncParams(r.configs, r.indicators) };
   });
+  // Analysis Engines hand alerts, backtests, scripts and comparisons to the existing XChart tools (no second engine).
+  const aeActions = {
+    alerts: (id: string) => {
+      const rules = AE.ENGINE_CONTROL_BY_ID[id]?.alertRules ?? [];
+      setLayout((l) => {
+        let inds = l.indicators, cfgs = l.signals ?? [];
+        const stamp = Date.now().toString(36);
+        rules.forEach((ruleId, k) => {
+          if (cfgs.some((c) => c.ruleId === ruleId)) return;
+          const r = addSignal(inds, cfgs, ruleId, `sg${stamp}${k}`, `s${stamp}${k}`, (iid, uid) => signalIndicator(iid, uid));
+          inds = r.indicators; cfgs = r.configs;
+        });
+        return { ...l, indicators: inds, signals: syncParams(cfgs, inds) };
+      });
+      setSignalsOn(true);
+      flashSignal(`${AE.ENGINE_CONTROL_BY_ID[id]?.name} signal rules added to Signals; switch on alerts per rule there`);
+    },
+    backtest: (id: string) => {
+      const c = AE.ENGINE_CONTROL_BY_ID[id];
+      if (c?.backtest === "strategy-tester") { setStrategyOn(true); setTesterOn(true); setTesterTab("report"); }
+      else if (c?.alertRules.length) { setHoSource({ kind: "signal", ruleId: c.alertRules[0] }); setHoOpen(true); }
+    },
+    openTool: (id: string, on: boolean) => {
+      const c = AE.ENGINE_CONTROL_BY_ID[id];
+      if (c?.opens === "xscript-lab") { if (on) setLab(true); return; }
+      if (c?.opens === "strategy") { setStrategyOn(on); return; }
+      if (c?.opens !== "compare") return;
+      const syms = c.compare.filter((x) => x !== symbol);
+      if (on) {
+        setCompareSyms((cur) => {
+          const out = [...cur];
+          for (const sym of syms) if (out.length < MAX_COMPARE && !out.some((x) => x.symbol === sym)) out.push({ symbol: sym, color: COMPARE_COLORS.find((k) => !out.some((x) => x.color === k)) ?? COMPARE_COLORS[0] });
+          return out;
+        });
+        setCompareOn(true);
+      } else setCompareSyms((cur) => cur.filter((x) => !syms.includes(x.symbol)));
+    },
+  };
   const flashSignal = (s: string) => {
     setSignalNote(s);
     setTimeout(() => setSignalNote(null), 3500);
@@ -615,6 +667,16 @@ export function ChartTerminal() {
   }), []);
   const ctx = useMemo(() => ctxOf(symbol), [symbol]);
   const priceAxis = isPriceStyle(layout.style);
+  // Analysis Engines: engine-owned indicators sit after the user's own and never enter the saved layout.
+  const aeInds = useMemo(() => AE.engineIndicators(aeStore, layout.indicators.map((i) => i.id)), [aeStore, layout.indicators]);
+  const chartIndicators = useMemo(() => (aeInds.length ? [...layout.indicators, ...aeInds.map((e) => ({ uid: e.uid, id: e.id, params: e.params, placement: e.placement, styles: {} }))] : layout.indicators), [aeInds, layout.indicators]);
+  const onChartIndicators = (list: ActiveIndicator[]) => {
+    if (aeInds.length) {
+      const next = AE.reconcileIndicators(aeStore, aeInds, list);
+      if (next !== aeStore) setAeStore(next);
+    }
+    setIndicators(list.filter((i) => !AE.isEngineUid(i.uid)));
+  };
   const mainTimes = useMemo(() => data.bars.map((b) => b.t), [data.bars]);
   // A price-axis chart (Renko, Kagi…) has no bar-per-period index, so it neither sends nor shows a linked crosshair.
   const mainCross = useCrossSync(crossBus, link.crosshair && !priceAxis && extra.length > 0, 0, tf, mainTimes, engineRef);
@@ -755,11 +817,12 @@ export function ChartTerminal() {
   const autoDraw = useAutoDraw({ enabled: chartReady && !priceAxis, bars: data.bars, tf, settings: adSet, caps: adCaps });
   /** Module entries hidden from Auto Draw keep their module running; only the layer is withheld. */
   const adHidden = (m: AutoDrawModule) => { const it = AUTO_DRAW_ITEMS.find((i) => i.module === m)!; return adSet.selected.includes(it.id) && (adSet.hidden || adSet.hiddenItems.includes(it.id)); };
+  const engines = useAnalysisEngines({ enabled: chartReady && !priceAxis, bars: data.bars, tf, store: aeStore });
   const xvLayers = useMemo(() => {
-    const list = [autoOn ? auto.layer : null, autoDraw.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null, replay ? xioReplayLayer : xio.layer].filter((l): l is NonNullable<typeof l> => !!l);
+    const list = [autoOn ? auto.layer : null, autoDraw.layer, engines.layer, xvolume.layer, xvolume.compositeLayer, xvt.layer, adHidden("xsmartzones") ? null : xsz.layer, adHidden("xframe") ? null : xf.layer, adHidden("xinterest") ? null : xinterest.layer, sweeps.layer, xrev.layer, ...(gexOn && ovAvail.ok && !adHidden("gex") ? (adNoLabels("gex") ? gex.layers.filter((l) => !isGexLabelLayer(l)) : gex.layers) : []), ovOn && ovAvail.ok ? optionVision.layer : null, tvOn && tvAvail.ok ? tradeVision.layer : null, replay ? xioReplayLayer : xio.layer].filter((l): l is NonNullable<typeof l> => !!l);
     return list.length ? list : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adHidden reads adSet, listed below
-  }, [autoOn, auto.layer, autoDraw.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer, replay, xio.layer]);
+  }, [autoOn, auto.layer, autoDraw.layer, engines.layer, adSet, xvolume.layer, xvolume.compositeLayer, xvt.layer, xsz.layer, xf.layer, xinterest.layer, sweeps.layer, xrev.layer, gexOn, gex.layers, ovOn, ovAvail.ok, optionVision.layer, tvOn, tvAvail.ok, tradeVision.layer, replay, xio.layer]);
   // Module entries of Auto Draw switch on the chart module that owns the drawing (no second implementation).
   const setAdModule = useCallback((m: AutoDrawModule, on: boolean) => {
     if (m === "xinterest") { setXiOn(on); if (on) setXi((x) => ({ ...x, profile: "oi" })); }
@@ -1123,6 +1186,7 @@ export function ChartTerminal() {
     "auto-patterns": () => setAutoOn((v) => !v),
     "xsignal-consensus": () => setCsOpen((v) => !v),
     "auto-draw": () => setAdOpen((v) => !v),
+    "analysis-engines": () => setAeOpen((v) => !v),
     "send-to": () => setHoOpen((v) => !v),
     "pattern-builder": () => setPbOpen("build"),
     "pattern-backtester": () => setPbOpen("backtest"),
@@ -1396,8 +1460,8 @@ export function ChartTerminal() {
                 <PriceChart
                   bars={data.bars}
                   style={layout.style}
-                  indicators={layout.indicators}
-                  onIndicatorsChange={setIndicators}
+                  indicators={chartIndicators}
+                  onIndicatorsChange={onChartIndicators}
                   tf={tf}
                   scripts={chartScripts}
                   typeSettings={priceAxis ? layout.typeSettings?.[layout.style as DerivedKind] : undefined}
@@ -1742,6 +1806,11 @@ export function ChartTerminal() {
         <AutoDrawPanel settings={adSet} scope={adScope} symbol={symbol} run={autoDraw} modules={adModules} intraday={intradayTf}
           drawingDisabled={priceAxis ? "Auto Draw needs a time-based chart type (price-based types hide drawings)" : !chartReady ? "Waiting for chart data" : null}
           onSettings={onAdSettings} onScope={onAdScope} onCopy={copyAutoDraw} onClose={() => setAdOpen(false)} />
+      )}
+      {aeOpen && (
+        <AnalysisEnginesPanel store={aeStore} onStore={setAeStore} run={engines} symbol={symbol} tf={tf} locks={engineLocks}
+          chartBlock={chartTypeBlock(layout.style, priceAxis)} compareFree={MAX_COMPARE - compareSyms.length}
+          actions={aeActions} onClose={() => setAeOpen(false)} />
       )}
       {hoOpen && (
         <HandoffPanel source={hoSource} choices={hoChoices} customBias={customBias} autoSettings={autoEffective} run={hoReady ? handoff.runs[0] ?? null : null} bars={hoBars} completed={hoReady ? handoff.completed : 0} symbol={symbol} tf={tf} intraday={intradayTf}

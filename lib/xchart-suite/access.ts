@@ -24,3 +24,13 @@ export function suiteAccess(productId: string, user: { plan: string; trialEndsAt
 }
 
 export const ACCESS_RULE_PRODUCTS = Object.keys(RULES);
+
+/** Reasons the Analysis Engines in XChart PRO are locked for this user, by product id (XA.05). Same rules as above. */
+export function engineLocks(user: { plan: string; trialEndsAt: Date | null }, now: Date = new Date()): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const id of ACCESS_RULE_PRODUCTS) {
+    const a = suiteAccess(id, user, now);
+    if (!a.allowed) out[id] = a.reason;
+  }
+  return out;
+}
