@@ -85,7 +85,19 @@ export function candidates(chains: readonly ChainInput[], right: Right, ctx: Und
 /** The best candidate, with the reason when it is not the nearest expiry or not ATM. */
 export function selectContract(list: readonly Candidate[], nearest: string | null): { selected: Candidate | null; why: string[] } {
   const s = list.find((c) => (c.score ?? 0) > 0) ?? null;
-  if (!s) return { selected: null, why: ["No candidate has a positive score (direction, liquidity or feasibility)."] };
+  if (!s) {
+    const why = ["No strike within five steps of ATM scored above zero."];
+    if (!list.length) why.push("No strike had a usable premium (mid price).");
+    else {
+      const noLiq = list.filter((c) => c.notes.includes("no OI or volume: excluded")).length;
+      const unlikely = list.filter((c) => c.feasibility === "unlikely").length;
+      const noView = list.filter((c) => c.buyScore === null || c.buyScore <= 0).length;
+      if (noLiq) why.push(`${noLiq} of ${list.length} strikes had no open interest or volume.`);
+      if (unlikely) why.push(`${unlikely} of ${list.length} strikes need a move to breakeven larger than the option-implied move (target unlikely).`);
+      if (noView) why.push(`${noView} of ${list.length} strikes scored zero on the contract view (direction fit, delta band, time decay, IV against ATM, liquidity).`);
+    }
+    return { selected: null, why };
+  }
   const why = [`Highest score ${s.score} (contract view ${s.buyScore}, target feasibility ${s.feasibility}).`];
   const atmNear = list.find((c) => c.expiry === nearest && c.moneyness === "ATM");
   if (nearest && s.expiry !== nearest) why.push(`Not the nearest expiry (${nearest}): ${atmNear ? `its ATM contract scores ${atmNear.score} (decay ${atmNear.thetaPctPerDay ?? "—"}% a day, feasibility ${atmNear.feasibility})` : "the nearest expiry scores lower"}.`);
@@ -255,6 +267,8 @@ export type OptionsBrief = {
   selectionRule: string;
   calls: Candidate[]; puts: Candidate[];
   selected: { right: Right; candidate: Candidate; why: string[] } | null;
+  /** Why no contract was selected (direction too weak, or no candidate scored above zero), when none was. */
+  noSelectionWhy: string[];
   recommendation: Recommendation | null;
   greeks: GreekRow[];
   scenarios: ScenarioRow[];
@@ -294,7 +308,9 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
   const calls = candidates(chains, "CE", uctx), puts = candidates(chains, "PE", uctx);
   const dir = uctx.direction ?? 0;
   const right: Right | null = dir >= 0.3 ? "CE" : dir <= -0.3 ? "PE" : null;
-  const sel = right ? selectContract(right === "CE" ? calls : puts, near?.expiry ?? null) : { selected: null, why: [`Underlying direction ${r2(dir) ?? "unknown"} (${uctx.regime ?? "unknown regime"}): no directional option is selected.`] };
+  const sel = !near && !next ? { selected: null, why: ["No option chain for this underlying (no connected broker chain and no stored end-of-day chain)."] }
+    : right ? selectContract(right === "CE" ? calls : puts, near?.expiry ?? null)
+      : { selected: null, why: [`Underlying direction ${r2(dir) ?? "unknown"} is between -0.3 and +0.3 (${uctx.regime ?? "unknown regime"}): too weak for a call or a put, so no directional option is selected.`] };
   let recommendationOut: Recommendation | null = null, greeks: GreekRow[] = [], scenarios: ScenarioRow[] = [], payoff: PayoffPoint[] = [];
   if (sel.selected && right) {
     const chain = chains.find((c) => c.expiry === sel.selected!.expiry)!;
@@ -364,6 +380,7 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     futures: fa?.near ? { expiry: fa.near.expiry, price: fa.near.price, basisPct: fa.basisPct, positioning: fRows[0]?.positioning?.label ?? null } : null,
     selectionRule: SELECTION_RULE, calls: calls.slice(0, 8), puts: puts.slice(0, 8),
     selected: sel.selected && right ? { right, candidate: sel.selected, why: sel.why } : null,
+    noSelectionWhy: sel.selected && right ? [] : sel.why,
     recommendation: recommendationOut, greeks, scenarios, payoff, selling, strategies,
     strategyNote: `Autonomous multi-leg research is limited to validated defined-risk structures (${ranking?.evaluated ?? 0} evaluated). Uncovered option selling is analysis only.`,
     views: {

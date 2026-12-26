@@ -62,7 +62,7 @@ Other causes found while auditing the code (to be fixed in XI.25A.03–05, not b
    `/api/cron/xi-monitor` run only if an external scheduler (cron-job.org, as `docs/options-agent.md` describes) or
    `scripts/xi-monitor-worker.mjs` calls them with `CRON_SECRET`. Whether one is configured is not visible from here.
    The readiness page shows the last cron run.
-2. **Both agent crons return "agents disabled" while `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is off**, so nothing is
+2. **Both agent crons return "agents disabled" while both `TXP_OWNER_PRIVATE_RESEARCH` and `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` are off**, so nothing is
    generated even when they are called.
 3. **The XI.18 monitor is positions-only**:
    - its queues come from open positions;
@@ -221,7 +221,7 @@ manufactured. The archive verification passed all 11 checks and left no rows.
 |---|---|---|---|
 | `/api/cron/instruments` | Contract master | Vercel cron, daily 03:15 UTC | Scheduled (`vercel.json`) |
 | `/api/cron/eod` | NSE end-of-day data | Vercel cron, daily 14:45 UTC | Scheduled (`vercel.json`) |
-| `/api/cron/agent` | Legacy Options Agent and Equity Agent: positions, exits, scheduled scans | External scheduler, every minute 09:15–15:30 IST | Not verifiable from here; the scheduler panel shows "never called" until it runs. Returns "agents disabled" while `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is off. |
+| `/api/cron/agent` | Legacy Options Agent and Equity Agent: positions, exits, scheduled scans | External scheduler, every minute 09:15–15:30 IST | Not verifiable from here; the scheduler panel shows "never called" until it runs. Returns "agents disabled" while `TXP_OWNER_PRIVATE_RESEARCH` and `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` are both off. |
 | `/api/cron/xi-monitor` | XI.18 monitor: archived recommendations and positions | Worker every minute | Same |
 | `/api/cron/xi-discovery` (new) | Autonomous discovery for all nine lanes | Worker every 5 minutes | Same |
 
@@ -283,8 +283,8 @@ A full-market scan is claimed only when every open lane reads complete.
    - **cron-job.org:** use the same header. Call `/api/cron/agent` and `/api/cron/xi-monitor` every minute and
      `/api/cron/xi-discovery` every 5 minutes. Its roughly 30 s timeout cuts off long ticks, which resume from their
      checkpoint on the next call.
-3. The agent endpoints stay idle until `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is on. Its owner-only plan is in
-   XI.25A.08.
+3. The agent endpoints stay idle until `TXP_OWNER_PRIVATE_RESEARCH=1` (owner-only, recommended) or
+   `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` is on. See XI.25A.08.
 
 Local proof (scratch database, 25 Dec 2026):
 - the real worker against `next start` with a secret: no secret and a wrong secret were both refused with 401;
@@ -367,12 +367,28 @@ Without any of these, research stays deterministic. An LLM never supplies prices
 The blocker is `ACTIONABLE_RECOMMENDATIONS`. It is platform-wide, so turning it on to unblock the owner would also publish
 actionable levels to every user. The agents also accept any administrator, not only the owner.
 
-**Proposal (awaiting approval; not implemented):**
-- Add a separate server-only switch, `TXP_OWNER_PRIVATE_RESEARCH=1`. It unlocks the private agents for the configured
-  owner account only. Every other user, administrators included, gets 404.
-- The public presentation gate is unchanged. Each request is checked against the owner's user ID and audited.
-- Crypto levels stay separate.
-- `LIVE_EXECUTION` stays hard-disabled, and compliance-panel entries never unlock the switch.
+**Built (owner-only switch, `lib/agent/owner-gate.ts`):**
+- `TXP_OWNER_PRIVATE_RESEARCH=1` (only `1` or `true`) unlocks the private agents for the configured owner account
+  (`AGENT_OWNER_EMAIL`, else the first `ADMIN_EMAILS` entry). Every other user, administrators included, gets 404 on
+  every agent page and agent API, and no agent links or titles appear in their menu. A refused administrator is
+  written to the audit log as `agent.owner_only.denied`.
+- The public presentation gate (`gate()`) is unchanged: public pages and `/api/intelligence/*` keep withholding entry,
+  stop, targets and capital-based sizes while `ACTIONABLE_RECOMMENDATIONS` / `PERSONALIZED_RECOMMENDATIONS` are off.
+  The agents' own servers, pages and schedulers use `agentGate()`, which carries levels only in owner mode.
+- The schedulers (`/api/cron/agent`, `/api/cron/xi-monitor`, `/api/cron/xi-discovery`) and the Telegram bot run in
+  either mode; they act for the owner's account and still need `CRON_SECRET` / the Telegram secret.
+- Crypto levels still need `CRYPTO_RECOMMENDATIONS`. `LIVE_EXECUTION` stays hard-disabled. Compliance-panel entries
+  never unlock the switch.
+- With `ACTIONABLE_RECOMMENDATIONS` on, the old platform-wide behaviour returns (every administrator, and public
+  levels); the agent health panel then shows a warning.
+
+**Recommended production settings (Vercel → Settings → Environment Variables, then one redeploy):**
+
+| Variable | Value |
+|---|---|
+| `TXP_OWNER_PRIVATE_RESEARCH` | `1` |
+| `TXP_FLAG_ACTIONABLE_RECOMMENDATIONS` | `0` |
+| `TXP_FLAG_PERSONALIZED_RECOMMENDATIONS` | `0` |
 
 ## XI.25A.09 Agent dashboards
 
@@ -482,7 +498,7 @@ This is the remaining evidence.
 | XAUTO.16 | Stock options cover 218 underlyings at 3 s pacing (about 11 minutes) | Done: completes over several scheduler ticks; the panel says "partial" until then |
 | XAUTO.17 | Agent pages lacked universe, market watch, autonomous records, levels, exits, monitoring, rejected/watch, history and charts | **Fixed (this PR)** |
 | XAUTO.18 | Crypto levels withheld while CRYPTO_RECOMMENDATIONS is off | Owner (A.08) |
-| XAUTO.19 | Agents need the platform-wide ACTIONABLE_RECOMMENDATIONS flag | Owner: approve the owner-only switch (A.08) |
+| XAUTO.19 | Agents need the platform-wide ACTIONABLE_RECOMMENDATIONS flag | **Fixed (owner-only switch)**; owner sets `TXP_OWNER_PRIVATE_RESEARCH=1` and the flag to 0 |
 | XAUTO.20 | Dhan tokens needed a daily login | **Fixed (PR 167)**; first production renewal to be confirmed |
 | XAUTO.21 | Production migrations 017/019/020 | Owner |
 | XAUTO.22 | Scheduler host and `CRON_SECRET` | Owner |

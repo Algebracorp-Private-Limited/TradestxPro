@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { RiskBudgetForm } from "@/components/agent/risk-budget-form";
 import { loadRiskConfig, scoredFutures, type ScoredOpportunity, type XRiskView } from "@/lib/intelligence/xi/xrisk-server";
@@ -12,7 +12,7 @@ import { SCORE_BANDS, SCORE_NOTE, SCORING_MODELS, COMPONENT_LABEL, type Band } f
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Scoring and XRisk", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Scoring and XRisk", robots: { index: false, follow: false } } : {};
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
@@ -64,7 +64,9 @@ function Opportunity({ s }: { s: ScoredOpportunity }) {
 export default async function XRiskPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   const symbol = typeof sp.symbol === "string" && /^[A-Za-z0-9&-]{1,20}$/.test(sp.symbol.trim()) ? sp.symbol.trim().toUpperCase() : "NIFTY";
   const uid = (await ownerUserId())?.id ?? user!.id;

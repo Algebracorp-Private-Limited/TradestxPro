@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { cryptoIntelligence, type CryptoBrief } from "@/lib/intelligence/xi/crypto-server";
 import { CRYPTO_ASSETS } from "@/lib/intelligence/xi/crypto-research";
 import { card, Drivers, num, Opportunity, POS, SeasonalityPanel, Unavailable, Verification } from "@/components/intelligence/asset-brief";
@@ -12,7 +12,7 @@ import { card, Drivers, num, Opportunity, POS, SeasonalityPanel, Unavailable, Ve
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Crypto intelligence", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Crypto intelligence", robots: { index: false, follow: false } } : {};
 }
 
 const usd = (x: number | null | undefined, d = 2) => (x === null || x === undefined ? "—" : `$${num(x, d)}`);
@@ -21,7 +21,9 @@ const usd = (x: number | null | undefined, d = 2) => (x === null || x === undefi
 export default async function CryptoIntelligencePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   const asset = typeof sp.asset === "string" ? sp.asset.trim().toUpperCase().slice(0, 10) : "";
   let b: CryptoBrief | null = null;

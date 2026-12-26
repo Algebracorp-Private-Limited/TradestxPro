@@ -10,6 +10,7 @@ import { TickerStrips } from "@/components/ticker-strips";
 import { Suspense } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
+import { agentAccess } from "@/lib/agent/http";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function TerminalLayout({ children }: { children: React.Rea
       <TickerStrips />
       <BrokerBanner userId={user.id} />
       <div className="flex flex-1">
-        <TerminalNav admin={isAdmin(user)} />
+        <TerminalNav admin={isAdmin(user)} agents={(await agentAccess(user, false)) === "on"} />
         <main className="min-w-0 flex-1 space-y-6 p-4 pb-36 sm:p-6 sm:pb-36 xl:pb-6">{children}</main>
         <Suspense>
           <MarketPanel />

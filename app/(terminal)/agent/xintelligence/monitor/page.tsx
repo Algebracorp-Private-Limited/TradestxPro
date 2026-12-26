@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { monitorState } from "@/lib/intelligence/xi/monitor-server";
 import { dueTasks, TASKS, workerHealth } from "@/lib/intelligence/xi/monitor-schedule";
 import { ACTIONS, SEVERITY_LABEL, type MonitorAction, type Severity } from "@/lib/intelligence/xi/monitor-decision";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Continuous monitoring", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Continuous monitoring", robots: { index: false, follow: false } } : {};
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
@@ -23,7 +23,9 @@ const ist = (s: number | string | undefined) => (s === undefined ? "—" : new D
 export default async function MonitorPage() {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const s = await monitorState((await ownerUserId())?.id ?? user!.id);
   const now = new Date(), h = workerHealth(s.beat, now), plan = dueTasks(now, s.last);
   const decisions = Object.values(s.decisions).sort((a, b) => (b.severity ?? "L0").localeCompare(a.severity ?? "L0"));

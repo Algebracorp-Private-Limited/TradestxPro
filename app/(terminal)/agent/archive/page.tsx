@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { monitorState } from "@/lib/intelligence/xi/monitor-server";
 import { archiveReady, calendarDays, listArchive, reaffirmedBetween, runsBetween, type ArchiveEntry } from "@/lib/agent/archive/store";
@@ -16,7 +16,7 @@ import { chartHref, underlyingChartSymbol } from "@/lib/options/chart-links";
 import { ArchiveCorrection } from "@/components/agent/archive-correction";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Recommendation archive", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Recommendation archive", robots: { index: false, follow: false } } : {};
 }
 export const dynamic = "force-dynamic";
 const SHOWN = 300;
@@ -126,7 +126,9 @@ function Snapshot({ title, value }: { title: string; value: unknown }) {
 export default async function ArchivePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sql = await db();
   const intro = (
     <header className="space-y-1">

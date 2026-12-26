@@ -94,10 +94,13 @@ for (const l of ADMIN_LINKS) {
   else ADMIN_GROUPS.push({ link: l, children: [] });
 }
 
-export function TerminalNav({ admin = false }: { admin?: boolean }) {
+/** `agents`: the server says this user may open the private agents (with the owner-only switch, only the owner). */
+export function TerminalNav({ admin = false, agents = admin }: { admin?: boolean; agents?: boolean }) {
   const path = usePathname();
-  const groups = admin ? [...GROUPS, ...ADMIN_GROUPS] : GROUPS;
-  const links = admin ? [...LIVE_LINKS, ...ADMIN_LINKS] : LIVE_LINKS;
+  const isAgent = (l: NavLink) => l.href === "/agent" || l.href.startsWith("/agent/");
+  const adminGroups = agents ? ADMIN_GROUPS : ADMIN_GROUPS.filter((g) => !isAgent(g.link));
+  const groups = admin ? [...GROUPS, ...adminGroups] : GROUPS;
+  const links = admin ? [...LIVE_LINKS, ...ADMIN_LINKS.filter((l) => agents || !isAgent(l))] : LIVE_LINKS;
   const [st, setSt] = useState<NavState>({ collapsed: false, closed: [] });
   // Restored after mount so the server render and first client render match.
   useEffect(() => { Promise.resolve().then(() => setSt(readState())); }, []);

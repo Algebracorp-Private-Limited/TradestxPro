@@ -41,9 +41,9 @@ test("the chat is owner-only and keeps the regulatory gates", () => {
   const route = readFileSync("app/api/agent/xintelligence/chat/route.ts", "utf8");
   assert.match(route, /adminHandler/);
   assert.match(route, /audit\(user\.id, "xi\.chat\.execution_refused"/);
-  assert.match(readFileSync("app/(terminal)/agent/xintelligence/chat/page.tsx", "utf8"), /isAdmin\(await getSessionUser\(\)\)\) notFound\(\)/);
+  assert.match(readFileSync("app/(terminal)/agent/xintelligence/chat/page.tsx", "utf8"), /const user = await getSessionUser\(\);\s*if \(!isAdmin\(user\)\) notFound\(\);\s*const access = await agentAccess\(user\);\s*if \(access === "hidden"\) notFound\(\)/);
   const server = readFileSync("lib/intelligence/xi/chat-server.ts", "utf8");
-  assert.match(server, /gate\(\)/);
+  assert.match(server, /agentGate\(\)/);
   assert.match(server, /actionable \? \[r\.entry/, "levels are hidden when actionable recommendations are off");
   assert.match(server, /RESTRICTED_NOTICE/);
   assert.doesNotMatch(server, /AIClient|anthropic/i, "answers are built from engine output, not generated text");

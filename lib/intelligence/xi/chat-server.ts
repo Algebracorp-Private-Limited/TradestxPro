@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "../../db";
+import { agentGate } from "../../agent/owner-gate.ts";
 import { ownerUserId } from "../../agent/store";
 import { archiveReady, listArchive, type ArchiveEntry } from "../../agent/archive/store";
 import { istDay, parseFilter, recCode } from "../../agent/archive/model";
-import { gate, RESTRICTED_NOTICE } from "../present";
+import { RESTRICTED_NOTICE } from "../present";
 import { marketBrief } from "./market-server";
 import { technicalResearch } from "./mtf-server";
 import { optionsIntelligence } from "./options-server";
@@ -49,7 +50,7 @@ const levels = (r: Row, actionable: boolean) => (actionable ? [r.entry, r.stop, 
 export async function chat(userId: number, question: string, now = new Date()): Promise<ChatAnswer> {
   const intent = parseIntent(question.slice(0, 500));
   const a = base(intent.kind, now);
-  const g = gate();
+  const g = agentGate();
   const acct = (await ownerUserId().catch(() => null))?.id ?? userId;
   if (!g.actionable) a.notices.push(RESTRICTED_NOTICE);
 

@@ -249,7 +249,7 @@ test("the agents archive through best-effort hooks, and the page and correction 
   assert.doesNotMatch(hooks, /\bthrow\b/, "archiving never breaks the agent");
   const page = readFileSync("app/(terminal)/agent/archive/page.tsx", "utf8");
   assert.match(page, /if \(!isAdmin\(user\)\) notFound\(\)/);
-  assert.match(page, /agentsEnabled\(\)/);
+  assert.match(page, /agentAccess\(user\)[\s\S]*access === "hidden"\) notFound\(\)/);
   assert.match(page, /migration 017/);
   const api = readFileSync("app/api/agent/archive/correct/route.ts", "utf8");
   assert.match(api, /adminHandler/);

@@ -75,6 +75,17 @@ export function underlyingChart(underlying: string, assetClass: string, horizon:
   return null;
 }
 
+/** Market-watch row links: the instrument's chart and the agent page's full research for it. */
+export function itemLinks(lane: Lane, instrument: string): { chart: string | null; research: string | null } {
+  const sym = instrument.replace(/^(NSE|NFO|NSEIDX):/, "").trim();
+  if (!/^[A-Z0-9&_.\- ]{1,40}$/i.test(sym)) return { chart: null, research: null };
+  const q = encodeURIComponent(sym);
+  if (lane === "equity" || lane === "investment") return { chart: underlyingChart(sym, "equity", lane === "investment" ? "investment" : "swing"), research: `/agent/xintelligence/equity?symbol=${q}` };
+  if (lane === "stock_option" || lane === "index_option") return { chart: underlyingChart(sym, "option", "positional"), research: `/agent/xintelligence/options?symbol=${q}` };
+  if (lane === "stock_future" || lane === "index_future") return { chart: underlyingChart(sym, "future", "positional"), research: `/agent/xintelligence/futures?symbol=${q}` };
+  return { chart: null, research: null };
+}
+
 export type ItemRow = { lane: Lane; instrument: string; status: string; reason: string | null; scannedAt: string | null; recId: number | null };
 
 /** Market watch summary of the latest session's items: counts per outcome and the non-qualified candidates by status. */

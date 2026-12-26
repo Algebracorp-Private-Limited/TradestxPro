@@ -9,6 +9,8 @@ export type HealthItem = { key: string; label: string; level: HealthLevel; value
 export type HealthInput = {
   now: Date;
   flagOn: boolean;
+  /** How the agents are switched on: the owner-only switch, the platform-wide flag, or neither. */
+  mode?: "owner" | "platform" | "off";
   claudeKey: boolean;
   model: string;
   owner: { email: string } | null;
@@ -53,10 +55,13 @@ export function buildHealth(i: HealthInput): HealthReport {
   const actions: string[] = [];
   const open = i.session.state === "regular";
 
-  items.push(i.flagOn
-    ? { key: "flag", label: "ACTIONABLE_RECOMMENDATIONS", level: "ok", value: "On (owner only)" }
-    : { key: "flag", label: "ACTIONABLE_RECOMMENDATIONS", level: "error", value: "Off", detail: "The scheduler ignores calls and the agent APIs refuse requests while the flag is off." });
-  if (!i.flagOn) actions.push("Turn on the ACTIONABLE_RECOMMENDATIONS flag (owner-only research), or leave it off to keep the agents switched off.");
+  const mode = i.mode ?? (i.flagOn ? "platform" : "off");
+  items.push(mode === "owner"
+    ? { key: "flag", label: "Agent switch", level: "ok", value: "On: owner only (TXP_OWNER_PRIVATE_RESEARCH)", detail: "Public pages keep withholding entry, stop and targets." }
+    : mode === "platform"
+      ? { key: "flag", label: "ACTIONABLE_RECOMMENDATIONS", level: "warn", value: "On (platform-wide)", detail: "This flag also releases entry, stop and targets on public pages to every signed-in user. Prefer TXP_OWNER_PRIVATE_RESEARCH=1 with this flag off." }
+      : { key: "flag", label: "Agent switch", level: "error", value: "Off", detail: "The scheduler ignores calls and the agent APIs refuse requests while both switches are off." });
+  if (mode === "off") actions.push("Set TXP_OWNER_PRIVATE_RESEARCH=1 in Vercel (owner-only research), or leave it off to keep the agents switched off.");
 
   items.push(i.owner
     ? { key: "owner", label: "Agent owner", level: "ok", value: i.owner.email }
@@ -147,7 +152,7 @@ export function buildHealth(i: HealthInput): HealthReport {
 
   let emptyReason: string | null = null;
   if (!rows.length) {
-    emptyReason = !i.flagOn ? "The agents are switched off (ACTIONABLE_RECOMMENDATIONS)."
+    emptyReason = !i.flagOn ? "The agents are switched off (TXP_OWNER_PRIVATE_RESEARCH and ACTIONABLE_RECOMMENDATIONS are both off)."
       : !i.lastCron ? "The scheduler has never called the agent, so no scheduled research has run. Run a scan manually or set up the scheduler."
         : i.run.state !== "running" ? `Scheduled scans are ${i.run.state}. Run a scan manually or press Start.`
           : !open ? `The market is closed (${i.session.label.toLowerCase()}); the next scheduled scan is ${i.nextScan}.`

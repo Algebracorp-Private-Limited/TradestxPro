@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChatAnswer } from "@/lib/intelligence/xi/chat-server";
 
 type Turn = { q: string; a: ChatAnswer | null; error: string | null };
@@ -10,11 +10,22 @@ export function XiChat({ examples }: { examples: string[] }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  // Full screen: the chat covers the whole window (Esc or the button leaves it).
+  const [full, setFull] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!full) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    window.addEventListener("keydown", key);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = prev; };
+  }, [full]);
   const ask = async (question: string) => {
     if (!question.trim() || busy) return;
     setBusy(true); setQ("");
     setTurns((t) => [...t, { q: question, a: null, error: null }]);
+    setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 50);
     const r = await fetch("/api/agent/xintelligence/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) }).catch(() => null);
     const body = r ? await r.json().catch(() => null) : null;
     setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, a: r?.ok ? (body as ChatAnswer) : null, error: r?.ok ? null : (body?.error ?? "The request failed.") } : x)));
@@ -22,9 +33,13 @@ export function XiChat({ examples }: { examples: string[] }) {
     setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 50);
   };
   return (
-    <div className="space-y-3" data-testid="xi-chat">
-      <div className="flex flex-wrap gap-1">{examples.slice(0, 8).map((e) => <button key={e} type="button" onClick={() => ask(e)} className="rounded-full border border-purple-500/40 bg-purple-500/5 px-2 py-0.5 text-[11px] text-purple-700 hover:bg-purple-500/10">{e}</button>)}</div>
-      <div className="space-y-3">
+    <div data-testid="xi-chat" data-fullscreen={full ? "1" : "0"} className={full ? "fixed inset-0 z-50 flex flex-col gap-3 bg-ink p-4 sm:p-6" : "space-y-3"} role={full ? "dialog" : undefined} aria-modal={full || undefined} aria-label={full ? "XIntelligence chat, full screen" : undefined}>
+      <div className="flex items-start gap-2">
+        <div className="flex flex-1 flex-wrap gap-1">{examples.slice(0, 8).map((e) => <button key={e} type="button" disabled={busy} onClick={() => ask(e)} className="rounded-full border border-purple-500/40 bg-purple-500/5 px-2 py-0.5 text-[11px] text-purple-700 hover:bg-purple-500/10 disabled:cursor-wait disabled:opacity-50">{e}</button>)}</div>
+        <button type="button" onClick={() => setFull((f) => !f)} aria-pressed={full} data-testid="xi-chat-fullscreen" title={full ? "Exit full screen (Esc)" : "Full screen"} className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs text-soft hover:text-ink">{full ? "✕ Exit full screen" : "⛶ Full screen"}</button>
+      </div>
+      {busy && <p role="status" className="text-xs text-muted">Looking it up…</p>}
+      <div className={full ? "min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" : "space-y-3"}>
         {turns.map((t, i) => (
           <div key={i} className="space-y-2">
             <p className="ml-auto w-fit max-w-[90%] rounded-xl bg-sky-600 px-3 py-2 text-sm text-white">{t.q}</p>
@@ -46,7 +61,7 @@ export function XiChat({ examples }: { examples: string[] }) {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex gap-2 pr-12 xl:pr-0">
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} placeholder="Ask about today's recommendations, a contract, the market, risk…" className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm" aria-label="Question" />
-        <button disabled={busy} className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Ask</button>
+        <button disabled={busy} className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Asking…" : "Ask"}</button>
       </form>
     </div>
   );

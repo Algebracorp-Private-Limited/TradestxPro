@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ownerUserId } from "@/lib/agent/store";
 import { agentDashboard, type DashRec } from "@/lib/intelligence/xi/agent-dashboard-server";
-import type { DashboardAgent } from "@/lib/intelligence/xi/agent-dashboard";
+import { itemLinks, type DashboardAgent } from "@/lib/intelligence/xi/agent-dashboard";
 
 // XI.25A.09: the autonomous side of each private agent page. Server component; the page around it is already
 // admin-only and behind ACTIONABLE_RECOMMENDATIONS. Records belong to the platform owner (the scheduler's account).
@@ -30,6 +30,16 @@ function Rec({ r }: { r: DashRec }) {
         <span className="ml-auto text-muted">#{r.id} · {r.researchDate}</span>
       </div>
       <p className="mt-1">Entry {num(r.entry)} · Stop-loss {num(r.stopLoss)} · Targets {r.targets.length ? r.targets.map(num).join(" / ") : "—"}{r.underlyingStop !== null ? ` · Underlying stop ${num(r.underlyingStop)}` : ""}</p>
+      {r.reason && <p className="mt-1"><span className="font-medium">Setup:</span> {r.reason}{r.rewardRisk !== null ? ` · reward to risk ${num(r.rewardRisk)}` : ""}</p>}
+      {r.entryTrigger && <p className="mt-0.5 text-soft"><span className="font-medium">Entry trigger:</span> {r.entryTrigger}</p>}
+      {(r.supporting.length > 0 || r.contradicting.length > 0 || r.invalidation.length > 0) && (
+        <details className="mt-1" data-testid="agent-rec-details">
+          <summary className="cursor-pointer text-sky-600">Details: why the agent recommends it</summary>
+          {r.supporting.length > 0 && <div className="mt-1"><p className="font-medium text-up">Evidence for</p><ul className="ml-4 list-disc">{r.supporting.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+          {r.contradicting.length > 0 && <div className="mt-1"><p className="font-medium text-down">Evidence against</p><ul className="ml-4 list-disc">{r.contradicting.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+          {r.invalidation.length > 0 && <div className="mt-1"><p className="font-medium">Invalidated if</p><ul className="ml-4 list-disc">{r.invalidation.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        </details>
+      )}
       {exits && <p className="mt-0.5 text-soft">Exits: {exits}</p>}
       <p className="mt-0.5 text-soft">Monitoring: {r.lastKind ?? "ORIGINAL"} at {ist(r.lastAt)} ({r.events} event{r.events === 1 ? "" : "s"}){r.closed ? " · closed" : " · followed by the live monitor"}</p>
       <p className="mt-1 flex flex-wrap gap-3">
@@ -50,7 +60,7 @@ export async function AgentDiscoveryPanel({ agent }: { agent: DashboardAgent }) 
   return (
     <section className="space-y-3" data-testid="agent-discovery" aria-labelledby={`auto-${agent}`}>
       <h2 id={`auto-${agent}`} className="text-sm font-semibold">Autonomous research (scheduler, no manual selection)</h2>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3">
         {d.lanes.map((l) => (
           <div key={l.lane} className={card} data-lane={l.lane}>
             <p className="font-semibold">{l.label}</p>
@@ -61,10 +71,21 @@ export async function AgentDiscoveryPanel({ agent }: { agent: DashboardAgent }) 
                 {l.run.status === "blocked" && <p className="mt-1 text-down">Blocked: {l.run.blockedReason}</p>}
                 <details className="mt-2">
                   <summary className="cursor-pointer">Market watch: every instrument scanned, with its outcome and reason</summary>
-                  <ul className="mt-1 max-h-72 space-y-0.5 overflow-y-auto">
-                    {l.items.map((i) => (
-                      <li key={i.instrument} className="flex gap-2"><span className="w-28 shrink-0 font-mono">{i.instrument}</span><span className={`w-20 shrink-0 ${OUTCOME_CLS[i.status] ?? ""}`}>{i.status}</span><span className="text-soft">{i.reason ?? "—"}</span></li>
-                    ))}
+                  <ul className="mt-1 max-h-[32rem] overflow-y-auto">
+                    {l.items.map((i) => {
+                      const lk = itemLinks(l.lane, i.instrument);
+                      return (
+                        <li key={i.instrument} className="flex flex-wrap gap-x-2 border-t border-line/50 py-0.5 sm:flex-nowrap" data-testid="market-watch-row">
+                          <span className="w-28 shrink-0 font-mono">{i.instrument}</span>
+                          <span className={`w-20 shrink-0 ${OUTCOME_CLS[i.status] ?? ""}`}>{i.status}</span>
+                          <span className="order-last basis-full text-soft sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">{i.reason ?? "—"}</span>
+                          <span className="ml-auto flex shrink-0 gap-2 sm:ml-0">
+                            {lk.chart && <Link href={lk.chart} className="text-sky-600 hover:underline">Chart</Link>}
+                            {lk.research && <Link href={lk.research} className="text-sky-600 hover:underline">Details</Link>}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </details>
               </>

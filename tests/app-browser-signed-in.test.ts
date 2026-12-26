@@ -160,8 +160,8 @@ test(`[${ENGINE}] admin-only pages: the admin sees them, a signed-in non-admin g
   try {
     const a = await visit(admin, "/agent");
     assert.equal(a.res.status(), 200);
-    // The agents are behind ACTIONABLE_RECOMMENDATIONS, off by default: the page says so instead of running.
-    assert.match(await a.page.locator("body").innerText(), /ACTIONABLE_RECOMMENDATIONS feature flag is disabled/);
+    // The agents need the owner-only switch or ACTIONABLE_RECOMMENDATIONS, both off by default: the page says so instead of running.
+    assert.match(await a.page.locator("body").innerText(), /neither the owner-only switch \(TXP_OWNER_PRIVATE_RESEARCH\) nor the ACTIONABLE_RECOMMENDATIONS flag is on/);
     for (const path of ["/agent", "/agent/contract", "/admin", "/admin/readiness", "/admin/database", "/agent/xintelligence/discovery", "/admin/waitlist", "/admin/chart-reference", "/admin/data-capabilities", "/agent/archive", "/agent/xintelligence", "/agent/xintelligence/market", "/agent/xintelligence/technical", "/agent/xintelligence/fundamentals", "/agent/xintelligence/equity", "/agent/xintelligence/futures", "/agent/xintelligence/options", "/agent/xintelligence/commodity", "/agent/xintelligence/forex", "/agent/xintelligence/crypto", "/agent/xintelligence/cross-asset", "/agent/xintelligence/strategy", "/agent/xintelligence/xrisk", "/agent/xintelligence/monitor", "/agent/xintelligence/centre", "/agent/xintelligence/chat", "/agent/xintelligence/journal", "/agent/xalgo", "/admin/compliance", "/admin/monitor"]) {
       const v = await visit(alice, path);
       // The terminal's loading.tsx starts streaming before the page calls notFound(), so Next.js sends the

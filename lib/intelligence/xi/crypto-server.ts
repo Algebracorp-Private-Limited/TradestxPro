@@ -5,9 +5,10 @@ import "server-only";
  * ticker and candles. A failing endpoint makes the research report the gap; nothing is estimated in its place.
  */
 import { deltaCandles, deltaProductSpec, deltaTicker, type DeltaTicker } from "../../delta";
+import { agentCryptoGate } from "../../agent/owner-gate.ts";
 import { provenance } from "../core/freshness.ts";
 import { DEFAULT_CONSTRAINTS } from "./types.ts";
-import { cryptoGate, cryptoResearch, CRYPTO_BY_ASSET, monthlyFromDaily, type CryptoBrief, type CryptoInput, type PerpTicker, type ProductSpec } from "./crypto-research.ts";
+import { cryptoResearch, CRYPTO_BY_ASSET, monthlyFromDaily, type CryptoBrief, type CryptoInput, type PerpTicker, type ProductSpec } from "./crypto-research.ts";
 
 export type { CryptoBrief };
 
@@ -55,6 +56,6 @@ export async function cryptoInput(asset: string, now: Date): Promise<CryptoInput
 export async function cryptoIntelligence(asset: string, now = new Date()): Promise<CryptoBrief | { error: string }> {
   const a = asset.trim().toUpperCase();
   if (!CRYPTO_BY_ASSET[a]) return { error: `${a} is not a researched crypto asset.` };
-  const g = cryptoGate();
+  const g = agentCryptoGate();
   return cryptoResearch(a, await cryptoInput(a, now), { actionable: g.actionable, personalized: g.personalized, constraints: DEFAULT_CONSTRAINTS, now });
 }

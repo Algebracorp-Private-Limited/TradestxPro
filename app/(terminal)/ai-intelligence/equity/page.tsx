@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { EquityAI } from "@/components/intelligence/equity-view";
 import { EquityAdminTabs } from "@/components/agent/equity-tabs";
 import { getSessionUser } from "@/lib/auth";
-import { isAdmin } from "@/lib/admin";
-import { agentsEnabled } from "@/lib/agent/http";
+import { agentAccess } from "@/lib/agent/http";
 
 export const metadata: Metadata = { title: "Equity AI" };
 
 export default async function EquityPage() {
   // Admins also get the private Equity Agent (actionable buy levels); everyone else sees the page unchanged.
-  const admin = isAdmin(await getSessionUser().catch(() => null)) && agentsEnabled();
+  const admin = (await agentAccess(await getSessionUser().catch(() => null))) === "on";
   return (
     <div className="space-y-4">
       <header>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { AGENTS_OFF, agentsEnabled } from "@/lib/agent/http";
+import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { isEnabled } from "@/lib/flags";
 import { LANE_IDS, LANES } from "@/lib/intelligence/xi/discovery";
@@ -14,7 +14,7 @@ import { schedulerStatus } from "@/lib/intelligence/xi/scheduler-status";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
-  return isAdmin(await getSessionUser()) ? { title: "Autonomous discovery", robots: { index: false, follow: false } } : {};
+  return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Autonomous discovery", robots: { index: false, follow: false } } : {};
 }
 
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
@@ -27,7 +27,9 @@ const ITEM_TONE: Record<string, string> = { qualified: "text-up", watch: "text-a
 export default async function DiscoveryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
-  if (!agentsEnabled()) return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
+  const access = await agentAccess(user);
+  if (access === "hidden") notFound();
+  if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const q = await searchParams;
   const sql = await db();
   const owner = await ownerUserId().catch(() => null);

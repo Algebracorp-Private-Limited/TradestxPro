@@ -47,6 +47,12 @@ html[data-theme="light"] {
   --grid-line: rgb(15 23 42 / 0.05);
 }
 
+/* Light theme: `text-white` flips to dark text, which is unreadable on solid coloured buttons and chips.
+   On these saturated backgrounds the text stays white in both themes. */
+html[data-theme="light"] :is(.bg-purple-600, .bg-purple-700, .bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-accent, .bg-teal-600, .bg-indigo-600, .bg-slate-700, .bg-slate-800, .bg-rose-600, .bg-red-600, .bg-emerald-600, .bg-emerald-700, .bg-amber-600).text-white {
+  color: #fff;
+}
+
 body {
   background: var(--color-ink);
   color: var(--color-white);
