@@ -11,8 +11,11 @@ import { serverSources } from "@/lib/intelligence/xi/sources";
 import { xiReview } from "@/lib/intelligence/xi/ai-review-server";
 import { REVIEW_TASKS, type Review } from "@/lib/intelligence/xi/ai-review";
 import type { AgentFinding, AssetClass, MasterView, ResearchResult } from "@/lib/intelligence/xi/types";
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { MultiResults } from "@/components/agent/multi-results";
+import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "XIntelligence", robots: { index: false, follow: false } } : {};
@@ -146,12 +149,31 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().slice(0, 40) : "";
-  const asset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
-  const wantReview = sp.review === "1";
+  // The picker sends stocks as symbols and indices as IDX:<key>; a link may still name another asset class.
+  const picked = parsePicked(sp.symbol, 6);
+  const urlAsset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
+  const assetOf = (p: { isIndex: boolean }): AssetClass => (p.isIndex ? "index" : urlAsset === "index" ? "equity" : urlAsset);
+  const symbol = picked.length === 1 ? picked[0].symbol : "";
+  const asset = picked.length === 1 ? assetOf(picked[0]) : urlAsset;
+  const wantReview = sp.review === "1" && picked.length === 1;
   let result: ResearchResult | null = null;
   let review: Awaited<ReturnType<typeof xiReview>> | null = null;
   let error: string | null = null;
+  let many: SummaryRow[] | null = null;
+  if (picked.length > 1) {
+    const owner = await ownerUserId();
+    const res = await mapLimit(picked, 2, (p) => runResearch({ symbol: p.symbol, assetClass: assetOf(p) }, serverSources(owner?.id ?? user!.id)));
+    many = res.map((r, i) => {
+      const p = picked[i], name = p.value.replace(/^IDX:/, "");
+      const href = `/agent/xintelligence?symbol=${encodeURIComponent(p.value)}`;
+      if (!r.ok) return { symbol: name, status: "error", tone: "muted", href, error: r.error } satisfies SummaryRow;
+      const m = r.v.master;
+      return {
+        symbol: name, status: VIEW[m.view].label, tone: m.view.includes("bull") ? "up" : m.view.includes("bear") ? "down" : "warn",
+        note: `${m.agreement.bullish} bullish · ${m.agreement.bearish} bearish · ${m.agreement.neutral} neutral of ${m.agreement.directional} agents. ${m.blockers[0] ?? m.note}`, href,
+      } satisfies SummaryRow;
+    });
+  }
   if (symbol) {
     const owner = await ownerUserId();
     try {
@@ -161,7 +183,6 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
       error = (e as Error).message || "Research failed.";
     }
   }
-  const sel = "rounded border border-line bg-panel px-2 py-1 text-xs";
   const levels = runLevels();
   return (
     <div className="space-y-4" data-testid="xintelligence">
@@ -172,13 +193,13 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
         </p>
       </header>
       <form method="get" action="/agent/xintelligence" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-form">
-        <label className="flex flex-col gap-1">Instrument<input name="symbol" defaultValue={symbol} placeholder="RELIANCE, NIFTY…" className={`${sel} w-40`} required /></label>
-        <label className="flex flex-col gap-1">Asset class<select name="asset" defaultValue={asset} className={sel}>{ASSETS.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
+        <div className="flex flex-col gap-1">Index or its stocks<InstrumentPicker mode="equity" indexSelectable max={6} defaultValue={picked.map((p) => p.value)} required testId="xi-picker" /></div>
         <label className="flex items-center gap-1"><input type="checkbox" name="review" value="1" defaultChecked={wantReview} data-testid="xi-review-toggle" />Independent AI review</label>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Run research</button>
-        {symbol && <Link href="/agent/xintelligence" className="rounded border border-line px-3 py-1.5">Clear</Link>}
+        {picked.length > 0 && <Link href="/agent/xintelligence" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
+      {many && <MultiResults rows={many} title="XIntelligence (Master view)" />}
       {result && <Result r={result} />}
       {review && <ReviewPanel rev={review} />}
       <section className="rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-registry">

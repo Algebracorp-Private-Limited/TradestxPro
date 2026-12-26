@@ -9,7 +9,10 @@ import { technicalResearch, type TechnicalBrief } from "@/lib/intelligence/xi/mt
 import { GROUP_LABEL, HORIZONS, INDICATOR_CLASSES, MIN_GROUPS, MIN_SUPPORTING, MAX_OPPOSING, PROFILES, type FrameResult, type GroupVote, type Horizon, type Lean } from "@/lib/intelligence/xi/mtf";
 import type { AssetClass } from "@/lib/intelligence/xi/types";
 
-export const maxDuration = 60;
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
+import { MultiResults } from "@/components/agent/multi-results";
+import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+export const maxDuration = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Multi-timeframe technical intelligence", robots: { index: false, follow: false } } : {};
@@ -157,11 +160,32 @@ export default async function TechnicalIntelligencePage({ searchParams }: { sear
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const symbol = typeof sp.symbol === "string" ? sp.symbol.trim().slice(0, 40) : "";
-  const asset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
+  // The picker sends stocks as symbols and indices as IDX:<key>; a link may still name another asset class.
+  const picked = parsePicked(sp.symbol, 10);
+  const urlAsset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
+  const assetOf = (p: { isIndex: boolean }): AssetClass => (p.isIndex ? "index" : urlAsset === "index" ? "equity" : urlAsset);
+  const symbol = picked.length === 1 ? picked[0].symbol : "";
+  const asset = picked.length === 1 ? assetOf(picked[0]) : urlAsset;
   const horizon = (HORIZONS as string[]).includes(String(sp.horizon)) ? (sp.horizon as Horizon) : "swing";
   let brief: TechnicalBrief | null = null;
   let error: string | null = null;
+  let many: SummaryRow[] | null = null;
+  if (picked.length > 1) {
+    const owner = await ownerUserId();
+    const res = await mapLimit(picked, 3, (p) => technicalResearch(owner?.id ?? user!.id, { symbol: p.symbol, assetClass: assetOf(p) }, horizon));
+    many = res.map((r, i) => {
+      const p = picked[i];
+      const href = `/agent/xintelligence/technical?${new URLSearchParams({ symbol: p.value, horizon })}`;
+      if (!r.ok) return { symbol: p.value.replace(/^IDX:/, ""), status: "error", tone: "muted", href, error: r.error } satisfies SummaryRow;
+      const q = r.v.qualification;
+      return {
+        symbol: p.value.replace(/^IDX:/, ""), status: `${q.status}${q.direction ? ` · ${q.direction}` : ""}`,
+        tone: q.status === "qualified" ? (q.direction === "bearish" ? "down" : "up") : q.status === "insufficient" ? "muted" : "warn",
+        side: q.status === "qualified" ? (q.direction === "bearish" ? "SELL" : "BUY") : null,
+        note: q.summary, href,
+      } satisfies SummaryRow;
+    });
+  }
   if (symbol) {
     const owner = await ownerUserId();
     try {
@@ -182,13 +206,14 @@ export default async function TechnicalIntelligencePage({ searchParams }: { sear
         <p className="text-sm text-muted">Separate research profiles for each horizon: an execution frame, its confirmation frames and a higher frame. Indicators are grouped into independent evidence families, and a direction qualifies only when at least {MIN_GROUPS} groups were evaluated. A count of groups, not a probability of profit. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/technical" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-tech-form">
-        <label className="flex flex-col gap-1">Instrument<input name="symbol" defaultValue={symbol} placeholder="RELIANCE, NIFTY 50…" className={`${sel} w-40`} required /></label>
-        <label className="flex flex-col gap-1">Asset class<select name="asset" defaultValue={asset} className={sel}>{ASSETS.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
+        <div className="flex flex-col gap-1">Index or its stocks<InstrumentPicker mode="equity" indexSelectable defaultValue={picked.map((p) => p.value)} required testId="tech-picker" /></div>
         <label className="flex flex-col gap-1">Horizon<select name="horizon" defaultValue={horizon} className={sel}>{HORIZONS.map((h) => <option key={h} value={h}>{PROFILES[h].label}</option>)}</select></label>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
-        {symbol && <Link href="/agent/xintelligence/technical" className="rounded border border-line px-3 py-1.5">Clear</Link>}
+        {picked.length > 0 && <Link href="/agent/xintelligence/technical" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>
       {error && <p className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-3 text-sm text-rose-600">{error}</p>}
+      <p className="text-[11px] text-muted">Tick the index itself for the index, or tick its components for each stock (up to 10 at once). Commodities, forex and crypto have their own pages.</p>
+      {many && <MultiResults rows={many} title={`Multi-timeframe research (${PROFILES[horizon].label})`} />}
       {brief && <Brief b={brief} />}
       <section className={card} data-testid="xi-tech-profiles">
         <h2 className="mb-1 text-sm font-semibold text-sky-700">Research profiles</h2>

@@ -9,6 +9,7 @@ import { RiskBudgetForm } from "@/components/agent/risk-budget-form";
 import { loadRiskConfig, scoredFutures, type ScoredOpportunity, type XRiskView } from "@/lib/intelligence/xi/xrisk-server";
 import { SCORE_BANDS, SCORE_NOTE, SCORING_MODELS, COMPONENT_LABEL, type Band } from "@/lib/intelligence/xi/opportunity-score";
 
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -83,7 +84,7 @@ export default async function XRiskPage({ searchParams }: { searchParams: Promis
         <p className="text-sm text-muted">Each futures opportunity gets a versioned research score and a risk check. XRisk sizes the trade from your risk budget and the contract&apos;s lot. It then checks position, strategy and portfolio limits against your stored positions and realised P&amp;L. A high score never bypasses risk. Nothing is traded.</p>
       </header>
       <form method="get" action="/agent/xintelligence/xrisk" className={`${card} flex flex-wrap items-end gap-2`}>
-        <label className="flex flex-col gap-1">F&amp;O underlying<input name="symbol" defaultValue={symbol} className="w-40 rounded border border-line bg-panel px-2 py-1" /></label>
+        <div className="flex flex-col gap-1">F&amp;O underlying<InstrumentPicker mode="fo" multiple={false} defaultValue={[symbol]} testId="xrisk-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Score and check</button>
       </form>
       <RiskBudgetForm config={budget.config} saved={budget.saved} />

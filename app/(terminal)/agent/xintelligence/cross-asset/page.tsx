@@ -9,6 +9,7 @@ import { crossAssetIntelligence, type CrossBrief } from "@/lib/intelligence/xi/c
 import type { Relationship } from "@/lib/intelligence/xi/cross-asset";
 import { card, num, Verification } from "@/components/intelligence/asset-brief";
 
+import { InstrumentPicker } from "@/components/agent/instrument-picker";
 export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -75,8 +76,8 @@ export default async function CrossAssetPage({ searchParams }: { searchParams: P
         <p className="text-sm text-muted">Relationships across asset classes, computed from the platform&apos;s verified series. The page checks whether cash, futures and options agree, how broad the banking move is, where sector leadership is moving, and what the volatility regime means for option structures. It also compares crypto with equity risk and measures the portfolio&apos;s correlated exposures. Correlations describe their window only and are not predictive rules.</p>
       </header>
       <form method="get" action="/agent/xintelligence/cross-asset" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-xa-form">
-        <label className="flex flex-col gap-1">Focus instrument<input name="focus" defaultValue={focus} className="w-36 rounded border border-line bg-panel px-2 py-1 text-xs" /></label>
-        <label className="flex flex-col gap-1">Basket (blank: open positions)<input name="basket" defaultValue={basketRaw} placeholder="RELIANCE, HDFCBANK, TCS…" className="w-72 rounded border border-line bg-panel px-2 py-1 text-xs" /></label>
+        <div className="flex flex-col gap-1">Focus instrument<InstrumentPicker name="focus" mode="fo" multiple={false} defaultValue={[focus]} testId="xa-focus" /></div>
+        <div className="flex flex-col gap-1">Basket (none chosen: open positions)<InstrumentPicker name="basket" mode="equity" max={12} defaultValue={basket} testId="xa-basket" /></div>
         <input type="hidden" name="run" value="1" />
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Analyse</button>
       </form>
