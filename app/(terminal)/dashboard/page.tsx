@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { lastSync } from "@/lib/instruments";
 import { listWatchlists } from "@/lib/market-data";
@@ -29,7 +30,9 @@ function daysLeft(iso: string | null): number | null {
 }
 
 export default async function Dashboard() {
-  const user = (await getSessionUser())!;
+  const user = await getSessionUser();
+  // The terminal layout already checks the session; a prefetch can still arrive after it ended.
+  if (!user) redirect("/login");
   const [sync, lists, fo] = await Promise.all([lastSync().catch(() => null), listWatchlists(user.id), foSummary().catch(() => null)]);
   const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const syncedToday = sync?.finishedAt ? istDay(new Date(sync.finishedAt)) === istDay(new Date()) : false;

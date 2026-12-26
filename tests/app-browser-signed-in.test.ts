@@ -272,13 +272,20 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
           }
         }
         if (!path.startsWith("/charts/suite")) {
-          // A working workspace: the XChart renderer draws real bars and the data source and last bar are named.
-          await page.locator('[data-testid="ws-source"]').filter({ hasText: /last completed bar/ }).waitFor({ timeout: 30_000 });
-          assert.ok(await page.locator("canvas").count() > 0, `${path}: chart canvas`);
+          // A working workspace: with price history, the XChart renderer draws the bars, the source and last bar
+          // are named and results are calculated; without it (an empty CI database) it says so and calculates nothing.
+          const source = page.locator('[data-testid="ws-source"]').filter({ hasText: /last completed bar|No data for this instrument/ });
+          await source.waitFor({ timeout: 30_000 });
           const id = path.split("/")[2].split("?")[0];
-          if (["xstrategy"].includes(id)) await page.getByText(/Historical simulation on completed bars/).first().waitFor();
-          else if (["xmatrix", "xrotation"].includes(id)) await page.getByText(/Common bars:/).first().waitFor({ timeout: 30_000 });
-          else if (id !== "xscript") assert.ok(await page.locator('[data-testid^="ws-analysis-"]').count() > 0, `${path}: results`);
+          if (/last completed bar/.test(await source.innerText())) {
+            assert.ok(await page.locator("canvas").count() > 0, `${path}: chart canvas`);
+            if (["xstrategy"].includes(id)) await page.getByText(/Historical simulation on completed bars/).first().waitFor();
+            else if (["xmatrix", "xrotation"].includes(id)) await page.getByText(/Common bars:/).first().waitFor({ timeout: 30_000 });
+            else if (id !== "xscript") await page.locator('[data-testid^="ws-analysis-"]').first().waitFor({ timeout: 30_000 });
+          } else {
+            assert.equal(await page.locator('[data-testid^="ws-analysis-"]').count(), 0, `${path}: no results without data`);
+            assert.doesNotMatch(await page.locator("body").innerText(), /Win rate\s+\d|Return over common bars/, `${path}: no numbers without data`);
+          }
           // Context travels to the other workspaces.
           assert.ok(await page.locator('a[href="/charts/xtrend?symbol=NSE%3ARELIANCE&tf=1D"], a[href="/charts/xwave?symbol=NSE%3ARELIANCE&tf=1D"]').count() > 0, `${path}: context links`);
         }

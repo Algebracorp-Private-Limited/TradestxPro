@@ -123,6 +123,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => { Promise.resolve().then(() => setNow(Math.floor(Date.now() / 1000))); }, [data.bars]);
   const ready = data.status === "ready" && data.bars.length > 0 && data.key === `${symbol}|${tf}`;
+  const noData = data.key === `${symbol}|${tf}` && (data.status === "error" || (data.status === "ready" && data.bars.length === 0));
   const completed = useMemo(() => (ready ? completedCount(data.bars.map((b) => b.t), tf, now) : 0), [ready, data.bars, tf, now]);
   const short = ready && completed < MIN_BARS;
   const results = useMemo(() => (ready ? analyses.map((id) => runAnalysis(id, data.bars, completed)) : []), [ready, analyses, data.bars, completed]);
@@ -235,7 +236,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
           <button onClick={() => setPicker(true)} className="h-7 rounded-md border border-line px-2 text-soft hover:bg-white/5"><span className="font-serif italic">ƒx</span> Indicators {indicators.length ? <span className="text-muted">{indicators.length}</span> : null}</button>
           {def.panels.includes("xscript") && <button onClick={() => setLab(true)} className="h-7 rounded-md border border-line px-2 text-soft hover:bg-white/5">XScript Lab {applied.length ? <span className="text-muted">{applied.length}</span> : null}</button>}
           <span className="ml-auto text-muted" data-testid="ws-source">
-            {ready ? <>Source: <span className="text-soft">{data.source || "—"}</span>{data.delayed ? ` (${data.delayed})` : ""} · last completed bar <span className="font-mono text-soft">{dateOf(lastCompleted)}</span> · {completed} bars{data.bars.length > completed ? ` · ${data.bars.length - completed} forming bar excluded` : ""}</> : data.status === "error" ? "No data" : "Loading…"}
+            {ready ? <>Source: <span className="text-soft">{data.source || "—"}</span>{data.delayed ? ` (${data.delayed})` : ""} · last completed bar <span className="font-mono text-soft">{dateOf(lastCompleted)}</span> · {completed} bars{data.bars.length > completed ? ` · ${data.bars.length - completed} forming bar excluded` : ""}</> : noData ? "No data for this instrument and timeframe" : "Loading…"}
           </span>
         </div>
 
@@ -263,7 +264,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
                     {results.map((a) => <AnalysisCard key={a.id} a={a} accent={p.colour} shown={!hidden.includes(a.id)} onToggle={() => setHidden((h) => (h.includes(a.id) ? h.filter((x) => x !== a.id) : [...h, a.id]))} />)}
                     {!results.length && <p className="text-xs text-muted">No tools selected. Choose them under Tools.</p>}
                   </div>
-                ) : <p className="text-xs text-muted">Waiting for chart data…</p>}
+                ) : <p role="status" className="text-xs text-muted">{noData ? "No price history, so nothing is calculated. Pick another instrument or timeframe." : "Waiting for chart data…"}</p>}
               </Section>
             )}
 
@@ -386,7 +387,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
 }
 
 function BacktestResult({ r }: { r: RunResult | { status: "invalid"; errors: string[] } | null }) {
-  if (!r) return <p className="mt-3 text-xs text-muted">Waiting for enough completed bars…</p>;
+  if (!r) return <p className="mt-3 text-xs text-muted">Needs at least {MIN_BARS} completed bars of price history.</p>;
   if (r.status === "invalid") return <p role="status" className="mt-3 text-xs text-down">{r.errors.join("; ")}</p>;
   if (r.status === "unavailable") return <p role="status" className="mt-3 text-xs text-muted">Not available: {r.reason}{r.missing.length ? ` (needs ${r.missing.join(", ")})` : ""}</p>;
   const s = r.stats;
