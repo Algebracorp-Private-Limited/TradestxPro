@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
-import { BACKUP_TABLES, NEVER_BACKED_UP, backupMissingDays, buildBackup, readBackup, restoreBackup, storeBackup } from "../lib/backup/daily.ts";
+import { BACKUP_TABLES, NEVER_BACKED_UP, backupMissingDays, buildBackup, confirmOffsite, pruneConfirmed, readBackup, restoreBackup, serverKeepDays, storeBackup } from "../lib/backup/daily.ts";
 import { recordRecommendation } from "../lib/agent/archive/store.ts";
 import type { NewRecommendation } from "../lib/agent/archive/model.ts";
 import { MIGRATIONS } from "../lib/migrations/index.ts";
@@ -157,6 +157,96 @@ test("PC script: downloads new files, verifies checksums, skips what it has, kee
     assert.deepEqual(readFileSync(saved), file(2), "a corrupt download never replaces a good file");
     assert.ok(!readdirSync(path.dirname(saved)).some((f) => f.endsWith(".part")), "no partial file left behind");
     await assert.rejects(run(process.execPath, ["scripts/backup-pull.mjs", "--dir", dir, "--url", url], { env: { ...process.env, TXP_BACKUP_TOKEN: "wrong" } }), /not found/);
+  } finally {
+    srv.close();
+  }
+});
+
+test("off-site copy: only a confirmed, matching checksum lets the server clear a file, after the keep period; a rebuild resets it", { skip: noDbReason }, async () => {
+  const sql = await freshDb("bk_offsite");
+  try {
+    await seed(sql);
+    const m = await buildBackup(sql, D, "market");
+    await storeBackup(sql, m);
+    const now = new Date("2026-12-20T12:00:00Z");
+    assert.equal(await pruneConfirmed(sql, 7, new Date("2027-06-01T00:00:00Z")), 0, "never pruned without confirmation, whatever its age");
+    assert.equal(await confirmOffsite(sql, D, "market", "0".repeat(64), now), false, "a wrong checksum is not a confirmation");
+    assert.equal(await confirmOffsite(sql, D, "market", "bad", now), false);
+    assert.equal(await confirmOffsite(sql, D, "market", m.sha256, now), true);
+    assert.equal(await pruneConfirmed(sql, 7, new Date("2026-12-26T12:00:00Z")), 0, "kept for the keep period after confirmation");
+    assert.equal(await pruneConfirmed(sql, 7, new Date("2026-12-28T12:00:00Z")), 1);
+    const [r] = await sql<{ payload: Buffer | null; pruned: boolean; sha256: string; rows: number }[]>`SELECT payload, pruned_at IS NOT NULL AS pruned, sha256, rows FROM data_backups WHERE d = ${D} AND kind = 'market'`;
+    assert.equal(r.payload, null);
+    assert.ok(r.pruned);
+    assert.equal(r.sha256, m.sha256, "the catalogue row stays");
+    await assert.rejects(sql`UPDATE data_backups SET offsite_sha256 = NULL WHERE d = ${D}`, /check/i, "a cleared payload must stay backed by a matching off-site confirmation");
+    // A rebuilt day is stored again and must be fetched and confirmed again before it can be cleared.
+    const again = await storeBackup(sql, await buildBackup(sql, D, "market"));
+    assert.equal(again!.version, 2);
+    const [x] = await sql<{ has: boolean; offsite: Date | null }[]>`SELECT payload IS NOT NULL AS has, offsite_at AS offsite FROM data_backups WHERE d = ${D} AND kind = 'market'`;
+    assert.ok(x.has);
+    assert.equal(x.offsite, null);
+    assert.equal(await pruneConfirmed(sql, 1, new Date("2030-01-01T00:00:00Z")), 0);
+  } finally {
+    await sql.end();
+  }
+});
+
+test("off-site API and keep period: confirmation is token-only, cleared files answer 410, the list has a plain-text form", () => {
+  const s = readFileSync("app/api/backup/daily/route.ts", "utf8");
+  const post = s.slice(s.indexOf("export async function POST"));
+  assert.match(post, /if \(!tokenOk\(req\)\) return fail\("Not found\.", 404\)/);
+  assert.doesNotMatch(post, /getSessionUser|allowed\(/, "a browser session cannot confirm");
+  assert.match(s, /410/);
+  assert.match(s, /format"\) === "tsv"/);
+  assert.equal(serverKeepDays({}), 7);
+  assert.equal(serverKeepDays({ BACKUP_SERVER_KEEP_DAYS: "3" }), 3);
+  assert.equal(serverKeepDays({ BACKUP_SERVER_KEEP_DAYS: "0" }), 7);
+  assert.equal(serverKeepDays({ BACKUP_SERVER_KEEP_DAYS: "x" }), 7);
+  assert.match(readFileSync("lib/migrations/022-data-backups.ts", "utf8"), /CHECK \(payload IS NOT NULL OR \(pruned_at IS NOT NULL AND offsite_sha256 IS NOT NULL AND offsite_sha256 = sha256\)\)/);
+  assert.doesNotMatch(readFileSync("scripts/backup-pull.mjs", "utf8"), /method: "POST"/, "the PC copy never confirms");
+});
+
+test("MilesWeb script: curl only; saves verified files, confirms them, rejects corrupt downloads, keeps older versions", { skip: process.platform === "win32" ? "POSIX sh" : false }, async () => {
+  const file = (n: number) => gzipSync(Buffer.from(`{"n":${n}}\n`));
+  let payload = file(1), version = 1, corrupt = false;
+  const onServer = 1;
+  const confirms: string[] = [];
+  const token = "s".repeat(48);
+  const srv = createServer((req, res) => {
+    if (req.headers.authorization !== `Bearer ${token}`) { res.writeHead(404).end(); return; }
+    const sha = createHash("sha256").update(payload).digest("hex");
+    const u = new URL(req.url!, "http://x");
+    if (req.method === "POST") { confirms.push(`${u.searchParams.get("d")}:${u.searchParams.get("sha256") === sha}`); res.writeHead(u.searchParams.get("sha256") === sha ? 200 : 409).end("{}"); return; }
+    if (u.searchParams.get("format") === "tsv") { res.writeHead(200).end(`${D}\tmarket\t${version}\t${sha}\t${payload.length}\t${onServer}\n`); return; }
+    res.writeHead(200).end(corrupt ? Buffer.from("garbage") : payload);
+  });
+  await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  const dir = mkdtempSync(path.join(tmpdir(), "txp-offsite-"));
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(path.join(dir, "token"), token + "\n");
+  const pull = () => run("sh", ["scripts/backup-pull.sh"], { env: { ...process.env, TXP_BACKUP_DIR: dir, TXP_BACKUP_URL: url } });
+  const saved = path.join(dir, "data", "2026", "market", `tradestxpro-market-${D}.ndjson.gz`);
+  try {
+    assert.match((await pull()).stdout, /confirmed/);
+    assert.deepEqual(readFileSync(saved), payload);
+    assert.deepEqual(confirms, [`${D}:true`]);
+    await pull();
+    assert.deepEqual(confirms, [`${D}:true`, `${D}:true`], "an existing file is re-confirmed, not downloaded");
+    payload = file(2); version = 2;
+    await pull();
+    assert.ok(existsSync(saved.replace(".ndjson.gz", "-v1.ndjson.gz")), "older copy kept");
+    assert.deepEqual(readFileSync(saved), payload);
+    payload = file(3); version = 3; corrupt = true;
+    const n = confirms.length;
+    assert.match((await pull()).stdout, /CHECKSUM MISMATCH/);
+    assert.deepEqual(readFileSync(saved), file(2), "a corrupt download never replaces a good file");
+    assert.equal(confirms.length, n, "a corrupt download is never confirmed");
+    assert.ok(!readdirSync(path.dirname(saved)).some((f) => f.endsWith(".part")));
+    assert.ok(!existsSync(path.join(dir, ".auth")), "the header file with the token is removed");
+    writeFileSync(path.join(dir, "token"), "short\n");
+    await assert.rejects(pull(), (e: { stdout: string }) => /shorter than 32/.test(e.stdout));
   } finally {
     srv.close();
   }

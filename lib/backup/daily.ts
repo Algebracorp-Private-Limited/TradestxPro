@@ -116,7 +116,8 @@ export async function storeBackup(sql: Sql, b: BuiltBackup): Promise<{ version: 
     INSERT INTO data_backups (d, kind, rows, tables, bytes, sha256, payload)
     VALUES (${b.manifest.d}, ${b.manifest.kind}, ${b.rows}, ${sql.json(b.manifest.tables)}, ${b.payload.length}, ${b.sha256}, ${b.payload})
     ON CONFLICT (d, kind) DO UPDATE SET version = data_backups.version + 1, created_at = now(), rows = EXCLUDED.rows,
-      tables = EXCLUDED.tables, bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256, payload = EXCLUDED.payload
+      tables = EXCLUDED.tables, bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256, payload = EXCLUDED.payload,
+      offsite_at = NULL, offsite_sha256 = NULL, pruned_at = NULL
     RETURNING version`;
   return { version: r.version };
 }
@@ -126,7 +127,7 @@ export async function storeBackup(sql: Sql, b: BuiltBackup): Promise<{ version: 
  * ok), oldest missing first, at most `limit` days per call. A day is rebuilt when it was backed up before its data
  * finished loading (an eod_days row loaded after the backup).
  */
-export async function backupMissingDays(sql: Sql, limit = 3, now = new Date()): Promise<{ built: { d: string; kind: BackupKind; bytes: number; rows: number }[]; pending: number } | null> {
+export async function backupMissingDays(sql: Sql, limit = 3, now = new Date()): Promise<{ built: { d: string; kind: BackupKind; bytes: number; rows: number }[]; pending: number; pruned: number } | null> {
   if (!(await exists(sql, "data_backups"))) return null;
   const due = await sql<{ d: string }[]>`
     SELECT e.d::text AS d FROM (SELECT d, max(loaded_at) AS loaded FROM eod_days WHERE exchange = 'NSE' AND status = 'ok' GROUP BY d) e
@@ -156,5 +157,35 @@ export async function backupMissingDays(sql: Sql, limit = 3, now = new Date()): 
       built.push({ d, kind: "research", bytes: b.payload.length, rows: b.rows });
     }
   }
-  return { built, pending: Math.max(0, due.length - Math.min(limit, due.length)) };
+  const pruned = await pruneConfirmed(sql, serverKeepDays(), now);
+  return { built, pending: Math.max(0, due.length - Math.min(limit, due.length)), pruned };
+}
+
+/**
+ * Records that an off-site copy holds this exact file: only when the checksum matches the current version, so a
+ * rebuilt day must be fetched again before it can be pruned. Returns false when nothing matched.
+ */
+export async function confirmOffsite(sql: Sql, d: string, kind: BackupKind, sha256: string, now = new Date()): Promise<boolean> {
+  if (!ISO.test(d) || !/^[0-9a-f]{64}$/.test(sha256)) return false;
+  const r = await sql`UPDATE data_backups SET offsite_at = ${now}, offsite_sha256 = ${sha256}
+    WHERE d = ${d} AND kind = ${kind} AND sha256 = ${sha256}`;
+  return r.count === 1;
+}
+
+/** Days a confirmed file stays on the server before its payload is cleared (BACKUP_SERVER_KEEP_DAYS, default 7, min 1). */
+export function serverKeepDays(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.BACKUP_SERVER_KEEP_DAYS);
+  return Number.isInteger(n) && n >= 1 && n <= 3650 ? n : 7;
+}
+
+/**
+ * Clears the server payload of files an off-site copy confirmed (same checksum) more than `keepDays` ago. Files never
+ * confirmed are kept whatever their age. The catalogue row (date, version, checksum, row counts) stays.
+ */
+export async function pruneConfirmed(sql: Sql, keepDays: number, now = new Date()): Promise<number> {
+  if (!(await exists(sql, "data_backups"))) return 0;
+  const cutoff = new Date(now.getTime() - Math.max(1, keepDays) * 86_400_000);
+  const r = await sql`UPDATE data_backups SET payload = NULL, pruned_at = ${now}
+    WHERE payload IS NOT NULL AND offsite_at IS NOT NULL AND offsite_sha256 = sha256 AND offsite_at < ${cutoff}`;
+  return r.count;
 }

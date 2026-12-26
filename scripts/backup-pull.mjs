@@ -9,6 +9,8 @@
 // Files: <dir>/<year>/<kind>/tradestxpro-<kind>-<date>.ndjson.gz, plus <dir>/index.json. Every file is checked
 // against the server's SHA-256 before it is kept. When the server rebuilt a day (newer version), the older local
 // copy is kept beside it as ...-v<old>.ndjson.gz, so nothing already downloaded is ever lost.
+// This copy never confirms files to the server, so it never causes the server copy to be cleared: only the off-site
+// copy (scripts/backup-pull.sh on the MilesWeb server) does. Files the server already cleared are skipped.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -35,6 +37,7 @@ async function get(url, tries = 4) {
     try {
       const r = await fetch(url, { headers, signal: AbortSignal.timeout(120_000) });
       if (r.status === 404) throw Object.assign(new Error("not found (check the URL and TXP_BACKUP_TOKEN)"), { fatal: true });
+      if (r.status === 410) throw Object.assign(new Error("no longer on the server (the off-site copy holds it)"), { fatal: true, gone: true });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r;
     } catch (e) {
@@ -57,7 +60,9 @@ for (const b of list) {
     kept++;
     continue;
   }
-  const res = await get(`${base}/api/backup/daily?d=${b.d}&kind=${b.kind}`);
+  if (b.on_server === false) { console.log(`not on the server any more (kept off-site): ${rel}`); continue; }
+  const res = await get(`${base}/api/backup/daily?d=${b.d}&kind=${b.kind}`).catch((e) => { if (e.gone) return null; throw e; });
+  if (!res) { console.log(`not on the server any more (kept off-site): ${rel}`); continue; }
   const buf = Buffer.from(await res.arrayBuffer());
   if (sha(buf) !== b.sha256 || res.headers.get("x-backup-sha256") !== b.sha256) { console.error(`CHECKSUM MISMATCH, not saved: ${rel}`); bad++; continue; }
   mkdirSync(path.dirname(file), { recursive: true });

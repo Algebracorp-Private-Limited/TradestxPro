@@ -1,4 +1,5 @@
-// Restores TradestxPro daily data backups (files saved by scripts/backup-pull.mjs) into a PostgreSQL database.
+// Restores TradestxPro daily data backups (files saved by scripts/backup-pull.mjs or the off-site
+// scripts/backup-pull.sh) into a PostgreSQL database.
 // Existing rows are never overwritten (rows already present are skipped), so it is safe to run over live data.
 // Files are restored oldest first (market before research for the same day).
 //
@@ -27,6 +28,13 @@ const shaFor = (f: string): string | undefined => {
   for (let d = path.dirname(f), k = 0; k < 4; d = path.dirname(d), k++) {
     const ix = path.join(d, "index.json");
     if (existsSync(ix)) return JSON.parse(readFileSync(ix, "utf8")).files?.[path.relative(d, f)]?.sha256;
+    // Off-site copy (backup-pull.sh): index.tsv, one line per file: d kind version sha256 bytes saved_at.
+    const tsv = path.join(d, "index.tsv");
+    if (existsSync(tsv)) {
+      const m = /tradestxpro-(market|research)-(\d{4}-\d{2}-\d{2})\.ndjson\.gz$/.exec(f);
+      const line = m && readFileSync(tsv, "utf8").split("\n").map((l) => l.split("\t")).find((c) => c[0] === m[2] && c[1] === m[1]);
+      return line ? line[3] : undefined;
+    }
   }
   return undefined;
 };
