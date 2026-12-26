@@ -609,6 +609,7 @@ export function ChartTerminal({ engineLocks = {} }: { engineLocks?: Readonly<Rec
     openTool: (id: string, on: boolean) => {
       const c = AE.ENGINE_CONTROL_BY_ID[id];
       if (c?.opens === "xscript-lab") { if (on) setLab(true); return; }
+      if (c?.opens === "strategy") { setStrategyOn(on); return; }
       if (c?.opens !== "compare") return;
       const syms = c.compare.filter((x) => x !== symbol);
       if (on) {

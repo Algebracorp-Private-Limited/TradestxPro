@@ -19,6 +19,7 @@ export const ENGINES_KEY = "txp.xpro.engines.v1";
 /** Lower panes the engines may add together, so the price pane keeps its height. */
 export const MAX_ENGINE_PANES = 4;
 export const MAX_TEMPLATES = 12;
+export const DEFAULT_TOOLS = 2;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export type EngineControl = EngineControlSpec & {
@@ -38,7 +39,7 @@ function control(id: string): EngineControl {
   const pane = (i: string) => CHART_INDICATOR_BY_ID[i]?.pane;
   const overlayIndicators = w.indicators.filter((i) => pane(i) === "overlay");
   const paneIndicators = w.indicators.filter((i) => pane(i) === "separate");
-  const opens = w.panels.includes("xscript") ? "xscript-lab" : w.panels.includes("compare") ? "compare" : null;
+  const opens = w.panels.includes("xscript") ? "xscript-lab" : w.panels.includes("compare") ? "compare" : w.panels.includes("strategy") ? "strategy" : null;
   return {
     id, name: p.name, colour: p.colour, route: p.route, tagline: p.tagline,
     tools: w.analyses, overlayIndicators, paneIndicators, compare: w.compare ?? [],
@@ -75,7 +76,8 @@ export type EngineTemplate = { name: string; engines: Record<string, EngineState
 export type EngineStore = { v: 1; engines: Record<string, EngineState>; templates: EngineTemplate[] };
 
 export function defaultState(c: EngineControl): EngineState {
-  return { on: false, colour: c.colour, overlay: c.mainOverlay, lower: c.lowerPanel, labels: true, tools: [...c.tools], indicators: [...c.overlayIndicators, ...c.paneIndicators], params: {} };
+  // Two tools per engine are drawn at first so several engines stay readable together; the rest are one tick away.
+  return { on: false, colour: c.colour, overlay: c.mainOverlay, lower: c.lowerPanel, labels: true, tools: c.tools.slice(0, DEFAULT_TOOLS), indicators: [...c.overlayIndicators, ...c.paneIndicators], params: {} };
 }
 export const EMPTY_STORE: EngineStore = { v: 1, engines: {}, templates: [] };
 
@@ -84,7 +86,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 function cleanState(c: EngineControl, raw: unknown): EngineState {
   const d = defaultState(c);
   if (!isObj(raw)) return d;
-  const pick = (v: unknown, allowed: readonly string[]) => (Array.isArray(v) ? allowed.filter((a) => v.includes(a)) : [...allowed]);
+  const pick = (v: unknown, allowed: readonly string[], fallback: readonly string[]) => (Array.isArray(v) ? allowed.filter((a) => v.includes(a)) : [...fallback]);
   const params: EngineState["params"] = {};
   if (isObj(raw.params)) {
     for (const [id, p] of Object.entries(raw.params)) {
@@ -99,8 +101,8 @@ function cleanState(c: EngineControl, raw: unknown): EngineState {
     overlay: c.mainOverlay && raw.overlay !== false,
     lower: c.lowerPanel && raw.lower !== false,
     labels: raw.labels !== false,
-    tools: pick(raw.tools, c.tools),
-    indicators: pick(raw.indicators, d.indicators),
+    tools: pick(raw.tools, c.tools, d.tools),
+    indicators: pick(raw.indicators, d.indicators, d.indicators),
     params,
   };
 }

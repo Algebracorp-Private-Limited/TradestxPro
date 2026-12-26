@@ -95,8 +95,8 @@ export type EngineControlSpec = {
   readonly alertRules: readonly string[];
   /** Whether the existing strategy tester or Send to → backtest applies. */
   readonly backtest: "strategy-tester" | "send-to" | null;
-  /** Uses an existing XChart tool instead of drawing itself (XScript Lab, Compare). */
-  readonly opens: "xscript-lab" | "compare" | null;
+  /** Uses an existing XChart tool instead of drawing itself (XScript Lab, Compare, the strategy run). */
+  readonly opens: "xscript-lab" | "compare" | "strategy" | null;
   /** Always false: engines carry no AI or recommendation output (those stay in the separate XIntelligence overlays). */
   readonly ai: false;
 };

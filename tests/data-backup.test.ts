@@ -99,7 +99,8 @@ test("server copy: missing days are built oldest first and bounded; a rebuilt da
     assert.deepEqual(b!.built.map((x) => x.d), [D, D]);
     assert.deepEqual((await backupMissingDays(sql, 3))!.built, [], "nothing left to do");
     // A later research event on that date makes the research file stale (only recent days are checked).
-    const recent = new Date().toISOString().slice(0, 10);
+    // The archive stamps events with the IST trading date, so "today" is today in IST (not UTC, which lags 5½ hours).
+    const recent = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
     await sql`INSERT INTO eod_days (exchange, kind, d, status, rows) VALUES ('NSE', 'equity', ${recent}, 'ok', 1) ON CONFLICT DO NOTHING`;
     await backupMissingDays(sql, 3);
     await new Promise((r) => setTimeout(r, 20)); // the archive records millisecond times; the backup's are microseconds

@@ -105,6 +105,7 @@ export function AnalysisEnginesPanel({ store, onStore, run, symbol, tf, chartBlo
                   {c.overlayIndicators.length + c.paneIndicators.length > 0 && <p><span className="text-muted">Indicators: </span>{[...c.overlayIndicators, ...c.paneIndicators].map((i) => CHART_INDICATOR_BY_ID[i]?.name ?? i).join(", ")}.</p>}
                   {c.alertRules.length > 0 && <p><span className="text-muted">Signal rules for alerts: </span>{c.alertRules.map(ruleName).join(", ")}.</p>}
                   {c.opens === "xscript-lab" && <p>Runs your XScript scripts on this chart through XScript Lab (sandboxed: no system, file or network access).</p>}
+                  {c.opens === "strategy" && <p>Runs the XChart strategy engine on this chart: entries and exits are drawn on completed bars. Choose the strategy and see the report in the strategy tester (Backtest…). Historical simulation, not a recommendation.</p>}
                   {c.opens === "compare" && <p>Adds its compared instruments to this chart through Compare, rebased to the main instrument. Cross-instrument tables are in the workspace.</p>}
                   <p className="text-muted">Every result is calculated on completed bars only. The method, version and invalidation rule of each tool are in the dedicated workspace.</p>
                 </div>
