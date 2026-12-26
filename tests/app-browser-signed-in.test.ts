@@ -279,6 +279,16 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
           const id = path.split("/")[2].split("?")[0];
           if (/last completed bar/.test(await source.innerText())) {
             assert.ok(await page.locator("canvas").count() > 0, `${path}: chart canvas`);
+            // An idle workspace does not keep scheduling redraws (a render loop here froze the chart and the page).
+            const frames = await page.evaluate(async () => {
+              const raf = window.requestAnimationFrame;
+              let n = 0;
+              window.requestAnimationFrame = (f) => { n++; return raf(f); };
+              await new Promise((r) => setTimeout(r, 500));
+              window.requestAnimationFrame = raf;
+              return n;
+            });
+            assert.ok(frames < 60, `${path}: ${frames} redraw requests in 500 ms while idle`);
             if (["xstrategy"].includes(id)) await page.getByText(/Historical simulation on completed bars/).first().waitFor();
             else if (["xmatrix", "xrotation"].includes(id)) await page.getByText(/Common bars:/).first().waitFor({ timeout: 30_000 });
             else if (id !== "xscript") await page.locator('[data-testid^="ws-analysis-"]').first().waitFor({ timeout: 30_000 });
@@ -304,6 +314,50 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
     } finally {
       await context.close();
     }
+  }
+});
+
+test(`[${ENGINE}] chart pane borders resize the lower panes, in XChart PRO and in a Suite workspace`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.alice, { width: 1440, height: 900 });
+  try {
+    for (const path of ["/charts/xpredictor?symbol=NSE%3ARELIANCE&tf=1D", "/charts?symbol=NSE%3ARELIANCE&tf=1D"]) {
+      const { page, errors } = await visit(context, path);
+      if (path.includes("xpredictor")) {
+        const source = page.locator('[data-testid="ws-source"]').filter({ hasText: /last completed bar|No data for this instrument/ });
+        await source.waitFor({ timeout: 30_000 });
+        if (!/last completed bar/.test(await source.innerText())) { await page.close(); continue; } // no price history (CI): no panes to resize
+      }
+      const canvas = page.locator("canvas").first();
+      try { await canvas.waitFor({ timeout: 30_000 }); } catch { await page.close(); continue; }
+      await page.waitForTimeout(1500);
+      const box = (await canvas.boundingBox())!;
+      const x = box.x + box.width * 0.4;
+      // The border sits where the cursor turns into a row-resize arrow.
+      const borders = async () => {
+        const ys: number[] = [];
+        for (let y = Math.round(box.y + 30); y < box.y + box.height - 30; y += 2) {
+          await page.mouse.move(x, y);
+          if ((await canvas.evaluate((e: Element) => getComputedStyle(e).cursor)) === "row-resize") ys.push(y);
+        }
+        return ys.filter((y, i) => i === 0 || y - ys[i - 1] > 4);
+      };
+      const before = await borders();
+      if (!before.length) { await page.close(); continue; } // no lower pane on this instrument
+      const y0 = before[before.length - 1] + 2;
+      await page.mouse.move(x, y0);
+      await page.mouse.down();
+      for (let k = 1; k <= 8; k++) await page.mouse.move(x, y0 - k * 10);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      const after = await borders();
+      assert.ok(after[after.length - 1] < before[before.length - 1] - 50, `${path}: border moved from ${before.at(-1)} to ${after.at(-1)}`);
+      assert.deepEqual(errors, [], path);
+      await page.close();
+    }
+  } finally {
+    await context.close();
   }
 });
 
