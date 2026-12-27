@@ -1,5 +1,7 @@
 # Deploying the quant engine to Cloud Run
 
+> **AWS alternative:** to host the engine on one AWS Lightsail server in Mumbai instead, follow `docs/operations/QUANT_ENGINE_LIGHTSAIL.md`. Steps 3–4 here (connect the app, shadow period) apply to both.
+
 This follows the owner's choice of option A in `INFRASTRUCTURE_COST_MODEL.md`: Cloud Run, request-based billing, scaling to zero, in **asia-southeast1 (Singapore)**, next to Vercel's sin1.
 
 **How it works**

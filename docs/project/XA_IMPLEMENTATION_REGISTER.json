@@ -1685,7 +1685,8 @@
   {
    "id": "DEC-3",
    "question": "Quant engine deployment (Cloud Run) is paid infrastructure.",
-   "default": "Not deployed in Part 1. XQuant, ARIMA/GARCH and spectral items needing it show 'quant engine not hosted'."
+   "default": "Not deployed in Part 1. XQuant, ARIMA/GARCH and spectral items needing it show 'quant engine not hosted'.",
+   "options": "Cloud Run (docs/project/QUANT_ENGINE_DEPLOYMENT.md) or one AWS Lightsail server in Mumbai (docs/operations/QUANT_ENGINE_LIGHTSAIL.md, scripts/quant/lightsail-setup.sh). The owner has an AWS Free-plan account; the Lightsail guide is ready and the setup was tested end to end locally (HTTPS through Caddy, 25/25 verification checks). Still the owner's decision and action: nothing is hosted until the owner creates the server and sets the Vercel variables."
   }
  ],
  "packagePlan": [
