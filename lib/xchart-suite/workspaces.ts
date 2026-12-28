@@ -108,13 +108,13 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xforecast", panels: ["analyses"],
     analyses: ["auto-volatility-cone", "auto-regression-trendline", "auto-quantile-trendline", "auto-pitchfork-volatility"],
     indicators: ["lrchannel", "hv"], signals: [],
-    elements: { history: { state: "planned", note: "Forecast error history arrives with the module" } },
-    planned: ["Range and regression forecast panels with out-of-sample error tracking", "ARIMA and GARCH models through the quant service (not hosted yet)"],
+    elements: { history: { state: "here", note: "Past misses of the 80% range" } },
+    planned: ["ARIMA and GARCH forecasts from the quant service once its shadow validation passes"],
   },
   {
     id: "xscript", panels: ["xscript", "signals"],
     analyses: [], indicators: [], signals: [],
-    elements: { tools: { state: "here", note: "XScript Lab" }, parameters: { state: "here", note: "Script inputs" }, overlays: { state: "here", note: "Applied scripts draw on the chart" }, history: { state: "planned", note: "Script signal history arrives with the module" }, info: { state: "here", note: "Function reference in XScript Lab" } },
+    elements: { tools: { state: "here", note: "XScript Lab" }, parameters: { state: "here", note: "Script inputs" }, overlays: { state: "here", note: "Applied scripts draw on the chart" }, history: { state: "here", note: "Signals of the example script run by the module" }, info: { state: "here", note: "Function reference in XScript Lab" } },
     planned: ["A full script editor with diagnostics, versions and a saved-scripts library", "Sending script signals to the strategy tester"],
   },
   {
@@ -128,7 +128,7 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xquant", panels: ["analyses"],
     analyses: ["auto-regression-trendline", "auto-volatility-cone", "auto-dominant-cycle"],
     indicators: ["zscore", "hurst", "sharpe", "maxdd"], signals: ["zscore.level_exit"],
-    planned: ["Stationarity, cointegration, regression, volatility and regime models through the quant service (not hosted yet)", "Any simulated result labelled as such"],
+    planned: ["Stationarity, cointegration, volatility and regime models from the quant service once its shadow validation passes"],
   },
   {
     id: "xmatrix", panels: ["compare"],
@@ -140,7 +140,7 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xcycle", panels: ["analyses"],
     analyses: ["auto-dominant-cycle", "auto-gann-matrix"],
     indicators: ["dpo", "ebsw", "cybercycle"], signals: ["ebsw.level_exit", "cybercycle.line_cross"],
-    planned: ["Seasonality and expiry-cycle studies", "A history of how past turning windows worked out"],
+    planned: ["Expiry-cycle studies", "A history of how past turning windows worked out"],
   },
   {
     id: "xflow", panels: ["analyses", "signals"],

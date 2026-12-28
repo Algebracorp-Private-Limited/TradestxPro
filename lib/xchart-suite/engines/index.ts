@@ -7,6 +7,12 @@ import type { ModuleInput, ModuleOutput, Param } from "./envelope.ts";
 import { runXPredictor, XP_DEFAULTS, XPREDICTOR_VERSION } from "./xpredictor.ts";
 import { runXWave, XW_DEFAULTS, XWAVE_VERSION } from "./xwave.ts";
 import { runXTrend, XT_DEFAULTS, XTREND_VERSION } from "./xtrend.ts";
+import { runXForecast, XF_DEFAULTS, XFORECAST_VERSION } from "./xforecast.ts";
+import { runXCycle, XC_DEFAULTS, XCYCLE_VERSION } from "./xcycle.ts";
+import { runXQuant, XQ_DEFAULTS, XQUANT_VERSION } from "./xquant.ts";
+import { runXScriptModule, XS_DEFAULTS, XS_SCRIPTS, XSCRIPT_VERSION } from "./xscript.ts";
+import { runXStrategy, XST_DEFAULTS, XST_STRATEGIES, XSTRATEGY_VERSION } from "./xstrategy.ts";
+import { STRATEGY_BY_ID } from "../../xchart-pro/strategy/registry.ts";
 
 export type ParamDef = { key: string; label: string; min: number; max: number; step: number; note: string };
 export type ModuleEngine = {
@@ -33,6 +39,35 @@ export const MODULE_ENGINES: Readonly<Record<string, ModuleEngine>> = {
   xtrend: {
     id: "xtrend", version: XTREND_VERSION, defaults: XT_DEFAULTS, run: runXTrend as ModuleEngine["run"],
     params: [{ key: "history", label: "History (bars)", min: 5, max: 60, step: 5, note: "bars over which outcome changes are listed" }],
+  },
+  xforecast: {
+    id: "xforecast", version: XFORECAST_VERSION, defaults: XF_DEFAULTS, run: runXForecast as ModuleEngine["run"],
+    params: [
+      { key: "horizon", label: "Horizon (bars)", min: 1, max: 60, step: 1, note: "bars ahead the range covers" },
+      { key: "lookback", label: "Lookback (bars)", min: 100, max: 1000, step: 50, note: "past bars whose moves form the range" },
+    ],
+  },
+  xscript: {
+    id: "xscript", version: XSCRIPT_VERSION, defaults: XS_DEFAULTS, run: runXScriptModule as ModuleEngine["run"],
+    params: [{ key: "script", label: "Example script", min: 1, max: XS_SCRIPTS.length, step: 1, note: XS_SCRIPTS.map((n, i) => `${i + 1} ${n}`).join("; ") }],
+  },
+  xstrategy: {
+    id: "xstrategy", version: XSTRATEGY_VERSION, defaults: XST_DEFAULTS, run: runXStrategy as ModuleEngine["run"],
+    params: [{ key: "strategy", label: "Strategy", min: 1, max: XST_STRATEGIES.length, step: 1, note: XST_STRATEGIES.map((id, i) => `${i + 1} ${STRATEGY_BY_ID[id]?.name ?? id}`).join("; ") }],
+  },
+  xquant: {
+    id: "xquant", version: XQUANT_VERSION, defaults: XQ_DEFAULTS, run: runXQuant as ModuleEngine["run"],
+    params: [
+      { key: "window", label: "Window (bars)", min: 60, max: 2000, step: 10, note: "completed bars whose returns are tested" },
+      { key: "zLength", label: "Z-score length", min: 10, max: 200, step: 5, note: "bars in the mean the close is compared with" },
+    ],
+  },
+  xcycle: {
+    id: "xcycle", version: XCYCLE_VERSION, defaults: XC_DEFAULTS, run: runXCycle as ModuleEngine["run"],
+    params: [
+      { key: "window", label: "Window (bars)", min: 96, max: 1024, step: 32, note: "completed bars searched for a cycle" },
+      { key: "alpha", label: "Significance", min: 0.01, max: 0.1, step: 0.01, note: "largest p-value accepted against red noise" },
+    ],
   },
 };
 
