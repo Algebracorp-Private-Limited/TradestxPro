@@ -246,6 +246,9 @@ const COLLAPSED_H = 20;
 const MIN_PANE_H = 30;
 /** Mouse hit band either side of a pane separator (px). Pane legends start below it so they never cover the divider. */
 export const SEP_BAND_PX = 8;
+/** Lower panes fit their visible values with only this margin above and below (fraction of the range), so the line
+ * fills the pane instead of floating in empty space; a small margin keeps the extremes off the pane edges. */
+export const SUBPANE_PAD = 0.03;
 
 type Interaction =
   | { kind: "pan"; x: number; y: number; end: number; min: number; max: number; vertical: boolean; pane?: { id: string; min: number; max: number; h: number } }
@@ -1109,7 +1112,10 @@ export class ChartEngine {
       }
     }
     const T = (v: number) => this.tf(v, L);
-    const manual = spec?.range ?? opts.range;
+    // A scale range set by the user is fixed. An indicator's own range (RSI 0–100, Williams %R −100–0, …) is only a
+    // bound: the pane fits the visible values and levels, clamped to it, so a bounded oscillator fills its pane
+    // instead of always reserving the whole theoretical range.
+    const manual = spec?.range;
     if (manual) {
       L.min = T(manual[0]);
       L.max = T(manual[1]);
@@ -1144,6 +1150,12 @@ export class ChartEngine {
       const free = Math.max(0.05, 1 - m.top - m.bottom);
       const r = max - min;
       [min, max] = [min - (r * m.bottom) / free, max + (r * m.top) / free];
+    }
+    if (opts.range) {
+      const [lo, hi] = [T(opts.range[0]), T(opts.range[1])];
+      min = Math.max(min, Math.min(lo, hi));
+      max = Math.min(max, Math.max(lo, hi));
+      if (!(max > min)) [min, max] = [Math.min(lo, hi), Math.max(lo, hi)];
     }
     L.min = min;
     L.max = max;
@@ -1270,8 +1282,8 @@ export class ChartEngine {
       ps.canLog = !baseSpec?.mode && !spec.range && paneAllPositive(own, from, Math.max(to, Math.ceil(this.endIndex)), spec.levels);
       if (ps.log && !ps.canLog) { ps.log = false; ps.auto = true; }
       const paneSpec = ps.log ? { ...(baseSpec ?? { id: "right" }), mode: "log" as const } : baseSpec;
-      const L = this.fitLayout(own, ptop, ph, from, to, paneSpec as ScaleSpec | undefined, { pad: 0.1, levels: spec.levels, range: spec.range });
-      if (ps.auto || spec.range || baseSpec?.range) { ps.min = L.min; ps.max = L.max; }
+      const L = this.fitLayout(own, ptop, ph, from, to, paneSpec as ScaleSpec | undefined, { pad: SUBPANE_PAD, levels: spec.levels, range: spec.range });
+      if (ps.auto || baseSpec?.range) { ps.min = L.min; ps.max = L.max; }
       else { L.min = ps.min; L.max = ps.max; }
       L.spec = spec;
       L.collapsed = spec.collapsed;
