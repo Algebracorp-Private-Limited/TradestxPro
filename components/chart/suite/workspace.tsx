@@ -10,7 +10,7 @@ import { PriceChart, type ActiveIndicator, type CompareSeries } from "../price-c
 import { useBars } from "../use-bars";
 import { SymbolSearch } from "../symbol-search";
 import { IndicatorPicker } from "../indicator-picker";
-import { XScriptLab, type AppliedScript } from "../xscript-lab";
+import { XScriptLab, useAppliedScripts } from "../xscript-lab";
 import { fmtPrice, type ChartEngine, type EngineLayer, type Marker } from "../engine";
 import { autoDrawManager } from "@/lib/xchart-pro/autodraw/host";
 import { toActive, toCell } from "../pro/chart-cell";
@@ -24,6 +24,8 @@ import { InstrumentBar } from "./instrument-bar";
 import { IndexScan } from "./index-scan";
 import { indexOfSymbol } from "@/lib/xchart-suite/scan";
 import { MODULE_ENGINES, cleanParams } from "@/lib/xchart-suite/engines";
+import type { FlowInput } from "@/lib/xchart-suite/engines/envelope";
+import { loadRecordedFlow } from "../pro/recorded-flow";
 import type { Param } from "@/lib/xchart-suite/engines/envelope";
 import { newIndicator } from "@/lib/ta/indicator-settings";
 import { CHART_INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
@@ -113,7 +115,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const [msg, setMsg] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [lab, setLab] = useState(false);
-  const [applied, setApplied] = useState<AppliedScript[]>([]);
+  const [applied, setApplied] = useAppliedScripts();
   const apply = useCallback((s: Saved) => {
     if (s.analyses) setAnalyses(s.analyses.filter((x) => def.analyses.includes(x)));
     if (s.hidden) setHidden(s.hidden);
@@ -156,11 +158,14 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const completed = useMemo(() => (ready ? completedCount(data.bars.map((b) => b.t), tf, now) : 0), [ready, data.bars, tf, now]);
   const short = ready && completed < MIN_BARS;
   const results = useMemo(() => (ready ? analyses.map((id) => runAnalysis(id, data.bars, completed)) : []), [ready, analyses, data.bars, completed]);
-  // The product's own module engine (XA.06), on completed bars only.
-  const moduleOut = useMemo(() => {
-    if (!engine || !ready) return null;
-    return engine.run({ instrument: symbol, exchange: exchangeOf(symbol).exchange, timeframe: tf, source: data.source || "chart data", bars: data.bars.slice(0, completed) }, cleanParams(engine, modParams));
-  }, [engine, ready, symbol, tf, data.source, data.bars, completed, modParams]);
+  // XFlow: the owner's recorded broker feed for this instrument and day (intraday charts only; 404 for anyone else).
+  const [flow, setFlow] = useState<FlowInput | null>(null);
+  useEffect(() => {
+    if (productId !== "xflow" || EOD_TFS.includes(tf)) { Promise.resolve().then(() => setFlow(null)); return; }
+    let live = true;
+    loadRecordedFlow(symbol, "").then((r) => { if (live) setFlow(r && r.minutes.length ? { minutes: r.minutes, provider: r.provider, source: r.source, note: r.note } : r ? { minutes: [], provider: r.provider, source: r.source, note: r.note ?? "the recorder has no minutes for this instrument today" } : null); });
+    return () => { live = false; };
+  }, [productId, symbol, tf]);
   const history = useMemo(() => (ready && def.signals.length ? signalHistory(def.signals, data.bars, completed) : null), [ready, def.signals, data.bars, completed]);
   const spec = STRATEGY_BY_ID[strategy];
   const backtest = useMemo<RunResult | { status: "invalid"; errors: string[] } | null>(() => {
@@ -200,6 +205,17 @@ export function Workspace({ productId, access }: { productId: string; access: st
     if (!compareOn || !ready || tf !== "1D" || others.some((o) => o.status === "loading")) return null;
     return alignSeries([{ symbol, bars: data.bars.slice(0, completed) }, ...others.map((o, i) => ({ symbol: cmp[i], bars: o.status === "ready" ? o.bars : [] }))]);
   }, [compareOn, ready, tf, others, symbol, data.bars, completed, cmp]);
+  // Compared instruments for the module engines (XMatrix, XRotation): completed daily bars only, so a forming bar of a
+  // compared series never makes the main one look stale.
+  const engineCompare = useMemo(() => {
+    if (!compareOn) return undefined;
+    return others.flatMap((o, i) => (o.status === "ready" ? [{ symbol: cmp[i], source: o.source || "chart data", bars: o.bars.slice(0, completedCount(o.bars.map((b) => b.t), "1D", now)) }] : []));
+  }, [compareOn, others, cmp, now]);
+  // The product's own module engine (XA.06), on completed bars only.
+  const moduleOut = useMemo(() => {
+    if (!engine || !ready) return null;
+    return engine.run({ instrument: symbol, exchange: exchangeOf(symbol).exchange, timeframe: tf, source: data.source || "chart data", bars: data.bars.slice(0, completed), compare: engineCompare, flow: productId === "xflow" ? flow : undefined }, cleanParams(engine, modParams));
+  }, [engine, ready, symbol, tf, data.source, data.bars, completed, modParams, engineCompare, flow, productId]);
   const compareSeries = useMemo<CompareSeries[] | undefined>(() => {
     if (!compareOn || !ready) return undefined;
     const out = others.flatMap((o, i) => { if (o.status !== "ready") return []; const r = rebaseCompare(data.bars, o.bars); return r.matched ? [{ label: displaySymbol(cmp[i]), color: COMPARE_COLORS[i], values: r.values }] : []; });
@@ -444,7 +460,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
         <IndicatorPicker active={indicators} onRemove={(uid) => setIndicators((l) => l.filter((x) => x.uid !== uid))} onClose={() => setPicker(false)} onAdd={(d) => setIndicators((l) => [...l, newIndicator(d)].slice(0, 30))} />
       )}
       {lab && (
-        <XScriptLab applied={applied} status={scriptStatus} onApply={(s) => setApplied((a) => [...a.filter((x) => x.uid !== s.uid), s])} onRemove={(uid) => setApplied((a) => a.filter((x) => x.uid !== uid))} onInputs={(uid, inputs) => setApplied((a) => a.map((x) => (x.uid === uid ? { ...x, inputs } : x)))} onClose={() => setLab(false)} />
+        <XScriptLab applied={applied} status={scriptStatus} onApply={(s) => setApplied((a) => [...a.filter((x) => x.uid !== s.uid), s])} onRemove={(uid) => setApplied((a) => a.filter((x) => x.uid !== uid))} onInputs={(uid, inputs) => setApplied((a) => a.map((x) => (x.uid === uid ? { ...x, inputs } : x)))} onReplace={(fn) => setApplied(fn)} onClose={() => setLab(false)} />
       )}
     </SuiteShell>
   );

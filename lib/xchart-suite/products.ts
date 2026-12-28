@@ -63,7 +63,7 @@ export type SuiteProduct = {
 const surfaces = (c: string) => ({ lightSurface: mixHex(c, "#FFFFFF", 0.05), darkSurface: mixHex(c, "#0B0F17", 0.2) });
 const DELIVERED = { landing: true, workspace: true, toolbar: true, module: false };
 /** Products whose module engine (lib/xchart-suite/engines) has shipped; kept equal to MODULE_ENGINES by a test. */
-export const MODULES_DELIVERED: readonly string[] = ["xpredictor", "xwave", "xtrend", "xforecast", "xscript", "xstrategy", "xquant", "xcycle"];
+export const MODULES_DELIVERED: readonly string[] = ["xpredictor", "xwave", "xtrend", "xforecast", "xscript", "xstrategy", "xquant", "xcycle", "xmatrix", "xrotation", "xflow"];
 
 function product(p: Omit<SuiteProduct, "colour" | "lightSurface" | "darkSurface" | "route" | "entitlement" | "delivered">): SuiteProduct {
   const colour = SUITE_COLORS[p.name];
@@ -104,7 +104,7 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv"], optional: [] }, services: [],
     engines: ["ENG-XSCRIPT", "ENG-IND"],
     today: ["XScript Lab in XChart PRO: a sandboxed script language with 51 functions"],
-    missing: ["A full script editor with diagnostics, versions and a saved-scripts library", "Sending script signals to the strategy tester"],
+    missing: ["Version history for saved scripts", "Sending script signals to the strategy tester"],
     readiness: { code: "S2", summary: "XScript Lab in the workspace, and the built-in example scripts run as a module on this chart or across an index, listing each script's signals and plot values.", limitations: ["XScript is its own language; it is not compatible with other charting languages.", "Your own scripts run in XScript Lab; the index run uses the built-in examples."] } }),
   product({ id: "xstrategy", name: "XStrategy", tagline: "Build, backtest and compare technical strategies",
     description: "The strategy library, no-code builder, tester and optimiser in one workspace, on the platform's single causal backtesting engine with costs and slippage.",
@@ -125,8 +125,8 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv"], optional: [] }, services: [],
     engines: ["ENG-IND", "ENG-QUANT"],
     today: ["Correlation, covariance and beta calculations in the indicator library (not on the chart yet: it has no second, benchmark series)"],
-    missing: ["A correlation matrix and its view", "Date alignment and staleness checks across instruments"],
-    readiness: { code: "S8", summary: "Only pairwise statistics exist; the correlation matrix and its view are not built.", limitations: ["Correlation describes the past sample and changes over time."] } }),
+    missing: ["Rolling-correlation history charts (the matrix shows the full and recent windows)"],
+    readiness: { code: "S2", summary: "A correlation matrix of up to four instruments on aligned, fresh daily returns, with 95% intervals, the recent-window value beside each pair and each instrument's beta; nothing is computed on unmatched or stale data.", limitations: ["Correlation describes the past sample and changes over time; it is not causation."] } }),
   product({ id: "xcycle", name: "XCycle", tagline: "Cycles, seasonality and expiry studies",
     description: "Dominant cycles from a periodogram with a significance test, seasonal and expiry-week behaviour, and turning windows evaluated against history.",
     data: { required: ["ohlcv"], optional: ["session-calendar"] }, services: ["quant-engine"],
@@ -139,15 +139,15 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv", "volume"], optional: ["oi", "depth", "trades", "classified-trades", "option-chain", "greeks"] }, services: ["feed-recorder", "broker-session"],
     engines: ["ENG-XVOL", "ENG-XOI", "ENG-STUDIES", "ENG-FLOW", "ENG-REC", "ENG-LIQ", "ENG-GAMMA", "ENG-MICRO"],
     today: ["XVolume, XInterest, XVolume Tracker, XFlow Momentum, XEffort and XFrame studies built from bars, in XChart PRO", "Footprint, delta and CVD on imported or recorded trades", "Market depth views when a connected broker provides depth", "XGamma on verified option chains"],
-    missing: ["Trade-level data (needs the live feed recorder, not activated yet)", "The order-flow and liquidity views"],
-    readiness: { code: "S5", summary: "Bar-based studies work; footprint, tape and market depth need trade or depth data that is not available yet.", limitations: ["Trade-level views show nothing until real trade or depth data is available; nothing is simulated."] } }),
+    missing: ["Recorded trade data for most instruments (the owner's feed recorder covers only what it subscribes to)", "Tape and depth views in this workspace (in XChart PRO)"],
+    readiness: { code: "S2", summary: "The XFlow module shows delta, cumulative delta, coverage and price/delta divergences from the owner's recorded broker feed; without recorded data it says so and lists only bar-volume facts.", limitations: ["Data dependent: order flow appears only where real recorded feed data exists; nothing is simulated or inferred from candles."] } }),
   product({ id: "xrotation", name: "XRotation", tagline: "Relative strength and momentum rotation",
     description: "Relative strength against a benchmark and its momentum, plotted as rotation through four quadrants with recent trails, using documented formulas of this platform.",
     data: { required: ["ohlcv"], optional: [] }, services: [],
     engines: ["ENG-ROT", "ENG-IND"],
     today: ["A relative-strength calculation in the indicator library (not on the chart yet: it needs a benchmark series)", "Sector rotation quadrant tables (shown on a private page today)"],
-    missing: ["A relative-strength and momentum chart with trails", "One shared rotation calculation (two versions exist today)"],
-    readiness: { code: "S7", summary: "Rotation tables exist on a private page; the rotation chart for users is not built.", limitations: [] } }),
+    missing: ["More than three compared instruments at once"],
+    readiness: { code: "S2", summary: "Strength and momentum of up to three instruments against the main one, on aligned fresh daily bars, with trails and dated state changes; one shared rotation calculation (lib/ta/rotation.ts) now serves the market brief and cross-asset pages too.", limitations: ["Original formulas (excess return and its change of pace); a reading of the past, not a forecast."] } }),
 ];
 
 export const SUITE_PRODUCT_BY_ID: Readonly<Record<string, SuiteProduct>> = Object.fromEntries(SUITE_PRODUCTS.map((p) => [p.id, p]));

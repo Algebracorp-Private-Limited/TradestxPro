@@ -134,7 +134,7 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xmatrix", panels: ["compare"],
     analyses: [], indicators: [], signals: [], compare: ["NSEIDX:NIFTY BANK", "NSE:RELIANCE", "NSE:INFY"],
     elements: { tools: { state: "here", note: "Date alignment and staleness checks" }, overlays: { state: "here", note: "Compared instruments drawn on the chart, rebased to the main one" }, history: { state: "na" }, backtest: { state: "na" }, alerts: { state: "na" } },
-    planned: ["A correlation and relationship matrix computed only on aligned, fresh data"],
+    planned: ["Rolling-correlation history"],
   },
   {
     id: "xcycle", panels: ["analyses"],
@@ -146,13 +146,13 @@ export const WORKSPACES: readonly WorkspaceDef[] = [
     id: "xflow", panels: ["analyses", "signals"],
     analyses: ["auto-volume-trendline", "auto-vwap-trendline", "auto-fib-volume", "auto-pitchfork-volume", "auto-orderflow-trendline", "auto-liquidity-trendline"],
     indicators: ["volume", "obv", "cmf", "mfi"], signals: ["obv.ma_cross", "cmf.zero_cross", "mfi.level_exit"],
-    planned: ["Footprint, tape and order-flow views once trade-level data is available (nothing is simulated)"],
+    planned: ["Tape and depth views in this workspace (in XChart PRO today); order flow shows only recorded data, nothing is simulated"],
   },
   {
     id: "xrotation", panels: ["compare"],
     analyses: [], indicators: ["roc"], signals: [], compare: ["NSEIDX:NIFTY BANK", "NSEIDX:NIFTY IT", "NSEIDX:NIFTY AUTO"],
-    elements: { tools: { state: "here", note: "Aligned period returns" }, overlays: { state: "na" }, history: { state: "planned", note: "Rotation trails arrive with the module" }, backtest: { state: "na" }, alerts: { state: "na" } },
-    planned: ["A relative-strength and momentum rotation chart with trails, using documented original formulas"],
+    elements: { tools: { state: "here", note: "Aligned period returns" }, overlays: { state: "na" }, history: { state: "here", note: "Rotation trails and dated state changes" }, backtest: { state: "na" }, alerts: { state: "na" } },
+    planned: ["More than three compared instruments"],
   },
 ];
 export const WORKSPACE_BY_ID: Readonly<Record<string, WorkspaceDef>> = Object.fromEntries(WORKSPACES.map((w) => [w.id, w]));
@@ -243,53 +243,8 @@ export function signalHistory(ruleIds: readonly string[], bars: readonly Bar[], 
 // ---------------------------------------------------------------------------------------------------------------
 // Multi-instrument comparison (XMatrix, XRotation): alignment before any cross-instrument number.
 
-export type SeriesIn = { symbol: string; bars: readonly Bar[] };
-export type AlignmentReport = {
-  /** Bar times present in every series. */
-  common: number;
-  firstCommon: number | null;
-  lastCommon: number | null;
-  series: { symbol: string; bars: number; first: number | null; last: number | null; stale: boolean; behindBars: number; missingInCommonRange: number }[];
-  /** Simple price returns over the last N common bars, only when no series is stale. */
-  returns: { window: number; values: { symbol: string; pct: number | null }[] }[];
-  ok: boolean;
-  reasons: string[];
-};
-export const RETURN_WINDOWS = [20, 60, 120] as const;
-
-/**
- * Aligns daily series on identical bar times. A series is stale when its last bar is older than the newest last bar
- * across the series; then no cross-instrument number is reported (only the alignment table).
- */
-export function alignSeries(input: readonly SeriesIn[]): AlignmentReport {
-  const reasons: string[] = [];
-  const sets = input.map((s) => new Set(s.bars.map((b) => b.t)));
-  const lastMax = Math.max(...input.map((s) => s.bars[s.bars.length - 1]?.t ?? -Infinity));
-  const common = input.length ? [...sets[0]].filter((t) => sets.every((x) => x.has(t))).sort((a, b) => a - b) : [];
-  const firstCommon = common[0] ?? null, lastCommon = common[common.length - 1] ?? null;
-  const series = input.map((s, i) => {
-    const last = s.bars[s.bars.length - 1]?.t ?? null;
-    const behindBars = last === null ? 0 : input.reduce((n, o, j) => (j === i ? n : Math.max(n, o.bars.filter((b) => b.t > last).length)), 0);
-    const inRange = firstCommon === null ? 0 : s.bars.filter((b) => b.t >= firstCommon && b.t <= (lastCommon ?? 0)).length;
-    return { symbol: s.symbol, bars: s.bars.length, first: s.bars[0]?.t ?? null, last, stale: last === null || last < lastMax, behindBars, missingInCommonRange: inRange - common.length };
-  });
-  for (const s of series) {
-    if (s.bars === 0) reasons.push(`${s.symbol}: no price history`);
-    else if (s.stale) reasons.push(`${s.symbol}: last bar is ${s.behindBars} bar(s) behind the newest series`);
-  }
-  if (common.length < MIN_BARS) reasons.push(`Only ${common.length} common bars; at least ${MIN_BARS} are needed`);
-  const ok = input.length >= 2 && reasons.length === 0;
-  const byTime = input.map((s) => new Map(s.bars.map((b) => [b.t, b.c])));
-  const returns = RETURN_WINDOWS.map((w) => ({
-    window: w,
-    values: input.map((s, i) => {
-      if (!ok || common.length <= w) return { symbol: s.symbol, pct: null };
-      const a = byTime[i].get(common[common.length - 1 - w])!, b = byTime[i].get(common[common.length - 1])!;
-      return { symbol: s.symbol, pct: a > 0 ? Math.round((b / a - 1) * 1e4) / 100 : null };
-    }),
-  }));
-  return { common: common.length, firstCommon, lastCommon, series, returns, ok, reasons };
-}
+// The alignment itself lives with the module engines (XMatrix and XRotation use it); re-exported here unchanged.
+export { alignSeries, alignedCloses, RETURN_WINDOWS, type AlignmentReport, type SeriesIn } from "./engines/align.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Export and provenance

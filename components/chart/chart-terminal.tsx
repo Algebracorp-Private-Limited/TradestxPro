@@ -6,7 +6,7 @@ import { PriceChart, type ActiveIndicator, type ChartStyle } from "./price-chart
 import { useBars } from "./use-bars";
 import { SymbolSearch } from "./symbol-search";
 import { IndicatorPicker } from "./indicator-picker";
-import { XScriptLab, type AppliedScript } from "./xscript-lab";
+import { XScriptLab, useAppliedScripts } from "./xscript-lab";
 import type { ChartEngine, CrosshairInfo, Marker } from "./engine";
 import { fmtPrice } from "./engine";
 import { newIndicator } from "@/lib/ta/indicator-settings";
@@ -277,7 +277,7 @@ export function ChartTerminal({ engineLocks = {} }: { engineLocks?: Readonly<Rec
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [lab, setLab] = useState(false);
-  const [applied, setApplied] = useState<AppliedScript[]>([]);
+  const [applied, setApplied] = useAppliedScripts();
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | "presets" | "templates" | "settings">(null);
   const [panel, setPanel] = useState(false);
@@ -1517,7 +1517,7 @@ export function ChartTerminal({ engineLocks = {} }: { engineLocks?: Readonly<Rec
               status={status}
               onApply={(s) => setApplied((a) => [...a.filter((x) => x.uid !== s.uid), s])}
               onRemove={(uid) => setApplied((a) => a.filter((x) => x.uid !== uid))}
-              onInputs={(uid, inputs) => setApplied((a) => a.map((x) => (x.uid === uid ? { ...x, inputs } : x)))}
+              onInputs={(uid, inputs) => setApplied((a) => a.map((x) => (x.uid === uid ? { ...x, inputs } : x)))} onReplace={(fn) => setApplied(fn)}
               onClose={() => {
                 setLab(false);
                 try { localStorage.setItem("txp.lab.open", "0"); } catch {}

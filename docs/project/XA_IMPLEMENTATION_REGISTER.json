@@ -1097,15 +1097,17 @@
   },
   {
    "id": "ENG-ROT",
-   "name": "Sector rotation quadrants",
+   "name": "Rotation core: strength, momentum and states (shared)",
    "kind": "calculation",
-   "owningEngine": "lib/intelligence/xi/market.ts",
+   "owningEngine": "lib/ta/rotation.ts",
    "paths": [
+    "lib/ta/rotation.ts",
     "lib/intelligence/xi/market.ts",
-    "lib/intelligence/xi/cross-asset.ts"
+    "lib/intelligence/xi/cross-asset.ts",
+    "lib/xchart-suite/engines/xrotation.ts"
    ],
-   "classification": "Duplicate",
-   "classificationCode": "S7",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "dataRequired": [
     "sector index ohlcv"
    ],
@@ -1472,12 +1474,13 @@
    "existing": [
     "sandboxed interpreter with 51 functions (ENG-XSCRIPT)",
     "lab component on the chart page",
-    "XA.06b module engine lib/xchart-suite/engines/xscript.ts (example scripts on the chart and across an index)"
+    "XA.06b module engine lib/xchart-suite/engines/xscript.ts (example scripts on the chart and across an index)",
+    "saved indicators library in XScript Lab (My indicators: add to / remove from chart, edit, delete; on-chart list kept across reloads)"
    ],
    "gaps": [
-    "no IDE (editor, diagnostics, versions, saved scripts library)",
     "no signal/strategy output wired to ENG-STRAT",
-    "the index run uses built-in example scripts only"
+    "the index run uses built-in example scripts only",
+    "no version history for saved scripts"
    ],
    "constraints": [
     "no Pine compatibility claim",
@@ -1541,16 +1544,16 @@
     "ENG-IND",
     "ENG-QUANT"
    ],
-   "classification": "Missing",
-   "classificationCode": "S8",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "pairwise correl/covar/beta indicators (benchmark statistics)",
     "rolling correlation indicator",
-    "quant covariance endpoint"
+    "quant covariance endpoint",
+    "XA.06c module engine lib/xchart-suite/engines/xmatrix.ts (correlation matrix on aligned fresh returns, 95% intervals, recent window, beta)"
    ],
    "gaps": [
-    "no correlation matrix engine or view",
-    "no aligned-dates / staleness check across instruments"
+    "no rolling-correlation history chart"
    ],
    "constraints": [
     "never compute correlations on unmatched or stale dates"
@@ -1596,17 +1599,19 @@
     "ENG-GAMMA",
     "ENG-MICRO"
    ],
-   "classification": "Existing but data dependent",
-   "classificationCode": "S5",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "XVolume, XInterest, XVolume Tracker, XFlow Momentum, XEffort, XFrame (bar based)",
     "footprint/delta/CVD on imported or recorded data",
     "DOM/heatmap with broker depth",
-    "XGamma on verified chains"
+    "XGamma on verified chains",
+    "XA.06c module engine lib/xchart-suite/engines/xflow.ts (delta, CVD, coverage, divergences from recorded feed minutes; bar-volume facts otherwise)"
    ],
    "gaps": [
-    "no hosted trade-level data until ENG-REC is activated",
-    "order-flow and liquidity menus are still marked planned"
+    "data dependent: order flow only where the owner's recorder has real feed minutes",
+    "recorded trade data only for instruments the owner's recorder subscribes to",
+    "tape and depth not in the workspace (in XChart PRO)"
    ],
    "constraints": [
     "never fabricate trade-level data",
@@ -1621,15 +1626,15 @@
     "ENG-ROT",
     "ENG-IND"
    ],
-   "classification": "Duplicate",
-   "classificationCode": "S7",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "two owner-only sectorRotation quadrant functions (table output)",
-    "relstrength indicator"
+    "relstrength indicator",
+    "XA.06c module engine lib/xchart-suite/engines/xrotation.ts with the shared core lib/ta/rotation.ts (strength/momentum, trails, state changes)"
    ],
    "gaps": [
-    "no RS/momentum chart with trails",
-    "duplicate functions to consolidate"
+    "at most three compared instruments"
    ],
    "constraints": [
     "original formulas and naming; do not copy proprietary RRG formulas or branding; document the mathematics"
@@ -1640,7 +1645,7 @@
   {
    "id": "DUP-1",
    "what": "sectorRotation() in lib/intelligence/xi/market.ts and lib/intelligence/xi/cross-asset.ts",
-   "decision": "XRotation adds one documented RS/momentum core under lib/xchart-suite and the two call sites keep their outputs; merging them changes owner-only agent output, so it is deferred and recorded."
+   "decision": "Resolved in XA.06c: one shared core lib/ta/rotation.ts (excessReturn, rotationPoint, rotationState, relativeTo) serves the market brief (sectorRotation), the cross-asset engine (renamed rotationWithVolume, so no two functions share the name) and XRotation. States are named Strong/Weak, gaining/fading (no third-party rotation naming)."
   },
   {
    "id": "DUP-2",
@@ -1839,7 +1844,7 @@
     },
     {
      "id": "XA.06c",
-     "status": "PLANNED",
+     "status": "DELIVERED",
      "modules": [
       "XMatrix",
       "XRotation",
