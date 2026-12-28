@@ -20,3 +20,15 @@ test("a session (daily) volume profile on a daily chart explains it needs intrad
   assert.match(xv, /settings\.period === "session" && !intraday \? SESSION_NEEDS_INTRADAY/);
   assert.match(xv, /reconnect Dhan or ICICI Direct on the Brokers page/);
 });
+
+test("lower panes fill their height: a 3% margin, not 10%", () => {
+  assert.match(engine, /export const SUBPANE_PAD = 0\.03;/);
+  assert.match(engine, /\{ pad: SUBPANE_PAD, levels: spec\.levels, range: spec\.range \}/);
+  assert.doesNotMatch(engine, /\{ pad: 0\.1, levels: spec\.levels/);
+});
+
+test("an indicator's own range (RSI 0–100) bounds the pane instead of fixing it; a user's scale range stays fixed", () => {
+  assert.match(engine, /const manual = spec\?\.range;\n/, "only a user's scale range is applied as-is");
+  assert.match(engine, /if \(opts\.range\) \{[\s\S]{0,200}min = Math\.max\(min, Math\.min\(lo, hi\)\);[\s\S]{0,80}max = Math\.min\(max, Math\.max\(lo, hi\)\);/, "fit, then clamp to the indicator's range");
+  assert.match(engine, /if \(ps\.auto \|\| baseSpec\?\.range\) \{ ps\.min = L\.min; ps\.max = L\.max; \}/, "a bounded pane can still be scaled by hand");
+});
