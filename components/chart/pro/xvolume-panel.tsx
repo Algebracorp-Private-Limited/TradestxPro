@@ -47,7 +47,7 @@ export function XVolumeStrip({ summary, composite = null, settings, onSettings, 
         {ok && (
           <>
             <p className="font-mono text-muted">
-              {settings.period && ok.periodReason ? <span className="text-gold">{ok.periodReason}. </span> : null}
+              {settings.period && ok.periodReason ? <span className="text-gold">{settings.period === "session" && !intraday ? SESSION_NEEDS_INTRADAY : `${ok.periodReason}.`} </span> : null}
               {cur ? <>Developing {ok.current!.key}: POC {fmtPrice(cur.pocPrice)} · value area {fmtPrice(cur.val)}–{fmtPrice(cur.vah)} · </> : null}
               {prev ? <>previous {ok.previous!.key}: POC {fmtPrice(prev.pocPrice)}, VA {fmtPrice(prev.val)}–{fmtPrice(prev.vah)} · </> : null}
               {lastMig ? <>value {lastMig.relation} vs previous · </> : null}
@@ -77,6 +77,9 @@ function CompositeLine({ c, developing, day }: { c: CompositeProfile; developing
     </p>
   );
 }
+
+/** A session (daily) profile is built from one day's intraday bars; a daily chart has one bar per day. */
+export const SESSION_NEEDS_INTRADAY = "Session (daily) profiles are built from a day's intraday bars, and this chart has one bar per day. Pick a 1–60 minute timeframe. If only 1D, 1W and 1M are offered, your broker login has expired: reconnect Dhan or ICICI Direct on the Brokers page.";
 
 /** Side-panel detail: recent periods, migration and POC tests. */
 export function XVolumeDetails({ summary, enabled, onEnable }: { summary: XVolumeSummary | null; enabled: boolean; onEnable(): void }) {
