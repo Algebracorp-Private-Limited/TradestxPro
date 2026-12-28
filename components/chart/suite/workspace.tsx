@@ -20,6 +20,9 @@ import { ProductLogo } from "./product-logo";
 import { ReadinessBadge, SuiteShell } from "./suite-ui";
 import { AlignmentPanel, AnalysisCard, ElementsPanel, Section, SignalPanel, dateOf } from "./workspace-panels";
 import { ModulePanel } from "./module-panel";
+import { InstrumentBar } from "./instrument-bar";
+import { IndexScan } from "./index-scan";
+import { indexOfSymbol } from "@/lib/xchart-suite/scan";
 import { MODULE_ENGINES, cleanParams } from "@/lib/xchart-suite/engines";
 import type { Param } from "@/lib/xchart-suite/engines/envelope";
 import { newIndicator } from "@/lib/ta/indicator-settings";
@@ -75,6 +78,10 @@ export function Workspace({ productId, access }: { productId: string; access: st
   const tf = url.tf ?? "1D";
   const nav = (next: { symbol?: string; tf?: string }) => router.replace(withContext(p.route, { symbol: next.symbol ?? symbol, tf: next.tf ?? tf }));
   const data = useBars(symbol, tf);
+  // The index the instrument bar lists stocks and options for: the charted index, else the last one chosen.
+  const [pickedIndex, setPickedIndex] = useState("NIFTY 50");
+  const index = indexOfSymbol(symbol) ?? pickedIndex;
+  const stockCode = symbol.startsWith("NSE:") ? symbol.slice(4) : null;
   useEffect(() => {
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(pushRecent(sanitizeRecent(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")), symbol, tf, Date.now()))); } catch { /* storage unavailable */ }
   }, [symbol, tf]);
@@ -260,6 +267,7 @@ export function Workspace({ productId, access }: { productId: string; access: st
         {msg && <p role="status" className="text-xs text-soft">{msg}</p>}
 
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-2 text-xs">
+          <InstrumentBar symbol={symbol} index={index} onIndex={setPickedIndex} onPick={(s) => nav({ symbol: s })} />
           <SymbolSearch symbol={symbol} name={data.name} buttonId={`ws-symbol-${productId}`} onPick={(s) => nav({ symbol: s, tf: s.startsWith("DELTA:") ? "1h" : tf })} />
           <span className="rounded-md border border-line px-2 py-1 text-muted" title="Exchange and asset class of this instrument">{ex.exchange} · {ex.assetClass}</span>
           <label className="flex items-center gap-1 text-muted">Timeframe
@@ -296,6 +304,15 @@ export function Workspace({ productId, access }: { productId: string; access: st
               <Section id="ws-module-title" title={`${p.name} engine`} right={<span className="text-[11px] text-muted">Calculated at the last completed bar</span>}>
                 {moduleOut ? <ModulePanel out={moduleOut} engine={engine} params={modParams} onParams={(x) => setModParams(cleanParams(engine, x))} shown={modShown} onShown={setModShown} accent={p.colour} />
                   : <p role="status" className="text-xs text-muted">{noData ? "No price history, so nothing is calculated. Pick another instrument or timeframe." : "Waiting for chart data…"}</p>}
+              </Section>
+            )}
+            {engine ? (
+              <Section id="ws-scan-title" title={`${p.name} on a whole index`} right={<span className="text-[11px] text-muted">Each instrument on its own completed bars</span>}>
+                <IndexScan engine={engine} params={modParams} index={index} stock={stockCode} tf={tf} product={p.name} onOpen={(s) => nav({ symbol: s })} />
+              </Section>
+            ) : (
+              <Section id="ws-scan-title" title={`${p.name} on a whole index`}>
+                <p className="text-xs text-muted" data-testid="ws-scan-unavailable">{p.name}&apos;s own engine is not built yet, so there is nothing to run across an index. {p.readiness.summary}</p>
               </Section>
             )}
 
@@ -415,9 +432,12 @@ export function Workspace({ productId, access }: { productId: string; access: st
           </aside>
         </div>
 
-        <Section id="ws-elements" title="What this workspace covers">
-          <ElementsPanel def={def} />
-        </Section>
+        <details className="group rounded-xl border border-line bg-panel p-4" data-testid="ws-elements">
+          <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
+            <span className="mr-1 inline-block transition-transform group-open:rotate-90" aria-hidden>▸</span>What this workspace covers
+          </summary>
+          <div className="mt-3"><ElementsPanel def={def} /></div>
+        </details>
       </div>
 
       {picker && (
