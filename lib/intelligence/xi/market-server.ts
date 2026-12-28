@@ -25,6 +25,11 @@ import { verify } from "./master.ts";
 
 export const MAJOR_INDICES = ["NIFTY 50", "NIFTY NEXT 50", "NIFTY BANK", "NIFTY FINANCIAL SERVICES", "NIFTY MIDCAP 100", "NIFTY SMALLCAP 100", "NIFTY 500"];
 export const SCAN_UNIVERSE = "NIFTY 50";
+/** Bond, rate and fund indices have no constituents to research and no meaningful equity regime. */
+const NON_EQUITY = /G-SEC|GSEC|BOND|RATE|SDL|T-BILL|CPSE ETF|1D RATE|INDIA VIX/i;
+
+/** One row of the all-index regime table: the same classification the brief gives its chosen index. */
+export type IndexRegimeRow = { key: string; asOf: string | null; regime: MarketClassification["regime"] | null; /** Engine trend direction score (sign gives the lean). */ direction: number | null; change1d: number | null; missing: string | null };
 
 type Mover = Pick<EquityRow, "symbol" | "name" | "sector" | "close" | "changePct" | "volume" | "relVol">;
 export type MarketBrief = {
@@ -39,6 +44,11 @@ export type MarketBrief = {
   rotation: ReturnType<typeof sectorRotation> | null;
   movers: { gainers: Mover[]; losers: Mover[]; unusualVolume: Mover[]; rules: Record<string, string> };
   opportunities: (OpportunityBoard | StrategyBoard)[];
+  /** The index the regime and opportunities are for, and how many of its constituents were researched. */
+  index: string;
+  universe: { constituents: number; researched: number; note: string | null };
+  /** Every equity index in the catalogue, classified the same way (when asked for). */
+  indexRegimes: IndexRegimeRow[] | null;
   unavailable: typeof UNAVAILABLE_SOURCES;
   coverage: typeof SCAN_COVERAGE;
   /** Blocking issues and warnings from the same verification the XI.04 orchestrator uses. */
@@ -56,18 +66,29 @@ async function movers(sql: Awaited<ReturnType<typeof db>>) {
   return { gainers: g.rows, losers: l.rows, unusualVolume: u.rows, rules, asOf: g.asOf ?? l.asOf };
 }
 
+/**
+ * The one regime classification of a series: a stock's (with its volume and liquidity context, shared by every
+ * horizon) or an index's (no volume, no stock context).
+ */
+function regimeOf(b: { h: number; l: number; c: number; v: number }[], minLiquidity: number | null) {
+  return detectRegime({
+    high: b.map((x) => x.h), low: b.map((x) => x.l), close: b.map((x) => x.c),
+    ...(minLiquidity === null ? {} : { volume: b.map((x) => x.v), context: { event: null, minTradedValue: minLiquidity, statistical: null } }),
+  });
+}
+
 /** Equity setups for every horizon of the board, one regime classification per stock shared across horizons. */
-async function equitySetups(sql: Awaited<ReturnType<typeof db>>, now: Date): Promise<{ byHorizon: Map<string, EquitySetup[]>; prov: Provenance[] }> {
-  const uni = await resolveUniverse(sql, [SCAN_UNIVERSE]);
-  const symbols = uni.symbols.slice(0, 60);
+async function equitySetups(sql: Awaited<ReturnType<typeof db>>, now: Date, index: string, max: number): Promise<{ byHorizon: Map<string, EquitySetup[]>; prov: Provenance[]; constituents: number; researched: number }> {
+  const uni = await resolveUniverse(sql, [index]).catch(() => ({ symbols: [] as string[] }));
+  const symbols = uni.symbols.slice(0, max);
   const byHorizon = new Map<string, EquitySetup[]>();
-  if (!symbols.length) return { byHorizon, prov: [] };
+  if (!symbols.length) return { byHorizon, prov: [], constituents: 0, researched: 0 };
   const [{ bars, last }, names] = await Promise.all([
     loadSeries(sql, symbols.map((s) => `NSE:${s}`)),
     sql<{ symbol: string; name: string; industry: string | null }[]>`
       SELECT c.symbol, COALESCE(i.name, c.symbol) AS name, c.industry FROM index_constituents c
       LEFT JOIN LATERAL (SELECT name FROM instruments WHERE exchange = 'NSE' AND symbol = c.symbol AND active ORDER BY series = 'EQ' DESC LIMIT 1) i ON true
-      WHERE c.index_key = ${SCAN_UNIVERSE}`,
+      WHERE c.symbol IN ${sql(symbols)}`,
   ]);
   const meta = new Map(names.map((n) => [n.symbol, n]));
   const prov: Provenance[] = [];
@@ -76,7 +97,7 @@ async function equitySetups(sql: Awaited<ReturnType<typeof db>>, now: Date): Pro
     const b = bars.get(`NSE:${sym}`) ?? [];
     const p = provenance({ source: "nse-equity-bhavcopy", kind: "eod-file", exchangeTime: last.get(`NSE:${sym}`) ?? null, entitlement: "public-eod", now, missing: b.length ? [] : ["daily bars"], invalid: ohlcInconsistent(b) });
     prov.push(p);
-    const regime = b.length >= 60 ? detectRegime({ high: b.map((x) => x.h), low: b.map((x) => x.l), close: b.map((x) => x.c), volume: b.map((x) => x.v), context: { event: null, minTradedValue: c.minLiquidity, statistical: null } }) : undefined;
+    const regime = b.length >= 60 ? regimeOf(b, c.minLiquidity) : undefined;
     const m = meta.get(sym);
     for (const cls of OPPORTUNITY_CLASSES) {
       if (!cls.horizon) continue;
@@ -86,19 +107,55 @@ async function equitySetups(sql: Awaited<ReturnType<typeof db>>, now: Date): Pro
       byHorizon.set(cls.id, list);
     }
   }
-  return { byHorizon, prov };
+  return { byHorizon, prov, constituents: uni.symbols.length, researched: symbols.length };
+}
+
+/** Equity index keys in the catalogue (market_indices), for the index choice and the all-index table. */
+export async function equityIndexKeys(): Promise<string[]> {
+  const sql = await db();
+  const r = await sql<{ key: string }[]>`SELECT key FROM market_indices ORDER BY key`.catch(() => [] as { key: string }[]);
+  const keys = r.map((x) => x.key).filter((k) => !NON_EQUITY.test(k));
+  return keys.length ? keys : [...MAJOR_INDICES];
+}
+
+/** The market classification of every equity index from its stored daily bars (one query for all). */
+async function indexRegimes(sql: Awaited<ReturnType<typeof db>>, keys: string[]): Promise<IndexRegimeRow[]> {
+  const { bars, last } = await loadSeries(sql, keys.map((k) => `NSEIDX:${k}`));
+  return keys.map((key) => {
+    const b = bars.get(`NSEIDX:${key}`) ?? [];
+    const prev = b.at(-2)?.c, cur = b.at(-1)?.c;
+    const change1d = prev && cur ? Math.round((cur / prev - 1) * 1e4) / 100 : null;
+    if (b.length < 60) return { key, asOf: last.get(`NSEIDX:${key}`) ?? null, regime: null, direction: null, change1d, missing: b.length ? `only ${b.length} daily bars` : "no daily bars" };
+    const reg = regimeOf(b, null);
+    if (isInsufficient(reg)) return { key, asOf: last.get(`NSEIDX:${key}`) ?? null, regime: null, direction: null, change1d, missing: reg.missing.join(", ") };
+    return { key, asOf: last.get(`NSEIDX:${key}`) ?? null, regime: classifyMarket(reg).regime, direction: reg.direction, change1d, missing: null };
+  });
 }
 
 const idea = (e: { name: string; view: string; score: number | null; maxLoss: number | null; scoreNote: string }): StrategyIdea => ({ name: e.name, view: e.view, score: e.score, maxLoss: e.maxLoss, note: e.scoreNote });
 
-export async function marketBrief(userId: number, now = new Date()): Promise<MarketBrief> {
+export type MarketBriefOptions = {
+  /** Index the regime and opportunities are for (default NIFTY 50); unknown keys fall back to NIFTY 50. */
+  index?: string;
+  /** Most constituents to research (default 60, the scheduled brief's budget; the owner's page asks for all). */
+  maxStocks?: number;
+  /** Also classify every equity index in the catalogue. */
+  allIndices?: boolean;
+};
+
+export async function marketBrief(userId: number, now = new Date(), opts: MarketBriefOptions = {}): Promise<MarketBrief> {
   const t0 = Date.now();
   const sql = await db();
+  const keys = opts.index || opts.allIndices ? await equityIndexKeys() : [...MAJOR_INDICES];
+  const index = opts.index && keys.includes(opts.index) ? opts.index : SCAN_UNIVERSE;
+  const series = index === SCAN_UNIVERSE ? MARKET_SERIES : `NSEIDX:${index}`;
+  const max = Math.max(1, Math.min(opts.maxStocks ?? 60, 1000));
   const ctx = new ResearchContext({ symbol: "NIFTY", assetClass: "index" }, serverSources(userId, now), now);
-  const [reg, niftyBars, vixBars, breadth, sectorPerf, anchors, mv, eq, strat, hedge] = await Promise.all([
-    ctx.regime(MARKET_SERIES), ctx.bars(MARKET_SERIES), ctx.bars(VIX_SERIES), ctx.breadth(), ctx.sectorPerformance(),
-    perfAnchors(sql).catch(() => null), movers(sql), equitySetups(sql, now),
+  const [reg, niftyBars, vixBars, breadth, sectorPerf, anchors, mv, eq, strat, hedge, allRegimes] = await Promise.all([
+    ctx.regime(series), ctx.bars(series), ctx.bars(VIX_SERIES), ctx.breadth(), ctx.sectorPerformance(),
+    perfAnchors(sql).catch(() => null), movers(sql), equitySetups(sql, now, index, max),
     ctx.strategyRanking("defined-risk").catch(() => null), ctx.strategyRanking("hedges").catch(() => null),
+    opts.allIndices ? indexRegimes(sql, keys).catch(() => null) : Promise.resolve(null),
   ]);
   const majors = anchors ? await indexPerformance(sql, MAJOR_INDICES, anchors) : new Map<string, Perf>();
   const vix = vixBars.value.at(-1)?.c ?? null, vixPrev = vixBars.value.at(-2)?.c ?? null;
@@ -135,6 +192,13 @@ export async function marketBrief(userId: number, now = new Date()): Promise<Mar
     rotation: sectorPerf ? sectorRotation(sectorPerf.rows, sectorPerf.benchmark ?? RS_BENCHMARK) : null,
     movers: { gainers: mv.gainers, losers: mv.losers, unusualVolume: mv.unusualVolume, rules: mv.rules },
     opportunities: boards,
+    index,
+    universe: {
+      constituents: eq.constituents, researched: eq.researched,
+      note: eq.constituents === 0 ? `No constituent list is available for ${index}, so no stock opportunities were researched for it.`
+        : eq.researched < eq.constituents ? `${eq.researched} of ${eq.constituents} constituents researched (this brief's budget).` : null,
+    },
+    indexRegimes: allRegimes,
     unavailable: UNAVAILABLE_SOURCES,
     coverage: SCAN_COVERAGE,
     verification: { blocking: ver.blocking, warnings: ver.warnings },

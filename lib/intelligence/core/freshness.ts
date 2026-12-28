@@ -48,6 +48,13 @@ export function lastCompletedSession(now: Date, cal: TradingCalendar = NSE): str
   return cal.localDate(t - DAY);
 }
 
+/**
+ * A broker daily, weekly or monthly frame covers at most the last completed NSE session: a weekly bar whose week ends
+ * on an exchange holiday (for example Friday 25 December) must not be dated that holiday, which would read as a
+ * future session and mark the data's freshness unknown.
+ */
+export const clampSession = (d: string, now: Date, cal: TradingCalendar = NSE) => { const last = lastCompletedSession(now, cal); return d > last ? last : d; };
+
 export function isMarketOpen(now: Date, cal: TradingCalendar = NSE): boolean {
   return cal.isOpen(Math.floor(now.getTime() / 1000), false);
 }

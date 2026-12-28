@@ -43,6 +43,36 @@ export const PROFILES: Record<Horizon, Profile> = {
 };
 export const HORIZONS = Object.keys(PROFILES) as Horizon[];
 
+export type FrameChoice = { exec?: string | null; confirm?: string | null; higher?: string | null };
+const tfOf = (v: string | null | undefined): Timeframe | null => ((TIMEFRAMES as readonly string[]).includes(String(v)) ? (v as Timeframe) : null);
+
+/**
+ * The horizon's profile with the owner's own timeframes. Each choice replaces that role's frame; unset choices keep
+ * the horizon's. The frames must run strictly from finer to coarser (execution < confirmation < higher), so the
+ * evidence rule (higher frames must not oppose) keeps its meaning. Returns the reason when the choice is invalid.
+ */
+export function chooseFrames(horizon: Horizon, c: FrameChoice): { profile: Profile; custom: boolean } | { error: string } {
+  const base = PROFILES[horizon];
+  const exec = tfOf(c.exec) ?? base.frames.find((f) => f.role === "execution")!.tf;
+  const higher = tfOf(c.higher) ?? base.frames.find((f) => f.role === "higher")!.tf;
+  const confirm = c.confirm === "none" ? [] : tfOf(c.confirm) ? [tfOf(c.confirm)!] : base.frames.filter((f) => f.role === "confirmation").map((f) => f.tf);
+  const custom = !!(tfOf(c.exec) || tfOf(c.higher) || tfOf(c.confirm) || c.confirm === "none");
+  const order = [exec, ...confirm, higher];
+  for (let i = 1; i < order.length; i++) if (TF_SECONDS[order[i]] <= TF_SECONDS[order[i - 1]]) {
+    return { error: `Timeframes must run from finer to coarser: ${order.join(" → ")} does not (execution, then confirmation, then higher).` };
+  }
+  if (!custom) return { profile: base, custom };
+  const intraday = order.some((tf) => TF_SECONDS[tf] < 86400);
+  return {
+    custom,
+    profile: {
+      ...base,
+      frames: [{ tf: exec, role: "execution" }, ...confirm.map((tf) => ({ tf, role: "confirmation" as const })), { tf: higher, role: "higher" }],
+      note: `Custom frames ${order.join(" → ")} on the ${base.label.toLowerCase()} rules.${intraday ? " Intraday frames need a connected broker." : ""}`,
+    },
+  };
+}
+
 export const TF_SECONDS: Record<Timeframe, number> = { "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1D": 86400, "1W": 7 * 86400, "1M": 31 * 86400 };
 /** Frames built from a finer frame the brokers serve (bucketed from the 09:15 IST open). */
 export const DERIVED_FROM: Partial<Record<Timeframe, { tf: Timeframe; minutes: number }>> = { "3m": { tf: "1m", minutes: 3 }, "4h": { tf: "1h", minutes: 240 } };

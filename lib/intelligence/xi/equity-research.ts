@@ -56,6 +56,12 @@ export type Opportunity = {
   unmet: string[];
   engineStatus: string | null;
   mtf: { status: string; direction: string | null; summary: string } | null;
+  /** The research verdict in one line: bullish, bearish or no trade, and why. Never a bare "wait". */
+  outcome: string;
+  /** The evidence lean behind the verdict. */
+  lean: "bullish" | "bearish" | "neutral" | null;
+  /** For a setup awaiting confirmation: each condition still to be met, specifically (level, frame, evidence). */
+  pending: string[];
 };
 
 export type AnalysisItem = { id: string; label: string; value: string; lean: "bullish" | "bearish" | "neutral" | null; source: string };
@@ -85,7 +91,22 @@ export function tradingOpportunity(h: EquityHorizon, s: EquitySetup | null, t: T
   const status: OpportunityStatus = planned && q?.status === "qualified" && q.direction === "bullish" ? "qualified"
     : insufficient && !planned ? "insufficient"
       : planned && q?.direction !== "bearish" ? "watch" : "not-qualified";
+  // What exactly is still to happen before a planned setup qualifies, and the verdict in plain words.
+  const pending: string[] = [];
+  if (planned && status === "watch") {
+    if (s!.status === "WAIT FOR CONFIRMATION" && s!.entry && s!.price !== null) pending.push(`Price ₹${s!.price} to come into the entry zone ₹${s!.entry.low}–₹${s!.entry.high}.`);
+    if (s!.confirmation) pending.push(`Entry trigger: ${s!.confirmation}.`);
+    if (q && !(q.status === "qualified" && q.direction === "bullish")) pending.push(`Multi-timeframe confirmation (${t?.frames.map((f) => f.tf).join(" / ") ?? "swing frames"}): ${q.unmet[0] ?? q.summary}`);
+  }
+  const bearish = q?.status === "qualified" && q.direction === "bearish";
+  const lean: Opportunity["lean"] = status === "qualified" || (planned && !bearish) ? "bullish" : bearish ? "bearish" : q?.direction === "bullish" ? "bullish" : q ? "neutral" : null;
+  const outcome = status === "qualified" ? `Bullish: ${s!.setup} qualified on the engine and the multi-timeframe evidence. Enter only on the trigger: ${s!.confirmation}.`
+    : status === "watch" ? `Bullish setup (${s!.setup}), not yet confirmed. Waiting for: ${pending.map((x) => x.replace(/\.$/, "")).join("; ")}.`
+      : bearish ? `Bearish: ${q!.summary} No long entry. Cash equity is researched long-only here; Futures intelligence covers short positioning.`
+        : status === "insufficient" ? `Insufficient data: ${unmet[0] ?? "the research could not run"}`
+          : `No trade on this horizon: ${unmet[0] ?? "no setup"}`;
   return {
+    outcome, lean, pending,
     horizon: h, label: m.label, status, direction: planned ? "long" : null, thesisKind: "technical",
     thesis: planned ? `${s!.setup}: ${s!.confirmation}` : s && s.setup !== "—" ? s.setup : `No plan (${s?.status ?? "engine did not run"})`,
     entryTrigger: planned ? s!.confirmation : null, entryZone: planned ? s!.entry : null, stop: planned ? s!.stop : null,
@@ -112,6 +133,11 @@ export function longTermOpportunity(v: ValuationResult | null, combined: Combine
     supporting: [...(v?.verdict.label === "below base value" ? [v.verdict.note] : []), ...(combined.timing === "favourable" ? [`Technical timing: ${combined.timingReason}`] : [])],
     contradicting: [...flags, ...(v?.verdict.label === "above base value" ? [v.verdict.note] : []), ...(combined.timing === "unfavourable" ? [`Technical timing: ${combined.timingReason}`] : [])],
     unmet: status === "insufficient" ? [combined.thesisReason] : [], engineStatus: null, mtf: null,
+    lean: status === "qualified" ? "bullish" : status === "not-qualified" ? "bearish" : status === "watch" ? "neutral" : null,
+    pending: status === "watch" ? [`A supportive fundamental thesis: ${combined.thesisReason}`] : [],
+    outcome: status === "qualified" ? `Bullish (long-term): ${combined.thesisReason}`
+      : status === "watch" ? `Mixed fundamentals, no long-term entry yet: ${combined.thesisReason}`
+        : status === "not-qualified" ? `Not supportive (long-term): ${combined.thesisReason}` : `Insufficient data: ${combined.thesisReason}`,
   };
 }
 

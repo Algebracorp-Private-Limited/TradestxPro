@@ -37,6 +37,12 @@ export type MonitorInput = {
   /** Latest price; `completed` when it is a completed candle's close, false for a live (provisional) price. */
   price: { value: number; high?: number; low?: number; at: string; completed: boolean } | null;
   dataAgeSeconds: number | null; maxAgeSeconds: number;
+  /**
+   * Daily-bar items: the trading date of the price's bar and the last completed NSE session at the time of the check.
+   * When given, the price is current exactly when its bar is from that session (weekends and holidays never count as
+   * a gap), and the age in seconds is not used.
+   */
+  session?: { bar: string; required: string };
   evidence: Evidence[];
   risk: { exposureBreach: string | null; lossLimitBreach: string | null };
   events: string[];
@@ -60,7 +66,9 @@ export function decide(i: MonitorInput): MonitorDecision {
   const deteriorating = i.evidence.filter((e) => e.lean && e.lean !== "neutral" && e.lean !== want).map((e) => ({ group: e.group, label: REVERSAL_GROUPS[e.group] ?? e.group, detail: e.detail, completed: e.completed }));
 
   // 1. data
-  if (!i.price || i.dataAgeSeconds === null || i.dataAgeSeconds > i.maxAgeSeconds)
+  if (i.price && i.session) {
+    if (i.session.bar < i.session.required) return out("DATA INTERRUPTED", "L2", [`The latest completed daily bar is from ${i.session.bar}, but the session of ${i.session.required} has closed: nothing is inferred until its bar is loaded.`]);
+  } else if (!i.price || i.dataAgeSeconds === null || i.dataAgeSeconds > i.maxAgeSeconds)
     return out("DATA INTERRUPTED", "L2", [i.price ? `The latest price is ${Math.round((i.dataAgeSeconds ?? 0) / 60)} min old (limit ${Math.round(i.maxAgeSeconds / 60)} min): nothing is inferred from stale prices.` : "No price is available."]);
   const p = i.price, hi = p.high ?? p.value, lo = p.low ?? p.value;
   const through = (level: number, adverse: boolean) => (i.side === "LONG") === adverse ? lo <= level : hi >= level;

@@ -10,6 +10,9 @@ import { verify } from "./master.ts";
 import { daily, r2, returnsCorrelation, sourceGap, type Correlation } from "./asset-core.ts";
 import type { Lean } from "./mtf.ts";
 
+/** Most basket members in one correlation matrix (the owner page; the matrix grows with the square of this). */
+export const BASKET_MAX = 50;
+
 export type RelStatus = "computed" | "partial" | "unavailable";
 export type Relationship = {
   id: string; title: string; question: string; status: RelStatus;
@@ -167,7 +170,7 @@ export function cryptoRisk(btc: Bar[] | null, nifty: Bar[]): Relationship {
 /** Portfolio + correlated exposures: pairwise correlation and industry concentration of the held assets. */
 export function concentration(members: Member[]): Relationship & { matrix: { symbols: string[]; corr: (number | null)[][] } } {
   const base = { id: "portfolio", title: "Portfolio assets + Correlated exposures", question: "Is the portfolio concentrated in assets that move together?" };
-  const ms = members.filter((m) => m.bars.length >= 31).slice(0, 12);
+  const ms = members.filter((m) => m.bars.length >= 31).slice(0, BASKET_MAX);
   if (ms.length < 2) return { ...base, status: "unavailable", correlations: [], rows: [], conclusion: members.length ? "Needs at least two holdings with 30 sessions of history." : "No open positions or basket to assess.", unavailable: ["two or more holdings with daily bars"], matrix: { symbols: ms.map((m) => m.symbol), corr: [] } };
   const d = ms.map((m) => daily(m.bars));
   const corr = ms.map((_, i) => ms.map((__, j) => (i === j ? 1 : returnsCorrelation(d[i], d[j], 60).corr)));
@@ -189,7 +192,7 @@ export function concentration(members: Member[]): Relationship & { matrix: { sym
       ...top.slice(0, 4).map(([k, v]) => ({ label: `Industry: ${k}`, value: `${r2(v * 100)}% of ${weighted ? "position value" : "holdings"}`, tone: v >= 0.4 ? "warn" as const : "info" as const })),
     ],
     conclusion: high.length || (top[0]?.[1] ?? 0) >= 0.4 ? `Concentration risk: ${high.length} highly correlated pair${high.length === 1 ? "" : "s"}${(top[0]?.[1] ?? 0) >= 0.4 ? `, and ${r2(top[0][1] * 100)}% in ${top[0][0]}` : ""}. Correlated holdings tend to fall together.` : "No pair is highly correlated and no industry dominates.",
-    unavailable: ms.length < members.length ? [`${members.length - ms.length} holding(s) without 30 sessions of history, or beyond the first 12`] : [],
+    unavailable: ms.length < members.length ? [`${members.length - ms.length} holding(s) without 30 sessions of history, or beyond the first ${BASKET_MAX}`] : [],
     matrix: { symbols: ms.map((m) => m.symbol), corr: corr.map((r) => r.map((x) => (x === null ? null : r2(x)))) },
   };
 }

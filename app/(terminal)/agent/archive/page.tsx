@@ -147,7 +147,10 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
     );
   }
   const today = istDay();
-  const f = parseFilter(await searchParams, today);
+  const sp = await searchParams;
+  const f = parseFilter(sp, today);
+  // ?rec=<id> (from the chat and the Opportunity Centre) opens that recommendation's full explanation.
+  const openRec = Number(Array.isArray(sp.rec) ? sp.rec[0] : sp.rec) || null;
   const owner = await ownerUserId().catch(() => null);
   const acct = owner?.id ?? user!.id;
   // One date scope for recommendations, runs and re-affirmations alike. Statistics cover every matching
@@ -244,7 +247,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
         <h2 className="text-sm font-semibold">Recommendations ({scope.length}{scope.length > SHOWN ? `, newest ${SHOWN} shown — narrow the filters to see others` : ""})</h2>
         {entries.length === 0 && <p className="rounded-xl border border-line bg-panel p-4 text-xs text-muted">No recommendations match these filters.</p>}
         {entries.map((e) => (
-          <details key={e.rec.id} className="rounded-xl border border-line bg-panel" data-testid="archive-entry">
+          <details key={e.rec.id} open={openRec === e.rec.id} id={`rec-${e.rec.id}`} className="rounded-xl border border-line bg-panel" data-testid="archive-entry">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 p-3 text-xs">
               <span className="font-mono text-sky-500">{recCode(e.rec.id, e.rec.researchDate)}</span>
               <span className="font-medium">{e.rec.instrument}</span>

@@ -9,9 +9,9 @@ import { fundamentalResearch, type FundamentalBrief } from "@/lib/intelligence/x
 import { MIN_METHODS, type Indicator, type Method, type Scenario } from "@/lib/intelligence/xi/valuation";
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
 import { MultiResults } from "@/components/agent/multi-results";
-import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+import { mapLimit, parsePicked, type SummaryRow, ADMIN_MAX_PICK, PAGE_BUDGET_MS } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 function summary(sym: string, r: FundamentalBrief | { error: string } | null, error?: string): SummaryRow {
   const href = `/agent/xintelligence/fundamentals?symbol=${encodeURIComponent(sym)}`;
@@ -203,14 +203,14 @@ export default async function FundamentalIntelligencePage({ searchParams }: { se
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const picked = parsePicked(sp.symbol, 10).filter((p) => !p.isIndex);
+  const picked = parsePicked(sp.symbol, ADMIN_MAX_PICK).filter((p) => !p.isIndex);
   const symbol = picked.length === 1 ? picked[0].symbol : "";
   let brief: FundamentalBrief | null = null;
   let error: string | null = null;
   let many: SummaryRow[] | null = null;
   if (picked.length > 1) {
     const owner = await ownerUserId();
-    const res = await mapLimit(picked, 3, (p) => fundamentalResearch(owner?.id ?? user!.id, p.symbol));
+    const res = await mapLimit(picked, 3, (p) => fundamentalResearch(owner?.id ?? user!.id, p.symbol), PAGE_BUDGET_MS);
     many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
   }
   if (symbol) {
@@ -235,7 +235,7 @@ export default async function FundamentalIntelligencePage({ searchParams }: { se
         <p className="text-sm text-muted">Statements, quality, valuation by several methods with bear, base and bull scenarios, peers, ownership and governance, from imported statements only. Fundamentals decide the thesis; technical analysis only sets timing. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/fundamentals" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-fund-form">
-        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" defaultValue={picked.map((p) => p.value)} required testId="fund-picker" /></div>
+        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" max={ADMIN_MAX_PICK} defaultValue={picked.map((p) => p.value)} required testId="fund-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
         {picked.length > 0 && <Link href="/agent/xintelligence/fundamentals" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>

@@ -8,7 +8,7 @@
  */
 import type { ResearchContext } from "./context.ts";
 import { verify } from "./master.ts";
-import { analyzeFrame, breadthLean, combineProfile, PROFILES, type ExternalVote, type FrameResult, type Horizon, type MtfResult } from "./mtf.ts";
+import { analyzeFrame, breadthLean, combineProfile, PROFILES, type ExternalVote, type FrameResult, type Horizon, type MtfResult, type Profile } from "./mtf.ts";
 import type { Provenance } from "../core/types.ts";
 import type { Bar } from "../market-data/data.ts";
 import type { AssetClass } from "./types.ts";
@@ -30,9 +30,9 @@ export type TechnicalBrief = MtfResult & {
 
 const STATUS: Record<string, PatternRow["status"]> = { forming: "developing", confirmed: "confirmed", invalidated: "failed" };
 
-export async function profileResearch(ctx: ResearchContext, horizon: Horizon, now: Date): Promise<TechnicalBrief> {
+export async function profileResearch(ctx: ResearchContext, horizon: Horizon, now: Date, custom?: Profile): Promise<TechnicalBrief> {
   const t0 = Date.now();
-  const profile = PROFILES[horizon];
+  const profile = custom ?? PROFILES[horizon];
   const inst = await ctx.instrument();
 
   const frames: FrameResult[] = await Promise.all(profile.frames.map(async ({ tf, role }) => {

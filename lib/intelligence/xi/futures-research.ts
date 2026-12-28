@@ -46,6 +46,12 @@ export type FuturesOpportunity = {
   supporting: string[];
   contradicting: string[];
   unmet: string[];
+  /** The near contract's price/OI positioning for the session (an inference, not proof of who traded). */
+  positioning: { label: string; lean: string; text: string } | null;
+  /** The verdict in one line, led by the positioning: never a bare "watch". */
+  outcome: string;
+  /** For a setup awaiting confirmation: each condition still to be met. */
+  pending: string[];
 };
 
 const HOLD = { swing: 10, positional: 30 } as const;
@@ -61,8 +67,12 @@ export function futuresOpportunity(h: "swing" | "positional", a: FuturesAnalysis
   const base: FuturesOpportunity = {
     horizon: h, label, status: "insufficient", side: null, contract: null, thesis: "No futures data.", entryTrigger: null, entryZone: null, stop: null, targets: [], trailing: null,
     holding: `up to ${HOLD[h]} sessions, and exit or roll at least 2 sessions before expiry`, perLot: null, sizing: null, margin, rewardRisk: null, reversal: [], risk: [], supporting: [], contradicting: [], unmet: [],
+    positioning: null, outcome: "Insufficient data: no futures contract data.", pending: [],
   };
-  if (!a || !a.near || !near) return { ...base, unmet: a?.missing.length ? a.missing : ["end-of-day futures (migration 004)"] };
+  if (!a || !a.near || !near) {
+    const unmet = a?.missing.length ? a.missing : ["end-of-day futures (migration 004)"];
+    return { ...base, unmet, outcome: `Insufficient data: needs ${unmet.join(", ")}.` };
+  }
   const dte = a.near.daysToExpiry;
   const contract = { id: near.id, expiry: near.expiry, daysToExpiry: dte, lot: near.lot, exchange: "NFO" as const };
   const p = a.plan;
@@ -115,8 +125,21 @@ export function futuresOpportunity(h: "swing" | "positional", a: FuturesAnalysis
     ...(a.annualisedCarryPct !== null && Math.abs(a.annualisedCarryPct) > 20 ? [`Unusual annualised carry ${a.annualisedCarryPct}%.`] : []),
     "A stop-loss is not a guarantee against a larger loss: futures can gap through it.",
   ];
+  const pending: string[] = [];
+  if (status === "watch" && side) {
+    if (entry !== null) pending.push(`A ${side === "LONG" ? "close above" : "close below"} the entry trigger ${entry} on the near contract.`);
+    if (a.status !== "ENTER IF CONFIRMED" && a.status !== "WAIT FOR CONFIRMATION") pending.push(`Futures engine ${a.status}: ${a.reasons[0] ?? "plan not ready"}.`);
+    if (q && !(q.status === "qualified" && q.direction === want)) pending.push(`Multi-timeframe (${h}) to qualify ${want}: ${q.unmet[0] ?? q.summary}`);
+    if (posOpposes) pending.push(`Positioning to stop opposing: today it is ${pos!.label}.`);
+    if (dte <= 3) pending.push(a.rollNote ?? "Roll to the next month: the near month expires within 3 days.");
+  }
+  const posText = pos ? `${pos.label[0].toUpperCase()}${pos.label.slice(1)} (${pos.text.replace(/: [a-z ]+\.$/, "")})` : "Positioning unavailable (no OI change)";
+  const outcome = status === "qualified" ? `${posText}. ${side === "LONG" ? "Long" : "Short"} qualified: engine, multi-timeframe and positioning agree. Enter only on the trigger ${entry ?? "—"}.`
+    : status === "watch" ? `${posText}. ${side === "LONG" ? "Long" : "Short"} setup, not yet confirmed. Waiting for: ${pending.map((x) => x.replace(/\.$/, "")).join("; ")}.`
+      : status === "insufficient" ? `${posText}. Insufficient data: ${unmet[0] ?? "the research could not run"}`
+        : `${posText}. No trade: ${unmet[0] ?? (side ? "the evidence opposes the plan" : `no directional plan (${a.status})`)}.`;
   return {
-    ...base, status, side, contract,
+    ...base, status, side, contract, positioning: pos ?? null, outcome, pending,
     thesis: side ? `${side === "LONG" ? "Long" : "Short"} ${near.id.split(":").slice(2).join(" ")}: ${a.reasons[0] ?? a.status}` : `No directional plan (${a.status}).`,
     entryTrigger: entry, entryZone: zone, stop, targets: [p.target, p.target2].flatMap((x, i) => (x === null ? [] : [{ label: `Target ${i + 1}`, price: x }])),
     trailing: side ? "After Target 1, move the stop to the entry; then trail one ATR behind the close." : null,
@@ -182,7 +205,7 @@ export async function futuresResearch(ctx: ResearchContext, actionable: boolean,
   const prov = ctx.provenance();
   const ver = verify([], prov);
   for (const o of opportunities) {
-    if (ver.blocking.length && (o.status === "qualified" || o.status === "watch")) { o.status = "not-qualified"; o.unmet.unshift(`Verification blocks the data (${ver.blocking.length} issue${ver.blocking.length === 1 ? "" : "s"}).`); }
+    if (ver.blocking.length && (o.status === "qualified" || o.status === "watch")) { o.status = "not-qualified"; o.unmet.unshift(`Verification blocks the data (${ver.blocking.length} issue${ver.blocking.length === 1 ? "" : "s"}).`); o.outcome = `Not qualified: verification blocks the data (${ver.blocking.join("; ")}). Before that check: ${o.outcome}`; o.pending = []; }
     if (!actionable || ver.blocking.length) {
       o.entryTrigger = null; o.entryZone = null; o.stop = null; o.targets = []; o.perLot = o.perLot ? { ...o.perLot, lossAtStop: null, profitT1: null, profitT2: null } : null; o.sizing = null;
       // The level-bearing narrative goes with the structured levels.

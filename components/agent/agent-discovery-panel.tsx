@@ -72,12 +72,12 @@ export async function AgentDiscoveryPanel({ agent }: { agent: DashboardAgent }) 
                 <details className="mt-2">
                   <summary className="cursor-pointer">Market watch: every instrument scanned, with its outcome and reason</summary>
                   <ul className="mt-1 max-h-[32rem] overflow-y-auto">
-                    {l.items.map((i) => {
+                    {[...l.items].sort((a, b) => a.instrument.localeCompare(b.instrument)).map((i) => {
                       const lk = itemLinks(l.lane, i.instrument);
                       return (
                         <li key={i.instrument} className="flex flex-wrap gap-x-2 border-t border-line/50 py-0.5 sm:flex-nowrap" data-testid="market-watch-row">
                           <span className="w-28 shrink-0 font-mono">{i.instrument}</span>
-                          <span className={`w-20 shrink-0 ${OUTCOME_CLS[i.status] ?? ""}`}>{i.status}</span>
+                          <span className={`w-36 shrink-0 ${OUTCOME_CLS[i.status] ?? ""}`} title={i.status === "watch" ? "A setup was found but a confirmation condition is still unmet: the reason names it" : undefined}>{i.status === "watch" ? "awaiting confirmation" : i.status}</span>
                           <span className="order-last basis-full text-soft sm:order-none sm:min-w-0 sm:flex-1 sm:basis-auto">{i.reason ?? "—"}</span>
                           <span className="ml-auto flex shrink-0 gap-2 sm:ml-0">
                             {lk.chart && <Link href={lk.chart} className="text-sky-600 hover:underline">Chart</Link>}
@@ -95,7 +95,7 @@ export async function AgentDiscoveryPanel({ agent }: { agent: DashboardAgent }) 
       </div>
       <div className={card}>
         <p className="font-semibold">Recommendations the agent found itself ({d.active.length} open)</p>
-        {d.active.length ? <ul className="mt-2 space-y-2">{d.active.map((r) => <Rec key={r.id} r={r} />)}</ul> : <p className="mt-1 text-muted">None open. Watch and rejected candidates, with their reasons, are in the market watch above.</p>}
+        {d.active.length ? <ul className="mt-2 space-y-2">{[...d.active].sort((a, b) => a.instrument.localeCompare(b.instrument)).map((r) => <Rec key={r.id} r={r} />)}</ul> : <p className="mt-1 text-muted">None open. Watch and rejected candidates, with their reasons, are in the market watch above.</p>}
       </div>
       <details className={card}>
         <summary className="cursor-pointer font-semibold">History: closed recommendations ({d.history.length})</summary>

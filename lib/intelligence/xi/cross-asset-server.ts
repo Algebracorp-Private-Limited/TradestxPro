@@ -11,7 +11,7 @@ import { provenance } from "../core/freshness.ts";
 import type { Provenance } from "../core/types.ts";
 import type { Bar } from "../market-data/data.ts";
 import { ResearchContext, MARKET_SERIES, VIX_SERIES } from "./context.ts";
-import { crossAsset, type CrossBrief, type CrossInput, type Member } from "./cross-asset.ts";
+import { crossAsset, type CrossBrief, type CrossInput, type Member, BASKET_MAX } from "./cross-asset.ts";
 import { contractRows, rollover } from "./futures-positioning.ts";
 import { serverSources } from "./sources.ts";
 
@@ -74,7 +74,7 @@ export async function crossAssetIntelligence(userId: number, focusSymbol: string
     held = [...st.map((r) => ({ symbol: r.symbol, weight: r.v })), ...op.filter((o) => !st.some((s) => s.symbol === o.symbol)).map((o) => ({ symbol: o.symbol, weight: null }))];
   }
   const ind = held.length ? await sql<{ symbol: string; industry: string | null }[]>`SELECT DISTINCT ON (symbol) symbol, industry FROM index_constituents WHERE symbol IN ${sql(held.map((h) => h.symbol))} ORDER BY symbol, (index_key = 'NIFTY 500') DESC`.catch(() => []) : [];
-  const portfolio: Member[] = await Promise.all(held.slice(0, 12).map(async (h) => {
+  const portfolio: Member[] = await Promise.all(held.slice(0, BASKET_MAX).map(async (h) => {
     const idx = UNDERLYING_INDEX[h.symbol];
     return { symbol: h.symbol, weight: h.weight, industry: idx ? "Index" : ind.find((x) => x.symbol === h.symbol)?.industry ?? null, bars: (await soft(src.dailyBars(idx ? `NSEIDX:${idx}` : `NSE:${h.symbol}`)))?.value ?? [] };
   }));

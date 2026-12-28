@@ -16,6 +16,17 @@ const iso = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 
 export const ohlcInconsistent = (bars: readonly Bar[]): boolean => bars.some((b) => !(b.l <= Math.min(b.o, b.c) && b.h >= Math.max(b.o, b.c)));
 
 /** Daily bars for a series ('NSE:<symbol>' or 'NSEIDX:<INDEX>'), oldest first. */
+/** The last stored end-of-day close of each NSE stock (by symbol); symbols with no bars are absent, never guessed. */
+export async function lastEodCloses(sql: Sql, symbols: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const uniq = [...new Set(symbols)].filter(Boolean);
+  if (!uniq.length) return out;
+  const rows = await sql<{ series: string; c: number }[]>`
+    SELECT DISTINCT ON (series) series, c FROM candles WHERE series IN ${sql(uniq.map((x) => `NSE:${x}`))} ORDER BY series, d DESC`;
+  for (const r of rows) out.set(r.series.slice(4), Number(r.c));
+  return out;
+}
+
 export async function dailyBars(sql: Sql, series: string, limit = 400, now = new Date()): Promise<Sourced<Bar[]>> {
   const rows = await sql<{ d: Date; o: number; h: number; l: number; c: number; v: number }[]>`
     SELECT d, o, h, l, c, v FROM candles WHERE series = ${series} ORDER BY d DESC LIMIT ${Math.min(Math.max(1, limit), 2000)}`;

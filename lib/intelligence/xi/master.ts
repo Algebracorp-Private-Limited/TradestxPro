@@ -45,7 +45,7 @@ export function verify(findings: AgentFinding[], loaded: Provenance[] = []): Omi
     if (p.entitlement === "synthetic" || p.source === "synthetic") blocking.push(`Synthetic data (${p.source}) must not drive research.`);
     else if (p.validation === "invalid") blocking.push(`Data from ${p.source} failed validation${p.missing.length ? ` (${p.missing.join(", ")})` : ""}.`);
     else if (p.freshness === "stale") blocking.push(`Stale data from ${p.source}${p.exchangeTime ? ` (as of ${p.exchangeTime.slice(0, 10)})` : ""}.`);
-    else if (p.freshness === "unknown") warnings.push(`The freshness of ${p.source} is unknown.`);
+    else if (p.freshness === "unknown") warnings.push(`The freshness of ${p.source} is unknown${p.notes?.length ? ` (${p.notes.join("; ")})` : ""}.`);
   }
   const days = [...new Set([...sources.values()].map(day).filter((d): d is string => !!d))].sort();
   if (days.length > 1) warnings.push(`The findings use data from different sessions (${days.join(", ")}).`);

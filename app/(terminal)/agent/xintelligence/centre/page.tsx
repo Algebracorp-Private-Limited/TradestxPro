@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RefreshMonitor } from "@/components/intelligence/refresh-monitor";
 import { agentGate } from "@/lib/agent/owner-gate";
 import { notFound } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
+import { lastEodCloses } from "@/lib/intelligence/market-data/data";
 import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { getSettings, ownerUserId } from "@/lib/agent/store";
 import { archiveReady, listArchive, type ArchiveEntry } from "@/lib/agent/archive/store";
@@ -50,7 +52,7 @@ function href(f: Filters, patch: Partial<Filters>) {
 
 function Table({ rows }: { rows: Row[] }) {
   if (!rows.length) return <p className="text-muted" data-testid="oc-empty">No recorded recommendations match. The table lists what the agents recorded in the archive; nothing is generated here.</p>;
-  const H = ["ID", "Instrument", "Asset", "Exchange", "Contract", "Original time", "Horizon", "Strategy", "Original action", "Current action", "Entry / trigger", "Current price", "SL", "T1", "T2", "R:R", "Conviction", "Last update", "Monitoring", ""];
+  const H = ["ID", "Instrument", "Asset", "Exchange", "Contract", "Original time", "Horizon", "Strategy", "Original action", "Current action", "Entry / trigger", "Current price", "SL", "T1", "T2", "R:R", "Conviction / evidence", "Last update", "Monitoring", ""];
   return (
     <div className="overflow-x-auto" data-testid="oc-table">
       <table className="w-full min-w-[1400px]"><thead className="text-muted"><tr>{H.map((h) => <th key={h} className="px-1 text-left font-medium">{h}</th>)}</tr></thead>
@@ -61,7 +63,7 @@ function Table({ rows }: { rows: Row[] }) {
             <td className={`px-1 font-semibold ${DIR[r.direction]}`}>{r.originalAction}</td>
             <td className={`px-1 font-semibold ${ACTION_TONE(r.currentAction)}`}>{r.currentAction}{r.severity ? <span className="ml-1 rounded bg-rose-500/10 px-1 text-rose-600">{r.severity}</span> : null}</td>
             <td className="px-1">{num(r.entry)}</td><td className="px-1 text-sky-700">{num(r.currentPrice)}</td><td className="px-1 text-down">{num(r.stop)}</td><td className="px-1 text-up">{num(r.t1)}</td><td className="px-1 text-up">{num(r.t2)}</td>
-            <td className="px-1">{num(r.rewardRisk)}</td><td className="px-1 text-purple-700">{r.conviction ?? "—"}</td><td className="px-1">{ist(r.lastUpdate)}</td><td className="px-1 text-sky-700">{r.monitoring}</td>
+            <td className="px-1">{num(r.rewardRisk)}</td><td className="px-1 text-purple-700" title={r.conviction === null && r.evidence ? "Autonomous research records its evidence groups, not a conviction score" : undefined}>{r.conviction ?? (r.evidence ? <span><span className="text-up">{r.evidence.for} for</span> · <span className="text-down">{r.evidence.against} against</span></span> : "—")}</td><td className="px-1">{ist(r.lastUpdate)}</td><td className="px-1 text-sky-700">{r.monitoring}</td>
             <td className="px-1"><details><summary className="cursor-pointer text-sky-600">Actions</summary><ul className="mt-1 space-y-0.5">{rowLinks(r).map((l) => <li key={l.id}><Link href={l.href} className="text-sky-600 underline">{l.label}</Link></li>)}</ul></details></td>
           </tr>
         ))}</tbody></table>
@@ -99,9 +101,19 @@ export default async function OpportunityCentre({ searchParams }: { searchParams
     const d = (ref ? mon.decisions[`${agent === "equity" ? "equity" : "options"}:${id}`] : undefined) ?? mon.decisions[`rec:${recId}`];
     return d ? { action: d.action, severity: d.severity, at: d.at, reasons: d.reasons } : null;
   };
+  // The latest completed bar the monitor read for the instrument itself (stocks and crypto). Option premiums and futures
+  // prices are not read by the monitor, so those rows show none rather than the underlying's price.
+  // Current price: the monitor's last read, else the last stored end-of-day close (stocks). Options and futures show
+  // none: neither the monitor nor the EOD store reads contract premiums here, and nothing is substituted.
+  const lastClose = await lastEodCloses(sql, entries.filter((e) => e.rec.assetClass === "equity").map((e) => e.rec.underlying)).catch(() => new Map<string, number>());
+  const priceFor = (rec: ArchiveEntry["rec"]) => {
+    const key = rec.assetClass === "equity" ? rec.underlying : rec.assetClass === "crypto" ? `DELTA:${rec.instrument.replace(/^DELTA:/, "")}` : null;
+    if (!key) return null;
+    return mon?.evidence[key]?.price?.value ?? (rec.assetClass === "equity" ? lastClose.get(key) ?? null : null);
+  };
   const rows = entries.map((e) => {
     const ref = [...e.events].reverse().find((x) => x.positionRef)?.positionRef ?? null;
-    return toRow(e, decisionFor(ref, e.rec.id), null);
+    return toRow(e, decisionFor(ref, e.rec.id), priceFor(e.rec));
   });
   const shown = filterRows(rows, f, today);
   const sum = summary(rows, today);
@@ -128,6 +140,7 @@ export default async function OpportunityCentre({ searchParams }: { searchParams
       <header className="space-y-1">
         <h1 className="text-xl font-semibold tracking-wide">XINTELLIGENCE — OPPORTUNITY CENTRE</h1>
         <p className="text-sm text-muted">Every recommendation the agents recorded, with its original action (never overwritten) and its current action from later events and the live monitor. This page is independent of XChart and owner-only. Research only: no order is placed from here.</p>
+        <RefreshMonitor />
       </header>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" data-testid="oc-status">
         {status.map(([k, v, tone]) => <p key={k} className={`${card} py-2`}><span className="block text-[10px] uppercase tracking-wide text-muted">{k}</span><span className={`font-medium ${tone}`}>{v}</span></p>)}

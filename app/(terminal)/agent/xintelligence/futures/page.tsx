@@ -11,8 +11,8 @@ import type { FuturesOpportunity, FuturesStatus } from "@/lib/intelligence/xi/fu
 
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
 import { MultiResults } from "@/components/agent/multi-results";
-import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
-export const maxDuration = 120;
+import { mapLimit, parsePicked, type SummaryRow, ADMIN_MAX_PICK, PAGE_BUDGET_MS } from "@/lib/intelligence/xi/multi";
+export const maxDuration = 300;
 
 function summary(sym: string, r: FuturesBrief | { error: string } | null, error?: string): SummaryRow {
   const href = `/agent/xintelligence/futures?symbol=${encodeURIComponent(sym)}`;
@@ -22,9 +22,9 @@ function summary(sym: string, r: FuturesBrief | { error: string } | null, error?
   const o = [...r.opportunities].sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status))[0];
   if (!o) return { symbol: sym, status: "no setup", tone: "muted", note: r.positioningNote, href, chart: r.chartUrls.derivatives };
   return {
-    symbol: sym, status: `${o.status} · ${o.label}${o.contract ? ` · ${o.contract.expiry}` : ""}`, tone: o.status === "qualified" ? (o.side === "SHORT" ? "down" : "up") : o.status === "watch" ? "warn" : "muted",
+    symbol: sym, status: `${o.positioning ? `${o.positioning.label} · ` : ""}${STATUS[o.status].label}${o.side ? ` (${o.side.toLowerCase()})` : ""} · ${o.label}${o.contract ? ` · ${o.contract.expiry}` : ""}`, tone: o.status === "qualified" ? (o.side === "SHORT" ? "down" : "up") : o.status === "watch" ? "warn" : "muted",
     side: o.side, entry: o.entryZone ? `${n(o.entryZone.low)}–${n(o.entryZone.high)}` : n(o.entryTrigger), stop: n(o.stop),
-    targets: o.targets.length ? o.targets.map((t) => n(t.price)).join(" / ") : null, note: o.thesis, href, chart: r.chartUrls.derivatives,
+    targets: o.targets.length ? o.targets.map((t) => n(t.price)).join(" / ") : null, note: o.outcome, href, chart: r.chartUrls.derivatives,
   };
 }
 
@@ -36,7 +36,7 @@ const card = "rounded-xl border border-line bg-panel p-3 text-xs";
 const num = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? "—" : x.toLocaleString("en-IN", { maximumFractionDigits: d }));
 const STATUS: Record<FuturesStatus, { label: string; cls: string; box: string }> = {
   qualified: { label: "Qualified", cls: "text-up", box: "border-emerald-500/40 bg-emerald-500/5" },
-  watch: { label: "Watch", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
+  watch: { label: "Setup found, awaiting confirmation", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
   "not-qualified": { label: "Not qualified", cls: "text-down", box: "border-rose-500/30 bg-rose-500/5" },
   insufficient: { label: "Insufficient data", cls: "text-muted", box: "border-line bg-panel" },
 };
@@ -54,6 +54,14 @@ function Opp({ o }: { o: FuturesOpportunity }) {
         <span className="ml-auto text-muted">{o.holding}</span>
       </div>
       {o.contract && <p className="mt-1 font-mono text-[11px] text-teal-700">{o.contract.id} · {o.contract.exchange} · expiry {o.contract.expiry} ({o.contract.daysToExpiry} days) · lot {o.contract.lot}</p>}
+      {o.positioning && <p className="mt-1"><span className="text-muted">Positioning today:</span> <span className={`font-semibold ${POS[o.positioning.label] ?? ""}`} data-testid="xi-fut-positioning">{o.positioning.label}</span> <span className="text-[11px] text-muted">({o.positioning.text} An inference from price and open interest, not proof of who traded.)</span></p>}
+      <p className={`mt-1 font-medium ${o.side === "SHORT" ? "text-down" : o.side === "LONG" ? "text-up" : "text-soft"}`} data-testid="xi-fut-outcome">{o.outcome}</p>
+      {o.pending.length > 0 && (
+        <div className="mt-1 rounded border border-amber-500/30 bg-amber-500/5 p-2" data-testid="xi-fut-pending">
+          <p className="text-[11px] font-semibold text-amber-700">Confirmation still needed (all of these):</p>
+          <ol className="list-decimal pl-4 text-[11px] text-soft">{o.pending.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        </div>
+      )}
       <p className="mt-1 text-soft">{o.thesis}</p>
       {(o.entryTrigger !== null || o.stop !== null) && (
         <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4">
@@ -89,14 +97,14 @@ export default async function FuturesIntelligencePage({ searchParams }: { search
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const picked = parsePicked(sp.symbol, 8).filter((p) => !p.isIndex);
+  const picked = parsePicked(sp.symbol, ADMIN_MAX_PICK).filter((p) => !p.isIndex);
   const symbol = picked.length === 1 ? picked[0].symbol : "";
   let b: FuturesBrief | null = null;
   let error: string | null = null;
   let many: SummaryRow[] | null = null;
   if (picked.length > 1) {
     const owner = await ownerUserId();
-    const res = await mapLimit(picked, 2, (p) => futuresIntelligence(owner?.id ?? user!.id, p.symbol));
+    const res = await mapLimit(picked, 2, (p) => futuresIntelligence(owner?.id ?? user!.id, p.symbol), PAGE_BUDGET_MS);
     many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
   }
   if (symbol) {
@@ -120,7 +128,7 @@ export default async function FuturesIntelligencePage({ searchParams }: { search
         <p className="text-sm text-muted">Index and stock futures: every listed expiry with its price and open-interest change, the positioning matrix, rollover, basis and carry, and a conditional plan that qualifies only when the futures engine, the multi-timeframe profile and the positioning agree. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/futures" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-fut-form">
-        <div className="flex flex-col gap-1">F&amp;O underlyings (index derivatives, or stocks by sector)<InstrumentPicker mode="fo" defaultValue={picked.map((p) => p.value)} max={8} required testId="fo-picker" /></div>
+        <div className="flex flex-col gap-1">F&amp;O underlyings (index derivatives, or stocks by sector)<InstrumentPicker mode="fo" defaultValue={picked.map((p) => p.value)} max={ADMIN_MAX_PICK} required testId="fo-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
         {picked.length > 0 && <Link href="/agent/xintelligence/futures" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>

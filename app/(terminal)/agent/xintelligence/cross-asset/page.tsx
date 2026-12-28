@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/admin";
 import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
 import { crossAssetIntelligence, type CrossBrief } from "@/lib/intelligence/xi/cross-asset-server";
-import type { Relationship } from "@/lib/intelligence/xi/cross-asset";
+import { BASKET_MAX, type Relationship } from "@/lib/intelligence/xi/cross-asset";
 import { card, num, Verification } from "@/components/intelligence/asset-brief";
 
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
@@ -54,7 +54,7 @@ export default async function CrossAssetPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const focus = typeof sp.focus === "string" && /^[A-Z0-9&.-]{1,30}$/i.test(sp.focus.trim()) ? sp.focus.trim().toUpperCase() : "NIFTY";
   const basketRaw = typeof sp.basket === "string" ? sp.basket : "";
-  const basket = basketRaw.toUpperCase().split(/[\s,]+/).filter((s) => /^[A-Z0-9&.-]{1,30}$/.test(s)).slice(0, 12);
+  const basket = basketRaw.toUpperCase().split(/[\s,]+/).filter((s) => /^[A-Z0-9&.-]{1,30}$/.test(s)).slice(0, BASKET_MAX);
   let b: CrossBrief | null = null;
   let error: string | null = null;
   if (sp.run === "1" || typeof sp.focus === "string") {
@@ -77,7 +77,7 @@ export default async function CrossAssetPage({ searchParams }: { searchParams: P
       </header>
       <form method="get" action="/agent/xintelligence/cross-asset" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-xa-form">
         <div className="flex flex-col gap-1">Focus instrument<InstrumentPicker name="focus" mode="fo" multiple={false} defaultValue={[focus]} testId="xa-focus" /></div>
-        <div className="flex flex-col gap-1">Basket (none chosen: open positions)<InstrumentPicker name="basket" mode="equity" max={12} defaultValue={basket} testId="xa-basket" /></div>
+        <div className="flex flex-col gap-1">Basket (none chosen: open positions)<InstrumentPicker name="basket" mode="equity" max={BASKET_MAX} defaultValue={basket} testId="xa-basket" /></div>
         <input type="hidden" name="run" value="1" />
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Analyse</button>
       </form>

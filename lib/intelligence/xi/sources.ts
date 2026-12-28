@@ -13,6 +13,7 @@ import { getCompany, peersOf } from "../fundamentals/store.ts";
 import { dailyBars, eodFutures, resolveInstrument } from "../market-data/data.ts";
 import { chainFor } from "../options/server.ts";
 import type { ContextSources } from "./context.ts";
+import { clampSession } from "../core/freshness.ts";
 import { getBars } from "../../chart-data";
 import { bucketMinutes } from "../../brokers/time.ts";
 import { EOD_FILES_SOURCE } from "../../xchart-pro/signals/ai-context.ts";
@@ -85,7 +86,7 @@ export function serverSources(userId: number, now = new Date()): ContextSources 
       const exchangeTime = !bySession ? lastClose
         : eod && tf === "1D" ? new Date(lastRaw * 1000).toISOString().slice(0, 10)
         : eod ? await sqlP.then((sql) => sql<{ d: Date }[]>`SELECT max(d) AS d FROM candles WHERE series = ${series}`).then((r) => r[0]?.d?.toISOString().slice(0, 10) ?? sessionDate(lastClose))
-        : sessionDate(lastClose);
+        : clampSession(sessionDate(lastClose), now);
       const p = provenance({ source: `${res.source} ${tf}`, kind: bySession ? "eod-file" : "broker-quote", exchangeTime, entitlement: eod ? "public-eod" : "user-broker-session", now });
       // An end-of-day weekly or monthly bar is complete only once the period's final session is in the files.
       const done = completedBars(raw, tf, now, eod && (tf === "1W" || tf === "1M") ? String(exchangeTime) : null);
