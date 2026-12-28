@@ -20,7 +20,8 @@ test("workspace chart panes can be resized and the heights are kept", () => {
 });
 
 test("pane borders: a wider grab band for touch and pen, and a visible grip", () => {
-  assert.match(engine, /pointerType === "touch" \|\| pointerType === "pen" \? 16 : 6/);
+  assert.match(engine, /pointerType === "touch" \|\| pointerType === "pen" \? 16 : SEP_BAND_PX/);
+  assert.ok(Number(/export const SEP_BAND_PX = (\d+);/.exec(engine)?.[1]) >= 6, "mouse band at least 6 px");
   assert.match(engine, /separatorAt\(p\.y, e\.pointerType\)/);
   assert.match(engine, /roundRect\?\.\(cx - 16/);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChartEngine, fmtPrice, fmtValue, type ChartData, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneScaleState, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
+import { ChartEngine, SEP_BAND_PX, fmtPrice, fmtValue, type ChartData, type CrosshairInfo, type Drawing, type DrawingTool, type Marker, type PaneBox, type PaneScaleState, type PaneSpec, type PlotSeries, type ScaleState } from "./engine";
 import { heikinAshi, type Bar } from "@/lib/ta/catalog";
 import { CHART_INDICATOR_BY_ID as INDICATOR_BY_ID } from "@/lib/ta/chart-catalog";
 import { ALL_VISIBLE, inputSummary, resolveIndicator, tfBucket, type ActiveIndicator } from "@/lib/ta/indicator-settings";
@@ -224,7 +224,9 @@ export function PriceChart({ bars, style, indicators, onIndicatorsChange, script
         </div>
       )}
       {panes.filter((p) => p.id !== "main").map((p) => (
-        <div key={p.id} className="pointer-events-none absolute left-2 z-10 max-w-[calc(100%-90px)] font-mono text-[11px] leading-5" style={{ top: p.top + 2 }}>
+        // Placed below the separator's drag band (engine SEP_BAND_PX), so the legend never covers the divider and steals
+        // the drag (it used to sit 2 px under the line: grabbing the divider on the left selected legend text instead).
+        <div key={p.id} className="pointer-events-none absolute left-2 z-10 max-w-[calc(100%-90px)] select-none font-mono text-[11px] leading-5" style={{ top: p.top + SEP_BAND_PX + 3 }}>
           {groups.filter((g) => g.pane === p.id).map(legendRow)}
         </div>
       ))}

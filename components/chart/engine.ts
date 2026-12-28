@@ -244,6 +244,8 @@ type PaneLayout = {
 };
 const COLLAPSED_H = 20;
 const MIN_PANE_H = 30;
+/** Mouse hit band either side of a pane separator (px). Pane legends start below it so they never cover the divider. */
+export const SEP_BAND_PX = 8;
 
 type Interaction =
   | { kind: "pan"; x: number; y: number; end: number; min: number; max: number; vertical: boolean; pane?: { id: string; min: number; max: number; h: number } }
@@ -670,7 +672,7 @@ export class ChartEngine {
     // Opt-in: only hosts that persist sizes (onPaneResize) get draggable separators.
     if (!this.cb.onPaneResize) return -1;
     // 6 px either side for a mouse; a finger needs a wider band (the grip drawn on each separator marks it).
-    const band = pointerType === "touch" || pointerType === "pen" ? 16 : 6;
+    const band = pointerType === "touch" || pointerType === "pen" ? 16 : SEP_BAND_PX;
     let best = -1, dist = Infinity;
     for (let k = 1; k < this.layouts.length; k++) {
       const d = Math.abs(y - this.layouts[k].top);

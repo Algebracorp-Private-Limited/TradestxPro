@@ -371,6 +371,20 @@ test(`[${ENGINE}] chart pane borders resize the lower panes, in XChart PRO and i
       await page.waitForTimeout(400);
       const after = await borders();
       assert.ok(after[after.length - 1] < before[before.length - 1] - 50, `${path}: border moved from ${before.at(-1)} to ${after.at(-1)}`);
+      // On the left, where each pane's legend sits, the whole grab band must reach the chart: a legend over the divider
+      // used to swallow the press (it selected legend text and the pane never moved).
+      const yb = after[after.length - 1] + 2, xl = box.x + 30;
+      for (let dy = -6; dy <= 6; dy += 2) {
+        const tag = await page.evaluate(([px, py]: number[]) => document.elementFromPoint(px, py)?.tagName, [xl, yb + dy]);
+        assert.equal(tag, "CANVAS", `${path}: divider band at ${yb + dy}px is covered by ${tag}`);
+      }
+      await page.mouse.move(xl, yb + 4);
+      await page.mouse.down();
+      for (let k = 1; k <= 6; k++) await page.mouse.move(xl, yb + 4 + k * 10);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      const left = await borders();
+      assert.ok(left[left.length - 1] > after[after.length - 1] + 30, `${path}: dragging from the legend side moved the border from ${after.at(-1)} to ${left.at(-1)}`);
       assert.deepEqual(errors, [], path);
       await page.close();
     }
