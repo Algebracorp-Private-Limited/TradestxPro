@@ -4,7 +4,7 @@
 // output envelope (instrument, exchange, timeframe, timestamp, source, version, parameters, method, validation and
 // limitations). Presentation only; every value comes from lib/xchart-suite/engines.
 import { FINANCIAL_COLORS } from "@/lib/xchart-pro/tokens";
-import { VALIDATION_LABEL, type ModuleOutput, type Param } from "@/lib/xchart-suite/engines/envelope";
+import { VALIDATION_LABEL, type ModuleOutput, type Param, type ScatterChart } from "@/lib/xchart-suite/engines/envelope";
 import type { ModuleEngine } from "@/lib/xchart-suite/engines";
 
 const when = (t: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : "—");
@@ -43,6 +43,8 @@ export function ModulePanel({ out, engine, params, onParams, shown, onShown, acc
           ))}
         </dl>
       )}
+
+      {out.chart && <Scatter c={out.chart} />}
 
       {out.tables.map((t) => (
         <div key={t.title} className="text-xs">
@@ -99,5 +101,37 @@ export function ModulePanel({ out, engine, params, onParams, shown, onShown, acc
         </div>
       </details>
     </div>
+  );
+}
+
+const TRAIL_COLORS = ["#0891B2", "#D97706", "#9333EA", "#16A34A", "#DC2626", "#2563EB"];
+
+/** Strength (x) vs momentum (y) trails, oldest to newest; the axes cross at zero (the benchmark). */
+function Scatter({ c }: { c: ScatterChart }) {
+  const pts = c.series.flatMap((s) => s.points);
+  if (!pts.length) return null;
+  const W = 340, H = 240, P = 30;
+  const mx = Math.max(1, ...pts.map((p) => Math.abs(p.x))) * 1.1, my = Math.max(1, ...pts.map((p) => Math.abs(p.y))) * 1.1;
+  const X = (x: number) => P + ((x + mx) / (2 * mx)) * (W - 2 * P), Y = (y: number) => H - P - ((y + my) / (2 * my)) * (H - 2 * P);
+  return (
+    <figure className="text-xs" data-testid="ws-module-scatter">
+      <figcaption className="mb-1 font-medium">{c.title}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-md rounded-md border border-line" role="img" aria-label={c.title}>
+        <line x1={X(0)} x2={X(0)} y1={P / 2} y2={H - P / 2} stroke="currentColor" strokeOpacity={0.3} />
+        <line x1={P / 2} x2={W - P / 2} y1={Y(0)} y2={Y(0)} stroke="currentColor" strokeOpacity={0.3} />
+        {([["Strong, gaining", W - P, P, "end"], ["Weak, gaining", P, P, "start"], ["Weak, fading", P, H - P + 12, "start"], ["Strong, fading", W - P, H - P + 12, "end"]] as const).map(([t, x, y, a]) => <text key={t} x={x} y={y - 4} textAnchor={a} fontSize={9} fill="currentColor" fillOpacity={0.5}>{t}</text>)}
+        {c.series.map((s, i) => {
+          const col = TRAIL_COLORS[i % TRAIL_COLORS.length], last = s.points[s.points.length - 1];
+          return (
+            <g key={s.label}>
+              <polyline points={s.points.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} fill="none" stroke={col} strokeWidth={1.5} strokeOpacity={0.7} />
+              {s.points.map((p, j) => <circle key={j} cx={X(p.x)} cy={Y(p.y)} r={j === s.points.length - 1 ? 3.5 : 1.5} fill={col} />)}
+              {last && <text x={X(last.x) + 5} y={Y(last.y) - 5} fontSize={10} fill={col}>{s.label}</text>}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="mt-1 text-[11px] text-muted">x: {c.xLabel}. y: {c.yLabel}. The large dot is the last completed bar; the line is its trail.</p>
+    </figure>
   );
 }

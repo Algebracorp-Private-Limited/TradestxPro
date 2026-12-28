@@ -38,7 +38,7 @@ test("sector rotation quadrants come from 1-week and 1-month performance relativ
     { key: "LEAD", perf: p(2, 5) }, { key: "WEAK", perf: p(0, 4) }, { key: "IMPR", perf: p(3, 1) }, { key: "LAG", perf: p(-1, -3) }, { key: "GAP", perf: p(null, 1) },
   ], "NIFTY 50");
   const q = Object.fromEntries(r.rows.map((x) => [x.key, x.quadrant]));
-  assert.deepEqual(q, { LEAD: "Leading", WEAK: "Weakening", IMPR: "Improving", LAG: "Lagging", GAP: null });
+  assert.deepEqual(q, { LEAD: "Strong, gaining", WEAK: "Strong, fading", IMPR: "Weak, gaining", LAG: "Weak, fading", GAP: null });
   assert.equal(r.rows[0].key, "LEAD", "sorted by 1-month relative strength");
   assert.equal(r.rows.find((x) => x.key === "LEAD")!.rs1m, 3);
   assert.ok(!r.rows.some((x) => x.key === "NIFTY 50"));

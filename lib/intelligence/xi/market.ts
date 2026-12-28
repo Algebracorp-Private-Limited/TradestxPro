@@ -8,6 +8,7 @@
  * flows) are reported as unavailable, never estimated.
  */
 import type { SetupStatus } from "../core/types.ts";
+import { relativeTo, rotationState, type RotationState } from "../../ta/rotation.ts";
 import { TIME_EXIT_SESSIONS as TIME_EXIT, type EquitySetup, type Horizon } from "../equity/setup.ts";
 import type { Regime } from "../technical/regime.ts";
 import type { Perf } from "../../market/indices.ts";
@@ -71,21 +72,18 @@ export function classifyMarket(r: Regime): MarketClassification {
   return { regime, also: [...also], basis, engineLabel: r.primary, flags };
 }
 
-export type Quadrant = "Leading" | "Weakening" | "Improving" | "Lagging";
+export type Quadrant = RotationState;
 export type SectorRotationRow = { key: string; perf1w: number | null; perf1m: number | null; rs1w: number | null; rs1m: number | null; quadrant: Quadrant | null };
 
 /**
- * Rotation quadrants from relative performance against the benchmark (a relative-rotation reading, not a forecast):
- * one-month relative strength above zero and one-week above zero is Leading; one-month above but one-week below is
- * Weakening; one-month below but one-week above is Improving; both below is Lagging.
+ * Sector rotation from relative performance against the benchmark (a reading, not a forecast), with the shared
+ * rotation maths (lib/ta/rotation.ts): one-month relative performance is the strength, one-week the momentum.
  */
 export function sectorRotation(rows: { key: string; perf: Perf }[], benchmark: string): { benchmark: string; rows: SectorRotationRow[] } {
   const b = rows.find((r) => r.key === benchmark)?.perf;
-  const rel = (a: number | null, x: number | null | undefined) => (a === null || x === null || x === undefined ? null : Math.round((a - x) * 100) / 100);
   const out = rows.filter((r) => r.key !== benchmark).map((r): SectorRotationRow => {
-    const rs1w = rel(r.perf["1w"], b?.["1w"]), rs1m = rel(r.perf["1m"], b?.["1m"]);
-    const quadrant: Quadrant | null = rs1w === null || rs1m === null ? null : rs1m > 0 ? (rs1w > 0 ? "Leading" : "Weakening") : rs1w > 0 ? "Improving" : "Lagging";
-    return { key: r.key, perf1w: r.perf["1w"], perf1m: r.perf["1m"], rs1w, rs1m, quadrant };
+    const rs1w = relativeTo(r.perf["1w"], b?.["1w"]), rs1m = relativeTo(r.perf["1m"], b?.["1m"]);
+    return { key: r.key, perf1w: r.perf["1w"], perf1m: r.perf["1m"], rs1w, rs1m, quadrant: rotationState(rs1m, rs1w) };
   });
   out.sort((x, y) => (y.rs1m ?? -Infinity) - (x.rs1m ?? -Infinity));
   return { benchmark, rows: out };

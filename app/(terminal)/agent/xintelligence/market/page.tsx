@@ -23,7 +23,7 @@ const REGIME_TONE: Record<string, string> = {
   "Volatility expansion": "bg-purple-500/10 text-purple-700 border-purple-500/30", "Volatility contraction": "bg-purple-500/5 text-purple-700 border-purple-500/30",
   "Event-driven": "bg-amber-500/10 text-amber-700 border-amber-500/40", Uncertain: "bg-amber-500/10 text-amber-700 border-amber-500/40",
 };
-const QUAD: Record<Quadrant, string> = { Leading: "text-up", Weakening: "text-amber-600", Improving: "text-sky-600", Lagging: "text-down" };
+const QUAD: Record<Quadrant, string> = { "Strong, gaining": "text-up", "Strong, fading": "text-amber-600", "Weak, gaining": "text-sky-600", "Weak, fading": "text-down" };
 const card = "rounded-xl border border-line bg-panel p-3 text-xs";
 
 function Movers({ title, rows, rule, color }: { title: string; rows: { symbol: string; name: string; changePct: number | null; relVol: number | null; close: number }[]; rule: string; color: string }) {
@@ -207,10 +207,10 @@ export default async function MarketIntelligencePage({ searchParams }: { searchP
       <section className="grid gap-3 lg:grid-cols-2">
         <div className={card} data-testid="xi-market-rotation">
           <h3 className="text-sm font-semibold text-teal-600">Sector rotation vs {b.rotation?.benchmark ?? "NIFTY 50"}</h3>
-          <p className="text-[10px] text-muted">Relative performance: 1 month above the benchmark and 1 week above = Leading; 1 month above, 1 week below = Weakening; 1 month below, 1 week above = Improving; both below = Lagging. A reading, not a forecast.</p>
+          <p className="text-[10px] text-muted">Relative performance: 1 month above the benchmark and 1 week above = Strong, gaining; 1 month above, 1 week below = Strong, fading; 1 month below, 1 week above = Weak, gaining; both below = Weak, fading. A reading, not a forecast.</p>
           {b.rotation?.rows.length ? (
             <table className="mt-1 w-full">
-              <thead><tr className="text-left text-muted"><th>Sector index</th><th className="text-right">RS 1w</th><th className="text-right">RS 1m</th><th className="text-right">Quadrant</th></tr></thead>
+              <thead><tr className="text-left text-muted"><th>Sector index</th><th className="text-right">RS 1w</th><th className="text-right">RS 1m</th><th className="text-right">State</th></tr></thead>
               <tbody>
                 {b.rotation.rows.map((r) => (
                   <tr key={r.key} className="border-t border-line">

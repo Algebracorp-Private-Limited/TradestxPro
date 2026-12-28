@@ -12,6 +12,9 @@ import { runXCycle, XC_DEFAULTS, XCYCLE_VERSION } from "./xcycle.ts";
 import { runXQuant, XQ_DEFAULTS, XQUANT_VERSION } from "./xquant.ts";
 import { runXScriptModule, XS_DEFAULTS, XS_SCRIPTS, XSCRIPT_VERSION } from "./xscript.ts";
 import { runXStrategy, XST_DEFAULTS, XST_STRATEGIES, XSTRATEGY_VERSION } from "./xstrategy.ts";
+import { runXMatrix, XM_DEFAULTS, XMATRIX_VERSION } from "./xmatrix.ts";
+import { runXRotation, XR_DEFAULTS, XROTATION_VERSION } from "./xrotation.ts";
+import { runXFlow, XFL_DEFAULTS, XFLOW_VERSION } from "./xflow.ts";
 import { STRATEGY_BY_ID } from "../../xchart-pro/strategy/registry.ts";
 
 export type ParamDef = { key: string; label: string; min: number; max: number; step: number; note: string };
@@ -67,6 +70,28 @@ export const MODULE_ENGINES: Readonly<Record<string, ModuleEngine>> = {
     params: [
       { key: "window", label: "Window (bars)", min: 96, max: 1024, step: 32, note: "completed bars searched for a cycle" },
       { key: "alpha", label: "Significance", min: 0.01, max: 0.1, step: 0.01, note: "largest p-value accepted against red noise" },
+    ],
+  },
+  xmatrix: {
+    id: "xmatrix", version: XMATRIX_VERSION, defaults: XM_DEFAULTS, run: runXMatrix as ModuleEngine["run"],
+    params: [
+      { key: "window", label: "Window (returns)", min: 30, max: 1000, step: 10, note: "aligned daily returns in the correlation" },
+      { key: "recent", label: "Recent (returns)", min: 10, max: 120, step: 5, note: "shorter window shown beside it" },
+    ],
+  },
+  xrotation: {
+    id: "xrotation", version: XROTATION_VERSION, defaults: XR_DEFAULTS, run: runXRotation as ModuleEngine["run"],
+    params: [
+      { key: "long", label: "Strength window", min: 20, max: 250, step: 5, note: "bars in the excess return" },
+      { key: "short", label: "Momentum window", min: 5, max: 120, step: 5, note: "bars in the change of pace" },
+      { key: "trail", label: "Trail (bars)", min: 1, max: 60, step: 1, note: "past points drawn per instrument" },
+    ],
+  },
+  xflow: {
+    id: "xflow", version: XFLOW_VERSION, defaults: XFL_DEFAULTS, run: runXFlow as ModuleEngine["run"],
+    params: [
+      { key: "lookback", label: "Lookback (bars)", min: 5, max: 200, step: 1, note: "bars listed and used for bar volume" },
+      { key: "minCoverage", label: "Minimum coverage", min: 0, max: 1, step: 0.05, note: "sided share of volume a bar needs for divergences" },
     ],
   },
 };

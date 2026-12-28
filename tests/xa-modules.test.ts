@@ -164,7 +164,8 @@ test("the registry, the product list and the parameter clamps agree", () => {
 });
 
 test("module engines are SDK-clean and the workspace shows them", () => {
-  const files = ["envelope", "index", "xpredictor", "xwave", "xtrend", "xforecast", "xcycle", "xquant", "xscript", "xstrategy"].map((f) => `lib/xchart-suite/engines/${f}.ts`);
+  const files = ["envelope", "index", "xpredictor", "xwave", "xtrend", "xforecast", "xcycle", "xquant", "xscript", "xstrategy", "xmatrix", "xrotation", "xflow", "align"].map((f) => `lib/xchart-suite/engines/${f}.ts`);
+  files.push("lib/ta/rotation.ts");
   for (const f of [...files, "lib/intelligence/xi/mtf.ts"]) {
     const src = read(f);
     const imports = [...src.matchAll(/^import[^;]*?from "([^"]+)"/gm)].map((m) => m[1]);

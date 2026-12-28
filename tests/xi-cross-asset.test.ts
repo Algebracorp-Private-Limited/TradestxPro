@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { Bar } from "../lib/intelligence/market-data/data.ts";
-import { bankParticipation, concentration, crossAsset, cryptoRisk, directionalAgreement, sectorRotation, volatilityRegime, CROSS_NOTE, type CrossInput } from "../lib/intelligence/xi/cross-asset.ts";
+import { bankParticipation, concentration, crossAsset, cryptoRisk, directionalAgreement, rotationWithVolume, volatilityRegime, CROSS_NOTE, type CrossInput } from "../lib/intelligence/xi/cross-asset.ts";
 
 const NOW = new Date("2026-12-18T14:00:00Z");
 const DAY = 86400;
@@ -44,10 +44,10 @@ test("sector rotation ranks leaders against the benchmark and flags emerging lea
     { key: "B", w1: 0, m1: 0 }, { key: "S1", w1: 1, m1: 6 }, { key: "S2", w1: 0.5, m1: 4 }, { key: "S3", w1: -1, m1: 2 }, { key: "S4", w1: -2, m1: 1 }, { key: "S5", w1: 3, m1: -3 },
   ] };
   const vol = [{ key: "S5", members: [{ symbol: "M", bars: path(Array(80).fill(0.001)).map((b, i) => ({ ...b, v: i >= 60 ? 3000 : 1000 })) }] }];
-  const r = sectorRotation(sectors, vol);
+  const r = rotationWithVolume(sectors, vol);
   assert.equal(r.rows[0].label, "Leader: S1");
   assert.match(r.conclusion, /Emerging leadership.*S5.*volume confirms S5/);
-  assert.equal(sectorRotation(null, []).status, "unavailable");
+  assert.equal(rotationWithVolume(null, []).status, "unavailable");
 });
 
 test("volatility regime places VIX in its 1-year range and compares ATM IV at one point", () => {

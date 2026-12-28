@@ -5,6 +5,7 @@
  * are missing says which source it needs. A correlation describes its window only: it is never a predictive rule.
  */
 import type { Provenance } from "../core/types.ts";
+import { relativeTo } from "../../ta/rotation.ts";
 import type { Bar } from "../market-data/data.ts";
 import { verify } from "./master.ts";
 import { daily, r2, returnsCorrelation, sourceGap, type Correlation } from "./asset-core.ts";
@@ -99,11 +100,11 @@ export function bankParticipation(index: Bar[], members: Member[]): Relationship
 const gapRel = (id: string, title: string, question: string, needs: string[]): Relationship => ({ id, title, question, status: "unavailable", correlations: [], rows: [], conclusion: "Not computed: the inputs are not available on the platform.", unavailable: needs });
 
 /** Sector rotation + equity volume: leadership by relative performance, and whether members' volume confirms it. */
-export function sectorRotation(s: CrossInput["sectors"], vol: CrossInput["sectorVolume"]): Relationship {
+export function rotationWithVolume(s: CrossInput["sectors"], vol: CrossInput["sectorVolume"]): Relationship {
   const base = { id: "rotation-volume", title: "Sector rotation + Equity volume", question: "Which sectors are emerging as leaders, and does volume confirm it?", correlations: [] };
   if (!s || !s.rows.length) return { ...base, status: "unavailable", rows: [], conclusion: "No sector performance.", unavailable: ["sectoral index performance"] };
   const bm = s.rows.find((r) => r.key === s.benchmark);
-  const rel = s.rows.filter((r) => r.key !== s.benchmark && r.m1 !== null && r.w1 !== null).map((r) => ({ key: r.key, m1: r.m1! - (bm?.m1 ?? 0), w1: r.w1! - (bm?.w1 ?? 0) }));
+  const rel = s.rows.filter((r) => r.key !== s.benchmark && r.m1 !== null && r.w1 !== null).map((r) => ({ key: r.key, m1: relativeTo(r.m1, bm?.m1 ?? 0)!, w1: relativeTo(r.w1, bm?.w1 ?? 0)! }));
   const byM = [...rel].sort((a, b) => b.m1 - a.m1), byW = [...rel].sort((a, b) => b.w1 - a.w1);
   const rankM = new Map(byM.map((r, i) => [r.key, i])), rankW = new Map(byW.map((r, i) => [r.key, i]));
   const emerging = rel.filter((r) => rankM.get(r.key)! - rankW.get(r.key)! >= 3 && r.w1 > 0).map((r) => r.key);
@@ -213,7 +214,7 @@ export function crossAsset(i: CrossInput, now: Date): CrossBrief {
     bankParticipation(i.bank.index, i.bank.members),
     gapRel("gold-dxy-rates", "Gold + Dollar Index + Interest rates", "How do gold, the dollar and rates relate?", ["gold prices (MCX or a global benchmark)", "Dollar Index (DXY)", "interest-rate series", ...com.slice(0, 1)]),
     gapRel("crude-usdinr", "Crude oil + USD/INR", "How exposed is the rupee to crude oil?", ["crude oil prices (MCX or a global benchmark)", "USD/INR series", ...com.slice(0, 1), ...fx.slice(0, 1)]),
-    sectorRotation(i.sectors, i.sectorVolume),
+    rotationWithVolume(i.sectors, i.sectorVolume),
     volatilityRegime(i.vix, i.nifty, i.atmIvPct),
     cryptoRisk(i.btc, i.nifty),
     portRel,
