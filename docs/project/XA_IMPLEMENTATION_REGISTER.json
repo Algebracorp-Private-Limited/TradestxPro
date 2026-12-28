@@ -1443,16 +1443,16 @@
     "ENG-QUANT",
     "ENG-SEASON"
    ],
-   "classification": "Existing and partially functional",
-   "classificationCode": "S3",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "empirical cone with out-of-sample coverage (ENG-FCAST)",
     "regression channel tool",
-    "Monte Carlo, ARIMA/ETS, GARCH in the quant engine"
+    "Monte Carlo, ARIMA/ETS, GARCH in the quant engine",
+    "XA.06b module engine lib/xchart-suite/engines/xforecast.ts (range + out-of-sample coverage + midpoint error)"
    ],
    "gaps": [
-    "no ATR-range or regression forecast panel with error tracking",
-    "ARIMA/GARCH unavailable until the quant engine is hosted"
+    "ARIMA/ETS/GARCH forecasts not in the workspace (quant engine in shadow validation)"
    ],
    "constraints": [
     "no astrology",
@@ -1467,15 +1467,17 @@
     "ENG-XSCRIPT",
     "ENG-IND"
    ],
-   "classification": "Existing and partially functional",
-   "classificationCode": "S3",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "sandboxed interpreter with 51 functions (ENG-XSCRIPT)",
-    "lab component on the chart page"
+    "lab component on the chart page",
+    "XA.06b module engine lib/xchart-suite/engines/xscript.ts (example scripts on the chart and across an index)"
    ],
    "gaps": [
     "no IDE (editor, diagnostics, versions, saved scripts library)",
-    "no signal/strategy output wired to ENG-STRAT"
+    "no signal/strategy output wired to ENG-STRAT",
+    "the index run uses built-in example scripts only"
    ],
    "constraints": [
     "no Pine compatibility claim",
@@ -1496,10 +1498,11 @@
    "classification": "Existing and implemented but not runtime verified",
    "classificationCode": "S2",
    "existing": [
-    "72 strategies, builder, tester, optimiser, comparison"
+    "72 strategies, builder, tester, optimiser, comparison",
+    "XA.06b module engine lib/xchart-suite/engines/xstrategy.ts (library strategies on ENG-STRAT, workspace and index run)"
    ],
    "gaps": [
-    "no standalone workspace route; lives inside the chart terminal"
+    "builder and optimiser not in the workspace (in XChart PRO)"
    ],
    "constraints": [
     "separate from Strategy AI and from the owner-only XIntelligence 'XStrategy' page (naming conflict, see NAME-1)"
@@ -1515,14 +1518,15 @@
     "ENG-IND",
     "ENG-OPT"
    ],
-   "classification": "Existing but deployment pending",
-   "classificationCode": "S6",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "41 quant endpoints written and tested",
-    "TypeScript statistics indicators and portfolio risk"
+    "TypeScript statistics indicators and portfolio risk",
+    "XA.06b module engine lib/xchart-suite/engines/xquant.ts (return statistics and tests); quant engine hosted on Lightsail, shadow mode"
    ],
    "gaps": [
-    "quant engine not deployed (paid Cloud Run)"
+    "quant-engine models not in the workspace until shadow validation passes"
    ],
    "constraints": [
     "do not deploy or change paid infrastructure without approval",
@@ -1562,15 +1566,16 @@
     "ENG-AUTO",
     "ENG-DRAW"
    ],
-   "classification": "Existing and partially functional",
-   "classificationCode": "S3",
+   "classification": "Existing and implemented but not runtime verified",
+   "classificationCode": "S2",
    "existing": [
     "periodogram and dominant cycle (ENG-CYCLE)",
     "cycle drawing tools",
-    "seasonality (owner-only XI)"
+    "seasonality (owner-only XI)",
+    "XA.06b module engine lib/xchart-suite/engines/xcycle.ts (dominant cycle vs red noise, turning window, calendar months)"
    ],
    "gaps": [
-    "no seasonality or expiry-cycle studies on the chart",
+    "no expiry-cycle studies",
     "no turning-window history evaluation"
    ],
    "constraints": [

@@ -63,7 +63,7 @@ export type SuiteProduct = {
 const surfaces = (c: string) => ({ lightSurface: mixHex(c, "#FFFFFF", 0.05), darkSurface: mixHex(c, "#0B0F17", 0.2) });
 const DELIVERED = { landing: true, workspace: true, toolbar: true, module: false };
 /** Products whose module engine (lib/xchart-suite/engines) has shipped; kept equal to MODULE_ENGINES by a test. */
-export const MODULES_DELIVERED: readonly string[] = ["xpredictor", "xwave", "xtrend"];
+export const MODULES_DELIVERED: readonly string[] = ["xpredictor", "xwave", "xtrend", "xforecast", "xscript", "xstrategy", "xquant", "xcycle"];
 
 function product(p: Omit<SuiteProduct, "colour" | "lightSurface" | "darkSurface" | "route" | "entitlement" | "delivered">): SuiteProduct {
   const colour = SUITE_COLORS[p.name];
@@ -97,29 +97,29 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv"], optional: [] }, services: ["quant-engine"],
     engines: ["ENG-FCAST", "ENG-QUANT", "ENG-SEASON"],
     today: ["Automatic empirical forecast cone in XChart PRO, with its out-of-sample coverage", "The regression channel drawing tool in XChart PRO", "Monte Carlo, ARIMA, ETS and GARCH models written for the quant service (not hosted yet)"],
-    missing: ["Range and regression forecast panels with error tracking", "ARIMA and GARCH models (need the quant service, not hosted yet)"],
-    readiness: { code: "S3", summary: "The forecast cone with coverage exists; range and regression panels are not built, and ARIMA and GARCH need the quant service.", limitations: ["A range is an empirical interval, not a guarantee."] } }),
+    missing: ["ARIMA, ETS and GARCH forecasts in this workspace (they run in the quant service from XChart PRO)"],
+    readiness: { code: "S2", summary: "An empirical range for the next bars with its out-of-sample coverage at past origins, the midpoint error against no-change, and the past misses of the 80% band.", limitations: ["A range is an empirical interval, not a guarantee or a direction.", "ARIMA and GARCH run in the quant service, not in this workspace's engine."] } }),
   product({ id: "xscript", name: "XScript", tagline: "A safe scripting workspace for indicators and signals",
     description: "Write indicators, signals and scans in XScript, a sandboxed language with no access to the system, files or network, and send the result to the chart or the strategy tester.",
     data: { required: ["ohlcv"], optional: [] }, services: [],
     engines: ["ENG-XSCRIPT", "ENG-IND"],
     today: ["XScript Lab in XChart PRO: a sandboxed script language with 51 functions"],
     missing: ["A full script editor with diagnostics, versions and a saved-scripts library", "Sending script signals to the strategy tester"],
-    readiness: { code: "S3", summary: "XScript Lab works in XChart PRO; a full editor, saved scripts and sending signals to the strategy tester are not built.", limitations: ["XScript is its own language; it is not compatible with other charting languages."] } }),
+    readiness: { code: "S2", summary: "XScript Lab in the workspace, and the built-in example scripts run as a module on this chart or across an index, listing each script's signals and plot values.", limitations: ["XScript is its own language; it is not compatible with other charting languages.", "Your own scripts run in XScript Lab; the index run uses the built-in examples."] } }),
   product({ id: "xstrategy", name: "XStrategy", tagline: "Build, backtest and compare technical strategies",
     description: "The strategy library, no-code builder, tester and optimiser in one workspace, on the platform's single causal backtesting engine with costs and slippage.",
     data: { required: ["ohlcv"], optional: ["volume"] }, services: [],
     engines: ["ENG-STRAT", "ENG-STRAT-BUILD", "ENG-STRAT-TEST", "ENG-STRAT-FLOW", "ENG-XPAT"],
     today: ["72 strategies with a no-code builder, tester, optimiser and comparison in XChart PRO"],
-    missing: ["A dedicated workspace (the strategy builder and tester are inside XChart PRO today)"],
-    readiness: { code: "S2", summary: "The strategy library, builder, tester and optimiser work inside XChart PRO; there is no dedicated workspace yet.", limitations: ["Separate from Strategy AI; backtests are historical simulations, not forecasts."] } }),
+    missing: ["The no-code builder and the optimiser in this workspace (both are in XChart PRO)"],
+    readiness: { code: "S2", summary: "Six library strategies backtested on the platform strategy engine, on this chart or across an index: trades, win share with its interval, net return against buy-and-hold, drawdown and the current position.", limitations: ["Separate from Strategy AI; backtests are historical simulations, not forecasts.", "Default parameters; optimisation is in XChart PRO."] } }),
   product({ id: "xquant", name: "XQuant", tagline: "Statistics, volatility models and portfolio analytics",
     description: "Stationarity, cointegration, regression, volatility models, regimes, Monte Carlo and portfolio risk, with any simulated result labelled as such.",
     data: { required: ["ohlcv"], optional: ["option-chain", "greeks"] }, services: ["quant-engine"],
     engines: ["ENG-QUANT", "ENG-RISK", "ENG-IND", "ENG-OPT"],
-    today: ["Statistics indicators and portfolio risk in XChart PRO", "41 statistical models written and tested for the quant service (not hosted yet)"],
-    missing: ["The quant service is not hosted yet, so these models cannot run on the platform"],
-    readiness: { code: "S6", summary: "Statistics indicators and portfolio risk work in XChart PRO; the statistical models are written and tested but the quant service is not hosted yet.", limitations: ["Most models need the quant service, which is not hosted yet."] } }),
+    today: ["Statistics indicators and portfolio risk in XChart PRO", "41 statistical models in the quant service, now hosted and running in shadow mode while its results are compared with the platform's own"],
+    missing: ["The quant service's models in this workspace (it is in shadow validation; its results are not shown to users until that passes)"],
+    readiness: { code: "S2", summary: "Return statistics on this chart or across an index: annualised volatility, tails (Jarque–Bera), serial dependence (autocorrelation, Ljung–Box), the variance ratio, the z-score and drawdown.", limitations: ["Descriptive tests on past returns, not forecasts.", "ARIMA, GARCH, stationarity and regime models run in the quant service, which is in shadow validation."] } }),
   product({ id: "xmatrix", name: "XMatrix", tagline: "Correlation and relationship matrices on aligned data",
     description: "Correlation, beta and covariance across a set of instruments, computed only on matching dates and flagged when any series is stale or too short.",
     data: { required: ["ohlcv"], optional: [] }, services: [],
@@ -132,8 +132,8 @@ export const SUITE_PRODUCTS: readonly SuiteProduct[] = [
     data: { required: ["ohlcv"], optional: ["session-calendar"] }, services: ["quant-engine"],
     engines: ["ENG-CYCLE", "ENG-SEASON", "ENG-AUTO", "ENG-DRAW"],
     today: ["Automatic dominant-cycle drawing in XChart PRO, shown only when the cycle is statistically significant", "Cycle drawing tools in XChart PRO"],
-    missing: ["Seasonality and expiry-cycle studies on the chart", "A history of how past turning windows worked out"],
-    readiness: { code: "S3", summary: "Automatic dominant cycles and cycle tools work; seasonality and expiry studies are not on the chart yet.", limitations: ["A turning window is a time range to watch, not a prediction."] } }),
+    missing: ["Expiry-cycle studies", "A history of how past turning windows worked out"],
+    readiness: { code: "S2", summary: "The dominant cycle tested against red noise, the next turning window when a cycle is significant, and a calendar-month table on daily bars, on this chart or across an index.", limitations: ["A turning window is a time range to watch, not a prediction."] } }),
   product({ id: "xflow", name: "XFlow", tagline: "Volume, open interest, order flow and liquidity",
     description: "XVolume, XInterest, XLiquidity, XTape, XFrame, XVolume Tracker, XFlow Momentum, XEffort, XGamma, footprint, DOM and heatmaps in one place, each stating the data it was computed from.",
     data: { required: ["ohlcv", "volume"], optional: ["oi", "depth", "trades", "classified-trades", "option-chain", "greeks"] }, services: ["feed-recorder", "broker-session"],
