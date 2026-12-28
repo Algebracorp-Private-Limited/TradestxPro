@@ -3,7 +3,9 @@ import { unzipSync } from "fflate";
 import { db } from "./db";
 import { istToday } from "./instrument-map.ts";
 import { betaCorr } from "./stats.ts";
-import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, dedupeFoContracts, parseFoBhavcopy, parseFoContracts, parseFoFutures, parseIndexFile, recentWeekdays, type EodBar } from "./eod-parse.ts";
+import { nseEquityUrl, nseFoUrl, nseIndexUrl, parseEquityBhavcopy, dedupeFoContracts, parseFoBhavcopy, parseFoContracts, parseFoFutures, parseIndexFile, planEodDays, recentWeekdays, BACKFILL_DAYS, type EodBar } from "./eod-parse.ts";
+
+export { BACKFILL_DAYS, RECENT_DAYS, OLD_DAYS_PER_RUN } from "./eod-parse.ts";
 import * as ta from "./ta/indicators.ts";
 import { nsePrUrl, parsePrBundle, prMember } from "./market/nse-pr.ts";
 import { atrRatio, DAY_STATS_SESSIONS, hasDayStats, storeAtrRatios, storeDayStats } from "./market/day-stats.ts";
@@ -12,7 +14,6 @@ import { CONSTITUENT_FILES } from "./constituents";
 import { foHistorySessions, storeFoHistory } from "./market/fo-history-store.ts";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
-export const BACKFILL_DAYS = 420;
 const LEASE_SECONDS = 330; // longer than the 300 s function limit, so a killed run frees it
 
 async function download(url: string): Promise<ArrayBuffer | null> {
@@ -207,7 +208,7 @@ export async function runEod(budgetMs = 150_000): Promise<EodRunResult> {
     const done = await sql<{ d: Date }[]>`
       SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status IN ('ok', 'no_data') AND d >= ${candidates[candidates.length - 1]}`;
     const doneSet = new Set(done.map((r) => r.d.toISOString().slice(0, 10)));
-    const todo = candidates.filter((d) => !doneSet.has(d));
+    const { missing, recentTodo, todo } = planEodDays(candidates, doneSet);
     const processed: EodRunResult["processed"] = [];
     for (const d of todo) {
       if (Date.now() - t0 > budgetMs) break;
@@ -218,7 +219,9 @@ export async function runEod(budgetMs = 150_000): Promise<EodRunResult> {
         throw e;
       }
     }
-    const remaining = todo.length - processed.length;
+    const remaining = missing.length - processed.length;
+    const loadedNow = new Set(processed.map((x) => x.d));
+    const recentRemaining = recentTodo.filter((d) => !loadedNow.has(d)).length;
     // F&O activity: keep the last 10 sessions loaded.
     const foDone = await sql<{ d: Date }[]>`SELECT d FROM eod_days WHERE exchange = 'NSE' AND kind = 'fo' AND status IN ('ok', 'no_data') AND d >= ${candidates[Math.min(9, candidates.length - 1)]}`;
     const foSet = new Set(foDone.map((r) => r.d.toISOString().slice(0, 10)));
@@ -254,10 +257,10 @@ export async function runEod(budgetMs = 150_000): Promise<EodRunResult> {
       SELECT max(d) AS "lastD" FROM eod_days WHERE exchange = 'NSE' AND kind = 'equity' AND status = 'ok'`;
     const [{ nb }] = await sql<{ nb: number }[]>`SELECT count(*)::int AS nb FROM screener_snapshot WHERE beta IS NOT NULL`;
     const stale = n === 0 || nb === 0 || !snapD || (lastD && snapD.getTime() < lastD.getTime());
-    if (remaining === 0 && stale && Date.now() - t0 < 200_000) snapshot = await buildSnapshot(sql);
+    if (recentRemaining === 0 && stale && Date.now() - t0 < 200_000) snapshot = await buildSnapshot(sql);
     // Breadth history (migration 016): after the candles and PR flags for the session are in.
     let breadth: EodRunResult["breadth"];
-    if (remaining === 0 && Date.now() - t0 < 220_000) {
+    if (recentRemaining === 0 && Date.now() - t0 < 220_000) {
       breadth = await refreshBreadthHistory(sql, Object.keys(CONSTITUENT_FILES)).catch((e) => (console.error("breadth", e), undefined));
     }
     return { processed, remaining, snapshot, breadth };

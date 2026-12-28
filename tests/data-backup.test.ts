@@ -87,16 +87,16 @@ test("build → read → restore round trip keeps exact types, skips existing ro
   }
 });
 
-test("server copy: missing days are built oldest first and bounded; a rebuilt day bumps its version; stale research is rebuilt", { skip: noDbReason }, async () => {
+test("server copy: missing days are built newest first (so a long history backfill never delays the new session) and bounded; a rebuilt day bumps its version; stale research is rebuilt", { skip: noDbReason }, async () => {
   const sql = await freshDb("bk_store");
   try {
     const { u } = await seed(sql);
     await sql`INSERT INTO eod_days (exchange, kind, d, status, rows) VALUES ('NSE', 'equity', '2026-12-17', 'ok', 1)`;
     const a = await backupMissingDays(sql, 1, new Date("2026-12-18T15:00:00Z"));
-    assert.deepEqual(a!.built.map((b) => [b.d, b.kind]), [["2026-12-17", "market"], ["2026-12-17", "research"]]);
+    assert.deepEqual(a!.built.map((b) => [b.d, b.kind]), [[D, "market"], [D, "research"]]);
     assert.equal(a!.pending, 1);
     const b = await backupMissingDays(sql, 3);
-    assert.deepEqual(b!.built.map((x) => x.d), [D, D]);
+    assert.deepEqual(b!.built.map((x) => x.d), ["2026-12-17", "2026-12-17"]);
     assert.deepEqual((await backupMissingDays(sql, 3))!.built, [], "nothing left to do");
     // A later research event on that date makes the research file stale (only recent days are checked).
     // The archive stamps events with the IST trading date, so "today" is today in IST (not UTC, which lags 5½ hours).

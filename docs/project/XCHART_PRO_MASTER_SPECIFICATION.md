@@ -112,7 +112,7 @@ implemented · Not implemented · Blocked · Deferred with approval**.
 | Risk management | `lib/intelligence/risk/costs.ts`, `sizing.ts` | Completed and validated | NSE cost model, position sizing |
 | Broker integrations | `lib/brokers/adapters.ts`, `quotes.ts`, `angel-market.ts` | Implemented; live verification partly **Blocked** (owner broker sessions) | BROKER_VERIFICATION.md |
 | Dhan auth & Data API | `lib/brokers/dhan-auth.ts` (consent → login → tokenId), `quotes.ts` (`/v2/marketfeed/ohlc`) | Implemented (quotes only) | No Dhan historical, depth, option-chain or WebSocket client yet → B.32/B.33 |
-| Historical market data | `candles` table (NSE bhavcopy, ~420 sessions, daily), `fo_activity` | Implemented | Daily only; no intraday store; no per-contract OI history (capabilities.ts) |
+| Historical market data | `candles` table (NSE bhavcopy, three years, daily), `fo_activity` | Implemented | Daily only; no intraday store; no per-contract OI history (capabilities.ts) |
 | OptionVision AI | `lib/intelligence/options/*` | Completed and validated | |
 | TradeVision AI | `lib/intelligence/tradevision/*` | Completed and validated | |
 | Futures Intelligence | `lib/intelligence/futures/analyze.ts` | Completed and validated | |

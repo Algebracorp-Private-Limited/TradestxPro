@@ -21,7 +21,7 @@ export type Capability = {
 };
 
 export const CAPABILITIES: Capability[] = [
-  { kind: "historical-ohlcv", available: "yes", source: "NSE equity and index bhavcopies (candles table, ~420 sessions backfill)", freshness: "eod", entitlement: "public-eod", notes: "Daily bars only; not corporate-action adjusted." },
+  { kind: "historical-ohlcv", available: "yes", source: "NSE equity and index bhavcopies (candles table, three years kept, about 780 sessions)", freshness: "eod", entitlement: "public-eod", notes: "Daily bars only; not corporate-action adjusted." },
   { kind: "equity-quotes", available: "with-broker", source: "User's connected broker (Dhan, ICICI Breeze, …); otherwise last EOD close", freshness: "per-source", entitlement: "user-broker-session", notes: "Real-time only through the user's own broker session; shown only to that user." },
   { kind: "index-quotes", available: "with-broker", source: "User's broker; otherwise NSE index bhavcopy close", freshness: "per-source", entitlement: "user-broker-session", notes: "" },
   { kind: "intraday-ohlcv", available: "no", source: "—", freshness: "unknown", entitlement: "none", notes: "No intraday bar store for NSE instruments. Intraday setups are not generated." },
