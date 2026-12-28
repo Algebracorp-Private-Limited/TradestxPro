@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "../../db";
+import { lastEodCloses } from "../market-data/data.ts";
 import { agentGate } from "../../agent/owner-gate.ts";
 import { ownerUserId } from "../../agent/store";
 import { archiveReady, listArchive, type ArchiveEntry } from "../../agent/archive/store";
@@ -17,7 +18,7 @@ import { EXAMPLES, EXECUTION_REFUSAL, parseIntent, type Intent, type Ref } from 
 
 /** One chat answer. Every line is taken from an engine or the archive; `sources` names them. */
 export type ChatAnswer = {
-  intent: Intent["kind"]; lines: string[]; table: { head: string[]; rows: (string | number | null)[][] } | null;
+  intent: Intent["kind"]; lines: string[]; table: { head: string[]; rows: ChatCell[][] } | null;
   links: { label: string; href: string }[]; sources: string[]; notices: string[]; generatedAt: string;
 };
 
@@ -27,6 +28,9 @@ export const seriesOf = (s: string) => INDEX_SERIES[s] ?? (isCrypto(s) ? `DELTA:
 const num = (v: number | null | undefined, d = 2) => (v === null || v === undefined ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: d }));
 const inr = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `₹${Math.round(v).toLocaleString("en-IN")}`);
 const ist = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+
+/** A table cell: a value, or a link the chat renders as one (only to the app's own pages). */
+export type ChatCell = string | number | null | { label: string; href: string };
 
 const base = (intent: Intent["kind"], now: Date): ChatAnswer => ({ intent, lines: [], table: null, links: [], sources: [], notices: [], generatedAt: now.toISOString() });
 
@@ -75,17 +79,31 @@ export async function chat(userId: number, question: string, now = new Date()): 
       }
       const mon = await monitorState(acct).catch(() => null);
       const day = intent.day === "today" ? istDay(now) : istDay(new Date(now.getTime() - 86_400_000));
-      let rows = list.filter((e) => e.rec.researchDate === day).map((e) => {
+      const todays = list.filter((e) => e.rec.researchDate === day);
+      // Current price: the monitor's last read, else the last stored end-of-day close (stocks only; nothing substituted).
+      const lastClose = await lastEodCloses(await db(), todays.filter((e) => e.rec.assetClass === "equity").map((e) => e.rec.underlying)).catch(() => new Map<string, number>());
+      let rows = todays.map((e) => {
         const ref = [...e.events].reverse().find((x) => x.positionRef)?.positionRef ?? null;
         const d = ref && mon ? mon.decisions[ref] : undefined;
-        return toRow(e, d ? { action: d.action, severity: d.severity, at: d.at, reasons: d.reasons } : null, null);
+        const key = e.rec.assetClass === "equity" ? e.rec.underlying : e.rec.assetClass === "crypto" ? `DELTA:${e.rec.instrument.replace(/^DELTA:/, "")}` : null;
+        const dec = d ?? (mon ? mon.decisions[`rec:${e.rec.id}`] : undefined);
+        return toRow(e, dec ? { action: dec.action, severity: dec.severity, at: dec.at, reasons: dec.reasons } : null, (key ? mon?.evidence[key]?.price?.value ?? null : null) ?? (e.rec.assetClass === "equity" ? lastClose.get(e.rec.underlying) ?? null : null));
       });
       rows = filterRows(rows, { section: "overview", asset: intent.asset ?? "all", horizon: null }, day);
       if (intent.direction) rows = rows.filter((r) => r.direction === intent.direction);
       if (intent.awaiting) rows = rows.filter((r) => r.status === "open");
       const what = [intent.direction, intent.asset, intent.awaiting ? "awaiting confirmation" : null].filter(Boolean).join(" ");
       a.lines.push(rows.length ? `${rows.length} ${what ? `${what} ` : ""}recommendation${rows.length === 1 ? "" : "s"} recorded for ${day}.` : `No ${what ? `${what} ` : ""}recommendations were recorded for ${day}. That is a recorded result, not a gap: the agents only record setups that qualified.`);
-      if (rows.length) a.table = { head: ["ID", "Instrument", "Asset", "Horizon", "Original", "Current", "Entry", "SL", "T1", "T2", "Conviction"], rows: rows.map((r) => [r.code, r.underlying, r.asset, r.horizon, r.originalAction, r.currentAction, ...levels(r, g.actionable), r.conviction]) };
+      if (rows.length) a.table = {
+        head: ["ID", "Instrument", "Asset", "Horizon", "Original", "Current", "Price", "Entry", "SL", "T1", "T2", "Conviction / evidence", "Explanation", "Chart"],
+        rows: rows.map((r) => {
+          const links = rowLinks(r);
+          return [r.code, r.underlying, r.asset, r.horizon, r.originalAction, r.currentAction, r.currentPrice === null ? null : num(r.currentPrice), ...levels(r, g.actionable),
+            r.conviction ?? (r.evidence ? `${r.evidence.for} for · ${r.evidence.against} against` : null),
+            { label: "Full explanation", href: `/agent/archive?instrument=${encodeURIComponent(r.underlying)}&date=${r.researchDate}&rec=${r.id}#rec-${r.id}` },
+            { label: "Chart", href: links.find((l) => l.id === "chart")!.href }];
+        }),
+      };
       a.links.push({ label: "Opportunity Centre", href: `/agent/xintelligence/centre?section=${intent.day === "today" ? "today" : "archive"}` }, { label: "Archive for that day", href: `/agent/archive?date=${day}` });
       return a;
     }

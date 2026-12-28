@@ -116,7 +116,7 @@
    "source": "services/quant-engine/app/api/*.py @router"
   },
   "apiRoutes": {
-   "value": 147,
+   "value": 148,
    "source": "app/api/**/route.ts"
   },
   "databaseTables": {

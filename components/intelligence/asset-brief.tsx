@@ -10,7 +10,7 @@ export const card = "rounded-xl border border-line bg-panel p-3 text-xs";
 export const num = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? "—" : x.toLocaleString("en-IN", { maximumFractionDigits: d }));
 const STATUS: Record<AssetStatus, { label: string; cls: string; box: string }> = {
   qualified: { label: "Qualified", cls: "text-up", box: "border-emerald-500/40 bg-emerald-500/5" },
-  watch: { label: "Watch", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
+  watch: { label: "Setup found, awaiting confirmation", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
   "not-qualified": { label: "Not qualified", cls: "text-down", box: "border-rose-500/30 bg-rose-500/5" },
   insufficient: { label: "Insufficient data", cls: "text-muted", box: "border-line bg-panel" },
 };

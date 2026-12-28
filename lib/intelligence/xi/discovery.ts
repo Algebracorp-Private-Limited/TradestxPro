@@ -75,6 +75,8 @@ export type Candidate = {
   investment: { accumulation: { low: number; high: number } | null; scenarios: { bear: number | null; base: number | null; bull: number | null } | null } | null;
   thesis: string; supporting: string[]; contradicting: string[]; unmet: string[];
   blocking: string[]; chart: string | null; strategy: string;
+  /** The specialist's one-line verdict (positioning, lean and the conditions still pending), when it gives one. */
+  verdict?: string | null;
 };
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -84,8 +86,8 @@ const levelsComplete = (c: Candidate) => c.entry !== null && (c.stop !== null ||
 export function outcome(c: Candidate): { outcome: Outcome; reason: string } {
   if (c.blocking.length) return { outcome: "rejected", reason: `Verification blocks the data: ${c.blocking[0]}` };
   if (c.status === "insufficient") return { outcome: "insufficient", reason: c.unmet[0] ?? "Not enough data." };
-  if (c.status === "not-qualified") return { outcome: "rejected", reason: c.unmet[0] ?? "No qualified setup." };
-  if (c.status === "watch") return { outcome: "watch", reason: c.unmet[0] ?? "Conditions not yet met." };
+  if (c.status === "not-qualified") return { outcome: "rejected", reason: c.verdict ?? c.unmet[0] ?? "No qualified setup." };
+  if (c.status === "watch") return { outcome: "watch", reason: c.verdict ?? c.unmet[0] ?? "Conditions not yet met." };
   if (!c.side) return { outcome: "rejected", reason: "No direction." };
   if (!levelsComplete(c)) return { outcome: "withheld", reason: "Qualified, but the levels are withheld (this agent's recommendation gate is off), so it is not archived." };
   return { outcome: "qualified", reason: c.thesis };
@@ -166,7 +168,7 @@ export function fromEquity(b: EquityBrief): Candidate[] {
       sizing: o.risk ? { quantity: o.risk.quantity, lots: null, capital: o.risk.capital, maxLoss: o.risk.maxLoss, costs: o.risk.costs } : null,
       contract: null, option: null,
       investment: lane === "investment" ? { accumulation: zone, scenarios: o.valuationScenarios } : null,
-      thesis: o.thesis, supporting: o.supporting, contradicting: o.contradicting, unmet: o.unmet,
+      thesis: o.thesis, supporting: o.supporting, contradicting: o.contradicting, unmet: o.unmet, verdict: o.outcome,
       blocking: b.verification.blocking, chart: b.chartUrl, strategy: o.thesisKind === "fundamental" ? "valuation" : "technical",
     };
   });
@@ -186,7 +188,7 @@ export function fromFutures(b: FuturesBrief): Candidate[] {
     stop: o.stop, invalidation: o.reversal, targets: o.targets, exits: futuresExits(o, o.contract?.expiry ?? null), rewardRisk: o.rewardRisk,
     sizing: o.sizing ? { quantity: o.sizing.quantity, lots: o.sizing.lots, capital: null, maxLoss: o.sizing.plannedRisk, costs: o.perLot?.costs ?? null } : null,
     contract: o.contract ? { id: o.contract.id, expiry: o.contract.expiry, lot: o.contract.lot } : null, option: null, investment: null,
-    thesis: o.thesis, supporting: o.supporting, contradicting: o.contradicting, unmet: [...o.unmet, ...(o.margin.verified ? [] : [o.margin.note])].slice(0, 6),
+    thesis: o.thesis, supporting: o.supporting, contradicting: o.contradicting, unmet: [...o.unmet, ...(o.margin.verified ? [] : [o.margin.note])].slice(0, 6), verdict: o.outcome,
     blocking: b.verification.blocking, chart: b.chartUrls.derivatives, strategy: "trend-following futures",
   }));
 }
@@ -234,7 +236,7 @@ export function fromOptions(b: OptionsBrief): Candidate[] {
       payoff: b.payoff, why: sel.why,
     },
     investment: null,
-    thesis: `Buy ${b.underlying} ${o.strike} ${o.right} ${o.expiry}: ${sel.why[0] ?? b.selectionRule}`, supporting: r.supporting, contradicting: r.contradicting, unmet: r.unmet,
+    thesis: `Buy ${b.underlying} ${o.strike} ${o.right} ${o.expiry}: ${sel.why[0] ?? b.selectionRule}`, supporting: r.supporting, contradicting: r.contradicting, unmet: r.unmet, verdict: r.outcome,
     blocking: b.verification.blocking, chart: b.views.contract ?? b.views.underlying, strategy: "long option",
   }];
 }

@@ -12,9 +12,9 @@ import { PayoffChart } from "@/components/intelligence/fo-detail";
 
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
 import { MultiResults } from "@/components/agent/multi-results";
-import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+import { mapLimit, parsePicked, type SummaryRow, ADMIN_MAX_PICK, PAGE_BUDGET_MS } from "@/lib/intelligence/xi/multi";
 import { ContractChooser } from "@/components/agent/contract-chooser";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 function summary(sym: string, r: OptionsBrief | { error: string } | null, error?: string): SummaryRow {
   const href = `/agent/xintelligence/options?symbol=${encodeURIComponent(sym)}`;
@@ -24,10 +24,10 @@ function summary(sym: string, r: OptionsBrief | { error: string } | null, error?
   if (!rec) return { symbol: sym, status: "no contract", tone: "muted", note: r.noSelectionWhy.join(" ") || "No contract selected.", href };
   const o = rec.option;
   return {
-    symbol: sym, status: `${rec.status} · BUY ${o.strike} ${o.right} ${o.expiry}`, tone: rec.status === "qualified" ? "up" : rec.status === "watch" ? "warn" : "muted",
+    symbol: sym, status: `${rec.positioning ? `${rec.positioning.label} · ` : ""}${STATUS[rec.status].label} · BUY ${o.strike} ${o.right} ${o.expiry}`, tone: rec.status === "qualified" ? "up" : rec.status === "watch" ? "warn" : "muted",
     side: `BUY ${o.right}`, entry: o.entryPremium ? `${n(o.entryPremium.low)}–${n(o.entryPremium.high)}` : n(o.premium), stop: n(o.premiumStop),
     targets: [o.t1, o.t2].filter((x) => x !== null).map(n).join(" / ") || null,
-    note: rec.status === "qualified" ? rec.supporting[0] ?? null : rec.unmet[0] ?? null, href,
+    note: rec.outcome, href,
   };
 }
 
@@ -40,7 +40,7 @@ const num = (x: number | null | undefined, d = 2) => (x === null || x === undefi
 const rs = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `₹${num(x, 0)}`);
 const STATUS: Record<OptionsStatus, { label: string; cls: string; box: string }> = {
   qualified: { label: "Qualified", cls: "text-up", box: "border-emerald-500/40 bg-emerald-500/5" },
-  watch: { label: "Watch", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
+  watch: { label: "Setup found, awaiting confirmation", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
   "not-qualified": { label: "Not qualified", cls: "text-down", box: "border-rose-500/30 bg-rose-500/5" },
   insufficient: { label: "Insufficient data", cls: "text-muted", box: "border-line bg-panel" },
 };
@@ -80,7 +80,7 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const picked = parsePicked(sp.symbol, 8).filter((p) => !p.isIndex);
+  const picked = parsePicked(sp.symbol, ADMIN_MAX_PICK).filter((p) => !p.isIndex);
   const symbol = picked.length === 1 ? picked[0].symbol : "";
   const horizon: OptionsHorizon = sp.horizon === "intraday" ? "intraday" : "positional";
   let b: OptionsBrief | null = null;
@@ -88,7 +88,7 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
   let many: SummaryRow[] | null = null;
   if (picked.length > 1) {
     const owner = await ownerUserId();
-    const res = await mapLimit(picked, 2, (p) => optionsIntelligence(owner?.id ?? user!.id, p.symbol, horizon));
+    const res = await mapLimit(picked, 2, (p) => optionsIntelligence(owner?.id ?? user!.id, p.symbol, horizon), PAGE_BUDGET_MS);
     many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
   }
   if (symbol) {
@@ -113,7 +113,7 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
         <p className="text-sm text-muted">Index and stock options: contract selection across strikes and expiries, the recommendation (underlying, option, quant), Greeks per unit, lot and position, scenarios, payoff, selling analysis and defined-risk strategies. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/options" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-opt-form">
-        <div className="flex flex-col gap-1">F&amp;O underlyings (index derivatives, or stocks by sector)<InstrumentPicker mode="fo" defaultValue={picked.map((p) => p.value)} max={8} required testId="fo-picker" /></div>
+        <div className="flex flex-col gap-1">F&amp;O underlyings (index derivatives, or stocks by sector)<InstrumentPicker mode="fo" defaultValue={picked.map((p) => p.value)} max={ADMIN_MAX_PICK} required testId="fo-picker" /></div>
         <label className="flex flex-col gap-1">Horizon<select name="horizon" defaultValue={horizon} className="rounded border border-line bg-panel px-2 py-1 text-xs"><option value="positional">Positional (5 sessions)</option><option value="intraday">Intraday</option></select></label>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
         {picked.length > 0 && <Link href="/agent/xintelligence/options" className="rounded border border-line px-3 py-1.5">Clear</Link>}
@@ -178,6 +178,13 @@ export default async function OptionsIntelligencePage({ searchParams }: { search
                   <div className="col-span-2"><dt className="text-muted">Worthless expiry</dt><dd>{rec.quant.worthlessIf}</dd></div>
                 </dl></div>
               </div>
+              <p className={`mt-2 font-medium ${rec.right === "PE" ? "text-down" : "text-up"}`} data-testid="xi-opt-outcome">{rec.outcome}</p>
+              {rec.pending.length > 0 && (
+                <div className="mt-1 rounded border border-amber-500/30 bg-amber-500/5 p-2" data-testid="xi-opt-pending">
+                  <p className="text-[11px] font-semibold text-amber-700">Confirmation still needed (all of these):</p>
+                  <ol className="list-decimal pl-4 text-[11px] text-soft">{rec.pending.map((x, i) => <li key={i}>{x}</li>)}</ol>
+                </div>
+              )}
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {rec.supporting.length > 0 && <ul className="list-disc pl-4 text-[11px] text-soft">{rec.supporting.map((x, i) => <li key={i}><span className="text-up">+</span> {x}</li>)}</ul>}
                 {rec.contradicting.length > 0 && <ul className="list-disc pl-4 text-[11px] text-soft">{rec.contradicting.map((x, i) => <li key={i}><span className="text-down">−</span> {x}</li>)}</ul>}

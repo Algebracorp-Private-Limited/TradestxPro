@@ -10,9 +10,9 @@ import { equityIntelligence, type EquityBrief } from "@/lib/intelligence/xi/equi
 import type { AnalysisItem, Opportunity, OpportunityStatus } from "@/lib/intelligence/xi/equity-research";
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
 import { MultiResults } from "@/components/agent/multi-results";
-import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+import { mapLimit, parsePicked, type SummaryRow, ADMIN_MAX_PICK, PAGE_BUDGET_MS } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Summary line of one stock: its best opportunity (qualified first, then watch). */
 function summary(sym: string, r: EquityBrief | { error: string } | null, error?: string): SummaryRow {
@@ -23,11 +23,11 @@ function summary(sym: string, r: EquityBrief | { error: string } | null, error?:
   if (!o) return { symbol: sym, status: "no setup", tone: "muted", href, chart: r.chartUrl };
   const n = (x: number | null | undefined) => (x === null || x === undefined ? null : x.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
   return {
-    symbol: sym, status: `${o.status} · ${o.label}`, tone: o.status === "qualified" ? "up" : o.status === "watch" ? "warn" : "muted",
+    symbol: sym, status: `${o.lean ? `${o.lean} · ` : ""}${STATUS[o.status].label} · ${o.label}`, tone: o.status === "qualified" ? "up" : o.lean === "bearish" ? "down" : o.status === "watch" ? "warn" : "muted",
     side: o.direction === "long" ? "BUY" : null,
     entry: o.entryZone ? `${n(o.entryZone.low)}–${n(o.entryZone.high)}` : o.entryTrigger, stop: n(o.stop),
     targets: o.targets.length ? o.targets.map((t) => n(t.price)).join(" / ") : null,
-    note: o.status === "qualified" ? o.thesis : o.unmet[0] ?? o.thesis, href, chart: r.chartUrl,
+    note: o.outcome, href, chart: r.chartUrl,
   };
 }
 
@@ -39,7 +39,7 @@ const card = "rounded-xl border border-line bg-panel p-3 text-xs";
 const num = (x: number | null | undefined, d = 2) => (x === null || x === undefined || !Number.isFinite(x) ? "—" : x.toLocaleString("en-IN", { maximumFractionDigits: d }));
 const STATUS: Record<OpportunityStatus, { label: string; cls: string; box: string }> = {
   qualified: { label: "Qualified", cls: "text-up", box: "border-emerald-500/40 bg-emerald-500/5" },
-  watch: { label: "Watch", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
+  watch: { label: "Setup found, awaiting confirmation", cls: "text-amber-700", box: "border-amber-500/40 bg-amber-500/5" },
   "not-qualified": { label: "Not qualified", cls: "text-down", box: "border-rose-500/30 bg-rose-500/5" },
   insufficient: { label: "Insufficient data", cls: "text-muted", box: "border-line bg-panel" },
 };
@@ -55,6 +55,13 @@ function Card({ o, b }: { o: Opportunity; b: EquityBrief }) {
         <span className="rounded bg-slate-100 px-1 text-[10px] text-muted">{o.thesisKind} thesis</span>
         <span className="ml-auto text-muted">hold {o.holding}</span>
       </div>
+      <p className={`mt-1 font-medium ${o.lean ? LEAN[o.lean] : "text-soft"}`} data-testid="xi-eq-outcome">{o.outcome}</p>
+      {o.pending.length > 0 && (
+        <div className="mt-1 rounded border border-amber-500/30 bg-amber-500/5 p-2" data-testid="xi-eq-pending">
+          <p className="text-[11px] font-semibold text-amber-700">Confirmation still needed (all of these):</p>
+          <ol className="list-decimal pl-4 text-[11px] text-soft">{o.pending.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        </div>
+      )}
       <p className="mt-1 text-soft">{o.thesis}</p>
       {(o.entryZone || o.stop !== null || o.targets.length > 0 || o.valuationScenarios) && (
         <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4">
@@ -108,14 +115,14 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
-  const picked = parsePicked(sp.symbol, 10).filter((p) => !p.isIndex);
+  const picked = parsePicked(sp.symbol, ADMIN_MAX_PICK).filter((p) => !p.isIndex);
   const symbol = picked.length === 1 ? picked[0].symbol : "";
   let b: EquityBrief | null = null;
   let error: string | null = null;
   let many: SummaryRow[] | null = null;
   if (picked.length > 1) {
     const owner = await ownerUserId();
-    const res = await mapLimit(picked, 3, (p) => equityIntelligence(owner?.id ?? user!.id, p.symbol));
+    const res = await mapLimit(picked, 3, (p) => equityIntelligence(owner?.id ?? user!.id, p.symbol), PAGE_BUDGET_MS);
     many = res.map((r, i) => (r.ok ? summary(picked[i].symbol, r.v) : summary(picked[i].symbol, null, r.error)));
   }
   if (symbol) {
@@ -140,7 +147,7 @@ export default async function EquityIntelligencePage({ searchParams }: { searchP
         <p className="text-sm text-muted">One stock across six horizons. Trading horizons qualify only when the equity engine has a plan and the horizon&apos;s multi-timeframe profile qualifies the same direction with at least five independent evidence groups; long-term qualifies on fundamentals. Research only: no order is placed.</p>
       </header>
       <form method="get" action="/agent/xintelligence/equity" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-eq-form">
-        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" defaultValue={picked.map((p) => p.value)} required testId="eq-picker" /></div>
+        <div className="flex flex-col gap-1">NSE stocks (choose an index, then its components)<InstrumentPicker mode="equity" max={ADMIN_MAX_PICK} defaultValue={picked.map((p) => p.value)} required testId="eq-picker" /></div>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Research</button>
         {picked.length > 0 && <Link href="/agent/xintelligence/equity" className="rounded border border-line px-3 py-1.5">Clear</Link>}
       </form>

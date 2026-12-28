@@ -60,11 +60,21 @@ export type Row = {
   id: number; code: string; instrument: string; underlying: string; assetClass: StoredRec["assetClass"]; asset: Exclude<AssetTab, "all">; exchange: string;
   contract: string | null; originalTime: string; researchDate: string; horizon: HorizonId; strategy: string; originalAction: string; direction: "bullish" | "bearish" | "neutral";
   currentAction: string; severity: Severity | null; entry: number | null; currentPrice: number | null; stop: number | null; t1: number | null; t2: number | null;
-  rewardRisk: number | null; conviction: number | null; lastUpdate: string; monitoring: string; status: Derived["status"]; outcome: Derived["outcome"];
+  rewardRisk: number | null; conviction: number | null;
+  /** Evidence groups recorded with the recommendation (autonomous research records evidence, not a conviction score). */
+  evidence: { for: number; against: number } | null;
+  lastUpdate: string; monitoring: string; status: Derived["status"]; outcome: Derived["outcome"];
   followUps: number; positionRef: string | null; chartSymbol: string;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Counts of the supporting and contradicting evidence stored in a recommendation's original record. */
+export function evidenceOf(original: unknown): { for: number; against: number } | null {
+  const o = original as { supporting?: unknown; contradicting?: unknown } | null;
+  if (!o || (!Array.isArray(o.supporting) && !Array.isArray(o.contradicting))) return null;
+  return { for: Array.isArray(o.supporting) ? o.supporting.length : 0, against: Array.isArray(o.contradicting) ? o.contradicting.length : 0 };
+}
 
 export function toRow(e: { rec: StoredRec; events: StoredEvent[]; d: Derived }, monitor: MonitorView | null, price: number | null): Row {
   const { rec, events, d } = e;
@@ -78,7 +88,7 @@ export function toRow(e: { rec: StoredRec; events: StoredEvent[]; d: Derived }, 
     id: rec.id, code: recCode(rec.id, rec.researchDate), instrument: rec.instrument, underlying: rec.underlying, assetClass: rec.assetClass, asset: ASSET_OF[rec.assetClass],
     exchange: EXCHANGE_OF[rec.assetClass], contract: rec.assetClass === "option" || rec.assetClass === "future" ? rec.instrument : null, originalTime: rec.createdAt,
     researchDate: rec.researchDate, horizon: horizonOf(rec), strategy: rec.strategy, originalAction: rec.action, direction: directionOf(rec),
-    currentAction: current, severity: closed ? null : monitor?.severity ?? null, entry, currentPrice: price, stop, t1, t2, rewardRisk: rr, conviction: d.conviction,
+    currentAction: current, severity: closed ? null : monitor?.severity ?? null, entry, currentPrice: price, stop, t1, t2, rewardRisk: rr, conviction: d.conviction, evidence: evidenceOf(rec.original),
     lastUpdate: monitor && monitor.at > d.latestAt ? monitor.at : d.latestAt, monitoring, status: d.status, outcome: d.outcome,
     followUps: events.filter((x) => x.kind !== "ORIGINAL").length, positionRef: ref,
     chartSymbol: rec.assetClass === "equity" ? `NSE:${rec.underlying}` : rec.underlying,
@@ -143,7 +153,7 @@ export function rowLinks(r: Row) {
     { id: "chart", label: "Open in XChart", href: chart },
     { id: "technical", label: "Technical Reasoning", href: `/agent/xintelligence/technical?symbol=${encodeURIComponent(r.underlying)}` },
     { id: "quant", label: "Quantitative Analysis", href: `/agent/xintelligence/xrisk?symbol=${encodeURIComponent(r.underlying)}` },
-    { id: "history", label: "History", href: `/agent/archive?instrument=${encodeURIComponent(r.underlying)}&date=${r.researchDate}` },
+    { id: "history", label: "History", href: `/agent/archive?instrument=${encodeURIComponent(r.underlying)}&date=${r.researchDate}&rec=${r.id}#rec-${r.id}` },
     ...(r.asset === "options" ? [{ id: "greeks", label: "Greeks / Payoff", href: `/agent?symbol=${encodeURIComponent(r.underlying)}` }] : []),
     { id: "watch", label: "Add to Watchlist", href: "/ai-intelligence/monitor" },
     { id: "track", label: "Track Position", href: r.asset === "equity" ? "/ai-intelligence/equity" : "/agent" },

@@ -13,9 +13,9 @@ import { REVIEW_TASKS, type Review } from "@/lib/intelligence/xi/ai-review";
 import type { AgentFinding, AssetClass, MasterView, ResearchResult } from "@/lib/intelligence/xi/types";
 import { InstrumentPicker } from "@/components/agent/instrument-picker";
 import { MultiResults } from "@/components/agent/multi-results";
-import { mapLimit, parsePicked, type SummaryRow } from "@/lib/intelligence/xi/multi";
+import { mapLimit, parsePicked, type SummaryRow, ADMIN_MAX_PICK, PAGE_BUDGET_MS } from "@/lib/intelligence/xi/multi";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "XIntelligence", robots: { index: false, follow: false } } : {};
@@ -150,7 +150,7 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const sp = await searchParams;
   // The picker sends stocks as symbols and indices as IDX:<key>; a link may still name another asset class.
-  const picked = parsePicked(sp.symbol, 6);
+  const picked = parsePicked(sp.symbol, ADMIN_MAX_PICK);
   const urlAsset = (ASSETS as string[]).includes(String(sp.asset)) ? (sp.asset as AssetClass) : "equity";
   const assetOf = (p: { isIndex: boolean }): AssetClass => (p.isIndex ? "index" : urlAsset === "index" ? "equity" : urlAsset);
   const symbol = picked.length === 1 ? picked[0].symbol : "";
@@ -162,7 +162,7 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
   let many: SummaryRow[] | null = null;
   if (picked.length > 1) {
     const owner = await ownerUserId();
-    const res = await mapLimit(picked, 2, (p) => runResearch({ symbol: p.symbol, assetClass: assetOf(p) }, serverSources(owner?.id ?? user!.id)));
+    const res = await mapLimit(picked, 2, (p) => runResearch({ symbol: p.symbol, assetClass: assetOf(p) }, serverSources(owner?.id ?? user!.id)), PAGE_BUDGET_MS);
     many = res.map((r, i) => {
       const p = picked[i], name = p.value.replace(/^IDX:/, "");
       const href = `/agent/xintelligence?symbol=${encodeURIComponent(p.value)}`;
@@ -193,7 +193,7 @@ export default async function XIntelligencePage({ searchParams }: { searchParams
         </p>
       </header>
       <form method="get" action="/agent/xintelligence" className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-panel p-3 text-xs" data-testid="xi-form">
-        <div className="flex flex-col gap-1">Index or its stocks<InstrumentPicker mode="equity" indexSelectable max={6} defaultValue={picked.map((p) => p.value)} required testId="xi-picker" /></div>
+        <div className="flex flex-col gap-1">Index or its stocks<InstrumentPicker mode="equity" indexSelectable max={ADMIN_MAX_PICK} defaultValue={picked.map((p) => p.value)} required testId="xi-picker" /></div>
         <label className="flex items-center gap-1"><input type="checkbox" name="review" value="1" defaultChecked={wantReview} data-testid="xi-review-toggle" />Independent AI review</label>
         <button className="rounded bg-purple-600 px-3 py-1.5 font-medium text-white">Run research</button>
         {picked.length > 0 && <Link href="/agent/xintelligence" className="rounded border border-line px-3 py-1.5">Clear</Link>}

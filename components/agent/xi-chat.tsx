@@ -49,7 +49,7 @@ export function XiChat({ examples }: { examples: string[] }) {
               {t.a && <>
                 {t.a.intent === "execution" && <p className="mb-1 font-semibold text-amber-700">Refused: no orders from chat</p>}
                 {t.a.lines.map((l, j) => <p key={j} className="leading-relaxed">{l}</p>)}
-                {t.a.table && <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[480px]"><thead className="text-muted"><tr>{t.a.table.head.map((h) => <th key={h} className="px-1 text-left font-medium">{h}</th>)}</tr></thead><tbody>{t.a.table.rows.map((r, k) => <tr key={k} className="border-t border-line">{r.map((c, m) => <td key={m} className="px-1 py-0.5">{c === null ? "—" : String(c)}</td>)}</tr>)}</tbody></table></div>}
+                {t.a.table && <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[480px]"><thead className="text-muted"><tr>{t.a.table.head.map((h) => <th key={h} className="px-1 text-left font-medium">{h}</th>)}</tr></thead><tbody>{t.a.table.rows.map((r, k) => <tr key={k} className="border-t border-line">{r.map((c, m) => <td key={m} className="px-1 py-0.5">{c === null ? "—" : typeof c === "object" ? (c.href.startsWith("/") ? <Link href={c.href} className="whitespace-nowrap text-sky-600 underline">{c.label}</Link> : c.label) : String(c)}</td>)}</tr>)}</tbody></table></div>}
                 {t.a.notices.map((n) => <p key={n} className="mt-1 text-amber-700">{n}</p>)}
                 {t.a.links.length > 0 && <p className="mt-2 flex flex-wrap gap-3">{t.a.links.map((l) => <Link key={l.href} href={l.href} className="text-sky-600 underline">{l.label}</Link>)}</p>}
                 {t.a.sources.length > 0 && <p className="mt-1 text-[10px] text-purple-700">Source: {t.a.sources.join(" · ")}</p>}

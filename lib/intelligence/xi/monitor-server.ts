@@ -1,3 +1,4 @@
+import { lastCompletedSession } from "../core/freshness.ts";
 import "server-only";
 /**
  * XI.18 monitor tick (owner only). One bounded pass over the tasks the schedule says are due. It is called by the
@@ -65,6 +66,8 @@ const DIRECTIONAL = new Set(["trend", "momentum", "structure", "volume", "patter
 const IST_DAY = (d: Date) => new Date(d.getTime() + 19_800_000).toISOString().slice(0, 10);
 
 type Px = { value: number; high: number; low: number; at: string } | null;
+/** IST trading date of a daily bar from its timestamp. */
+export const barDay = (at: string) => new Date(Date.parse(at) + 19_800_000).toISOString().slice(0, 10);
 const lastPx = (bars: readonly { t: number; c: number; h: number; l: number }[]): Px => { const b = bars.at(-1); return b ? { value: b.c, high: b.h, low: b.l, at: new Date(b.t * 1000).toISOString() } : null; };
 
 async function evidenceFor(userId: number, symbol: string, now: Date): Promise<{ items: Evidence[]; price: Px }> {
@@ -209,7 +212,10 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
     if (it.recId && !s.evidence[it.evidenceKey]) continue;
     // Discovery recommendations take the price the evidence scan read (a completed bar); positions keep their own.
     const px = it.recId ? s.evidence[it.evidenceKey]?.price ?? null : null;
-    const input = it.recId ? { ...it.input, price: px ? { value: px.value, high: px.high, low: px.low, at: px.at, completed: true } : null, dataAgeSeconds: px ? (now.getTime() - Date.parse(px.at)) / 1000 : null } : it.input;
+    // Daily-bar recommendations (all but crypto) are current when their bar is from the last completed NSE session.
+    const daily = it.recId !== undefined && !it.evidenceKey.startsWith("DELTA:");
+    const session = daily && px ? { bar: barDay(px.at), required: lastCompletedSession(now) } : undefined;
+    const input = it.recId ? { ...it.input, price: px ? { value: px.value, high: px.high, low: px.low, at: px.at, completed: true } : null, dataAgeSeconds: px ? (now.getTime() - Date.parse(px.at)) / 1000 : null, session } : it.input;
     const events = it.expiry && (Date.parse(it.expiry) - now.getTime()) / 86_400_000 <= 2 ? [`contract expiry on ${it.expiry}`] : [];
     const d = decide({ ...input, evidence: [...ev, ...marketEv], risk, events, qualifiedSetup: Boolean(it.qualified) });
     const prev = s.decisions[it.key];
@@ -227,6 +233,40 @@ async function runTask(task: TaskId, userId: number, s: MonitorState, now: Date)
   for (const k of Object.keys(s.decisions)) if (!seen.has(k)) delete s.decisions[k];
   const nPos = items.length - disc.items.length;
   return `${nPos} position${nPos === 1 ? "" : "s"}, ${disc.items.length} archived recommendation${disc.items.length === 1 ? "" : "s"} monitored${disc.unmonitored ? `, ${disc.unmonitored} not monitored (needs a live contract quote)` : ""}, ${alerts} alert${alerts === 1 ? "" : "s"}`;
+}
+
+/**
+ * Refresh on request (the owner's "Refresh prices" button): reads the latest completed bar and evidence of every
+ * monitored instrument now, instead of eight per scheduled tick, then re-evaluates every item. Same lock as the
+ * scheduled pass, so the two never run together; bounded by `budgetMs` (instruments not reached keep their last read).
+ */
+export async function monitorRefresh(userId: number, by: string, now = new Date(), budgetMs = 200_000): Promise<{ read: number; total: number; skipped: string | null; note: string }> {
+  const t0 = Date.now(), nowS = Math.floor(now.getTime() / 1000);
+  if (!(await lock(userId, by, budgetMs + 30_000, nowS))) return { read: 0, total: 0, skipped: "the monitor is running right now; try again in a minute", note: "" };
+  const s = await monitorState(userId);
+  let read = 0, total = 0, note = "";
+  try {
+    const sql = await db();
+    const ready = await discoveryReady(sql).catch(() => ({ archive: false }));
+    const disc = ready.archive ? await discoveryItems(userId, now) : { items: [], unmonitored: 0 };
+    const symbols = [...new Set([...(await openItems(userId, now)), ...disc.items].map((i) => i.evidenceKey))];
+    total = symbols.length;
+    let next = 0;
+    const worker = async () => {
+      while (next < symbols.length && Date.now() - t0 < budgetMs) {
+        const sym = symbols[next++];
+        try { const r = await evidenceFor(userId, sym, now); s.evidence[sym] = { at: now.toISOString(), items: r.items, price: r.price }; read++; } catch (e) { console.error("xi monitor refresh", sym, (e as Error).message); }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, Math.max(1, symbols.length)) }, worker));
+    note = await runTask("positions", userId, s, now);
+    s.last.positions = nowS;
+    s.runs = [{ task: "positions" as const, at: now.toISOString(), ms: Date.now() - t0, ok: true, note: `refresh by the owner: ${read}/${total} instruments read; ${note}` }, ...s.runs].slice(0, 60);
+  } finally {
+    s.lock = null;
+    await save(userId, s);
+  }
+  return { read, total, skipped: null, note };
 }
 
 /** One monitor pass. `budgetMs` bounds the work so the caller's time limit is never exceeded. */

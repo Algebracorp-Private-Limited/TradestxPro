@@ -5,10 +5,10 @@ import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { AGENTS_OFF, agentAccess } from "@/lib/agent/http";
 import { ownerUserId } from "@/lib/agent/store";
-import { marketBrief, MAJOR_INDICES, SCAN_UNIVERSE } from "@/lib/intelligence/xi/market-server";
+import { equityIndexKeys, marketBrief, MAJOR_INDICES, SCAN_UNIVERSE, type IndexRegimeRow } from "@/lib/intelligence/xi/market-server";
 import { MARKET_REGIMES, type Candidate, type OpportunityBoard, type Quadrant, type StrategyBoard } from "@/lib/intelligence/xi/market";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await agentAccess(await getSessionUser(), false)) === "on" ? { title: "Market intelligence", robots: { index: false, follow: false } } : {};
@@ -63,7 +63,7 @@ function CandidateRow({ c }: { c: Candidate }) {
   );
 }
 
-function Board({ b }: { b: OpportunityBoard | StrategyBoard }) {
+function Board({ b, index }: { b: OpportunityBoard | StrategyBoard; index: string }) {
   const isStrategy = "ideas" in b;
   return (
     <section className={`${card} border-l-4 ${isStrategy ? "border-l-purple-500" : "border-l-emerald-500"}`} data-testid={`xi-board-${b.id}`}>
@@ -84,7 +84,7 @@ function Board({ b }: { b: OpportunityBoard | StrategyBoard }) {
         <>
           {b.qualified.length > 0 && <><p className="mt-2 font-medium text-up">Qualifying (still need confirmation)</p><ul>{b.qualified.map((c) => <CandidateRow key={c.symbol} c={c} />)}</ul></>}
           {b.watchlist.length > 0 && <><p className="mt-2 font-medium text-amber-600">Watchlist candidates and unmet conditions</p><ul>{b.watchlist.map((c) => <CandidateRow key={c.symbol} c={c} />)}</ul></>}
-          {!b.unavailable && <p className="mt-1 text-[10px] text-muted">{b.scanned} {SCAN_UNIVERSE} stocks scanned.</p>}
+          {!b.unavailable && <p className="mt-1 text-[10px] text-muted">{b.scanned} {index} stocks scanned.</p>}
         </>
       )}
     </section>
@@ -92,14 +92,42 @@ function Board({ b }: { b: OpportunityBoard | StrategyBoard }) {
 }
 
 /** XI.05 Autonomous Market Intelligence (owner only). Research only. */
-export default async function MarketIntelligencePage() {
+function AllIndices({ rows, current }: { rows: IndexRegimeRow[]; current: string }) {
+  const sorted = [...rows].sort((a, b) => a.key.localeCompare(b.key));
+  return (
+    <details className={card} data-testid="xi-market-all-indices">
+      <summary className="cursor-pointer text-sm font-semibold text-sky-700">Every index: regime ({rows.length} indices)</summary>
+      <p className="mt-1 text-[11px] text-muted">The same deterministic classification as above, from each index&apos;s own end-of-day bars. A classification is not a forecast. Open an index for its full brief and its constituents&apos; opportunities.</p>
+      <div className="mt-2 max-h-[480px] overflow-auto">
+        <table className="w-full min-w-[520px]">
+          <thead className="sticky top-0 bg-panel text-muted"><tr><th className="text-left">Index</th><th className="text-left">Regime</th><th className="text-right">1-day</th><th className="text-left">Session</th><th /></tr></thead>
+          <tbody>{sorted.map((r) => (
+            <tr key={r.key} className={`border-t border-line ${r.key === current ? "bg-sky-500/5" : ""}`}>
+              <td className="py-0.5 pr-2 font-medium">{r.key}</td>
+              <td className={`pr-2 ${r.regime ? (REGIME_TONE[r.regime] ?? "").split(" ").find((c) => c.startsWith("text-")) ?? "" : "text-muted"}`}>{r.regime ?? `not classified (${r.missing})`}</td>
+              <td className={`pr-2 text-right ${tone(r.change1d)}`}>{signed(r.change1d)}</td>
+              <td className="pr-2 text-muted">{r.asOf ?? "—"}</td>
+              <td><Link href={`/agent/xintelligence/market?index=${encodeURIComponent(r.key)}`} className="text-sky-600 underline">Open</Link></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+export default async function MarketIntelligencePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getSessionUser();
   if (!isAdmin(user)) notFound();
   const access = await agentAccess(user);
   if (access === "hidden") notFound();
   if (access !== "on") return <p className="rounded-xl border border-line bg-panel p-5 text-sm text-muted">{AGENTS_OFF}</p>;
   const owner = await ownerUserId();
-  const b = await marketBrief(owner?.id ?? user!.id);
+  const sp = await searchParams;
+  const asked = String(Array.isArray(sp.index) ? sp.index[0] : sp.index ?? "").trim().toUpperCase();
+  const keys = await equityIndexKeys();
+  // The owner's page researches every constituent of the chosen index (no 60-stock budget).
+  const b = await marketBrief(owner?.id ?? user!.id, new Date(), { index: asked || SCAN_UNIVERSE, maxStocks: 1000, allIndices: true });
   const mc = b.classification;
   return (
     <div className="space-y-4" data-testid="xi-market">
@@ -110,6 +138,15 @@ export default async function MarketIntelligencePage() {
           <span className="ml-auto text-[11px] text-muted">Session {b.asOf ?? "—"} · {b.durationMs} ms</span>
         </div>
         <p className="text-sm text-muted">The market environment researched before any instrument: regime, indices, breadth, sectors, movers and volatility, then opportunities by horizon. Ranks order evidence and are not probabilities. Research only: no order is placed.</p>
+        <form method="get" className="flex flex-wrap items-end gap-2 text-xs" data-testid="xi-market-index-form">
+          <label className="flex flex-col gap-1">Index (type to search {keys.length} indices)
+            <input name="index" list="xi-market-indices" defaultValue={b.index} aria-label="Index" className="w-72 rounded border border-line bg-panel px-2 py-1" />
+          </label>
+          <datalist id="xi-market-indices">{keys.map((k) => <option key={k} value={k} />)}</datalist>
+          <button className="rounded bg-sky-600 px-3 py-1 font-medium text-white">Research index</button>
+          {asked && asked !== b.index && <span className="text-amber-700">“{asked}” is not in the index catalogue; showing {b.index}.</span>}
+          <span className="text-muted">{b.universe.constituents ? `${b.universe.researched} of ${b.universe.constituents} constituents researched.` : ""} {b.universe.note ?? ""}</span>
+        </form>
       </header>
 
       {(b.verification.blocking.length > 0 || b.verification.warnings.length > 0) && (
@@ -121,7 +158,7 @@ export default async function MarketIntelligencePage() {
 
       <section className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className={`rounded-xl border p-4 ${mc ? REGIME_TONE[mc.regime] : "border-line bg-panel"}`} data-testid="xi-market-regime">
-          <p className="text-[11px] uppercase tracking-wide text-muted">Market regime (NIFTY 50)</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted">Market regime ({b.index})</p>
           <p className="text-2xl font-semibold">{mc?.regime ?? "Not classified"}</p>
           <p className="mt-1 text-xs text-soft">{mc ? `${mc.basis}. Engine label: ${mc.engineLabel}.` : `Missing: ${b.classificationMissing.join(", ")}`}</p>
           {mc && mc.also.length > 1 && <p className="text-xs text-soft">Also: {mc.also.slice(1).join(", ")}</p>}
@@ -165,6 +202,8 @@ export default async function MarketIntelligencePage() {
         {b.indices.every((x) => !x.perf) && <p className="text-muted">No index history for {MAJOR_INDICES.join(", ")}.</p>}
       </section>
 
+      {b.indexRegimes && <AllIndices rows={b.indexRegimes} current={b.index} />}
+
       <section className="grid gap-3 lg:grid-cols-2">
         <div className={card} data-testid="xi-market-rotation">
           <h3 className="text-sm font-semibold text-teal-600">Sector rotation vs {b.rotation?.benchmark ?? "NIFTY 50"}</h3>
@@ -203,7 +242,7 @@ export default async function MarketIntelligencePage() {
       <section className="space-y-2" data-testid="xi-market-opportunities">
         <h2 className="text-base font-semibold">Opportunities by horizon</h2>
         <p className="text-xs text-muted">Research is shown even when nothing qualifies: watchlist candidates list the conditions still unmet. No entry, stop or target is shown here; plans stay with the engines behind ACTIONABLE_RECOMMENDATIONS.</p>
-        <div className="grid gap-3 lg:grid-cols-2">{b.opportunities.map((x) => <Board key={x.id} b={x} />)}</div>
+        <div className="grid gap-3 lg:grid-cols-2">{b.opportunities.map((x) => <Board key={x.id} b={x} index={b.index} />)}</div>
       </section>
 
       <section className="grid gap-3 lg:grid-cols-2">

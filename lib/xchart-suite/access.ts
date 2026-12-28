@@ -15,9 +15,17 @@ const RULES: Record<string, { feature: string; allows(e: Entitlements): boolean;
   xscript: { feature: "XScript", allows: (e) => e.xscript !== "none", needs: "a plan that includes XScript (any plan except Essential)" },
 };
 
-export function suiteAccess(productId: string, user: { plan: string; trialEndsAt: Date | null }, now: Date = new Date()): SuiteAccess {
+/**
+ * `owner`: the signed-in account is the configured platform owner (AGENT_OWNER_EMAIL, else the first ADMIN_EMAILS
+ * entry), checked on the server by the caller. The owner is never locked out of the platform's own workspaces; this is
+ * shown as the basis, applies to that one account only (not to other administrators) and changes no plan or price.
+ */
+export type SuiteUser = { plan: string; trialEndsAt: Date | null; owner?: boolean };
+
+export function suiteAccess(productId: string, user: SuiteUser, now: Date = new Date()): SuiteAccess {
   const rule = RULES[productId];
   if (!rule) return { allowed: true, basis: "Open on every plan while plan access is being decided" };
+  if (user.owner === true) return { allowed: true, basis: `Platform owner access (the ${rule.feature} is not part of your own plan; other accounts still need it)` };
   const ent = entitlementsFor(user.plan, user.trialEndsAt, now);
   if (rule.allows(ent.features)) return { allowed: true, basis: `Included in your plan (${rule.feature})` };
   return { allowed: false, plan: ent.plan, basis: `Needs the ${rule.feature}`, reason: `${ent.valid ? "Your plan does not include" : "Your free trial has ended, so your plan no longer includes"} the ${rule.feature}. It needs ${rule.needs}.` };
@@ -26,7 +34,7 @@ export function suiteAccess(productId: string, user: { plan: string; trialEndsAt
 export const ACCESS_RULE_PRODUCTS = Object.keys(RULES);
 
 /** Reasons the Analysis Engines in XChart PRO are locked for this user, by product id (XA.05). Same rules as above. */
-export function engineLocks(user: { plan: string; trialEndsAt: Date | null }, now: Date = new Date()): Record<string, string> {
+export function engineLocks(user: SuiteUser, now: Date = new Date()): Record<string, string> {
   const out: Record<string, string> = {};
   for (const id of ACCESS_RULE_PRODUCTS) {
     const a = suiteAccess(id, user, now);

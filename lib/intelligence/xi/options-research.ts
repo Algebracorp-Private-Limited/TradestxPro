@@ -193,6 +193,12 @@ export type OptionsStatus = "qualified" | "watch" | "not-qualified" | "insuffici
 
 export type Recommendation = {
   status: OptionsStatus; right: Right; unmet: string[]; supporting: string[]; contradicting: string[];
+  /** The verdict in one line (with the underlying's futures positioning when known): never a bare "watch". */
+  outcome: string;
+  /** For a setup awaiting confirmation: each condition still to be met. */
+  pending: string[];
+  /** The underlying's near-futures price/OI positioning for the session (an inference). */
+  positioning: { label: string; lean: string; text: string } | null;
   underlying: { price: number | null; entryTrigger: string | null; entryZone: { low: number; high: number } | null; invalidation: number | null; stop: number | null; t1: number | null; t2: number | null; t3: number | null };
   option: {
     id: string; strike: number; right: Right; side: "BUY"; expiry: string; daysToExpiry: number; lot: number | null; premium: number | null; bid: number | null; ask: number | null;
@@ -225,11 +231,23 @@ export function recommendation(a: ContractAnalysis, cand: Candidate, t: Technica
     : (q.status === "qualified" && q.direction !== want) || b.status === "AVOID" || b.status === "NO TRADE" ? "not-qualified"
       : (b.status === "ENTER IF CONFIRMED" || b.status === "WAIT FOR CONFIRMATION") && q.status === "qualified" && q.direction === want && cand.feasibility !== "unlikely" ? "qualified"
         : "watch";
+  const pending: string[] = [];
+  if (status === "watch") {
+    if (b.underlyingConfirmation) pending.push(`Underlying trigger: ${b.underlyingConfirmation}.`);
+    if (b.status !== "ENTER IF CONFIRMED" && b.status !== "WAIT FOR CONFIRMATION") pending.push(`Contract engine ${b.status}: ${b.reasons[0] ?? "plan not ready"}.`);
+    if (q && !(q.status === "qualified" && q.direction === want)) pending.push(`Multi-timeframe to qualify ${want}: ${q.unmet[0] ?? q.summary}`);
+    if (cand.feasibility === "unlikely") pending.push(`A larger implied move: ${cand.impliedMovePct}% implied vs ${cand.moveToBreakevenPct}% needed to break even.`);
+  }
+  const what = `${a.right === "CE" ? "Call" : "Put"} ${a.strike} ${a.expiry} (${want})`;
+  const outcome = status === "qualified" ? `${what} qualified: contract engine and multi-timeframe evidence agree. Enter only on the trigger.`
+    : status === "watch" ? `${what} setup, not yet confirmed. Waiting for: ${pending.map((x) => x.replace(/\.$/, "")).join("; ")}.`
+      : status === "insufficient" ? `Insufficient data: ${unmet[0] ?? "the research could not run"}`
+        : `No trade on ${what}: ${unmet[0] ?? "the evidence opposes it"}.`;
   const entry = b.entryPremium ? (b.entryPremium.low + b.entryPremium.high) / 2 : null;
   const lvl = (k: number) => (spot && atr ? r2(spot + sg * k * atr) : null);
   const half = m.spread !== null && lot ? r2((m.spread / 2) * lot * 2) : null; // half the spread on entry and on exit
   return {
-    status, right: a.right, unmet, supporting, contradicting,
+    status, right: a.right, unmet, supporting, contradicting, outcome, pending, positioning: null,
     underlying: {
       price: spot, entryTrigger: b.underlyingConfirmation, entryZone: spot && atr ? { low: r2(Math.min(spot, spot + sg * 0.25 * atr))!, high: r2(Math.max(spot, spot + sg * 0.25 * atr))! } : null,
       invalidation: b.underlyingInvalidation, stop: b.underlyingInvalidation, t1: lvl(1.5), t2: lvl(2.5), t3: lvl(3.5),
@@ -352,9 +370,13 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
     if (verification.blocking.length && (recommendationOut.status === "qualified" || recommendationOut.status === "watch")) {
       recommendationOut.status = "not-qualified";
       recommendationOut.unmet.unshift(`Verification blocks the data (${verification.blocking.length} issue${verification.blocking.length === 1 ? "" : "s"}).`);
+      recommendationOut.outcome = `Not qualified: verification blocks the data (${verification.blocking.join("; ")}). Before that check: ${recommendationOut.outcome}`;
+      recommendationOut.pending = [];
     }
     if (!actionable || verification.blocking.length) {
       recommendationOut.unmet = redactAll(recommendationOut.unmet);
+      recommendationOut.pending = redactAll(recommendationOut.pending);
+      recommendationOut.outcome = redactAll([recommendationOut.outcome])[0];
       recommendationOut.supporting = redactAll(recommendationOut.supporting);
       recommendationOut.contradicting = redactAll(recommendationOut.contradicting);
       const u = recommendationOut.underlying, o = recommendationOut.option, qn = recommendationOut.quant;
@@ -369,6 +391,12 @@ export async function optionsResearch(ctx: ResearchContext, horizon: OptionsHori
   }
   if (!actionable || verification.blocking.length) for (const x of selling) x.reasons = redactAll(x.reasons);
   const fRows = fut && inst.underlying ? contractRows(inst.underlying, fut.value, fa?.spot ?? null, ctx.now.toISOString().slice(0, 10)) : [];
+  // Lead the verdict with the underlying's futures positioning (long/short buildup, short covering, long unwinding).
+  const fPos = fRows[0]?.positioning ?? null;
+  if (recommendationOut && fPos) {
+    recommendationOut.positioning = fPos;
+    recommendationOut.outcome = `Underlying futures: ${fPos.label} (${fPos.text.replace(/: [a-z ]+\.$/, "")}). ${recommendationOut.outcome}`;
+  }
   return {
     underlying: inst.underlying, kind: inst.assetClass === "index" ? "index" : "stock", name: inst.name, horizon, spot: near?.spot ?? null, chainSource: src?.source ?? null, chainTime: near?.provenance.exchangeTime ?? null,
     regime: { direction: uctx.direction, regime: uctx.regime, atr: r2(uctx.atr), realisedVol: rv, atmIv, ivVsHv, ivRank: null, ivRankNote: "IV rank and IV percentile need a stored implied-volatility history, which the platform does not keep yet." },

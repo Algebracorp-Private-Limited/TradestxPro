@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getSessionUser } from "@/lib/auth";
+import { isPlatformOwner } from "@/lib/agent/owner-account";
 import { suiteAccess } from "@/lib/xchart-suite/access";
 import { SUITE_ROUTE, productById } from "@/lib/xchart-suite/products";
 import { ProductLogo } from "./product-logo";
@@ -17,7 +18,7 @@ export async function WorkspacePage({ id }: { id: string }) {
   if (!p) notFound();
   const user = await getSessionUser();
   if (!user) notFound();
-  const access = suiteAccess(id, { plan: user.plan, trialEndsAt: user.trialEndsAt ? new Date(user.trialEndsAt) : null });
+  const access = suiteAccess(id, { plan: user.plan, trialEndsAt: user.trialEndsAt ? new Date(user.trialEndsAt) : null, owner: await isPlatformOwner(user) });
   if (!access.allowed) {
     return (
       <SuiteShell>

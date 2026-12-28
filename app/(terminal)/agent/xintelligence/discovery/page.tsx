@@ -119,7 +119,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
         <h2 className="text-sm font-semibold">{LANES[sel.lane]?.label ?? sel.lane}: {sel.sessionDate} ({sel.scanned}/{sel.queued} scanned)</h2>
         <div className="mt-2 max-h-[480px] overflow-auto"><table className="w-full min-w-[560px]">
           <thead className="text-left text-muted"><tr><th className="py-1 pr-2">Instrument</th><th className="pr-2">Outcome</th><th className="pr-2">Attempts</th><th>Reason</th></tr></thead>
-          <tbody>{items.map((i) => <tr key={i.instrument} className="border-t border-line align-top">
+          <tbody>{[...items].sort((a, b) => a.instrument.localeCompare(b.instrument)).map((i) => <tr key={i.instrument} className="border-t border-line align-top">
             <td className="py-1 pr-2 font-mono">{i.instrument}</td>
             <td className={`pr-2 ${ITEM_TONE[i.status] ?? ""}`}>{i.status}{i.rec_id && <Link href={`/agent/archive?instrument=${encodeURIComponent(i.instrument)}`} className="ml-1 text-indigo-700">#{i.rec_id}</Link>}</td>
             <td className="pr-2">{i.attempts}</td>
