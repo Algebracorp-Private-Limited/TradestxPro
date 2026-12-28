@@ -201,7 +201,7 @@ test(`[${ENGINE}] analytics pages render for a signed-in user without script err
       const { page, res, errors } = await visit(context, path);
       assert.equal(res.status(), 200, path);
       assert.equal(new URL(page.url()).pathname, path, `${path} redirected to ${page.url()}`);
-      await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 }).catch(() => {});
+      await page.locator("h1, h2, p, summary").filter({ hasText: text }).first().waitFor({ timeout: 30_000 }).catch(() => {});
       assert.match(await page.locator("body").innerText(), text, path);
       assert.deepEqual(errors, [], path);
       await page.close();
@@ -257,7 +257,7 @@ test(`[${ENGINE}] XChart Suite: landing page, the eleven product pages and the n
       for (const [path, text] of pages) {
         const { page, res, errors } = await visit(context, path);
         assert.equal(res.status(), 200, `${path} @${viewport.width}`);
-        await page.locator("h1, h2, p").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
+        await page.locator("h1, h2, p, summary").filter({ hasText: text }).first().waitFor({ timeout: 30_000 });
         const body = await page.locator("body").innerText();
         assert.match(body, text, `${path} @${viewport.width}`);
         // Honest status: only products whose module engine shipped (XA.06) say "Available"; none is "Operational"
@@ -541,5 +541,39 @@ test(`[${ENGINE}] expired, unknown and tampered sessions are sent to /login`, as
     } finally {
       await context.close();
     }
+  }
+});
+
+test(`[${ENGINE}] XChart Suite: index → stock picker, whole-index scan and a collapsible coverage section`, async (t) => {
+  const c = need(t);
+  if (!c) return;
+  const context = await as(c, c.alice, { width: 1440, height: 900 });
+  try {
+    const { page, errors } = await visit(context, "/charts/xtrend?symbol=NSEIDX%3ANIFTY%2050&tf=1D");
+    const stocks = page.getByTestId("ws-stock-select");
+    await stocks.waitFor({ timeout: 30_000 });
+    await page.waitForFunction(() => ((document.querySelector('[data-testid="ws-stock-select"]') as HTMLSelectElement | null)?.options.length ?? 0) > 40, null, { timeout: 30_000 });
+    // Coverage is a dropdown: closed at first, opens on click.
+    const cover = page.getByTestId("ws-elements");
+    assert.equal(await cover.evaluate((e: Element) => (e as HTMLDetailsElement).open), false);
+    await cover.locator("summary").click();
+    assert.equal(await cover.evaluate((e: Element) => (e as HTMLDetailsElement).open), true);
+    // Picking a stock charts it.
+    await stocks.selectOption("RELIANCE");
+    await page.waitForURL(/symbol=NSE%3ARELIANCE/, { timeout: 30_000 });
+    // The whole-index scan finishes with one row per stock, each with the engine's result or the reason for none.
+    await page.getByTestId("ws-scan-run").click();
+    await page.waitForFunction(() => {
+      const s = document.querySelector('[data-testid="ws-scan"] [role="status"]')?.textContent ?? "";
+      const m = /(\d+)\/(\d+) done/.exec(s);
+      return !!m && m[1] === m[2] && !s.includes("…");
+    }, null, { timeout: 240_000 });
+    const rows = page.getByTestId("ws-scan-row");
+    assert.ok((await rows.count()) >= 40, "one row per NIFTY 50 stock");
+    assert.ok((await rows.first().innerText()).trim().length > 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally {
+    await context.close();
   }
 });
