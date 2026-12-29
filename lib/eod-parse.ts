@@ -241,3 +241,26 @@ export function parseFoHistory(text: string): { options: FoOptionHistoryRow[]; f
   }
   return { options, futures };
 }
+
+/** History kept: three years of calendar days (about 780 sessions), loaded from NSE's archives. */
+export const BACKFILL_DAYS = 1096;
+/** The recent window the screener, breadth and agents rely on; it is always loaded first and gates the snapshot. */
+export const RECENT_DAYS = 420;
+/** Older sessions (beyond RECENT_DAYS) loaded per run, so a long backfill spreads over nights and never crowds out the new session. */
+export const OLD_DAYS_PER_RUN = 15;
+
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86_400_000);
+}
+
+/**
+ * Which sessions to load this run, newest first: every missing day of the recent window (the screener, breadth and
+ * agents need it whole), then at most OLD_DAYS_PER_RUN older days, so the three-year history fills over nights.
+ */
+export function planEodDays(candidates: readonly string[], done: ReadonlySet<string>): { missing: string[]; recentTodo: string[]; todo: string[] } {
+  const newest = candidates[0];
+  const missing = candidates.filter((d) => !done.has(d));
+  const isRecent = (d: string) => daysBetween(d, newest) < RECENT_DAYS;
+  const recentTodo = missing.filter(isRecent);
+  return { missing, recentTodo, todo: [...recentTodo, ...missing.filter((d) => !isRecent(d)).slice(0, OLD_DAYS_PER_RUN)] };
+}

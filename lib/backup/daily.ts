@@ -133,7 +133,7 @@ export async function backupMissingDays(sql: Sql, limit = 3, now = new Date()): 
     SELECT e.d::text AS d FROM (SELECT d, max(loaded_at) AS loaded FROM eod_days WHERE exchange = 'NSE' AND status = 'ok' GROUP BY d) e
     LEFT JOIN data_backups b ON b.d = e.d AND b.kind = 'market'
     WHERE b.d IS NULL OR b.created_at < e.loaded
-    ORDER BY e.d`;
+    ORDER BY e.d DESC`;
   const built: { d: string; kind: BackupKind; bytes: number; rows: number }[] = [];
   for (const { d } of due.slice(0, limit)) {
     for (const kind of ["market", "research"] as const) {
